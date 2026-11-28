@@ -475,6 +475,28 @@ jobs:
             jq -e '.keys | type == "array" and length > 0'
           "${overlay[@]}" exec -T api wget -q -O - http://127.0.0.1:8080/health |
             grep -F '"status":"ok"'
+      - name: Web caching and compression headers
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=http://localhost:5173
+          headers() { curl --fail --silent --max-time 10 -o /dev/null -D - -H 'Accept-Encoding: gzip' "$base$1" | tr -d '\r'; }
+          # The page is revalidated on every load and keeps its security headers.
+          page="$(headers /)"
+          grep -iq '^cache-control: no-cache' <<<"$page" || { echo "The page may be cached"; exit 1; }
+          grep -iq '^content-security-policy: ' <<<"$page" || { echo "The page lost its CSP"; exit 1; }
+          # /version.json names the build.
+          curl --fail --silent --max-time 10 "$base/version.json" | jq -e '.build | type == "string" and length > 0' >/dev/null
+          # Hashed assets are cached for a year and compressed.
+          script="$(curl --fail --silent --max-time 10 "$base/" | grep -o '/assets/[^"]*\.js' | head -n 1)"
+          [[ -n "$script" ]] || { echo "No script in the page"; exit 1; }
+          asset="$(headers "$script")"
+          grep -iq '^cache-control: .*immutable' <<<"$asset" || { echo "Assets are not cached for good"; exit 1; }
+          grep -iq '^content-encoding: gzip' <<<"$asset" || { echo "Assets are not compressed"; exit 1; }
+          # API answers stay uncompressed (they carry the CSRF token; BREACH).
+          api="$(headers /api/health)"
+          ! grep -iq '^content-encoding:' <<<"$api" || { echo "The API is compressed"; exit 1; }
+          echo "Verified page and asset caching, compression of the app files and none for the API."
       - name: Prove synthetic Flyway club persistence across service restart
         shell: bash
         env:

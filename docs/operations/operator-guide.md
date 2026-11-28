@@ -95,7 +95,8 @@ requests after 60 days. See [retention cleanup](../security/retention-cleanup.md
 - **Open browser tabs after an upgrade:** each build writes `/version.json`. A tab still running the old app checks it
   when it comes back to the front (at most once a minute) and shows *A new version is available* with *Reload*. The
   page itself is never cached (`Cache-Control: no-cache`); the built files under `/assets/` carry a content hash and
-  are cached for a year. Set `OPENCLUB_BUILD_ID` when building the web app to choose the ID (default: build time).
+  are cached for a year. The build ID is the checked-out commit (`demo-compose.sh` passes it as `OPENCLUB_BUILD_ID`), so
+  rebuilding the same code does not ask anyone to reload; without it, the build time is used.
 - **Compression:** nginx compresses the app's own files (the JavaScript from about 540 kB to about 160 kB). API answers
   are not compressed on purpose: they carry the CSRF token, and compressing secrets next to text an attacker can choose
   is what BREACH-style attacks need.

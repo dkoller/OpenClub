@@ -3,7 +3,8 @@ import react from '@vitejs/plugin-react'
 
 // One ID per build: compiled into the app and written to /version.json, so an open tab can see that a newer version
 // was deployed and offer a reload (src/network.ts). The development server has none ('dev').
-const build = process.env.OPENCLUB_BUILD_ID ?? new Date().toISOString()
+// An empty OPENCLUB_BUILD_ID (Compose passes one when none is set) counts as unset.
+const build = process.env.OPENCLUB_BUILD_ID || new Date().toISOString()
 const versionFile: Plugin = {
   name: 'openclub-version',
   apply: 'build',
