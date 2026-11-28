@@ -135,6 +135,14 @@ test('a denied or expired permission start and lost sessions hide private data',
   await expect(page.getByRole('navigation', { name: 'Administration' }).getByRole('link', { name: 'Permissions' })).toHaveCount(0);
   await page.unroute('**/api/v1/grants?**');
 
+  // A 401 means the session ended (network.ts): the app goes back to the sign-in, saying so, and every private region
+  // disappears. The real session is still valid, so a reload signs in again.
+  const expired = page.getByText('Your sign-in has expired. Please sign in again.', { exact: true });
+  const signedInAgain = async () => {
+    await page.reload();
+    await expect(page.getByText('Signed in and authorized for this club.', { exact: true })).toBeVisible({ timeout: 20000 });
+  };
+
   // Authentication expiry on the permission bootstrap must not expose a retryable editor.
   await page.route('**/api/v1/grants?**', async route => {
     if (route.request().method() === 'GET' &&
@@ -144,9 +152,12 @@ test('a denied or expired permission start and lost sessions hide private data',
       await route.continue();
     }
   });
-  await reloadAndWaitForPermissionProbe();
+  await page.reload();
+  await expect(expired).toBeVisible({ timeout: 20000 });
   await expect(page.getByRole('region', { name: 'Manage permissions' })).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toHaveCount(0);
   await page.unroute('**/api/v1/grants?**');
+  await signedInAgain();
 
   // A lost session must hide previously authorized private member names and controls.
   await page.route('**/api/v1/members?**', route =>
@@ -157,10 +168,10 @@ test('a denied or expired permission start and lost sessions hide private data',
   await expect(privateMembers).toBeVisible({ timeout: 20000 });
   await privateMembers.getByLabel('Search names').fill('Synthetic');
   await privateMembers.getByRole('button', { name: 'Search' }).click();
-  await expect(privateMembers.getByRole('alert')).toContainText('No permission to manage members.');
-  await expect(privateMembers.getByRole('listitem')).toHaveCount(0);
-  await expect(privateMembers.getByRole('button', { name: /^(Add member|New member)$/ })).toHaveCount(0);
+  await expect(expired).toBeVisible();
+  await expect(privateMembers).toHaveCount(0);
   await page.unroute('**/api/v1/members?**');
+  await signedInAgain();
   // A session-expired team write must not leave previously authorized team names visible.
   await page.route('**/api/v1/teams', route =>
     route.request().method() === 'POST'
@@ -169,11 +180,12 @@ test('a denied or expired permission start and lost sessions hide private data',
   await openForm(teams, 'New team');
   await teams.getByLabel('Team name').fill('Expired Session Team');
   await teams.getByRole('button', { name: 'Add team' }).click();
+  await expect(expired).toBeVisible();
   await expect(teams).toHaveCount(0);
   await page.unroute('**/api/v1/teams');
 
   // A lost session on role-member search hides all privileged role controls.
-  await page.reload();
+  await signedInAgain();
   await show(page, '#/admin/members/roles');
   const rolesAfterReload = page.getByRole('region', { name: 'Manage club roles' });
   await page.route('**/api/v1/members?**', route =>
@@ -181,8 +193,10 @@ test('a denied or expired permission start and lost sessions hide private data',
       ? route.fulfill({ status: 401, body: 'Unauthorized' }) : route.continue());
   await rolesAfterReload.getByLabel('Find member').fill('Mara');
   await rolesAfterReload.getByRole('button', { name: 'Search' }).click();
+  await expect(expired).toBeVisible();
   await expect(rolesAfterReload).toHaveCount(0);
   await page.unroute('**/api/v1/members?**');
+  await signedInAgain();
 });
 
 test('an administrator without grants sees nothing private, a team grant shows one team', async ({ page, context }) => {
