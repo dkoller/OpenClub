@@ -29,7 +29,10 @@ services:
       retries: 20
       start_period: 30s
   web:
-    build: ./apps/web
+    build:
+      context: ./apps/web
+      args:
+        OPENCLUB_BUILD_ID: ${OPENCLUB_BUILD_ID:-}
     ports:
       - "127.0.0.1:5173:80"
     depends_on:
