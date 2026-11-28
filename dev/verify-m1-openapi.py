@@ -137,6 +137,7 @@ POST /v1/venues
 PUT /v1/venues/{venueId}
 DELETE /v1/venues/{venueId}
 GET /v1/venues/{venueId}/bookings
+GET /v1/venue-bookings
 POST /v1/events/{eventId}/messages
 GET /v1/events/{eventId}/squad
 PUT /v1/events/{eventId}/squad
@@ -150,6 +151,7 @@ PUT /v1/shifts/{shiftId}/volunteers/{memberId}
 DELETE /v1/shifts/{shiftId}/volunteers/{memberId}
 PUT /v1/members/{memberId}/public-listing
 GET /v1/me/events
+GET /v1/me/events/{eventId}
 GET /v1/teams/{teamId}/events
 POST /v1/teams/{teamId}/events
 PUT /v1/events/{eventId}
@@ -212,7 +214,7 @@ def implemented_routes():
     return observed
 
 
-FROZEN_VERSION = "1.41.0"
+FROZEN_VERSION = "1.42.0"
 # Empty since 1.6.0: the guardian operations were implemented (ADR-0008 addendum 8).
 M2_PROPOSALS = ()
 OPERATIONS = {"get", "post", "put", "patch", "delete"}

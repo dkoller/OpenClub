@@ -194,6 +194,16 @@ class VenueHttpTest {
         assertEquals(setOf("eventId", "teamName", "kind", "title", "startsAt", "endsAt"), items.first().keys)
         assertEquals(HttpStatusCode.NotFound, send(HttpMethod.Get, "/api/v1/venues/${UUID.randomUUID()}/bookings", "member").status)
         assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Get, "/api/v1/venues/$venue/bookings?from=x", "member").status)
+
+        // All fields and halls in one read (1.42.0): the same bookings, each with its venue.
+        val all = send(HttpMethod.Get, "/api/v1/venue-bookings?from=${start.minusDays(1)}&to=${start.plusDays(2)}".replace("+", "%2B"), "member")
+        assertEquals(HttpStatusCode.OK, all.status, all.bodyAsText())
+        val mine = all.json().getValue("items").jsonArray.map { it.jsonObject }.filter { it.getValue("venueId").jsonPrimitive.content == venue }
+        assertEquals(items.map { it.getValue("eventId") }, mine.map { it.getValue("eventId") })
+        assertEquals(setOf("venueId", "eventId", "teamName", "kind", "title", "startsAt", "endsAt"), mine.first().keys)
+        assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Get, "/api/v1/venue-bookings?from=${start}&to=${start.plusDays(63)}".replace("+", "%2B"), "member").status)
+        assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Get, "/api/v1/venue-bookings?venueId=$venue", "member").status)
+        assertEquals(HttpStatusCode.Unauthorized, send(HttpMethod.Get, "/api/v1/venue-bookings", null).status)
     }
 
     @Test

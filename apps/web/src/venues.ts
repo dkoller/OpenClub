@@ -17,19 +17,19 @@ export async function readVenues(request: typeof fetch = fetch): Promise<{ canMa
   return body as { canManage: boolean; items: Venue[] }
 }
 
-export async function readBookings(venueId: string, from: string, to: string, request: typeof fetch = fetch): Promise<Booking[] | 'denied'> {
+/** The bookings of every field and hall in one read (OpenAPI 1.42.0), each with its `venueId`; at most 62 days. */
+export async function readAllBookings(from: string, to: string, request: typeof fetch = fetch): Promise<(Booking & { venueId: string })[] | 'denied'> {
   const query = new URLSearchParams({ from, to }).toString()
-  const response = await request('/api/v1/venues/' + encodeURIComponent(venueId) + '/bookings?' + query,
-    { credentials: 'same-origin', cache: 'no-store' })
-  if (response.status === 401 || response.status === 403 || response.status === 404) return 'denied'
+  const response = await request('/api/v1/venue-bookings?' + query, { credentials: 'same-origin', cache: 'no-store' })
+  if (response.status === 401 || response.status === 403) return 'denied'
   if (!response.ok) throw new Error('Bookings unavailable')
   const body: unknown = await response.json()
-  const keys = ['eventId', 'teamName', 'kind', 'title', 'startsAt', 'endsAt']
+  const keys = ['venueId', 'eventId', 'teamName', 'kind', 'title', 'startsAt', 'endsAt']
   if (!record(body) || Object.keys(body).length !== 1 || !Array.isArray(body.items) || !body.items.every(item =>
     record(item) && Object.keys(item).length === keys.length && keys.every(key => typeof item[key] === 'string'))) {
     throw new Error('Invalid bookings')
   }
-  return body.items as Booking[]
+  return body.items as (Booking & { venueId: string })[]
 }
 
 export type VenueOutcome = 'ok' | 'duplicate' | 'invalid' | 'denied' | 'not-found'
@@ -75,12 +75,11 @@ export function byDay(monday: Date, bookings: PlannedBooking[]): { day: Date; it
   })
 }
 
-/** One week of every chosen venue: one bookings read per venue (a club has a handful). */
+/** One week of the chosen venues, in one read of all bookings (1.42.0). */
 export async function readWeek(venues: Venue[], monday: Date, request: typeof fetch = fetch): Promise<PlannedBooking[] | 'denied'> {
-  const next = weekStart(monday, 1)
-  const results = await Promise.all(venues.map(venue =>
-    readBookings(venue.id, monday.toISOString(), next.toISOString(), request)
-      .then(items => items === 'denied' ? 'denied' as const : items.map(item => ({ ...item, venueName: venue.name })))))
-  if (results.some(result => result === 'denied')) return 'denied'
-  return (results as PlannedBooking[][]).flat()
+  const items = await readAllBookings(monday.toISOString(), weekStart(monday, 1).toISOString(), request)
+  if (items === 'denied') return items
+  const names = new Map(venues.map(venue => [venue.id, venue.name]))
+  return items.filter(item => names.has(item.venueId))
+    .map(({ venueId, ...booking }) => ({ ...booking, venueName: names.get(venueId)! }))
 }

@@ -28,6 +28,7 @@ import java.time.DateTimeException
 import java.time.Duration
 import java.time.OffsetDateTime
 import java.util.UUID
+import org.openclub.api.rfc3339
 
 /**
  * Volunteer shifts (OpenAPI 1.16.0, ADR-0008 addendum 20; the unfilled overview since 1.23.0, addendum 27). Order of answers: session (401); for changes exact Origin
@@ -56,8 +57,8 @@ internal fun Application.installEventShiftHttpRoutes(
                         result.items.forEach { shift -> add(buildJsonObject {
                             put("id", shift.id.toString())
                             put("title", shift.title)
-                            put("startsAt", shift.startsAt.toString())
-                            put("endsAt", shift.endsAt.toString())
+                            put("startsAt", shift.startsAt.rfc3339())
+                            put("endsAt", shift.endsAt.rfc3339())
                             put("needed", shift.needed)
                             put("filled", shift.filled)
                             put("eventId", shift.eventId.toString())
@@ -82,8 +83,8 @@ internal fun Application.installEventShiftHttpRoutes(
                             result.shifts.forEach { shift -> add(buildJsonObject {
                                 put("id", shift.id.toString())
                                 put("title", shift.title)
-                                put("startsAt", shift.startsAt.toString())
-                                put("endsAt", shift.endsAt.toString())
+                                put("startsAt", shift.startsAt.rfc3339())
+                                put("endsAt", shift.endsAt.rfc3339())
                                 put("needed", shift.needed)
                                 put("volunteers", buildJsonArray { shift.volunteers.forEach { add(JsonPrimitive(it)) } })
                                 put("signedUp", buildJsonArray { shift.signedUp.forEach { add(JsonPrimitive(it.toString())) } })

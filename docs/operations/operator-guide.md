@@ -92,6 +92,13 @@ requests after 60 days. See [retention cleanup](../security/retention-cleanup.md
   managed PostgreSQL where the app role does not own the database needs an administrator to run
   `CREATE EXTENSION btree_gist` once. See [upgrade-and-rollback.md](../deployment/upgrade-and-rollback.md).
 - **Rollback** means restoring the pre-upgrade backup; migrations are not undone.
+- **Open browser tabs after an upgrade:** each build writes `/version.json`. A tab still running the old app checks it
+  when it comes back to the front (at most once a minute) and shows *A new version is available* with *Reload*. The
+  page itself is never cached (`Cache-Control: no-cache`); the built files under `/assets/` carry a content hash and
+  are cached for a year. Set `OPENCLUB_BUILD_ID` when building the web app to choose the ID (default: build time).
+- **Compression:** nginx compresses the app's own files (the JavaScript from about 540 kB to about 160 kB). API answers
+  are not compressed on purpose: they carry the CSRF token, and compressing secrets next to text an attacker can choose
+  is what BREACH-style attacks need.
 
 ## Logs and privacy
 

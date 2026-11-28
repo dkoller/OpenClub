@@ -45,6 +45,7 @@ import java.time.format.ResolverStyle
 import java.time.temporal.ChronoUnit
 import java.time.format.DateTimeParseException
 import java.util.UUID
+import org.openclub.api.rfc3339
 
 /** 500 member IDs as JSON. */
 private const val PRESENCE_BODY = 24 * 1024
@@ -191,7 +192,7 @@ internal fun Application.installEventAnswerHttpRoutes(
                 when (val result = database.onDatabaseThread { EventSquads(it).read(actor.accountId, event) }) {
                     is EventSquads.Listing.Found -> call.respondJson(buildJsonObject {
                         put("open", result.open)
-                        put("meetAt", result.meetAt?.let { JsonPrimitive(it.withOffsetSameInstant(ZoneOffset.UTC).toString()) } ?: JsonNull)
+                        put("meetAt", result.meetAt?.let { JsonPrimitive(it.rfc3339()) } ?: JsonNull)
                         put("meetingPoint", result.meetingPoint?.let(::JsonPrimitive) ?: JsonNull)
                         put("items", buildJsonArray {
                             result.people.forEach { add(buildJsonObject {

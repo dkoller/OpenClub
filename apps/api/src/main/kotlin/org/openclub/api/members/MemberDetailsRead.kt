@@ -11,6 +11,7 @@ import org.jooq.impl.DSL
 import org.openclub.api.database.AuditEvents
 import org.openclub.api.members.ClubCapabilityAccess.Capability
 import java.util.UUID
+import org.openclub.api.rfc3339
 
 /**
  * Restricted read of one member's private fields (privacy proposal section 2, owner-approved defaults).
@@ -54,14 +55,14 @@ internal class MemberDetailsRead(private val database: DSLContext) {
                 put("phone", text("phone"))
                 put("gender", text("gender"))
                 put("isPlayer", row.get("is_player", Boolean::class.java))
-                put("archivedAt", text("archived_at"))
+                put("archivedAt", rfc3339(row.get("archived_at"))?.let(::JsonPrimitive) ?: JsonNull)
                 put("hasLinkedLogin", row.get("linked", Boolean::class.java))
                 put("listedPublicly", row.get("listed_publicly", Boolean::class.java))
                 put("jsPersonNumber", text("js_person_number"))
                 put("invitation", buildJsonObject {
                     val until = row.get("open_until")
                     put("status", if (until == null) "NONE" else "OPEN")
-                    if (until != null) put("expiresAt", until.toString())
+                    if (until != null) put("expiresAt", requireNotNull(rfc3339(until)))
                 })
             }, row.get("row_version", Long::class.java))
         }

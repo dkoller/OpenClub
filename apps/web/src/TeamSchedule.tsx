@@ -2,7 +2,7 @@ import { BulkEventsPanel } from './BulkEventsPanel'
 import { Reveal } from './Reveal'
 import { formatDayTime, formatRange } from './dates'
 import { fill } from './EventBits'
-import { readBookings, readVenues, type Booking, type Venue } from './venues'
+import { readAllBookings, readVenues, type Booking, type Venue } from './venues'
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Language } from './language'
 import { routeHash } from './routes'
@@ -36,7 +36,7 @@ type Clash = Booking & { series: boolean }
 
 /**
  * Which fields and halls are already booked at the draft's times, by another event than `eventId`: every copy of a
- * repeat (1.40.0), read from the venues' bookings (OpenAPI 1.30.0) in windows of at most 60 days, a moment after the
+ * repeat (1.40.0), from one read of all bookings (OpenAPI 1.42.0) per window of at most 60 days, a moment after the
  * input stops changing. The server still refuses a double booking on save.
  */
 function useClashes(draft: Draft, venues: Venue[], eventId?: string, series?: Series): Map<string, Clash> {
@@ -55,13 +55,15 @@ function useClashes(draft: Draft, venues: Venue[], eventId?: string, series?: Se
     const overlaps = (item: Booking) => item.eventId !== eventId && copies.some(copy =>
       Date.parse(item.startsAt) < Date.parse(copy.endsAt) && Date.parse(item.endsAt) > Date.parse(copy.startsAt))
     const timer = setTimeout(() => {
-      void Promise.all(venues.map(venue => Promise.all(windows.map(window => readBookings(venue.id, window.from, window.to)))
-        .then(results => [venue.id, results.flatMap(items => items === 'denied' ? [] : items).find(overlaps)] as const)
-        .catch(() => [venue.id, undefined] as const)))
+      // One read of all fields and halls per window (1.42.0); the first clash per venue counts.
+      void Promise.all(windows.map(window => readAllBookings(window.from, window.to).catch(() => 'denied' as const)))
         .then(results => {
           if (!active) return
-          setClashes(new Map(results.filter((entry): entry is readonly [string, Booking] => entry[1] !== undefined)
-            .map(([id, booking]) => [id, { ...booking, series: copies.length > 1 }])))
+          const found = new Map<string, Clash>()
+          for (const item of results.flatMap(items => items === 'denied' ? [] : items)) {
+            if (!found.has(item.venueId) && overlaps(item)) found.set(item.venueId, { ...item, series: copies.length > 1 })
+          }
+          setClashes(found)
         })
     }, 300)
     return () => { active = false; clearTimeout(timer) }

@@ -1,7 +1,7 @@
 # M1 operation-to-test coverage (synthetic; supports R04/#13 review)
 
 Maps each of the 123 registered synthetic M1 operations in
-[`openapi-v1.yaml`](openapi-v1.yaml) (version 1.41.0) to the tests that exercise it. The operation list and
+[`openapi-v1.yaml`](openapi-v1.yaml) (version 1.42.0) to the tests that exercise it. The operation list and
 documented status codes below were generated from that file and every test class named exists in
 `apps/api/src/test/kotlin/org/openclub/api`. It is a review aid. It does **not** approve the contract,
 private fields, retention or real data; those remain open in #13 and #12.
@@ -102,6 +102,7 @@ How to read the columns of test types:
 | `PUT /v1/venues/{venueId}` | 204, 400, 401, 403, 404, 409, 503 | `VenueHttpTest` (rename), `PrivateRoutesRevocationTest` (unknown 404) |
 | `DELETE /v1/venues/{venueId}` | 204, 400, 401, 403, 404, 503 | `VenueHttpTest` (coach 403; events stay without the venue; again 404), `PrivateRoutesRevocationTest` |
 | `GET /v1/venues/{venueId}/bookings` | 200, 400, 401, 403, 404, 503 | `VenueHttpTest` (team, kind, title and times only; cancelled left out; unknown 404; bad time 400), `PrivateRoutesRevocationTest` |
+| `GET /v1/venue-bookings` | 200, 400, 401, 403, 503 | `VenueHttpTest` (the same bookings with `venueId`; over 62 days and unknown parameters 400; signed out 401), web unit test |
 | `POST /v1/events/{eventId}/messages` | 200, 400, 401, 403, 404, 409, 503 | `CoachMessageHttpTest` (each audience reaches its members and guardians for children, naming the child and the sender; switch off; 10 per day then 409 `limit`; no text in the log; viewer and member 403; unknown event 403 for a team-scoped coach; squad of a training and long-past event 409; line break in the subject, long text and unknown audience 400; no mail configuration 409 `email_off`), `PrivateRoutesRevocationTest` |
 | `GET /v1/events/{eventId}/squad` | 200, 400, 401, 403, 404, 409, 503 | `EventSquadHttpTest` (every team member with answer and call-up, minors abbreviated; a training 409; viewer 403; unknown event 404), `PrivateRoutesRevocationTest` |
 | `PUT /v1/events/{eventId}/squad` | 204, 400, 401, 403, 404, 409, 503 | `EventSquadHttpTest` (newly called emailed once, a minor's guardian naming the child; saving again emails nobody; switch off stops it; training and past match 409; outsider, bad time, missing field, long point 400; player 403; leaving the team leaves the squad; own status in My schedule), `PrivateRoutesRevocationTest` |
@@ -117,6 +118,7 @@ How to read the columns of test types:
 | `PUT /v1/members/{memberId}/js-person-number` | 204, 400, 401, 403, 404, 412, 428, 503 | `EventPresenceHttpTest` (only `EDIT_MEMBERS`; letters and numbers as JSON numbers 400; 428 without and 412 with an old version; shown in My profile; audited), `PrivateRoutesRevocationTest` |
 | `PUT /v1/me/profile/contacts` | 204, 400, 401, 403, 412, 428, 503 | `MyProfileHttpTest` (Origin/CSRF and membership before body, only email/phone, adult rule 400, `If-Match` 428/412, stale after an editor's change, `SELF_CONTACTS_UPDATED`, other members untouched), `PrivateRoutesRevocationTest` |
 | `GET /v1/me/events` | 200, 400, 401, 403, 503 | `TeamEventHttpTest` (own teams, children's teams with "for", team grants add nothing, ends when the child comes of age, range errors), `PrivateRoutesRevocationTest` |
+| `GET /v1/me/events/{eventId}` | 200, 400, 401, 403, 404, 503 | `AnswerNotesHttpTest` (same as in My schedule; a coach outside the team and an unknown ID both 404; malformed 400; a past event 200), web unit test |
 | `GET /v1/teams/{teamId}/events` | 200, 400, 401, 403, 404, 503 | `TeamEventHttpTest` (viewer and manager of the team, `canManage`, exact keys in UTC, explicit range, other team 403, unknown team 404 club-wide), `PrivateRoutesRevocationTest` |
 | `POST /v1/teams/{teamId}/events` | 201, 400, 401, 403, 404, 503 | `TeamEventHttpTest` (grant before body, input rules, weekly copies, other team 403, unknown team 403/404), `TeamEventsWeeklyTest` (local time across daylight saving, 52 limit), `PrivateRoutesRevocationTest`, `TeamEventsWeeklyTest` (1.40.0: every 2 and 4 weeks) |
 | `PUT /v1/events/{eventId}` | 204, 400, 401, 403, 404, 503 | `TeamEventHttpTest` (replace and cancel, boolean as string 400, viewer 403, other team 403, unknown 404), `PrivateRoutesRevocationTest` |

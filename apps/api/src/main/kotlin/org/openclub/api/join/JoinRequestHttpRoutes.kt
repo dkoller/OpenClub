@@ -35,6 +35,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.ResolverStyle
 import java.util.UUID
 import org.openclub.api.logFailure
+import org.openclub.api.rfc3339
 
 /**
  * Join requests (OpenAPI 1.22.0, ADR-0008 addendum 26).
@@ -143,7 +144,7 @@ internal fun Application.installJoinRequestHttpRoutes(
                         requests.forEach { request -> add(buildJsonObject {
                             val a = request.application
                             put("id", request.id.toString())
-                            put("createdAt", request.createdAt.toString())
+                            put("createdAt", request.createdAt.rfc3339())
                             put("kind", a.kind.name)
                             put("firstName", a.firstName); put("lastName", a.lastName); put("dateOfBirth", a.dateOfBirth.toString())
                             put("email", a.email); put("phone", a.phone)
