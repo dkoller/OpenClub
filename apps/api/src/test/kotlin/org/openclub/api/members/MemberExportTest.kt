@@ -117,10 +117,10 @@ class MemberExportTest {
 
         // Who came and call-ups (since 1.34.0): only the member's own rows.
         val present = export["presence"]!!.jsonArray.single().jsonObject
-        assertEquals(listOf(training.toString(), teamA.toString(), "Zebras", "2026-10-01T16:00Z", "LEADER"),
+        assertEquals(listOf(training.toString(), teamA.toString(), "Zebras", "2026-10-01T16:00:00Z", "LEADER"),
             listOf("eventId", "teamId", "teamName", "startsAt", "role").map { present[it]!!.jsonPrimitive.content })
         val squad = export["squads"]!!.jsonArray.single().jsonObject
-        assertEquals(listOf(match.toString(), "Zebras", "2030-05-04T08:00Z", "2030-05-04T07:15Z", "Bus stop"),
+        assertEquals(listOf(match.toString(), "Zebras", "2030-05-04T08:00:00Z", "2030-05-04T07:15:00Z", "Bus stop"),
             listOf("eventId", "teamName", "startsAt", "meetAt", "meetingPoint").map { squad[it]!!.jsonPrimitive.content })
 
         // Left out on purpose: the login binding, the account id, other members and the audit trail.

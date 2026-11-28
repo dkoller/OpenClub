@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { loadClubAccess, signOut, type ClubAccess } from './auth'
 import { forgetPushOnSignOut } from './push'
 import { readPublicClubName } from './publicClub'
@@ -66,8 +66,14 @@ export function App() {
   // a reload, since this tab's code may no longer read the server's answers.
   const [ended, setEnded] = useState(false)
   const [update, setUpdate] = useState(false)
+  // Only a session that was there can end: while signed out, a 401 (push status, an old link) changes nothing.
+  const signedIn = useRef(false)
+  signedIn.current = !loggingOut && (access?.state === 'ready' || access?.state === 'not-member')
   useEffect(() => {
-    const signedOut = () => { setEnded(true); setAccess({ state: 'signed-out' }) }
+    const signedOut = () => {
+      if (!signedIn.current) return
+      setEnded(true); setAccess({ state: 'signed-out' })
+    }
     const newer = () => setUpdate(true)
     window.addEventListener(SIGNED_OUT, signedOut)
     window.addEventListener(UPDATE_AVAILABLE, newer)

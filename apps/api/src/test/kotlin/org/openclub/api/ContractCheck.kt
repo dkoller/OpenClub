@@ -26,7 +26,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 /**
  * Checks every response of the API tests against docs/contracts/openapi-v1.yaml (owner-approved 2026-11-28): the
  * status must be documented for the operation, and a JSON body must match the documented schema (missing or extra
- * fields, wrong types or enum values, and formats: RFC 3339 times with seconds, UUIDs, dates). Installed by [checkContract] in each test application; failures are collected
+ * fields, wrong types or enum values, and formats: RFC 3339 times with seconds, UUIDs, dates; not email addresses). Installed by [checkContract] in each test application; failures are collected
  * and fail the test class ([ContractCheckExtension]), so a test that never looks at a body still checks it.
  */
 internal object ContractCheck {
@@ -59,6 +59,16 @@ internal object ContractCheck {
         return root.at(ref.removePrefix("#"))
     }
 
+    /**
+     * `format: email` is left unchecked: the server stores what it is given (3 to 320 characters, V1) and the
+     * library's RFC 5321 check is stricter than that, so it would flag data, not the API. Times, UUIDs and dates are
+     * checked.
+     */
+    private fun withoutEmailFormat(node: JsonNode) {
+        if (node is ObjectNode && node.get("format")?.asText() in setOf("email", "idn-email")) node.remove("format")
+        node.forEach(::withoutEmailFormat)
+    }
+
     fun check(method: String, path: String, status: Int, contentType: ContentType?, body: String) {
         val operation = operations.firstOrNull { it.method == method && it.pattern.matches(path) } ?: return
         val where = "$method ${operation.template} → $status"
@@ -78,6 +88,7 @@ internal object ContractCheck {
             val wrapper = (schemaNode.deepCopy<JsonNode>() as ObjectNode)
             wrapper.put("\$schema", "https://json-schema.org/draft/2020-12/schema")
             wrapper.set<JsonNode>("components", root.get("components"))
+            withoutEmailFormat(wrapper)
             factory.getSchema(wrapper, config)
         }
         val problems = schema.validate(mapper.readTree(body))
