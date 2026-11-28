@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
-  answerable, answerAttendance, clearAttendance, createEvents, deleteEvent, formatWhen, instants, localParts, readAttendance, seriesInstants,
+  answerable, answerAttendance, clearAttendance, createEvents, deleteEvent, formatWhen, instants, localParts, readAttendance, readMyEvent, seriesInstants,
   readMyEvents, readTeamEvents, remindMissing, replaceEvent,
 } from './events'
 
@@ -168,5 +168,15 @@ describe('answer reminders', () => {
     await createEvents('t', input, '2026-03-01', 'c', request, 'Europe/Zurich')
     expect(JSON.parse(request.mock.calls[0][1].body).repeatEveryWeeks).toBe(2)
     expect(JSON.parse(request.mock.calls[1][1].body)).not.toHaveProperty('repeatEveryWeeks')
+  })
+
+  it('reads one event of My schedule, null when it is not the caller’s', async () => {
+    const mine = { ...event, for: [{ id: 'k1', firstName: 'Kim', response: 'YES', note: null, squad: null }] }
+    const one = vi.fn().mockResolvedValue(res(200, mine))
+    expect(await readMyEvent('e/1', one)).toEqual(mine)
+    expect(one.mock.calls[0][0]).toBe('/api/v1/me/events/e%2F1')
+    expect(await readMyEvent('e1', vi.fn().mockResolvedValue(res(404)))).toBeNull()
+    expect(await readMyEvent('e1', vi.fn().mockResolvedValue(res(403)))).toBe('denied')
+    await expect(readMyEvent('e1', vi.fn().mockResolvedValue(res(200, { ...mine, extra: 1 })))).rejects.toThrow()
   })
 })

@@ -45,6 +45,7 @@ import java.time.format.ResolverStyle
 import java.time.temporal.ChronoUnit
 import java.time.format.DateTimeParseException
 import java.util.UUID
+import org.openclub.api.rfc3339
 
 /**
  * Trainings and events (OpenAPI 1.10.0, ADR-0008 addendum 13): reading, creating, changing in bulk and deleting them.
@@ -73,6 +74,18 @@ internal fun Application.installTeamEventHttpRoutes(
                     put("items", buildJsonArray { page.events.forEach { add(it.json(withFor = true)) } })
                     put("truncated", page.truncated)
                 })
+            }
+        }
+        // One event of My schedule (1.42.0): 404 for an event none of the caller's people can see, as for a missing one.
+        get("/api/v1/me/events/{eventId}") {
+            call.readSession(sessions, cookies) { actor ->
+                if (!database.onDatabaseThread { TeamEvents(it).isMember(actor.accountId) }) {
+                    return@readSession call.refuse(HttpStatusCode.Forbidden, "forbidden")
+                }
+                val event = call.uuid("eventId") ?: return@readSession call.refuse(HttpStatusCode.BadRequest, "invalid")
+                val found = database.onDatabaseThread { TeamEvents(it).mineOne(actor.accountId, event) }
+                    ?: return@readSession call.refuse(HttpStatusCode.NotFound, "not_found")
+                call.respondJson(found.json(withFor = true))
             }
         }
         get("/api/v1/teams/{teamId}/events") {
@@ -316,15 +329,15 @@ private fun TeamEvents.Event.json(withFor: Boolean) = buildJsonObject {
     put("teamName", teamName)
     put("kind", kind.name)
     put("title", title)
-    put("startsAt", startsAt.toString())
-    put("endsAt", endsAt.toString())
+    put("startsAt", startsAt.rfc3339())
+    put("endsAt", endsAt.rfc3339())
     put("location", location?.let(::JsonPrimitive) ?: JsonNull)
     put("notes", notes?.let(::JsonPrimitive) ?: JsonNull)
     put("cancelled", cancelled)
     put("counts", counts.json())
     put("venueId", venueId?.let { JsonPrimitive(it.toString()) } ?: JsonNull)
     put("venueName", venueName?.let(::JsonPrimitive) ?: JsonNull)
-    put("answersUntil", answersUntil?.let { JsonPrimitive(it.toString()) } ?: JsonNull)
+    put("answersUntil", answersUntil?.let { JsonPrimitive(it.rfc3339()) } ?: JsonNull)
     if (withFor) put("for", buildJsonArray {
         forMembers.forEach { add(buildJsonObject {
             put("id", it.id.toString()); put("firstName", it.firstName)
@@ -361,7 +374,7 @@ private suspend fun <T> venueRace(block: suspend () -> T): T? = try {
 private suspend fun ApplicationCall.venueTaken(clash: TeamEvents.Clash) = respondText(buildJsonObject {
     put("code", "venue_taken")
     put("clash", buildJsonObject {
-        put("teamName", clash.teamName); put("title", clash.title); put("startsAt", clash.startsAt.toString())
+        put("teamName", clash.teamName); put("title", clash.title); put("startsAt", clash.startsAt.rfc3339())
     })
 }.toString(), ContentType.Application.Json, HttpStatusCode.Conflict)
 

@@ -244,4 +244,22 @@ class AnswerNotesHttpTest {
             assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Post, "/api/v1/teams/$team/events", "coach", body(bad)).status, bad)
         }
     }
+
+    @Test
+    fun oneEventOfMySchedule() = app {
+        val event = event(2)
+        assertEquals(HttpStatusCode.NoContent, answer(event, "player", """{"response":"YES","note":"on time"}""").status)
+        val one = send(HttpMethod.Get, "/api/v1/me/events/$event", "player")
+        assertEquals(HttpStatusCode.OK, one.status, one.bodyAsText())
+        val listed = send(HttpMethod.Get, "/api/v1/me/events?to=${at(5)}", "player").json().getValue("items").jsonArray
+            .single { it.jsonObject.getValue("id").jsonPrimitive.content == event }
+        assertEquals(listed, one.json(), "the same as in My schedule")
+        // Not in the team (the coach only manages it), unknown or malformed: 404, 404, 400.
+        assertEquals(HttpStatusCode.NotFound, send(HttpMethod.Get, "/api/v1/me/events/$event", "coach").status)
+        assertEquals(HttpStatusCode.NotFound, send(HttpMethod.Get, "/api/v1/me/events/${UUID.randomUUID()}", "player").status)
+        assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Get, "/api/v1/me/events/nope", "player").status)
+        // Also after the event and outside the default eight weeks.
+        sql { it.execute("UPDATE team_events SET starts_at = now() - INTERVAL '400 days', ends_at = now() - INTERVAL '399 days' WHERE id = ?::uuid", event) }
+        assertEquals(HttpStatusCode.OK, send(HttpMethod.Get, "/api/v1/me/events/$event", "player").status)
+    }
 }

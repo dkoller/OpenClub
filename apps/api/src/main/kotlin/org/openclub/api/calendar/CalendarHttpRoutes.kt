@@ -23,6 +23,7 @@ import org.openclub.api.readSession
 import org.openclub.api.refuse
 import org.openclub.api.respondJson
 import org.openclub.api.logFailure
+import org.openclub.api.rfc3339
 
 /**
  * Calendar feeds (OpenAPI 1.17.0, ADR-0008 addendum 21). The member's own feed is managed with a session
@@ -43,7 +44,7 @@ internal fun Application.installCalendarHttpRoutes(
                     ?: return@readSession call.refuse(HttpStatusCode.Forbidden, "forbidden")
                 call.respondJson(buildJsonObject {
                     put("active", status.active)
-                    put("createdAt", status.createdAt?.let { JsonPrimitive(it.toString()) } ?: JsonNull)
+                    put("createdAt", status.createdAt?.let { JsonPrimitive(it.rfc3339()) } ?: JsonNull)
                 })
             }
         }

@@ -18,7 +18,7 @@ const words = {
 /** One event: when and where, the answers of the member and their children, then helper shifts and rides. */
 export function EventPage({ eventId, language, csrfToken, self }: { eventId: string; language: Language; csrfToken: string; self: string | null }) {
   const t = { ...eventWords[language], ...words[language] }
-  const { events, state, busy, notice, respond, saveNote } = useMyEvents(csrfToken)
+  const { events, state, busy, notice, respond, saveNote } = useMyEvents(csrfToken, eventId)
   const event = events?.find(item => item.id === eventId)
   return <>
     <BackLink href={routeHash({ page: 'schedule' })} label={t.back} />

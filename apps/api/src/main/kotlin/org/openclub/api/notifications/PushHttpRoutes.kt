@@ -27,6 +27,7 @@ import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeParseException
 import java.util.UUID
+import org.openclub.api.rfc3339
 
 /** A member's own push subscriptions and the messages their devices fetch when woken (OpenAPI 1.33.0). */
 internal class PushSubscriptions(private val database: DSLContext) {
@@ -118,7 +119,7 @@ internal fun Application.installPushHttpRoutes(
                 call.respondJson(buildJsonObject {
                     put("items", buildJsonArray {
                         items.forEach { add(buildJsonObject {
-                            put("kind", it.kind); put("subject", it.subject); put("createdAt", it.createdAt.toString())
+                            put("kind", it.kind); put("subject", it.subject); put("createdAt", it.createdAt.rfc3339())
                         }) }
                     })
                 })

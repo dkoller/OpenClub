@@ -14,6 +14,7 @@ import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.UUID
+import org.openclub.api.rfc3339
 
 /**
  * Export of everything the installation stores about one member (privacy proposal section 4: JSON for a
@@ -138,8 +139,8 @@ internal class MemberExport(private val database: DSLContext) {
                     put("gender", text("gender"))
                     put("isPlayer", member.get("is_player", Boolean::class.java))
                     put("role", text("role"))
-                    put("createdAt", text("created_at"))
-                    put("archivedAt", text("archived_at"))
+                    put("createdAt", rfc3339(member.get("created_at"))?.let(::JsonPrimitive) ?: JsonNull)
+                    put("archivedAt", rfc3339(member.get("archived_at"))?.let(::JsonPrimitive) ?: JsonNull)
                     put("hasLinkedLogin", member.get("has_login", Boolean::class.java))
                     put("listedPublicly", member.get("listed_publicly", Boolean::class.java))
                     put("jsPersonNumber", text("js_person_number"))
@@ -151,7 +152,7 @@ internal class MemberExport(private val database: DSLContext) {
                     invitations.forEach {
                         add(buildJsonObject {
                             for ((i, name) in listOf("createdAt", "expiresAt", "usedAt", "revokedAt").withIndex()) {
-                                put(name, it.get(i)?.toString()?.let(::JsonPrimitive) ?: JsonNull)
+                                put(name, rfc3339(it.get(i))?.let(::JsonPrimitive) ?: JsonNull)
                             }
                         })
                     }
@@ -177,9 +178,9 @@ internal class MemberExport(private val database: DSLContext) {
                     attendance.forEach {
                         add(buildJsonObject {
                             put("eventId", it.get(0).toString())
-                            put("startsAt", it.get(1, OffsetDateTime::class.java).withOffsetSameInstant(ZoneOffset.UTC).toString())
+                            put("startsAt", it.get(1, OffsetDateTime::class.java).rfc3339())
                             put("response", it.get(2).toString())
-                            put("answeredAt", it.get(3, OffsetDateTime::class.java).withOffsetSameInstant(ZoneOffset.UTC).toString())
+                            put("answeredAt", it.get(3, OffsetDateTime::class.java).rfc3339())
                             put("note", it.get(4)?.toString()?.let(::JsonPrimitive) ?: JsonNull)
                         })
                     }
@@ -190,9 +191,9 @@ internal class MemberExport(private val database: DSLContext) {
                             put("shiftId", it.get(0).toString())
                             put("eventId", it.get(1).toString())
                             put("title", it.get(2).toString())
-                            put("startsAt", it.get(3, OffsetDateTime::class.java).withOffsetSameInstant(ZoneOffset.UTC).toString())
-                            put("endsAt", it.get(4, OffsetDateTime::class.java).withOffsetSameInstant(ZoneOffset.UTC).toString())
-                            put("signedUpAt", it.get(5, OffsetDateTime::class.java).withOffsetSameInstant(ZoneOffset.UTC).toString())
+                            put("startsAt", it.get(3, OffsetDateTime::class.java).rfc3339())
+                            put("endsAt", it.get(4, OffsetDateTime::class.java).rfc3339())
+                            put("signedUpAt", it.get(5, OffsetDateTime::class.java).rfc3339())
                         })
                     }
                 })
@@ -204,16 +205,16 @@ internal class MemberExport(private val database: DSLContext) {
                     rides.forEach { add(buildJsonObject {
                         put("rideId", it.get(0).toString()); put("eventId", it.get(1).toString()); put("role", it.get(2).toString())
                         put("direction", it.get(3).toString())
-                        put("departsAt", it.get(4, OffsetDateTime::class.java).withOffsetSameInstant(ZoneOffset.UTC).toString())
+                        put("departsAt", it.get(4, OffsetDateTime::class.java).rfc3339())
                     }) }
                 })
                 put("rideRequests", buildJsonArray {
                     rideRequests.forEach { add(buildJsonObject {
                         put("eventId", it.get(0).toString()); put("direction", it.get(1).toString())
-                        put("requestedAt", it.get(2, OffsetDateTime::class.java).withOffsetSameInstant(ZoneOffset.UTC).toString())
+                        put("requestedAt", it.get(2, OffsetDateTime::class.java).rfc3339())
                     }) }
                 })
-                fun utc(value: Any?) = (value as OffsetDateTime?)?.withOffsetSameInstant(ZoneOffset.UTC)?.toString()
+                fun utc(value: Any?) = rfc3339(value)
                     ?.let(::JsonPrimitive) ?: JsonNull
                 put("presence", buildJsonArray {
                     presence.forEach { add(buildJsonObject {

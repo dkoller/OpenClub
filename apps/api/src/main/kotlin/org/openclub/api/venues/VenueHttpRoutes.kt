@@ -27,6 +27,7 @@ import java.time.Duration
 import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
 import java.util.UUID
+import org.openclub.api.rfc3339
 
 /**
  * Fields and halls (OpenAPI 1.30.0, ADR-0008 addendum 34). Reads need an active membership (403); changes need
@@ -69,7 +70,26 @@ internal fun Application.installVenueHttpRoutes(
                     put("items", buildJsonArray {
                         bookings.forEach { add(buildJsonObject {
                             put("eventId", it.eventId.toString()); put("teamName", it.teamName); put("kind", it.kind)
-                            put("title", it.title); put("startsAt", it.startsAt.toString()); put("endsAt", it.endsAt.toString())
+                            put("title", it.title); put("startsAt", it.startsAt.rfc3339()); put("endsAt", it.endsAt.rfc3339())
+                        }) }
+                    })
+                })
+            }
+        }
+        // Every field and hall in one read (1.42.0): the same rules and fields as one venue's bookings, plus venueId.
+        get("/api/v1/venue-bookings") {
+            call.readSession(sessions, cookies) { actor ->
+                if (!database.onDatabaseThread { Venues(it).isMember(actor.accountId) }) {
+                    return@readSession call.refuse(HttpStatusCode.Forbidden, "forbidden")
+                }
+                val range = call.range() ?: return@readSession call.refuse(HttpStatusCode.BadRequest, "invalid")
+                val bookings = database.onDatabaseThread { Venues(it).allBookings(range.first, range.second) }
+                call.respondJson(buildJsonObject {
+                    put("items", buildJsonArray {
+                        bookings.forEach { (venue, it) -> add(buildJsonObject {
+                            put("venueId", venue.toString())
+                            put("eventId", it.eventId.toString()); put("teamName", it.teamName); put("kind", it.kind)
+                            put("title", it.title); put("startsAt", it.startsAt.rfc3339()); put("endsAt", it.endsAt.rfc3339())
                         }) }
                     })
                 })

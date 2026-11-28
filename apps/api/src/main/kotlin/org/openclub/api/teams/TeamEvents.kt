@@ -18,6 +18,7 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.UUID
+import org.openclub.api.rfc3339
 
 /**
  * Team trainings and events (OpenAPI 1.10.0, ADR-0008 addendum 13). Managing needs `MANAGE_TEAMS` for the event's
@@ -109,8 +110,17 @@ internal class TeamEvents(
     }
 
     /** The events of the actor's own teams and of their current minors' teams, each with whom it is for. */
-    fun mine(actor: UUID, from: OffsetDateTime, to: OffsetDateTime): Page? {
+    /**
+     * One event of My schedule (OpenAPI 1.42.0): the same as in [mine], at any time; null when the actor's people are
+     * not in its team (or it does not exist), so the caller cannot tell the two apart.
+     */
+    fun mineOne(actor: UUID, eventId: UUID): Event? = mine(actor, null, null, eventId)?.events?.firstOrNull()
+
+    fun mine(actor: UUID, from: OffsetDateTime?, to: OffsetDateTime?, eventId: UUID? = null): Page? {
         if (!isMember(actor)) return null
+        // Either the time range or one event (1.42.0); the binds follow the condition chosen.
+        val (where, binds) = if (eventId != null) "e.id = ?::uuid" to arrayOf<Any?>(eventId.toString())
+            else "e.ends_at > ?::timestamptz AND e.starts_at < ?::timestamptz" to arrayOf<Any?>(from.toString(), to.toString())
         val rows = database.fetch(
             """WITH me AS (SELECT m.id, m.first_name FROM members m WHERE m.account_id = ? AND ${ActorSql.activeVerified("m")}),
                     people AS (
@@ -139,15 +149,15 @@ internal class TeamEvents(
                JOIN teams team ON team.id = e.team_id
                JOIN member_team_assignments a ON a.team_id = e.team_id
                JOIN people p ON p.id = a.member_id
-               WHERE e.ends_at > ?::timestamptz AND e.starts_at < ?::timestamptz
+               WHERE $where
                GROUP BY e.id, team.name
-               ORDER BY e.starts_at, e.id LIMIT ${LIMIT + 1}""", actor, from.toString(), to.toString())
+               ORDER BY e.starts_at, e.id LIMIT ${LIMIT + 1}""", actor, *binds)
         return page(rows.map { row ->
             val forMembers = Json.parseToJsonElement(row.get("for_members", String::class.java)).jsonArray.map {
                 val person = it.jsonObject
                 val squad = (person["squad"] as? kotlinx.serialization.json.JsonObject)?.let { value ->
                     Squad(value.getValue("called").jsonPrimitive.content == "true",
-                        value["meetAt"]?.jsonPrimitive?.contentOrNull?.let { at -> OffsetDateTime.parse(at).withOffsetSameInstant(java.time.ZoneOffset.UTC).toString() },
+                        value["meetAt"]?.jsonPrimitive?.contentOrNull?.let { at -> OffsetDateTime.parse(at).rfc3339() },
                         value["meetingPoint"]?.jsonPrimitive?.contentOrNull)
                 }
                 For(UUID.fromString(person.getValue("id").jsonPrimitive.content), person.getValue("firstName").jsonPrimitive.content,

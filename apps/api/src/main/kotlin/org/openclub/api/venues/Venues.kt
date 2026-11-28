@@ -13,6 +13,11 @@ import java.util.UUID
  * statement as each write. Venues are club content without personal data and are not audited.
  */
 internal class Venues(private val database: DSLContext) {
+    companion object {
+        /** Bookings of all venues in one read (62 days at most). */
+        const val ALL_LIMIT = 2000
+    }
+
     data class Venue(val id: UUID, val name: String)
 
     data class Booking(
@@ -43,6 +48,17 @@ internal class Venues(private val database: DSLContext) {
             it.get("title", String::class.java),
             it.get("starts_at", OffsetDateTime::class.java).withOffsetSameInstant(ZoneOffset.UTC),
             it.get("ends_at", OffsetDateTime::class.java).withOffsetSameInstant(ZoneOffset.UTC))
+    }
+
+    /** Every venue's bookings overlapping [from]..[to] (OpenAPI 1.42.0), at most [ALL_LIMIT], with the venue. */
+    fun allBookings(from: OffsetDateTime, to: OffsetDateTime): List<Pair<UUID, Booking>> = database.fetch(
+        """SELECT e.venue_id, e.id, t.name AS team_name, e.kind, e.title, e.starts_at, e.ends_at
+           FROM team_events e JOIN teams t ON t.id = e.team_id
+           WHERE e.venue_id IS NOT NULL AND NOT e.cancelled AND e.ends_at > ?::timestamptz AND e.starts_at < ?::timestamptz
+           ORDER BY e.starts_at, e.venue_id, e.id LIMIT $ALL_LIMIT""", from.toString(), to.toString()).map {
+        it.get("venue_id", UUID::class.java) to Booking(it.get("id", UUID::class.java), it.get("team_name", String::class.java),
+            it.get("kind", String::class.java), it.get("title", String::class.java),
+            it.get("starts_at", OffsetDateTime::class.java), it.get("ends_at", OffsetDateTime::class.java))
     }
 
     sealed interface Created {

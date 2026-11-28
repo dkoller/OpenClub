@@ -29,6 +29,7 @@ import org.openclub.api.notifications.Notifier
 import java.time.DateTimeException
 import java.time.OffsetDateTime
 import java.util.UUID
+import org.openclub.api.rfc3339
 
 /**
  * Carpooling (OpenAPI 1.21.0, ADR-0008 addendum 25). Order of answers: session (401); for changes exact Origin and
@@ -63,7 +64,7 @@ internal fun Application.installRideHttpRoutes(
                                 put("direction", ride.direction.name)
                                 put("seats", ride.seats)
                                 put("meetingPoint", ride.meetingPoint)
-                                put("departsAt", ride.departsAt.toString())
+                                put("departsAt", ride.departsAt.rfc3339())
                                 put("driverPhone", ride.driverPhone?.let(::JsonPrimitive) ?: JsonNull)
                                 put("passengers", buildJsonArray {
                                     ride.passengers.forEach { add(buildJsonObject {

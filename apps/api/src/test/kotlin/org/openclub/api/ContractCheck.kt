@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory
 import com.networknt.schema.JsonSchema
 import com.networknt.schema.JsonSchemaFactory
+import com.networknt.schema.SchemaValidatorsConfig
 import com.networknt.schema.SpecVersion
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -25,7 +26,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 /**
  * Checks every response of the API tests against docs/contracts/openapi-v1.yaml (owner-approved 2026-11-28): the
  * status must be documented for the operation, and a JSON body must match the documented schema (missing or extra
- * fields, wrong types or enum values). Installed by [checkContract] in each test application; failures are collected
+ * fields, wrong types or enum values, and formats: RFC 3339 times with seconds, UUIDs, dates). Installed by [checkContract] in each test application; failures are collected
  * and fail the test class ([ContractCheckExtension]), so a test that never looks at a body still checks it.
  */
 internal object ContractCheck {
@@ -34,6 +35,8 @@ internal object ContractCheck {
         ObjectMapper(YAMLFactory()).readTree(File(requireNotNull(System.getProperty("openclub.contract")) { "openclub.contract" }))
     }
     private val factory = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012)
+    // Formats are checked too: a `date-time` must be RFC 3339 with seconds, a `uuid` a UUID, a `date` a date.
+    private val config = SchemaValidatorsConfig.builder().formatAssertionsEnabled(true).build()
     private val schemas = ConcurrentHashMap<String, JsonSchema>()
     val failures = ConcurrentLinkedQueue<String>()
 
@@ -75,7 +78,7 @@ internal object ContractCheck {
             val wrapper = (schemaNode.deepCopy<JsonNode>() as ObjectNode)
             wrapper.put("\$schema", "https://json-schema.org/draft/2020-12/schema")
             wrapper.set<JsonNode>("components", root.get("components"))
-            factory.getSchema(wrapper)
+            factory.getSchema(wrapper, config)
         }
         val problems = schema.validate(mapper.readTree(body))
         if (problems.isNotEmpty()) failures += "$where: " + problems.joinToString("; ") { it.message }

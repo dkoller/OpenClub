@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
-import { answerAttendance, clearAttendance, readMyEvents, type AttendanceResponse, type MyEvent } from './events'
+import { answerAttendance, clearAttendance, readMyEvent, readMyEvents, type AttendanceResponse, type MyEvent } from './events'
 
 export type Notice = 'closed' | 'denied' | 'failed'
 
-/** The member's next eight weeks (GET /v1/me/events) and answering for themselves or a child. */
-export function useMyEvents(csrfToken: string) {
+/**
+ * The member's next eight weeks (GET /v1/me/events), or with [eventId] only that event (GET /v1/me/events/{eventId},
+ * 1.42.0: the event page reloads just it after an answer), and answering for themselves or a child.
+ */
+export function useMyEvents(csrfToken: string, eventId?: string) {
   const [events, setEvents] = useState<MyEvent[] | null>(null)
   const [truncated, setTruncated] = useState(false)
   const [state, setState] = useState<'loading' | 'ready' | 'denied' | 'error'>('loading')
@@ -14,13 +17,16 @@ export function useMyEvents(csrfToken: string) {
 
   useEffect(() => {
     let active = true
-    readMyEvents().then(result => {
+    const read = eventId
+      ? readMyEvent(eventId).then(event => event === 'denied' ? event : { items: event ? [event] : [], truncated: false })
+      : readMyEvents()
+    read.then(result => {
       if (!active) return
       if (result === 'denied') { setState('denied'); return }
       setEvents(result.items); setTruncated(result.truncated); setState('ready')
     }).catch(() => { if (active) setState('error') })
     return () => { active = false }
-  }, [revision])
+  }, [revision, eventId])
 
   /** Choosing the current answer again clears it. */
   async function respond(event: MyEvent, memberId: string, current: AttendanceResponse | null, next: AttendanceResponse) {

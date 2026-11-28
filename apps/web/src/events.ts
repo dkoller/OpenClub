@@ -72,7 +72,20 @@ export async function readMyEvents(request: typeof fetch = fetch): Promise<{ ite
   return { items: body.items as MyEvent[], truncated: body.truncated as boolean }
 }
 
-/** The next eight weeks of one team's events, and whether the caller may change them. */
+/**
+ * One event of My schedule (OpenAPI 1.42.0), at any time; null when it is not (or no longer) one of the caller's
+ * people's events: the server answers 404 for both.
+ */
+export async function readMyEvent(eventId: string, request: typeof fetch = fetch): Promise<MyEvent | null | 'denied'> {
+  const response = await request('/api/v1/me/events/' + encodeURIComponent(eventId), { credentials: 'same-origin', cache: 'no-store' })
+  if (response.status === 401 || response.status === 403) return 'denied'
+  if (response.status === 404) return null
+  if (!response.ok) throw new Error('Event unavailable')
+  const body: unknown = await response.json()
+  if (!isMyEvent(body)) throw new Error('Invalid event')
+  return body
+}
+
 /** A team's events; without [range] the server's default (from now, eight weeks ahead). */
 export async function readTeamEvents(teamId: string, request: typeof fetch = fetch, range?: { from: Date; to: Date }):
   Promise<{ items: TeamEvent[]; truncated: boolean; canManage: boolean } | 'denied'> {

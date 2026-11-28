@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { byDay, changeVenue, isoWeek, readBookings, readVenues, readWeek, weekStart } from './venues'
+import { byDay, changeVenue, isoWeek, readAllBookings, readVenues, readWeek, weekStart } from './venues'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
@@ -8,9 +8,12 @@ describe('venues', () => {
     const list = { canManage: false, items: [{ id: 'v', name: 'Halle Süd' }] }
     expect(await readVenues(vi.fn().mockResolvedValue(json(list)))).toEqual(list)
     await expect(readVenues(vi.fn().mockResolvedValue(json({ items: [] })))).rejects.toThrow()
-    const booking = { eventId: 'e', teamName: 'U12', kind: 'TRAINING', title: 'Training', startsAt: 'a', endsAt: 'b' }
-    expect(await readBookings('v', 'f', 't', vi.fn().mockResolvedValue(json({ items: [booking] })))).toEqual([booking])
-    await expect(readBookings('v', 'f', 't', vi.fn().mockResolvedValue(json({ items: [{ ...booking, phone: '1' }] })))).rejects.toThrow()
+    const booking = { venueId: 'v', eventId: 'e', teamName: 'U12', kind: 'TRAINING', title: 'Training', startsAt: 'a', endsAt: 'b' }
+    const all = vi.fn().mockResolvedValue(json({ items: [booking] }))
+    expect(await readAllBookings('f', 't', all)).toEqual([booking])
+    expect(all.mock.calls[0][0]).toBe('/api/v1/venue-bookings?from=f&to=t')
+    await expect(readAllBookings('f', 't', vi.fn().mockResolvedValue(json({ items: [{ ...booking, phone: '1' }] })))).rejects.toThrow()
+    expect(await readAllBookings('f', 't', vi.fn().mockResolvedValue(json({}, 403)))).toBe('denied')
   })
 
   it('maps changes', async () => {
@@ -36,12 +39,13 @@ describe('venues', () => {
     expect(days[3].items.map(item => item.venueName)).toEqual(['Feld', 'Halle'])
   })
 
-  it('reads one week of every venue', async () => {
-    const request = vi.fn().mockImplementation(() => Promise.resolve(json({ items: [] })))
+  it('reads one week of the chosen venues in one request', async () => {
+    const at = { eventId: 'e', teamName: 'U12', kind: 'TRAINING', title: 'T', startsAt: 'a', endsAt: 'b' }
+    const request = vi.fn().mockResolvedValue(json({ items: [{ ...at, venueId: 'a' }, { ...at, eventId: 'f', venueId: 'c' }] }))
     const monday = new Date(2026, 10, 23)
-    expect(await readWeek([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], monday, request)).toEqual([])
-    expect(request).toHaveBeenCalledTimes(2)
-    expect(String(request.mock.calls[1][0])).toContain('/api/v1/venues/b/bookings?from=')
-    expect(await readWeek([{ id: 'a', name: 'A' }], monday, vi.fn().mockResolvedValue(json({}, 404)))).toBe('denied')
+    expect(await readWeek([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], monday, request)).toEqual([{ ...at, venueName: 'A' }])
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(String(request.mock.calls[0][0])).toContain('/api/v1/venue-bookings?from=')
+    expect(await readWeek([{ id: 'a', name: 'A' }], monday, vi.fn().mockResolvedValue(json({}, 403)))).toBe('denied')
   })
 })

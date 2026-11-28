@@ -5,6 +5,7 @@ import { readPublicClubName } from './publicClub'
 import { LanguageChoice } from './LanguageChoice'
 import { readPreferredLanguage, type Language } from './language'
 import { loadAccess, hasAdmin, noAccess, type Access } from './access'
+import { SIGNED_OUT, UPDATE_AVAILABLE } from './network'
 import { parseRoute, routeHash, tabOf, type Route } from './routes'
 import { fetchMyProfile } from './myProfile'
 import { PublicMembers } from './PublicMembers'
@@ -23,10 +24,10 @@ import { AdminPage, type ClubState } from './AdminPage'
 import { secretFromHash } from './invitations'
 
 const translations = {
-  de: { loading: 'Anmeldung wird geprüft…', signedOut: 'Bitte anmelden.', notMember: 'Für dieses Konto besteht noch keine Vereinsmitgliedschaft.', ready: 'Angemeldet und für diesen Verein berechtigt.', unavailable: 'Dienst momentan nicht verfügbar.', retry: 'Erneut versuchen', login: 'Anmelden', logout: 'Abmelden', loggingOut: 'Abmeldung läuft…', error: 'Abmelden fehlgeschlagen.', language: 'Sprache', heading: 'Mitgliederbereich', intro: 'Termine, Antworten und Fahrten für Mitglieder und Eltern.', start: 'Start', schedule: 'Termine', family: 'Familie', team: 'Team', admin: 'Verwaltung', main: 'Hauptnavigation' },
-  en: { loading: 'Checking sign-in…', signedOut: 'Please sign in.', notMember: 'This account is not yet a club member.', ready: 'Signed in and authorized for this club.', unavailable: 'Service temporarily unavailable.', retry: 'Try again', login: 'Sign in', logout: 'Sign out', loggingOut: 'Signing out…', error: 'Could not sign out.', language: 'Language', heading: 'Members area', intro: 'Events, answers and rides for members and parents.', start: 'Start', schedule: 'Schedule', family: 'Family', team: 'Team', admin: 'Administration', main: 'Main navigation' },
-  fr: { loading: 'Vérification de connexion…', signedOut: 'Veuillez vous connecter.', notMember: 'Ce compte ne fait pas encore partie du club.', ready: 'Connecté et autorisé pour ce club.', unavailable: 'Service temporairement indisponible.', retry: 'Réessayer', login: 'Se connecter', logout: 'Se déconnecter', loggingOut: 'Déconnexion en cours…', error: 'Déconnexion impossible.', language: 'Langue', heading: 'Espace membres', intro: 'Événements, réponses et covoiturage pour membres et parents.', start: 'Accueil', schedule: 'Agenda', family: 'Famille', team: 'Équipe', admin: 'Administration', main: 'Navigation principale' },
-  it: { loading: 'Verifica accesso…', signedOut: 'Effettua l’accesso.', notMember: 'Questo account non è ancora membro del club.', ready: 'Accesso effettuato e autorizzato per questo club.', unavailable: 'Servizio temporaneamente non disponibile.', retry: 'Riprova', login: 'Accedi', logout: 'Esci', loggingOut: 'Disconnessione…', error: 'Impossibile disconnettersi.', language: 'Lingua', heading: 'Area membri', intro: 'Eventi, risposte e passaggi per membri e genitori.', start: 'Inizio', schedule: 'Calendario', family: 'Famiglia', team: 'Squadra', admin: 'Amministrazione', main: 'Navigazione principale' },
+  de: { ended: 'Ihre Anmeldung ist abgelaufen. Bitte neu anmelden.', update: 'Eine neue Version ist da.', reload: 'Neu laden', loading: 'Anmeldung wird geprüft…', signedOut: 'Bitte anmelden.', notMember: 'Für dieses Konto besteht noch keine Vereinsmitgliedschaft.', ready: 'Angemeldet und für diesen Verein berechtigt.', unavailable: 'Dienst momentan nicht verfügbar.', retry: 'Erneut versuchen', login: 'Anmelden', logout: 'Abmelden', loggingOut: 'Abmeldung läuft…', error: 'Abmelden fehlgeschlagen.', language: 'Sprache', heading: 'Mitgliederbereich', intro: 'Termine, Antworten und Fahrten für Mitglieder und Eltern.', start: 'Start', schedule: 'Termine', family: 'Familie', team: 'Team', admin: 'Verwaltung', main: 'Hauptnavigation' },
+  en: { ended: 'Your sign-in has expired. Please sign in again.', update: 'A new version is available.', reload: 'Reload', loading: 'Checking sign-in…', signedOut: 'Please sign in.', notMember: 'This account is not yet a club member.', ready: 'Signed in and authorized for this club.', unavailable: 'Service temporarily unavailable.', retry: 'Try again', login: 'Sign in', logout: 'Sign out', loggingOut: 'Signing out…', error: 'Could not sign out.', language: 'Language', heading: 'Members area', intro: 'Events, answers and rides for members and parents.', start: 'Start', schedule: 'Schedule', family: 'Family', team: 'Team', admin: 'Administration', main: 'Main navigation' },
+  fr: { ended: 'Votre connexion a expiré. Veuillez vous reconnecter.', update: 'Une nouvelle version est disponible.', reload: 'Recharger', loading: 'Vérification de connexion…', signedOut: 'Veuillez vous connecter.', notMember: 'Ce compte ne fait pas encore partie du club.', ready: 'Connecté et autorisé pour ce club.', unavailable: 'Service temporairement indisponible.', retry: 'Réessayer', login: 'Se connecter', logout: 'Se déconnecter', loggingOut: 'Déconnexion en cours…', error: 'Déconnexion impossible.', language: 'Langue', heading: 'Espace membres', intro: 'Événements, réponses et covoiturage pour membres et parents.', start: 'Accueil', schedule: 'Agenda', family: 'Famille', team: 'Équipe', admin: 'Administration', main: 'Navigation principale' },
+  it: { ended: 'L’accesso è scaduto. Effettuate di nuovo l’accesso.', update: 'È disponibile una nuova versione.', reload: 'Ricarica', loading: 'Verifica accesso…', signedOut: 'Effettua l’accesso.', notMember: 'Questo account non è ancora membro del club.', ready: 'Accesso effettuato e autorizzato per questo club.', unavailable: 'Servizio temporaneamente non disponibile.', retry: 'Riprova', login: 'Accedi', logout: 'Esci', loggingOut: 'Disconnessione…', error: 'Impossibile disconnettersi.', language: 'Lingua', heading: 'Area membri', intro: 'Eventi, risposte e passaggi per membri e genitori.', start: 'Inizio', schedule: 'Calendario', family: 'Famiglia', team: 'Squadra', admin: 'Amministrazione', main: 'Navigazione principale' },
 } satisfies Record<Language, Record<string, string>>
 
 type Tab = ReturnType<typeof tabOf>
@@ -59,6 +60,18 @@ export function App() {
     let active = true
     void loadClubAccess().then(result => { if (active) setAccess(result) })
     return () => { active = false }
+  }, [])
+
+  // An API call found the session ended (network.ts): back to the sign-in, saying why. A newer deployed version: offer
+  // a reload, since this tab's code may no longer read the server's answers.
+  const [ended, setEnded] = useState(false)
+  const [update, setUpdate] = useState(false)
+  useEffect(() => {
+    const signedOut = () => { setEnded(true); setAccess({ state: 'signed-out' }) }
+    const newer = () => setUpdate(true)
+    window.addEventListener(SIGNED_OUT, signedOut)
+    window.addEventListener(UPDATE_AVAILABLE, newer)
+    return () => { window.removeEventListener(SIGNED_OUT, signedOut); window.removeEventListener(UPDATE_AVAILABLE, newer) }
   }, [])
 
   const ready = access?.state === 'ready'
@@ -118,7 +131,7 @@ export function App() {
   }
 
   const message = !access ? words.loading
-    : access.state === 'signed-out' ? words.signedOut
+    : access.state === 'signed-out' ? (ended ? words.ended : words.signedOut)
     : access.state === 'not-member' ? words.notMember
     : access.state === 'ready' ? words.ready : words.unavailable
 
@@ -136,6 +149,8 @@ export function App() {
         {(access?.state === 'ready' || access?.state === 'not-member') && <button type="button" className="btn" disabled={loggingOut}
           onClick={() => { void logout() }}>{loggingOut ? words.loggingOut : words.logout}</button>}
       </header>
+      {update && <p className="update-banner" role="status">{words.update}{' '}
+        <button type="button" className="btn" onClick={() => window.location.reload()}>{words.reload}</button></p>}
       {ready && <nav aria-label={words.main} className="tabs"><ul>
         {tabs.map(tab => <li key={tab}><a href={routeHash(tab === 'admin' ? { page: 'admin', section: 'overview' } : { page: tab } as Route)}
           aria-current={tabOf(shown) === tab ? 'page' : undefined}>{words[tab]}</a></li>)}

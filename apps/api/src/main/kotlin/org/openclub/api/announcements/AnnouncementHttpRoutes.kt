@@ -31,6 +31,7 @@ import org.openclub.api.requiredString
 import java.time.DateTimeException
 import java.time.LocalDate
 import java.util.UUID
+import org.openclub.api.rfc3339
 
 /**
  * Announcements (OpenAPI 1.14.0, ADR-0008 addendum 18). Reading: session (401), an active membership (403). Changes:
@@ -56,7 +57,7 @@ internal fun Application.installAnnouncementHttpRoutes(
                             put("teamId", item.teamId?.let { JsonPrimitive(it.toString()) } ?: JsonNull)
                             put("teamName", item.teamName?.let(::JsonPrimitive) ?: JsonNull)
                             put("title", item.title); put("body", item.body)
-                            put("showUntil", item.showUntil.toString()); put("createdAt", item.createdAt.toString())
+                            put("showUntil", item.showUntil.toString()); put("createdAt", item.createdAt.rfc3339())
                             put("canManage", item.canManage)
                         }) }
                     })
