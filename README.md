@@ -48,6 +48,8 @@ Each independent installation owns its club's member data: no shared database, c
 
 ## Project documents
 
+Every document by area: [docs/README.md](docs/README.md). The most used:
+
 - [MVP and boundaries](docs/concepts/product/mvp.md)
 - [Technical decision record](docs/decisions/0001-stack-selection.md)
 - [Authentication architecture](docs/decisions/0003-oidc-session-proposal.md)

@@ -1,5 +1,7 @@
 # R05 / C4b — Internal authorization-code exchange
 
+> **Historical (moved here on 2026-11-28).** An R05 implementation step (authorization-code exchange). Current design: docs/security/oidc-bff-design.md and auth-runtime.md. Links inside may point to files that have since moved or changed.
+
 **Current state (2026-11-17):** This component is now part of the implemented browser login (callback, code exchange and server-side sessions; see [OIDC browser login](oidc-browser-login.md) and [session API](session-api.md)), used with Keycloak or Rauthy ([ADR-0006](../decisions/0006-oidc-provider-choice.md)). The status line below records the component's original, pre-login stage.
 
 *Original status:* Internal component only, not an HTTP login or session. [Issue #14](https://github.com/dkoller/OpenClub/issues/14); built on the merged discovery ([#55](https://github.com/dkoller/OpenClub/pull/55)), pre-auth transaction ([#53](https://github.com/dkoller/OpenClub/pull/53)) and token verifier ([#54](https://github.com/dkoller/OpenClub/pull/54)).

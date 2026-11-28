@@ -1,5 +1,7 @@
 # M1 private team directory (synthetic-data only)
 
+> **Historical (moved here on 2026-11-28).** The first M1 team directory draft. See docs/security/team-roster-visibility.md and docs/contracts/openapi-v1.yaml. Links inside may point to files that have since moved or changed.
+
 The team read endpoint is a narrowly scoped implementation step toward [#75](https://github.com/dkoller/OpenClub/issues/75) and [#76](https://github.com/dkoller/OpenClub/issues/76), **not** acceptance of the full team/permission contract or M2 personal-data handling.
 
 - `GET /api/v1/teams` requires a verified browser session and returns `401` without one.

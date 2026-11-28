@@ -1,5 +1,7 @@
 # R05 — Browser auth HTTP contract
 
+> **Historical (moved here on 2026-11-28).** The R05 browser-auth contract review. The routes are part of docs/contracts/openapi-v1.yaml; the review of every version is docs/contracts/contract-review.md. Links inside may point to files that have since moved or changed.
+
 **Status:** Opt-in HTTP routes implemented; no public release approved. [OpenAPI proposal](auth-api-proposal.yaml); parent [R05/#14](https://github.com/dkoller/OpenClub/issues/14). This standalone auth contract is separate from the [frozen M1 contract](openapi-v1.yaml) (frozen as 1.0.0, now 1.1.0; ADR-0007) and the [M2 proposals draft](openapi-m2-draft.yaml).
 
 ## Integration boundary

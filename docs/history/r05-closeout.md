@@ -1,5 +1,7 @@
 # R05 authentication implementation closeout (2026-11-14)
 
+> **Historical (moved here on 2026-11-28).** The R05 authentication closeout of 2026-11-14. The runtime is described in docs/security/auth-runtime.md and session-api.md. Links inside may point to files that have since moved or changed.
+
 **Status: R05 authentication engineering milestone accepted and issue #14 closed after merged PR #71 (2026-11-14).** This is a historical closeout evidence document, not a current request for acceptance.
 Parent: [R05/#14](https://github.com/dkoller/OpenClub/issues/14).
 This is an authentication implementation milestone, **not** approval to expose

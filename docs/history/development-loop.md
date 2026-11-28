@@ -1,5 +1,7 @@
 # Controlled development-loop checkpoints
 
+> **Historical (moved here on 2026-11-28).** Early notes on loop checkpoints. The rules in force are in AGENTS.md (controlled development loop). Links inside may point to files that have since moved or changed.
+
 The root `loopcounterN.txt` is a **resume marker** for chat-driven development, not a PR/batch counter, background worker or timer. Root [AGENTS.md](../../../AGENTS.md#controlled-development-loop-owner-direction-2026-11-15) is authoritative for task selection, review, merging, stopping and recovery.
 
 - Start each execution by checking the latest `main`, open PRs, issues, documentation, required checks, and the sole root `loopcounterN.txt`.
