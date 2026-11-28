@@ -2029,10 +2029,13 @@ paths:
       tags: [Venues]
       operationId: listVenueBookings
       summary: When a field or hall is booked (since 1.30.0)
+      x-superseded-by: listAllVenueBookings
       description: >
         For every active member (403 otherwise). The events that are not cancelled and overlap the
         range, at most 500: team name, kind, title and times, never people. 404 for an unknown venue;
-        unknown or repeated parameters, malformed times or a range over 62 days are 400.
+        unknown or repeated parameters, malformed times or a range over 62 days are 400. Kept
+        for other clients; the web app reads every venue at once with GET /v1/venue-bookings
+        (1.42.0).
       responses:
         '200':
           description: The bookings in time order

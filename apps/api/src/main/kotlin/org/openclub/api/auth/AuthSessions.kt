@@ -57,7 +57,7 @@ internal class AuthSessions(
         }
 
     /** Refresh idle expiry only for valid sessions with a current verified identity. */
-    fun find(handle: String?): ActiveSession? = touch(handle, null)
+    fun find(handle: String?): ActiveSession? = touch(handle)
 
     /** Lock the session so rotation/re-login cannot race CSRF validation and deletion. */
     fun logout(handle: String?, csrfToken: String?): LogoutResult {
@@ -83,19 +83,12 @@ internal class AuthSessions(
     }
 
     /**
-     * For a future state-changing route, also check the synchronizer token.
-     * Invalid CSRF must not refresh idle expiry. An allowlisted Origin check
-     * remains mandatory in the HTTP handler (not implemented here).
+     * Slides the idle deadline of a valid session (never past its absolute one). Writes check Origin and the CSRF token
+     * separately, in HttpAnswers.isSameOriginWrite.
      */
-    fun findForMutation(handle: String?, csrfToken: String?): ActiveSession? {
-        if (!validSecret(csrfToken)) return null
-        return touch(handle, csrfToken)
-    }
-
-    private fun touch(handle: String?, csrfToken: String?): ActiveSession? {
+    private fun touch(handle: String?): ActiveSession? {
         if (!validSecret(handle)) return null
-        val csrfCondition = if (csrfToken != null) "AND csrf_token = ?" else ""
-        val statement = """UPDATE auth_sessions
+        val row = database.fetchOne("""UPDATE auth_sessions
             SET last_used_at = CURRENT_TIMESTAMP,
                 idle_expires_at = LEAST(absolute_expires_at, CURRENT_TIMESTAMP + INTERVAL '30 minutes')
             WHERE session_hash = ?
@@ -103,46 +96,17 @@ internal class AuthSessions(
               AND absolute_expires_at > CURRENT_TIMESTAMP
               AND EXISTS (SELECT 1 FROM account_identities identity
                           WHERE identity.account_id = auth_sessions.account_id)
-              $csrfCondition
-            RETURNING account_id, csrf_token"""
-        val row = if (csrfToken != null) {
-            database.fetchOne(statement, digest(handle!!), csrfToken)
-        } else {
-            database.fetchOne(statement, digest(handle!!))
-        } ?: return null
+            RETURNING account_id, csrf_token""", digest(handle!!)) ?: return null
         return ActiveSession(
             requireNotNull(row.get("account_id", UUID::class.java)),
             requireNotNull(row.get("csrf_token", String::class.java)),
         )
     }
 
-    /** Rotate both handle and CSRF token atomically, preserving the 12-hour hard expiry. */
-    fun rotate(handle: String?): IssuedSession? {
-        if (!validSecret(handle)) return null
-        val replacement = newSecrets()
-        val changed = database.execute(
-            """UPDATE auth_sessions
-               SET session_hash = ?, csrf_token = ?,
-                   last_used_at = CURRENT_TIMESTAMP,
-                   idle_expires_at = LEAST(absolute_expires_at, CURRENT_TIMESTAMP + INTERVAL '30 minutes')
-               WHERE session_hash = ?
-                 AND idle_expires_at > CURRENT_TIMESTAMP
-                 AND absolute_expires_at > CURRENT_TIMESTAMP
-                 AND EXISTS (SELECT 1 FROM account_identities identity
-                             WHERE identity.account_id = auth_sessions.account_id)""",
-            digest(replacement.handle), replacement.csrfToken, digest(handle!!),
-        )
-        return replacement.takeIf { changed == 1 }
-    }
-
     /** Logout is idempotent; an invalid or already revoked handle has no effect. */
     fun revoke(handle: String?): Boolean =
         validSecret(handle) &&
             database.execute("DELETE FROM auth_sessions WHERE session_hash = ?", digest(handle!!)) == 1
-
-    /** Invoke only from trusted account/identity lifecycle logic, not raw request IDs. */
-    fun revokeAllForAccount(accountId: UUID): Int =
-        database.execute("DELETE FROM auth_sessions WHERE account_id = ?", accountId)
 
     fun pruneExpired(): Int =
         database.execute(

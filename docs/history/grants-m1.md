@@ -1,5 +1,7 @@
 # M1 club/team capability management (synthetic-data only)
 
+> **Historical (moved here on 2026-11-28).** The first M1 grants contract draft. The implemented contract is docs/contracts/openapi-v1.yaml; access rules are in docs/security/club-membership-access.md. Links inside may point to files that have since moved or changed.
+
 An authenticated, *verified* ADMIN with a live club-wide `MANAGE_PERMISSIONS` grant can inspect, delegate and revoke narrowly defined capabilities. This does not create a general role editor or authorize production personal data.
 
 - `GET /api/v1/grants?memberId={uuid}` returns `{"items":[{"scope":"CLUB","capability":"VIEW_TEAMS"},{"scope":"TEAM","capability":"MANAGE_TEAMS","teamId":"{uuid}"}]}`. It requires verified ADMIN permission management and never returns names, contact fields, birth dates, login handles or session details.

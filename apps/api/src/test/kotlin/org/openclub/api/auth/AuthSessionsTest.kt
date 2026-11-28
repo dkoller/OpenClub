@@ -51,7 +51,7 @@ class AuthSessionsTest {
     }
 
     @Test
-    fun issuesHashedHandlesAndRequiresCorrectCsrfForMutations() = withStore { sessions, db, person ->
+    fun issuesHashedHandlesAndSlidesTheIdleDeadlineOnUse() = withStore { sessions, db, person ->
         val issued = sessions.create(person)
         assertEquals(43, issued.handle.length)
         assertEquals(43, issued.csrfToken.length)
@@ -79,18 +79,7 @@ class AuthSessionsTest {
             "SELECT idle_expires_at < CURRENT_TIMESTAMP + INTERVAL '1 minute' FROM auth_sessions WHERE account_id = ?",
             person,
         ))
-        assertNull(sessions.findForMutation(issued.handle, null))
-        assertNull(sessions.findForMutation(issued.handle, "incorrect"))
-        assertNull(sessions.findForMutation(issued.handle, "x".repeat(43)))
-        val afterRejected = requireNotNull(db.fetchOne(
-            "SELECT last_used_at, idle_expires_at FROM auth_sessions WHERE account_id = ?", person,
-        ))
-        assertEquals(before.get("last_used_at"), afterRejected.get("last_used_at"))
-        assertEquals(before.get("idle_expires_at"), afterRejected.get("idle_expires_at"))
-        assertEquals(
-            ActiveSession(person, issued.csrfToken),
-            sessions.findForMutation(issued.handle, issued.csrfToken),
-        )
+        assertEquals(ActiveSession(person, issued.csrfToken), sessions.find(issued.handle))
         assertNotEquals(before.get("last_used_at"), db.fetchValue(
             "SELECT last_used_at FROM auth_sessions WHERE account_id = ?", person,
         ))
@@ -102,22 +91,6 @@ class AuthSessionsTest {
             person,
         ))
     }
-
-    @Test
-    fun rotatesAtomicallyAndPreservesAbsoluteExpiry() = withStore { sessions, db, person ->
-        val initial = sessions.create(person)
-        val hardExpiry = db.fetchValue("SELECT absolute_expires_at FROM auth_sessions WHERE account_id = ?", person)
-        val replacement = requireNotNull(sessions.rotate(initial.handle))
-        assertNotEquals(initial.handle, replacement.handle)
-        assertNotEquals(initial.csrfToken, replacement.csrfToken)
-        assertNull(sessions.find(initial.handle))
-        assertNull(sessions.rotate(initial.handle))
-        assertNull(sessions.findForMutation(replacement.handle, initial.csrfToken))
-        assertEquals(ActiveSession(person, replacement.csrfToken), sessions.find(replacement.handle))
-        assertEquals(hardExpiry, db.fetchValue("SELECT absolute_expires_at FROM auth_sessions WHERE account_id = ?", person))
-        assertEquals(1L, db.fetchValue("SELECT COUNT(*) FROM auth_sessions WHERE account_id = ?", person))
-    }
-
 
     @Test
     fun validAccessSlidesIdleDeadlineButCannotPassAbsoluteExpiry() = withStore { sessions, db, person ->
@@ -149,26 +122,6 @@ class AuthSessionsTest {
             "SELECT idle_expires_at = absolute_expires_at FROM auth_sessions WHERE account_id = ?",
             person,
         ))
-
-        // Rotation must apply the identical hard clamp while changing both secrets.
-        db.execute(
-            "UPDATE auth_sessions SET idle_expires_at = CURRENT_TIMESTAMP + INTERVAL '45 seconds' WHERE account_id = ?",
-            person,
-        )
-        val hardExpiry = db.fetchValue(
-            "SELECT absolute_expires_at FROM auth_sessions WHERE account_id = ?", person,
-        )
-        val rotated = requireNotNull(sessions.rotate(issued.handle))
-        assertNotEquals(issued.handle, rotated.handle)
-        assertNotEquals(issued.csrfToken, rotated.csrfToken)
-        assertNull(sessions.find(issued.handle))
-        assertEquals(hardExpiry, db.fetchValue(
-            "SELECT absolute_expires_at FROM auth_sessions WHERE account_id = ?", person,
-        ))
-        assertEquals(true, db.fetchValue(
-            "SELECT idle_expires_at = absolute_expires_at FROM auth_sessions WHERE account_id = ?",
-            person,
-        ))
     }
 
 
@@ -180,7 +133,6 @@ class AuthSessionsTest {
             person,
         )
         assertNull(sessions.find(idle.handle))
-        assertNull(sessions.rotate(idle.handle))
         assertEquals(1, sessions.pruneExpired())
         assertNull(sessions.find(idle.handle))
 
@@ -195,7 +147,6 @@ class AuthSessionsTest {
             person,
         )
         assertNull(sessions.find(absolute.handle))
-        assertNull(sessions.rotate(absolute.handle))
         assertEquals(1, sessions.pruneExpired())
     }
 
@@ -207,9 +158,6 @@ class AuthSessionsTest {
         assertFalse(sessions.revoke(one.handle))
         assertNull(sessions.find(one.handle))
         assertNotNull(sessions.find(two.handle))
-        assertEquals(1, sessions.revokeAllForAccount(person))
-        assertNull(sessions.find(two.handle))
-        assertEquals(0, sessions.revokeAllForAccount(person))
         val third = sessions.create(person)
         db.execute("DELETE FROM accounts WHERE id = ?", person)
         assertNull(sessions.find(third.handle))
@@ -277,7 +225,7 @@ class AuthSessionsTest {
     }
 
     @Test
-    fun revokedIdentityInvalidatesSessionReadsMutationsAndRotationWithoutSlidingExpiry() =
+    fun revokedIdentityInvalidatesSessionReadsWithoutSlidingExpiry() =
         withStore { sessions, db, accountId ->
             val issued = sessions.create(accountId)
             assertNotNull(sessions.find(issued.handle))
@@ -285,8 +233,6 @@ class AuthSessionsTest {
             val before = db.fetchOne(
                 "SELECT last_used_at, idle_expires_at FROM auth_sessions WHERE account_id = ?", accountId)
             assertNull(sessions.find(issued.handle))
-            assertNull(sessions.findForMutation(issued.handle, issued.csrfToken))
-            assertNull(sessions.rotate(issued.handle))
             assertEquals(before, db.fetchOne(
                 "SELECT last_used_at, idle_expires_at FROM auth_sessions WHERE account_id = ?", accountId))
             // A revoked account may still explicitly log out its stale handle.

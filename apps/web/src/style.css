@@ -253,7 +253,6 @@ details.fold > summary .muted { font-weight: 400; }
 .answer.answered { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .answer.answered .answer-label { margin: 0; }
 .reply { white-space: nowrap; }
-.reply-yes { color: var(--club); }
 /* A secondary action that should not compete with the main one: text-like, still a 44 px target. */
 button.quiet { border: 0; background: none; min-height: 44px; padding: 0 0.5rem; text-decoration: underline;
   color: var(--club); font-weight: 400; }
