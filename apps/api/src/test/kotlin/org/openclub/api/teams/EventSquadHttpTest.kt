@@ -44,6 +44,7 @@ import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.UUID
 import org.openclub.api.checkContract
+import org.openclub.api.rfc3339
 
 /** Match squads (OpenAPI 1.28.0): who may call up, who is emailed, and what members see of it. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -159,7 +160,7 @@ class EventSquadHttpTest {
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Put, "/api/v1/events/$match/squad", "coach", squad(player, kid, meetAt = meet)).status)
         assertEquals(1, calls(player), "saving again emails nobody who was already called")
         val read = send(HttpMethod.Get, "/api/v1/events/$match/squad", "coach").json()
-        assertEquals(start.minusHours(1).toString(), read.getValue("meetAt").jsonPrimitive.content)
+        assertEquals(start.minusHours(1).rfc3339(), read.getValue("meetAt").jsonPrimitive.content)
         assertEquals(JsonNull, read.getValue("meetingPoint"))
     }
 
@@ -172,7 +173,7 @@ class EventSquadHttpTest {
         val mine = send(HttpMethod.Get, "/api/v1/me/events$range", "player").json()
         val own = mine.forItems(match).single().getValue("squad").jsonObject
         assertTrue(own.getValue("called").jsonPrimitive.boolean)
-        assertEquals(start.minusHours(1).toString(), own.getValue("meetAt").jsonPrimitive.content)
+        assertEquals(start.minusHours(1).rfc3339(), own.getValue("meetAt").jsonPrimitive.content)
         assertEquals(JsonNull, mine.forItems(training).single().getValue("squad"), "a training has no squad")
         val child = send(HttpMethod.Get, "/api/v1/me/events$range", "guardian").json().forItems(match).single()
         assertEquals("Kiddo", child.getValue("firstName").jsonPrimitive.content)
