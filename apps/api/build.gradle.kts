@@ -23,7 +23,7 @@ dependencies {
     implementation("org.flywaydb:flyway-core:$flywayVersion")
     implementation("org.flywaydb:flyway-database-postgresql:$flywayVersion")
     implementation("org.postgresql:postgresql:42.7.15")
-    implementation("com.zaxxer:HikariCP:6.3.3")
+    implementation("com.zaxxer:HikariCP:7.1.0")
     implementation("com.nimbusds:oauth2-oidc-sdk:11.39")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     // SMTP for email notifications (OpenAPI 1.19.0, ADR-0008 addendum 23): the Jakarta Mail implementation.
