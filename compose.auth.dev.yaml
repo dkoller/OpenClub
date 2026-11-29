@@ -20,7 +20,7 @@ services:
   # the API container while Keycloak advertises the exact same browser issuer.
   # The proxy is not started by the normal (non-auth) Compose stack.
   oidc-backchannel:
-    image: nginx:1.27-alpine
+    image: nginx:1.30-alpine
     network_mode: "service:api"
     depends_on:
       api:

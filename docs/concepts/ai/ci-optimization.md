@@ -150,6 +150,10 @@ Approved by the owner on 2026-11-29.
   when it passes, like any other PR.
 - **Image vulnerability scan** (`.github/workflows/image-scan.yml`): Grype, through `anchore/scan-action` pinned by
   commit, scans the API and web images built from their Dockerfiles and the PostgreSQL image from `compose.yaml`. It
-  fails on a **high or critical** finding that **has a fix**, and runs when an image or dependency file changes, on
+  fails on a **high or critical** finding that **has a fix** in the API or web image (the upstream PostgreSQL image is
+  reported only), and runs when an image or dependency file changes, on
   main and every Monday. The table is printed to the job log; nothing is uploaded. Trivy was not chosen: its action
   tags were hijacked in March 2026 (GHSA-69fq-xp46-6x23).
+- **First run** found 2 vulnerable PostgreSQL JDBC releases (42.7.8 → 42.7.12), an end-of-life nginx 1.27 with
+  critical OpenSSL, libxml2 and brotli findings (→ nginx 1.30, the stable branch) and fixed Alpine packages not
+  yet in the base images (both runtime stages now run `apk upgrade`).

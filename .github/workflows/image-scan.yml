@@ -1,6 +1,6 @@
 name: Image vulnerability scan
 # Scans the API, web and database images for known vulnerabilities with Grype (owner approval 2026-11-29). Fails on a
-# high or critical finding that has a fix. Runs when images or dependencies change, on main, and every Monday so new
+# high or critical finding that has a fix in our own images; the upstream PostgreSQL image is reported only. Runs when images or dependencies change, on main, and every Monday so new
 # findings in unchanged images show up. Results are printed to the job log only; nothing is uploaded.
 on:
   pull_request:
@@ -59,7 +59,9 @@ jobs:
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6
         with:
           image: openclub-scan:latest
-          fail-build: true
+          # The PostgreSQL image is the upstream one: a finding there is reported, fixed by pulling its next
+          # build (or by Dependabot), and does not block pull requests.
+          fail-build: ${{ matrix.image != 'postgres' }}
           severity-cutoff: high
           only-fixed: true
           output-format: table
