@@ -9,7 +9,7 @@ internal class AuthCookiePolicy private constructor(private val production: Bool
     val sessionName: String = if (production) "__Host-openclub_session" else "openclub_dev_session"
 
     fun loginBinding(handle: String): Cookie = issued(loginName, handle, 5 * 60)
-    fun session(handle: String): Cookie = issued(sessionName, handle, 12 * 60 * 60)
+    fun session(handle: String): Cookie = issued(sessionName, handle, AuthSessions.ABSOLUTE_SECONDS)
     fun clearLogin(): Cookie = cookie(loginName, "", 0)
     fun clearSession(): Cookie = cookie(sessionName, "", 0)
 

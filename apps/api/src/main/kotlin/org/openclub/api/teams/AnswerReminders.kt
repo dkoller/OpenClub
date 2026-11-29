@@ -47,7 +47,7 @@ internal class AnswerReminders(private val database: DSLContext, private val not
     }
 
     /** An unknown event is 404 only for a club-wide team holder; anyone else cannot tell it from a foreign one. */
-    private fun holdsClubTeamCapability(db: DSLContext, actor: UUID): Boolean = ActorSql.holdsClubWide(db, actor, Capability.VIEW_TEAMS, Capability.MANAGE_TEAMS)
+    private fun holdsClubTeamCapability(db: DSLContext, actor: UUID): Boolean = ActorSql.seesEveryTeam(db, actor)
 
     companion object {
         const val MIN_HOURS = 12

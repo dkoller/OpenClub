@@ -10,18 +10,20 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.members.ActorSql
 import java.util.UUID
 import org.openclub.api.logFailure
+import org.openclub.api.logWarning
 
 /**
  * Sends the email outbox (OpenAPI 1.19.0, ADR-0008 addendum 23) once a minute: queues due shift reminders, helper calls and answer reminders, sends up
  * to [BATCH] messages and deletes old rows. Rows are locked with `SKIP LOCKED`, so two API instances never send the
  * same message. The address is read when sending; a member who is no longer active and verified, or has no
- * address, gets nothing. A sent message keeps only its subject; its text is cleared. A failed message is tried again after 15 and 30 minutes, at most three times. Sent rows
+ * address, gets nothing. A sent message keeps only its subject; its text is cleared. A failed message is tried again with growing waits for about 16 hours ([MAX_ATTEMPTS] attempts); email is sent without holding a database connection. Sent rows
  * are deleted after 7 days and unsent ones after 2 days. Failures are logged without addresses or content.
  */
 internal object MailWorker {
@@ -48,7 +50,7 @@ internal object MailWorker {
                 database.onDatabaseThread { db -> db.transaction { configuration -> notifier.queueShiftReminders(DSL.using(configuration)) } }
                 database.onDatabaseThread { db -> db.transaction { configuration -> notifier.queueHelperCalls(DSL.using(configuration)) } }
                 database.onDatabaseThread { db -> db.transaction { configuration -> notifier.queueAnswerReminders(DSL.using(configuration)) } }
-                if (mailer != null) database.onDatabaseThread { sendBatch(it, mailer) }
+                if (mailer != null) sendDue(database, mailer)
                 database.onDatabaseThread { cleanup(it) }
             } catch (cancel: CancellationException) {
                 throw cancel
@@ -61,44 +63,88 @@ internal object MailWorker {
 
     data class Outcome(val sent: Int, val failed: Int, val skipped: Int)
 
-    fun sendBatch(database: DSLContext, mailer: Mailer, limit: Int = BATCH): Outcome = database.transactionResult { configuration ->
-        val db = DSL.using(configuration)
-        val due = db.fetch(
-            """SELECT o.id, o.subject, o.body, o.attempts,
-                      CASE WHEN ${ActorSql.activeVerified("m")} THEN m.email END AS address
-               FROM email_outbox o JOIN members m ON m.id = o.member_id
-               WHERE o.sent_at IS NULL AND o.attempts < 3 AND o.next_attempt_at <= now()
-               ORDER BY o.next_attempt_at, o.id LIMIT ? FOR UPDATE OF o SKIP LOCKED""", limit)
-        var sent = 0
-        var failed = 0
-        var skipped = 0
-        for (row in due) {
-            val id = row.get("id", UUID::class.java)
-            val address = row.get("address", String::class.java)
-            if (address == null || row.get("body", String::class.java).isEmpty()) {
-                // The member left, lost their sign-in or their address: drop the message.
-                db.execute("UPDATE email_outbox SET attempts = 3 WHERE id = ?", id)
-                skipped++
-                continue
-            }
-            try {
-                mailer.send(address, row.get("subject", String::class.java), row.get("body", String::class.java))
-                // Only the subject stays (for the push inbox) until the row is deleted.
-                db.execute("UPDATE email_outbox SET sent_at = now(), body = '' WHERE id = ?", id)
-                sent++
-            } catch (cancel: CancellationException) {
-                throw cancel
-            } catch (failure: Exception) {
-                logFailure("Email delivery", failure)
-                val attempts = row.get("attempts", Int::class.java) + 1
-                db.execute(
-                    "UPDATE email_outbox SET attempts = ?, next_attempt_at = now() + make_interval(mins => ?) WHERE id = ?",
-                    attempts, attempts * 15, id)
-                failed++
+    /** A claimed message; [address] is null when the member may no longer receive email. */
+    data class Claimed(val id: UUID, val subject: String, val body: String, val attempts: Int, val address: String?)
+
+    /** Minutes to wait after the n-th failed attempt: about 16 hours in all before the message is given up. */
+    private val backoff = listOf(5, 15, 30, 60, 120, 240, 480)
+    val MAX_ATTEMPTS = backoff.size + 1
+
+    /**
+     * Claims up to [limit] due messages in a short transaction (backend review 2026-11-29): each counts an attempt and is
+     * leased for 30 minutes, so no connection is held while the mail server answers, and a crash resends at most the
+     * messages that were in flight, once the lease ends.
+     */
+    fun claim(db: DSLContext, limit: Int = BATCH): List<Claimed> = db.fetch(
+        """WITH due AS (SELECT id FROM email_outbox
+                        WHERE sent_at IS NULL AND failed_at IS NULL AND attempts < ? AND next_attempt_at <= now()
+                        ORDER BY next_attempt_at, id LIMIT ? FOR UPDATE SKIP LOCKED)
+           UPDATE email_outbox o SET attempts = o.attempts + 1, next_attempt_at = now() + INTERVAL '30 minutes'
+           FROM due, members m WHERE o.id = due.id AND m.id = o.member_id
+           RETURNING o.id, o.subject, o.body, o.attempts, CASE WHEN ${ActorSql.activeVerified("m")} THEN m.email END AS address""",
+        MAX_ATTEMPTS, limit).map {
+        Claimed(it.get("id", UUID::class.java), it.get("subject", String::class.java), it.get("body", String::class.java),
+            it.get("attempts", Int::class.java), it.get("address", String::class.java))
+    }.sortedBy { it.id }
+
+    enum class Result { SENT, FAILED, SKIPPED }
+
+    /** Sends one claimed message; no database work, so it runs off the database threads. */
+    fun deliver(mailer: Mailer, message: Claimed): Result {
+        // The member left, lost their sign-in or their address, or gets push only: nothing to send.
+        if (message.address == null || message.body.isEmpty()) return Result.SKIPPED
+        return try {
+            mailer.send(message.address, message.subject, message.body)
+            Result.SENT
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (failure: Exception) {
+            logFailure("Email delivery", failure)
+            Result.FAILED
+        }
+    }
+
+    /**
+     * Records what [deliver] did. A sent message keeps only its subject (for the push inbox); a skipped one is not tried
+     * again; a failed one waits per [backoff], and after [MAX_ATTEMPTS] it is given up and its text cleared.
+     */
+    fun settle(db: DSLContext, message: Claimed, result: Result) {
+        when (result) {
+            Result.SENT -> db.execute("UPDATE email_outbox SET sent_at = now(), body = '' WHERE id = ?", message.id)
+            Result.SKIPPED -> db.execute("UPDATE email_outbox SET attempts = ? WHERE id = ?", MAX_ATTEMPTS, message.id)
+            Result.FAILED -> if (message.attempts >= MAX_ATTEMPTS) {
+                db.execute("UPDATE email_outbox SET failed_at = now(), body = '' WHERE id = ?", message.id)
+            } else {
+                db.execute("UPDATE email_outbox SET next_attempt_at = now() + make_interval(mins => ?) WHERE id = ?",
+                    backoff[message.attempts - 1], message.id)
             }
         }
-        if (failed > 0) System.err.println("Email outbox: $failed message(s) failed and will be retried")
-        Outcome(sent, failed, skipped)
+    }
+
+    /** One run: claim, send off the database threads, record each result as soon as it is known. */
+    suspend fun sendDue(database: DatabaseRuntime, mailer: Mailer, limit: Int = BATCH): Outcome {
+        val due = database.onDatabaseThread { claim(it, limit) }
+        val results = due.map { message ->
+            val result = withContext(Dispatchers.IO) { deliver(mailer, message) }
+            database.onDatabaseThread { settle(it, message, result) }
+            result
+        }
+        return report(due, results)
+    }
+
+    /** The same without coroutines, for tests: every statement on [db]. */
+    fun sendBatch(db: DSLContext, mailer: Mailer, limit: Int = BATCH): Outcome {
+        val due = claim(db, limit)
+        val results = due.map { message -> deliver(mailer, message).also { settle(db, message, it) } }
+        return report(due, results)
+    }
+
+    private fun report(due: List<Claimed>, results: List<Result>): Outcome {
+        val failed = results.count { it == Result.FAILED }
+        val givenUp = due.indices.count { results[it] == Result.FAILED && due[it].attempts >= MAX_ATTEMPTS }
+        if (failed > givenUp) logWarning("Email outbox: ${failed - givenUp} message(s) failed and will be retried")
+        if (givenUp > 0) logWarning("Email outbox: $givenUp message(s) given up after $MAX_ATTEMPTS attempts")
+        return Outcome(results.count { it == Result.SENT }, failed, results.count { it == Result.SKIPPED })
     }
 
     /**
@@ -116,7 +162,7 @@ internal object MailWorker {
         }
         val failed = statuses.count { (_, status) -> status !in 200..299 && status != 404 && status != 410 }
         database.onDatabaseThread { db -> statuses.forEach { (endpoint, status) -> record(db, endpoint, status) } }
-        if (failed > 0) System.err.println("Push: $failed device(s) could not be woken")
+        if (failed > 0) logWarning("Push: $failed device(s) could not be woken")
         return endpoints.size
     }
 

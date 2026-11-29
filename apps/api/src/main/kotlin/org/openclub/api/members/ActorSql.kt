@@ -76,6 +76,14 @@ internal object ActorSql {
      * [lock], the actor's member row and grant are share-locked until the transaction ends, so a concurrent
      * revocation waits for the work it authorizes.
      */
+    /**
+     * The 404-or-403 decision for team content (backend review 2026-11-29): an unknown event, ride, shift or team is 404
+     * only for someone who may see every team (`VIEW_TEAMS` or `MANAGE_TEAMS` club-wide), so nobody else learns which
+     * IDs exist. Writes that need `MANAGE_TEAMS` pass only that capability to [holdsClubWide] instead.
+     */
+    fun seesEveryTeam(db: DSLContext, actor: UUID): Boolean =
+        holdsClubWide(db, actor, Capability.VIEW_TEAMS, Capability.MANAGE_TEAMS)
+
     fun holdsClubWide(db: DSLContext, actor: UUID, vararg capabilities: Capability, lock: Boolean = false): Boolean {
         require(capabilities.isNotEmpty()) { "At least one capability" }
         val names = capabilities.joinToString(", ") { "'${it.name}'" }

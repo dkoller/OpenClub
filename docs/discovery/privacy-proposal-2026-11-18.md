@@ -34,7 +34,7 @@ All durations are **proposals**. Defaults reflect what the code does today or th
 
 | Data | Proposed default | Basis / note |
 | --- | --- | --- |
-| Browser sessions | 30 minutes idle, 12 hours absolute (**already implemented**); expired rows deleted by the cleanup job | No change. |
+| Browser sessions | 30 minutes idle, 12 hours absolute (**already implemented**); expired rows deleted by the cleanup job | No change. *(Superseded 2026-11-29: 14 days idle, 90 days at most, ADR-0008 addendum 46.)* |
 | Login transactions | 5 minutes (**already implemented**) | No change. |
 | Active member record | Kept while the person is an active member | Purpose: club administration. |
 | Archived member record | **24 months** after archiving, then erased (section 4), unless the controller records a legal hold | The club may need membership history for disputes and fees. The controller picks the real period; 24 months is a placeholder. |

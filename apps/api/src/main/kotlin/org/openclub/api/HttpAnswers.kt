@@ -72,6 +72,13 @@ internal fun logFailure(where: String, failure: Throwable) {
     failures.error("{} failed: {}", where, describeFailure(failure))
 }
 
+private val workers = LoggerFactory.getLogger("org.openclub.api.workers")
+
+/** A warning from a background job: counts and job names only, never addresses, names or message text. */
+internal fun logWarning(message: String) {
+    workers.warn(message)
+}
+
 internal fun describeFailure(failure: Throwable): String = buildString {
     var current: Throwable? = failure
     var depth = 0
