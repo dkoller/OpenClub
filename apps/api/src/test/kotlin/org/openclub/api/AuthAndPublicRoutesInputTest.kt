@@ -48,7 +48,7 @@ class AuthAndPublicRoutesInputTest {
         var finishes = 0
         override suspend fun begin(): PendingOidcLogin = error("not used")
         override suspend fun finish(
-            state: String, browserBinding: String?, code: String, previousSession: String?,
+            state: String, browserBinding: String?, code: String, previousSession: String?, device: String?,
         ): IssuedSession? {
             finishes++
             return null

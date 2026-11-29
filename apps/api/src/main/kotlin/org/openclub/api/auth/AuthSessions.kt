@@ -30,16 +30,16 @@ internal class AuthSessions(
     private val database: DSLContext,
     private val random: SecureRandom = SecureRandom(),
 ) {
-    fun create(accountId: UUID): IssuedSession {
+    fun create(accountId: UUID, device: String? = null): IssuedSession {
         val issued = newSecrets()
         // A new session is a login: record it for the account-retention rule (V13).
         database.execute("UPDATE accounts SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?", accountId)
         database.execute(
             """INSERT INTO auth_sessions
-               (session_hash, account_id, csrf_token, idle_expires_at, absolute_expires_at)
-               VALUES (?, ?, ?, CURRENT_TIMESTAMP + INTERVAL '$IDLE',
+               (session_hash, account_id, csrf_token, device, idle_expires_at, absolute_expires_at)
+               VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP + INTERVAL '$IDLE',
                        CURRENT_TIMESTAMP + INTERVAL '$ABSOLUTE')""",
-            digest(issued.handle), accountId, issued.csrfToken,
+            digest(issued.handle), accountId, issued.csrfToken, device,
         )
         return issued
     }
@@ -49,12 +49,51 @@ internal class AuthSessions(
      * existing browser session. Use the transaction-scoped DSLContext for both
      * statements, not this class's outer context.
      */
-    fun replace(previousHandle: String?, accountId: UUID): IssuedSession =
+    fun replace(previousHandle: String?, accountId: UUID, device: String? = null): IssuedSession =
         database.transactionResult { configuration ->
             val sessions = AuthSessions(DSL.using(configuration), random)
             if (previousHandle != null) sessions.revoke(previousHandle)
-            sessions.create(accountId)
+            sessions.create(accountId, device)
         }
+
+    /** One of a person's sign-ins as `GET /v1/me/sessions` shows it (OpenAPI 1.43.0, ADR-0008 addendum 47). */
+    data class SignIn(
+        val id: UUID, val current: Boolean, val device: String?,
+        val signedInAt: java.time.OffsetDateTime, val lastUsedAt: java.time.OffsetDateTime,
+        val endsAt: java.time.OffsetDateTime,
+    )
+
+    /** The valid sign-ins of the account that owns [handle], this one first, then the most recently used. */
+    fun list(handle: String): List<SignIn> = database.fetch(
+        """SELECT s.id, s.session_hash = ? AS current, s.device, s.created_at, s.last_used_at,
+                  LEAST(s.idle_expires_at, s.absolute_expires_at) AS ends_at
+           FROM auth_sessions s
+           WHERE s.account_id = (SELECT account_id FROM auth_sessions WHERE session_hash = ?)
+             AND s.idle_expires_at > CURRENT_TIMESTAMP AND s.absolute_expires_at > CURRENT_TIMESTAMP
+           ORDER BY current DESC, s.last_used_at DESC, s.id""",
+        digest(handle), digest(handle),
+    ).map {
+        SignIn(
+            it.get("id", UUID::class.java), it.get("current", Boolean::class.java), it.get("device", String::class.java),
+            it.get("created_at", java.time.OffsetDateTime::class.java), it.get("last_used_at", java.time.OffsetDateTime::class.java),
+            it.get("ends_at", java.time.OffsetDateTime::class.java),
+        )
+    }
+
+    /** Ends another sign-in of the same account; false when [id] is unknown, someone else's or the current one. */
+    fun end(handle: String, id: UUID): Boolean = database.execute(
+        """DELETE FROM auth_sessions
+           WHERE id = ? AND session_hash <> ?
+             AND account_id = (SELECT account_id FROM auth_sessions WHERE session_hash = ?)""",
+        id, digest(handle), digest(handle),
+    ) == 1
+
+    /** Ends every other sign-in of the account; answers how many. */
+    fun endOthers(handle: String): Int = database.execute(
+        """DELETE FROM auth_sessions
+           WHERE session_hash <> ? AND account_id = (SELECT account_id FROM auth_sessions WHERE session_hash = ?)""",
+        digest(handle), digest(handle),
+    )
 
     /** Refresh idle expiry only for valid sessions with a current verified identity. */
     fun find(handle: String?): ActiveSession? = touch(handle)
@@ -122,6 +161,27 @@ internal class AuthSessions(
         const val IDLE = "14 days"
         const val ABSOLUTE = "90 days"
         const val ABSOLUTE_SECONDS = 90 * 24 * 60 * 60
+    }
+
+    /**
+     * A rough device name for the sign-in list, such as "Firefox on Windows". Only names from these two short lists are
+     * ever stored; the browser's own string and the address are not (ADR-0008 addendum 47).
+     */
+    internal object Device {
+        private val browsers = listOf("Edg/" to "Edge", "OPR/" to "Opera", "SamsungBrowser/" to "Samsung Internet",
+            "Firefox/" to "Firefox", "FxiOS/" to "Firefox", "CriOS/" to "Chrome", "Chrome/" to "Chrome", "Safari/" to "Safari")
+        private val systems = listOf("Android" to "Android", "iPhone" to "iPhone", "iPad" to "iPad",
+            "Windows" to "Windows", "CrOS" to "ChromeOS", "Mac OS X" to "Mac", "Macintosh" to "Mac", "Linux" to "Linux")
+
+        fun label(userAgent: String?): String? {
+            if (userAgent == null) return null
+            val browser = browsers.firstOrNull { userAgent.contains(it.first) }?.second
+            val system = systems.firstOrNull { userAgent.contains(it.first) }?.second
+            return when {
+                browser != null && system != null -> "$browser on $system"
+                else -> browser ?: system
+            }
+        }
     }
 
     private fun newSecrets(): IssuedSession = IssuedSession(secret(), secret())

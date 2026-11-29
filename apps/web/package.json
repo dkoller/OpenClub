@@ -14,12 +14,12 @@
   },
   "devDependencies": {
     "@types/node": "22.15.30",
-    "@types/react": "19.2.7",
-    "@types/react-dom": "19.2.3",
-    "@vitejs/plugin-react": "6.2.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
     "typescript": "7.0.2",
-    "vite": "8.3.8",
-    "vitest": "4.1.11"
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
   },
   "packageManager": "pnpm@10.24.0"
 }

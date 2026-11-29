@@ -78,6 +78,17 @@ log for the Flyway messages. Then confirm:
 5. Anything written after the backup is lost. Keep the failed upgrade's database for investigation until
    you are sure you do not need it.
 
+## PostgreSQL major versions
+
+A new PostgreSQL major (for example 17 to 19) cannot start on the old data directory, so changing the `postgres`
+image tag in `compose.yaml` alone breaks the installation. Dependabot does not propose majors for this reason
+(`.github/dependabot.yml`); minor updates of the same major are safe and come as normal PRs.
+
+To move to a new major: take the backup from step 1, stop the stack, keep the old data volume (do not delete it until
+the new one is confirmed), start the new image on a new, empty volume, restore the backup into it as in the
+[rehearsal](backup-restore-rehearsal.md), then start the API and check it as in step 3. Rolling back is starting the
+old image on the kept old volume. This path is not yet rehearsed in CI.
+
 ## What is and is not evidenced
 
 | Evidenced by `MigrationUpgradeTest` (synthetic, disposable PostgreSQL) | Not evidenced |

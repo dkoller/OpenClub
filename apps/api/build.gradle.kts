@@ -11,21 +11,21 @@ repositories {
 }
 
 val ktorVersion = "3.6.1"
-val jooqVersion = "3.20.20"
-val flywayVersion = "13.11.1"
+val jooqVersion = "3.21.10"
+val flywayVersion = "13.13.0"
 
 dependencies {
     implementation("io.ktor:ktor-server-core:$ktorVersion")
     implementation("io.ktor:ktor-server-netty:$ktorVersion")
     implementation("org.jooq:jooq:$jooqVersion")
     // Logging (owner-approved 2026-11-27): failures reach the server log; see src/main/resources/logback.xml.
-    implementation("ch.qos.logback:logback-classic:1.5.18")
+    implementation("ch.qos.logback:logback-classic:1.6.8")
     implementation("org.flywaydb:flyway-core:$flywayVersion")
     implementation("org.flywaydb:flyway-database-postgresql:$flywayVersion")
-    implementation("org.postgresql:postgresql:42.7.12")
+    implementation("org.postgresql:postgresql:42.7.15")
     implementation("com.zaxxer:HikariCP:6.3.3")
     implementation("com.nimbusds:oauth2-oidc-sdk:11.39")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     // SMTP for email notifications (OpenAPI 1.19.0, ADR-0008 addendum 23): the Jakarta Mail implementation.
     implementation("org.eclipse.angus:angus-mail:2.0.5")
     // Swiss QR bills for fees (OpenAPI 1.26.0, ADR-0008 addendum 30): MIT; brings Apache PDFBox 3 (Apache-2.0) and
@@ -33,11 +33,11 @@ dependencies {
     implementation("net.codecrete.qrbill:qrbill-generator:3.4.0")
 
     testImplementation("io.ktor:ktor-server-test-host:$ktorVersion")
-    testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+    testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
     // Owner-approved 2026-11-28, tests only (never shipped): every JSON response in the API tests is checked against
     // its operation's schema in docs/contracts/openapi-v1.yaml (ContractCheck.kt). Apache-2.0, free.
     testImplementation("com.networknt:json-schema-validator:1.5.6")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.1.3")
 }
 
 kotlin {

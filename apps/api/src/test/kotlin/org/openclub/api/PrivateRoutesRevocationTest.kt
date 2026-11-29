@@ -141,6 +141,9 @@ class PrivateRoutesRevocationTest {
         Route(HttpMethod.Get, "/api/v1/grants/overview"),
         Route(HttpMethod.Get, "/api/v1/roles/holders"),
         Route(HttpMethod.Get, "/api/v1/guardians/missing"),
+        // Undelivered emails (1.43.0): the list and an unknown one (404).
+        Route(HttpMethod.Get, "/api/v1/email-failures"),
+        Route(HttpMethod.Delete, "/api/v1/email-failures/${UUID(0, 4)}"),
         Route(HttpMethod.Post, "/api/v1/grants",
             """{"memberId":"$target","capability":"VIEW_MEMBER_DIRECTORY","scope":"CLUB"}"""),
         Route(HttpMethod.Delete, "/api/v1/grants",

@@ -7,6 +7,10 @@ updates:
     schedule: { interval: weekly, day: monday, time: "05:17", timezone: Europe/Zurich }
     groups:
       api-minor: { update-types: [minor, patch] }
+    ignore:
+      # Test-only; 2.x and 3.x replace the API ContractCheck.kt uses. Upgrade by hand when 1.5.x stops getting fixes.
+      - dependency-name: com.networknt:json-schema-validator
+        update-types: [version-update:semver-major]
   - package-ecosystem: npm
     directory: /apps/web
     schedule: { interval: weekly, day: monday, time: "05:17", timezone: Europe/Zurich }
@@ -22,9 +26,17 @@ updates:
     schedule: { interval: weekly, day: monday, time: "05:17", timezone: Europe/Zurich }
     groups:
       images: { update-types: [minor, patch] }
+    ignore:
+      # Stay on nginx's stable branch (even minor versions); odd ones are mainline.
+      - dependency-name: nginx
+        versions: ["1.31.x", "1.33.x", "1.35.x"]
   - package-ecosystem: docker-compose
     directory: /
     schedule: { interval: weekly, day: monday, time: "05:17", timezone: Europe/Zurich }
+    ignore:
+      # A new PostgreSQL major cannot read the old data directory: it needs a dump and restore (docs/deployment/upgrade-and-rollback.md).
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly, day: monday, time: "05:17", timezone: Europe/Zurich }
