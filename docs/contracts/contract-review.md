@@ -4,17 +4,67 @@
 
 **Schema corrections, 2026-11-28 (no behaviour change, still 1.41.0):** the API tests now check every response against this contract (`apps/api/src/test/kotlin/org/openclub/api/ContractCheck.kt`). The first run found three places where the schema did not describe what the server has always answered: `MyEvent` could not carry `for` (it extended a closed `TeamEvent`; both now share `TeamEventFields` with `unevaluatedProperties: false`), a team's member list (`GET /v1/teams/{teamId}/members`) has no `teams` per row (only `GET /v1/members` does), and `VenueTaken` comes without `clash` when two coaches book at the same moment (1.33.1).
 
-**Frozen:** [`openapi-v1.yaml`](openapi-v1.yaml) is the owner-accepted **OpenAPI 1.x** contract for the synthetic M1 HTTP surface ([ADR-0007](../decisions/0007-owner-decisions-2026-11-17.md), [#13](https://github.com/dkoller/OpenClub/issues/13)). 1.0.0 froze 21 operations; **1.1.0** adds the per-club adult-age setting (#17); **1.2.0** adds the invitation, revoke, accept and unlink operations (ADR-0008, decisions 15 and 16); **1.3.0** adds the restricted member detail read and the erasure of an archived member (ADR-0008 addendum 4); **1.4.0** adds full member replacement (`PUT`) and reactivation (ADR-0008 addendum 5); **1.5.0** adds the archived-member search for editors (ADR-0008 addendum 7); **1.6.0** adds the six guardian operations (ADR-0008 addendum 8); **1.7.0** adds the member export for editors (addendum 10); **1.8.0** makes the member replacement conditional on the version from the editor's detail read (`ETag`/`If-Match`, 412/428; addendum 11); **1.9.0** adds My profile, a member's own read and contact change (addendum 12); **1.10.0** adds trainings and events (addendum 13); **1.11.0** adds attendance (addendum 14); **1.12.0** adds membership fees and the `MANAGE_FEES` capability (addendum 15); **1.13.0** adds the member list as CSV (addendum 17); **1.14.0** adds announcements and the `POST_ANNOUNCEMENTS` capability (addendum 18); **1.14.1** adds attendance answers to the member export and keeps unknown IDs at 403 for team-scoped holders (second security review); **1.15.0** adds the public member list opt-out, the member's own and the editor's switch (controller decision C5, addendum 19); **1.16.0** adds volunteer shifts (addendum 20); **1.17.0** adds calendar feeds, including the one session-free feed read whose secret path is its credential (addendum 21); **1.18.0** adds attendance statistics per team (addendum 22); **1.19.0** adds email notification settings (addendum 23); **1.20.0** adds absences (addendum 24); **1.21.0** adds carpooling (addendum 25); **1.22.0** adds join requests with the second and third session-free operations, the public form (addendum 26); **1.23.0** adds the managers' overview of helper shifts that still need people (addendum 27); **1.24.0** adds the helpers-wanted email and its `helpersWanted` notification switch (addendum 28, no new operation); **1.25.0** adds answer reminders, automatic and on a coach's request (addendum 29); **1.26.0** adds Swiss QR bills for fees: the club's payment details for `MANAGE_FEES` holders, the PDF of an open fee for the member or guardian, `qrBill` in My fees and `reference` in the treasurer's list (addendum 30); **1.27.0** adds actual attendance (who came, recorded by the team's managers), the J+S person number and the check and file for the NDS attendance import (addendum 31); **1.28.0** adds match squads with the `SQUAD_CALLED` email, the `squadCalls` switch and each person's own `squad` status in My schedule (addendum 32); **1.29.0** adds bulk changes to events with a preview (addendum 33); **1.30.0** adds fields and halls with the `MANAGE_VENUES` capability, venue bookings for every member and the double-booking rule (addendum 34); **1.31.0** adds coach messages and the `teamMessages` switch (addendum 35); **1.32.0** adds helper duty: the quota and season month, the treasurer's overview and each member's own count (addendum 36); **1.33.0** adds push notifications without payload: device registration, the push status and the inbox a woken device reads (addendum 37); **1.33.1** fixes the findings of the third security review (403 instead of 404 for team-scoped coaches on presence, squads and J+S, the J+S audit per person, 409 for a concurrent venue booking, lower-case push hosts); **1.34.0** adds who came and match call-ups to the member export (addendum 39); **1.35.0** adds the anonymous club-name read `GET /v1/public/club` (addendum 40); **1.36.0** adds the permissions overview `GET /v1/grants/overview` (addendum 41); **1.37.0** adds the names of each member's teams to the active member list (addendum 42, no new operation); **1.38.0** adds `GET /v1/roles/holders` and `GET /v1/guardians/missing` (addendum 43); **1.39.0** adds notes with answers and absences and the answer deadline `answersUntil` with 409 `answers_closed` (addendum 44, no new operation); **1.40.0** adds `repeatEveryWeeks` (1–4) when creating events and the bulk action `SET_TIMES` (addendum 44, no new operation); **1.41.0** adds ride requests, `PUT`/`DELETE /v1/events/{eventId}/ride-requests/{memberId}`, `requests` in the rides list and `rideRequests` in the member export (addendum 44); **1.42.0** adds `GET /v1/me/events/{eventId}` and `GET /v1/venue-bookings` (addendum 45). It contains exactly the **127 registered** club, member, team, role, grant and public-name operations. `dev/verify-m1-openapi.py` (run by `.github/workflows/m1-contract.yml`) fails if:
+**Frozen:** [`openapi-v1.yaml`](openapi-v1.yaml) is the owner-accepted **OpenAPI 1.x** contract for the synthetic M1 HTTP surface ([ADR-0007](../decisions/0007-owner-decisions-2026-11-17.md), [#13](https://github.com/dkoller/OpenClub/issues/13)). Every version since 1.0.0 was approved by the owner and is listed below; the decisions are in [ADR-0008](../decisions/0008-owner-decisions-2026-11-18.md). It contains exactly the **127 registered** club, member, team, role, grant and public-name operations. `dev/verify-m1-openapi.py` (run by `.github/workflows/m1-contract.yml`) fails if:
 
 - an implemented Ktor route is undocumented, or a documented operation is not implemented;
 - the version changes without a new approval;
 - a private operation loses its session, 401/403 or CSRF contract.
 
+### Versions
+
+| Version | Change | Decision |
+| --- | --- | --- |
+| 1.0.0 | Froze 21 operations |  |
+| 1.1.0 | Adds the per-club adult-age setting | #17 |
+| 1.2.0 | Adds the invitation, revoke, accept and unlink operations | ADR-0008, decisions 15 and 16 |
+| 1.3.0 | Adds the restricted member detail read and the erasure of an archived member | ADR-0008 addendum 4 |
+| 1.4.0 | Adds full member replacement (`PUT`) and reactivation | ADR-0008 addendum 5 |
+| 1.5.0 | Adds the archived-member search for editors | ADR-0008 addendum 7 |
+| 1.6.0 | Adds the six guardian operations | ADR-0008 addendum 8 |
+| 1.7.0 | Adds the member export for editors | ADR-0008 addendum 10 |
+| 1.8.0 | Makes the member replacement conditional on the version from the editor's detail read (`ETag`/`If-Match`, 412/428) | ADR-0008 addendum 11 |
+| 1.9.0 | Adds My profile, a member's own read and contact change | ADR-0008 addendum 12 |
+| 1.10.0 | Adds trainings and events | ADR-0008 addendum 13 |
+| 1.11.0 | Adds attendance | ADR-0008 addendum 14 |
+| 1.12.0 | Adds membership fees and the `MANAGE_FEES` capability | ADR-0008 addendum 15 |
+| 1.13.0 | Adds the member list as CSV | ADR-0008 addendum 17 |
+| 1.14.0 | Adds announcements and the `POST_ANNOUNCEMENTS` capability | ADR-0008 addendum 18 |
+| 1.14.1 | Adds attendance answers to the member export and keeps unknown IDs at 403 for team-scoped holders | second security review |
+| 1.15.0 | Adds the public member list opt-out, the member's own and the editor's switch | controller decision C5, ADR-0008 addendum 19 |
+| 1.16.0 | Adds volunteer shifts | ADR-0008 addendum 20 |
+| 1.17.0 | Adds calendar feeds, including the one session-free feed read whose secret path is its credential | ADR-0008 addendum 21 |
+| 1.18.0 | Adds attendance statistics per team | ADR-0008 addendum 22 |
+| 1.19.0 | Adds email notification settings | ADR-0008 addendum 23 |
+| 1.20.0 | Adds absences | ADR-0008 addendum 24 |
+| 1.21.0 | Adds carpooling | ADR-0008 addendum 25 |
+| 1.22.0 | Adds join requests with the second and third session-free operations, the public form | ADR-0008 addendum 26 |
+| 1.23.0 | Adds the managers' overview of helper shifts that still need people | ADR-0008 addendum 27 |
+| 1.24.0 | Adds the helpers-wanted email and its `helpersWanted` notification switch (no new operation) | ADR-0008 addendum 28 |
+| 1.25.0 | Adds answer reminders, automatic and on a coach's request | ADR-0008 addendum 29 |
+| 1.26.0 | Adds Swiss QR bills for fees: the club's payment details for `MANAGE_FEES` holders, the PDF of an open fee for the member or guardian, `qrBill` in My fees and `reference` in the treasurer's list | ADR-0008 addendum 30 |
+| 1.27.0 | Adds actual attendance (who came, recorded by the team's managers), the J+S person number and the check and file for the NDS attendance import | ADR-0008 addendum 31 |
+| 1.28.0 | Adds match squads with the `SQUAD_CALLED` email, the `squadCalls` switch and each person's own `squad` status in My schedule | ADR-0008 addendum 32 |
+| 1.29.0 | Adds bulk changes to events with a preview | ADR-0008 addendum 33 |
+| 1.30.0 | Adds fields and halls with the `MANAGE_VENUES` capability, venue bookings for every member and the double-booking rule | ADR-0008 addendum 34 |
+| 1.31.0 | Adds coach messages and the `teamMessages` switch | ADR-0008 addendum 35 |
+| 1.32.0 | Adds helper duty: the quota and season month, the treasurer's overview and each member's own count | ADR-0008 addendum 36 |
+| 1.33.0 | Adds push notifications without payload: device registration, the push status and the inbox a woken device reads | ADR-0008 addendum 37 |
+| 1.33.1 | Fixes the findings of the third security review (403 instead of 404 for team-scoped coaches on presence, squads and J+S, the J+S audit per person, 409 for a concurrent venue booking, lower-case push hosts) |  |
+| 1.34.0 | Adds who came and match call-ups to the member export | ADR-0008 addendum 39 |
+| 1.35.0 | Adds the anonymous club-name read `GET /v1/public/club` | ADR-0008 addendum 40 |
+| 1.36.0 | Adds the permissions overview `GET /v1/grants/overview` | ADR-0008 addendum 41 |
+| 1.37.0 | Adds the names of each member's teams to the active member list (no new operation) | ADR-0008 addendum 42 |
+| 1.38.0 | Adds `GET /v1/roles/holders` and `GET /v1/guardians/missing` | ADR-0008 addendum 43 |
+| 1.39.0 | Adds notes with answers and absences and the answer deadline `answersUntil` with 409 `answers_closed` (no new operation) | ADR-0008 addendum 44 |
+| 1.40.0 | Adds `repeatEveryWeeks` (1–4) when creating events and the bulk action `SET_TIMES` (no new operation) | ADR-0008 addendum 44 |
+| 1.41.0 | Adds ride requests, `PUT`/`DELETE /v1/events/{eventId}/ride-requests/{memberId}`, `requests` in the rides list and `rideRequests` in the member export | ADR-0008 addendum 44 |
+| 1.42.0 | Adds `GET /v1/me/events/{eventId}` and `GET /v1/venue-bookings` | ADR-0008 addendum 45 |
+
 Selected PostgreSQL/Ktor tests additionally assert privacy-minimized member and public response keys and the safe error envelope.
 
 The M2 draft was extended on 2026-11-18 with six proposed operations (restricted detail read, erase, invitation create, revoke and accept, and account unlink), all marked NOT IMPLEMENTED and approved by the owner on 2026-11-18 (ADR-0008 addendum 4; the four invitation and unlink operations joined the frozen surface as 1.2.0 and the detail read and erase as 1.3.0; replacement and reactivation followed as 1.4.0 on 2026-11-19, ADR-0008 addendum 5, so the draft currently proposes nothing); `dev/verify-m1-openapi.py` pins the exact set, the marker, the CSRF header and the 401/503 contract of every draft operation.
 
-[M1 operation-to-test coverage](m1-route-test-coverage.md) maps each of the 98 operations to the HTTP, input, escalation, revocation and concurrency tests that exercise it and lists the known evidence gaps (route-level 503, runtime schema validation).
+[M1 operation-to-test coverage](m1-route-test-coverage.md) maps each of the 127 operations to the HTTP, input, escalation, revocation and concurrency tests that exercise it and lists the known evidence gaps (route-level 503, statuses only reachable through a race).
 
 **Separate M2 proposals:** [`openapi-m2-draft.yaml`](openapi-m2-draft.yaml) (`0.0.0-draft`; **approved by the owner as a draft on 2026-11-18**, [ADR-0008](../decisions/0008-owner-decisions-2026-11-18.md), which does not authorize real data or any implementation) holds the operations that are **NOT IMPLEMENTED**: full confidential member replacement (`PUT /v1/members/{memberId}`) and HTTP reactivation. Internal database reactivation is not a user-facing route. These need the M2 privacy decisions, audit (#26) and security review. ADR-0007 already fixes that contacts are readable only by explicitly granted roles and that the adult age is configurable per club.
 
