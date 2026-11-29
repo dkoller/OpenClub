@@ -114,7 +114,7 @@ jobs:
           bash install-chromium.sh
           pnpm exec playwright test -c docs-screenshots.config.js --update-snapshots=all
       # Only the PNG pictures leave the job: no traces, storage states or logs (they can carry sign-in material).
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: docs-screenshots
           path: docs/guides/images/*.png
