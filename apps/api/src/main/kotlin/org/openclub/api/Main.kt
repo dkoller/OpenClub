@@ -20,6 +20,8 @@ import org.openclub.api.notifications.PushConfig
 import org.openclub.api.notifications.HttpPushSender
 import org.openclub.api.notifications.installNotificationHttpRoutes
 import org.openclub.api.notifications.installPushHttpRoutes
+import org.openclub.api.notifications.installEmailFailureHttpRoutes
+import org.openclub.api.auth.installSignInHttpRoutes
 import org.openclub.api.venues.installVenueHttpRoutes
 import org.openclub.api.fees.installHelperDutyHttpRoutes
 import org.openclub.api.join.installJoinRequestHttpRoutes
@@ -221,5 +223,7 @@ internal fun Application.module(
         installVenueHttpRoutes(sessions, requireNotNull(cookiePolicy), requireNotNull(publicOrigin), database)
         installHelperDutyHttpRoutes(sessions, requireNotNull(cookiePolicy), requireNotNull(publicOrigin), database)
         installPushHttpRoutes(sessions, requireNotNull(cookiePolicy), requireNotNull(publicOrigin), database, notifier.push)
+        installSignInHttpRoutes(sessions, requireNotNull(cookiePolicy), requireNotNull(publicOrigin), database)
+        installEmailFailureHttpRoutes(sessions, requireNotNull(cookiePolicy), requireNotNull(publicOrigin), database)
     }
 }

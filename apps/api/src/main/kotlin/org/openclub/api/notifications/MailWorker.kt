@@ -205,6 +205,7 @@ internal object MailWorker {
         return database.execute(
             """DELETE FROM email_outbox
                WHERE (sent_at IS NOT NULL AND sent_at < now() - INTERVAL '7 days')
-                  OR (sent_at IS NULL AND created_at < now() - INTERVAL '2 days')""")
+                  OR (sent_at IS NULL AND failed_at IS NULL AND created_at < now() - INTERVAL '2 days')
+                  OR (failed_at IS NOT NULL AND failed_at < now() - INTERVAL '30 days')""")
     }
 }

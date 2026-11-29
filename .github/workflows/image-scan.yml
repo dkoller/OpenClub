@@ -38,7 +38,7 @@ jobs:
       matrix:
         image: [api, web, postgres]
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Build or pull the image

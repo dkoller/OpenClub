@@ -17,7 +17,8 @@ import org.openclub.api.logFailure
 /** HTTP boundary: all identity and session operations are server-owned. */
 internal interface BrowserLoginOperations {
     suspend fun begin(): PendingOidcLogin
-    suspend fun finish(state: String, browserBinding: String?, code: String, previousSession: String?): IssuedSession?
+    /** [device] is the rough device name from [AuthSessions.Device], never the browser's own string. */
+    suspend fun finish(state: String, browserBinding: String?, code: String, previousSession: String?, device: String?): IssuedSession?
 }
 
 internal fun Application.installBrowserLogin(
@@ -71,6 +72,7 @@ internal fun Application.installBrowserLogin(
                 val issued = operations.finish(
                     state, call.request.cookies[cookies.loginName],
                     code, call.request.cookies[cookies.sessionName],
+                    AuthSessions.Device.label(call.request.headers[HttpHeaders.UserAgent]),
                 )
                 if (issued == null) {
                     call.respondText("""{"code":"unauthenticated","message":"Authentication rejected"}""",

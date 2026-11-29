@@ -50,7 +50,7 @@ fictional data, and record the evidence for the [M1 acceptance walkthrough](../d
 
 - **Email** goes through the club's own SMTP server; without `OPENCLUB_SMTP_HOST` it is off. Messages wait in an
   outbox, are retried with growing waits for about 16 hours (8 attempts; a message that still fails is logged as
-  given up, without its text), and are deleted 7 days after sending (2 days if never sent). The database refuses any
+  given up, without its text, and shown to editors on *Waiting for you* for 30 days), and are deleted 7 days after sending (2 days if still pending, 30 days after being given up). The database refuses any
   statement running longer than 30 s and ends a transaction left idle for 60 s; migrations run without the limit.
 - **Push** (optional, works with or without email): add `push.hosts` to the settings file, run
   `bash dev/deployment/configure-demo-push.sh --synthetic-only`, then restart the API. The script creates the VAPID key

@@ -440,6 +440,8 @@ class NotificationsTest {
         sql { db ->
             db.execute("UPDATE email_outbox SET sent_at = now() - INTERVAL '8 days' WHERE subject = 'Notify one' AND member_id = ?", player)
             db.execute("UPDATE email_outbox SET created_at = now() - INTERVAL '3 days' WHERE subject IN ('Notify three', 'Notify four') AND member_id = ?", player)
+            // A given-up message stays 30 days for the editors' list (1.43.0).
+            db.execute("UPDATE email_outbox SET failed_at = now() - INTERVAL '31 days' WHERE subject = 'Notify four' AND member_id = ?", player)
             MailWorker.cleanup(db)
         }
         assertEquals(emptyList<String>(), outbox().filter { it[0] == "player" }.map { it[2] }, "old rows are deleted")
