@@ -22,7 +22,7 @@ dependencies {
     implementation("ch.qos.logback:logback-classic:1.5.18")
     implementation("org.flywaydb:flyway-core:$flywayVersion")
     implementation("org.flywaydb:flyway-database-postgresql:$flywayVersion")
-    implementation("org.postgresql:postgresql:42.7.8")
+    implementation("org.postgresql:postgresql:42.7.12")
     implementation("com.zaxxer:HikariCP:6.3.3")
     implementation("com.nimbusds:oauth2-oidc-sdk:11.39")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
