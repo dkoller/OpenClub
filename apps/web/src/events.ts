@@ -301,3 +301,21 @@ export async function remindMissing(eventId: string, csrfToken: string, request:
   }
   return { reminded: body.reminded }
 }
+
+/**
+ * "Yes to all" (OpenAPI 1.44.0): one answer for the listed events that have none yet; existing answers stay.
+ * Answers how many were answered, or why not.
+ */
+export async function answerOpenEvents(memberId: string, eventIds: string[], response: AttendanceResponse, csrfToken: string,
+  request: typeof fetch = fetch): Promise<{ answered: number } | 'denied' | 'failed'> {
+  const result = await request('/api/v1/attendance/bulk', {
+    method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+    body: JSON.stringify({ memberId, response, eventIds }),
+  })
+  if (result.status === 401 || result.status === 403) return 'denied'
+  if (!result.ok) return 'failed'
+  const body: unknown = await result.json().catch(() => null)
+  const answered = (body as { answered?: unknown } | null)?.answered
+  return typeof answered === 'number' ? { answered } : 'failed'
+}

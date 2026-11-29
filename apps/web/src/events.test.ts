@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
-  answerable, answerAttendance, clearAttendance, createEvents, deleteEvent, formatWhen, instants, localParts, readAttendance, readMyEvent, seriesInstants,
+  answerable, answerAttendance, answerOpenEvents, clearAttendance, createEvents, deleteEvent, formatWhen, instants, localParts, readAttendance, readMyEvent, seriesInstants,
   readMyEvents, readTeamEvents, remindMissing, replaceEvent,
 } from './events'
 
@@ -178,5 +178,21 @@ describe('answer reminders', () => {
     expect(await readMyEvent('e1', vi.fn().mockResolvedValue(res(404)))).toBeNull()
     expect(await readMyEvent('e1', vi.fn().mockResolvedValue(res(403)))).toBe('denied')
     await expect(readMyEvent('e1', vi.fn().mockResolvedValue(res(200, { ...mine, extra: 1 })))).rejects.toThrow()
+  })
+})
+
+describe('answerOpenEvents', () => {
+  it('posts one answer for the listed events with the CSRF token', async () => {
+    const request = vi.fn().mockResolvedValue(new Response(JSON.stringify({ answered: 2, skipped: 1 }), { status: 200 }))
+    expect(await answerOpenEvents('m', ['a', 'b', 'c'], 'YES', 'token', request)).toEqual({ answered: 2 })
+    expect(request).toHaveBeenCalledWith('/api/v1/attendance/bulk', expect.objectContaining({
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'token' },
+      body: JSON.stringify({ memberId: 'm', response: 'YES', eventIds: ['a', 'b', 'c'] }),
+    }))
+  })
+  it('maps refusals', async () => {
+    expect(await answerOpenEvents('m', ['a'], 'YES', 't', vi.fn().mockResolvedValue(new Response(null, { status: 403 })))).toBe('denied')
+    expect(await answerOpenEvents('m', ['a'], 'YES', 't', vi.fn().mockResolvedValue(new Response(null, { status: 400 })))).toBe('failed')
+    expect(await answerOpenEvents('m', ['a'], 'YES', 't', vi.fn().mockResolvedValue(new Response('{}', { status: 200 })))).toBe('failed')
   })
 })

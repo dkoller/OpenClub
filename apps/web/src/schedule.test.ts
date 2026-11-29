@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MyEvent } from './events'
 import type { Ride, RideList } from './rides'
-import { byDay, dayKey, forPerson, missingAnswers, nextSevenDays, people, rideSuggestion } from './schedule'
+import { byDay, dayKey, forPerson, missingAnswers, nextSevenDays, people, rideSuggestion, openTrainings } from './schedule'
 
 const now = Date.parse('2026-11-23T08:00:00Z')
 const event = (id: string, startsAt: string, forList: MyEvent['for'], cancelled = false): MyEvent => ({
@@ -67,5 +67,30 @@ describe('ride suggestion', () => {
     expect(rideSuggestion(match, list([ride('gone', { departsAt: '2026-11-20T08:00:00Z' })]), now)).toBeNull()
     expect(rideSuggestion(match, list([ride('a')], []), now)).toBeNull()
     expect(rideSuggestion({ ...match, cancelled: true }, list([ride('a')]), now)).toBeNull()
+  })
+})
+
+describe('openTrainings', () => {
+  const training = (id: string, startsAt: string, forList: MyEvent['for'], extra: Partial<MyEvent> = {}): MyEvent =>
+    ({ ...event(id, startsAt, forList), kind: 'TRAINING', ...extra })
+  it('groups open trainings without an answer by person and team, two or more only', () => {
+    const events: MyEvent[] = [
+      training('t2', '2026-11-26T17:00:00Z', [lea, me]),
+      training('t1', '2026-11-24T17:00:00Z', [lea, me]),
+      training('t3', '2026-11-27T17:00:00Z', [lea, { ...me, response: 'NO' }]),
+      training('other', '2026-11-25T17:00:00Z', [lea], { teamId: 'team-2', teamName: 'Seniors' }),
+      training('gone', '2026-11-28T17:00:00Z', [lea], { cancelled: true }),
+      training('late', '2026-11-29T17:00:00Z', [lea], { answersUntil: '2026-11-22T00:00:00Z' }),
+      training('past', '2026-11-22T17:00:00Z', [lea]),
+      { ...event('match', '2026-11-30T17:00:00Z', [lea]), kind: 'MATCH' as const },
+    ]
+    expect(openTrainings(events, now)).toEqual([
+      { person: { id: 'l', firstName: 'Lea' }, teamName: events[0].teamName, eventIds: ['t1', 't2', 't3'] },
+      { person: { id: 'm', firstName: 'Andrea' }, teamName: events[0].teamName, eventIds: ['t1', 't2'] },
+    ])
+  })
+  it('lists at most 60 per group', () => {
+    const many = Array.from({ length: 70 }, (_, i) => training(`t${i}`, new Date(now + (i + 1) * 86_400_000).toISOString(), [lea]))
+    expect(openTrainings(many, now)[0].eventIds).toHaveLength(60)
   })
 })
