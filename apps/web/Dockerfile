@@ -1,5 +1,6 @@
 FROM node:26-alpine AS build
-RUN corepack enable && corepack prepare pnpm@10.24.0 --activate
+# Node 25 and later no longer bundle corepack; install the pinned pnpm with npm.
+RUN npm install -g pnpm@10.24.0
 WORKDIR /src
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile

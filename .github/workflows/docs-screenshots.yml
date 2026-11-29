@@ -56,7 +56,7 @@ jobs:
           version: '10.24.0'
       - uses: actions/setup-node@v6
         with:
-          node-version: '22'
+          node-version: '26'
       - name: Start disposable PostgreSQL and Keycloak
         run: |
           set -euo pipefail
