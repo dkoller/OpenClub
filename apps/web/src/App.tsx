@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { loadClubAccess, signOut, type ClubAccess } from './auth'
 import { forgetPushOnSignOut } from './push'
 import { readPublicClubName } from './publicClub'
@@ -10,27 +10,33 @@ import { parseRoute, routeHash, tabOf, type Route } from './routes'
 import { fetchMyProfile } from './myProfile'
 import { PublicMembers } from './PublicMembers'
 import { JoinForm } from './JoinForm'
-import { TeamDirectory } from './TeamDirectory'
-import { TeamPage } from './TeamPage'
-import { HelpersMissing } from './HelpersMissing'
-import { CoachEventPage, CoachOverview } from './CoachPages'
 import { AcceptInvitation } from './AcceptInvitation'
 import { StartPage } from './StartPage'
 import { SchedulePage } from './SchedulePage'
-import { VenuesPage } from './VenuesPage'
 import { EventPage } from './EventPage'
 import { FamilyPage } from './FamilyPage'
-import { AdminPage, type ClubState } from './AdminPage'
+import type { ClubState } from './AdminPage'
+import { ErrorBoundary } from './ErrorBoundary'
 import { secretFromHash } from './invitations'
 
 const translations = {
-  de: { ended: 'Ihre Anmeldung ist abgelaufen. Bitte neu anmelden.', update: 'Eine neue Version ist da.', reload: 'Neu laden', loading: 'Anmeldung wird geprüft…', signedOut: 'Bitte anmelden.', notMember: 'Für dieses Konto besteht noch keine Vereinsmitgliedschaft.', ready: 'Angemeldet und für diesen Verein berechtigt.', unavailable: 'Dienst momentan nicht verfügbar.', retry: 'Erneut versuchen', login: 'Anmelden', logout: 'Abmelden', loggingOut: 'Abmeldung läuft…', error: 'Abmelden fehlgeschlagen.', language: 'Sprache', heading: 'Mitgliederbereich', intro: 'Termine, Antworten und Fahrten für Mitglieder und Eltern.', start: 'Start', schedule: 'Termine', family: 'Familie', team: 'Team', admin: 'Verwaltung', main: 'Hauptnavigation' },
-  en: { ended: 'Your sign-in has expired. Please sign in again.', update: 'A new version is available.', reload: 'Reload', loading: 'Checking sign-in…', signedOut: 'Please sign in.', notMember: 'This account is not yet a club member.', ready: 'Signed in and authorized for this club.', unavailable: 'Service temporarily unavailable.', retry: 'Try again', login: 'Sign in', logout: 'Sign out', loggingOut: 'Signing out…', error: 'Could not sign out.', language: 'Language', heading: 'Members area', intro: 'Events, answers and rides for members and parents.', start: 'Start', schedule: 'Schedule', family: 'Family', team: 'Team', admin: 'Administration', main: 'Main navigation' },
-  fr: { ended: 'Votre connexion a expiré. Veuillez vous reconnecter.', update: 'Une nouvelle version est disponible.', reload: 'Recharger', loading: 'Vérification de connexion…', signedOut: 'Veuillez vous connecter.', notMember: 'Ce compte ne fait pas encore partie du club.', ready: 'Connecté et autorisé pour ce club.', unavailable: 'Service temporairement indisponible.', retry: 'Réessayer', login: 'Se connecter', logout: 'Se déconnecter', loggingOut: 'Déconnexion en cours…', error: 'Déconnexion impossible.', language: 'Langue', heading: 'Espace membres', intro: 'Événements, réponses et covoiturage pour membres et parents.', start: 'Accueil', schedule: 'Agenda', family: 'Famille', team: 'Équipe', admin: 'Administration', main: 'Navigation principale' },
-  it: { ended: 'L’accesso è scaduto. Effettuate di nuovo l’accesso.', update: 'È disponibile una nuova versione.', reload: 'Ricarica', loading: 'Verifica accesso…', signedOut: 'Effettua l’accesso.', notMember: 'Questo account non è ancora membro del club.', ready: 'Accesso effettuato e autorizzato per questo club.', unavailable: 'Servizio temporaneamente non disponibile.', retry: 'Riprova', login: 'Accedi', logout: 'Esci', loggingOut: 'Disconnessione…', error: 'Impossibile disconnettersi.', language: 'Lingua', heading: 'Area membri', intro: 'Eventi, risposte e passaggi per membri e genitori.', start: 'Inizio', schedule: 'Calendario', family: 'Famiglia', team: 'Squadra', admin: 'Amministrazione', main: 'Navigazione principale' },
+  de: { loadingPage: 'Seite wird geladen…', ended: 'Ihre Anmeldung ist abgelaufen. Bitte neu anmelden.', update: 'Eine neue Version ist da.', reload: 'Neu laden', loading: 'Anmeldung wird geprüft…', signedOut: 'Bitte anmelden.', notMember: 'Für dieses Konto besteht noch keine Vereinsmitgliedschaft.', ready: 'Angemeldet und für diesen Verein berechtigt.', unavailable: 'Dienst momentan nicht verfügbar.', retry: 'Erneut versuchen', login: 'Anmelden', logout: 'Abmelden', loggingOut: 'Abmeldung läuft…', error: 'Abmelden fehlgeschlagen.', language: 'Sprache', heading: 'Mitgliederbereich', intro: 'Termine, Antworten und Fahrten für Mitglieder und Eltern.', start: 'Start', schedule: 'Termine', family: 'Familie', team: 'Team', admin: 'Verwaltung', main: 'Hauptnavigation' },
+  en: { loadingPage: 'Loading page…', ended: 'Your sign-in has expired. Please sign in again.', update: 'A new version is available.', reload: 'Reload', loading: 'Checking sign-in…', signedOut: 'Please sign in.', notMember: 'This account is not yet a club member.', ready: 'Signed in and authorized for this club.', unavailable: 'Service temporarily unavailable.', retry: 'Try again', login: 'Sign in', logout: 'Sign out', loggingOut: 'Signing out…', error: 'Could not sign out.', language: 'Language', heading: 'Members area', intro: 'Events, answers and rides for members and parents.', start: 'Start', schedule: 'Schedule', family: 'Family', team: 'Team', admin: 'Administration', main: 'Main navigation' },
+  fr: { loadingPage: 'Chargement de la page…', ended: 'Votre connexion a expiré. Veuillez vous reconnecter.', update: 'Une nouvelle version est disponible.', reload: 'Recharger', loading: 'Vérification de connexion…', signedOut: 'Veuillez vous connecter.', notMember: 'Ce compte ne fait pas encore partie du club.', ready: 'Connecté et autorisé pour ce club.', unavailable: 'Service temporairement indisponible.', retry: 'Réessayer', login: 'Se connecter', logout: 'Se déconnecter', loggingOut: 'Déconnexion en cours…', error: 'Déconnexion impossible.', language: 'Langue', heading: 'Espace membres', intro: 'Événements, réponses et covoiturage pour membres et parents.', start: 'Accueil', schedule: 'Agenda', family: 'Famille', team: 'Équipe', admin: 'Administration', main: 'Navigation principale' },
+  it: { loadingPage: 'Caricamento della pagina…', ended: 'L’accesso è scaduto. Effettuate di nuovo l’accesso.', update: 'È disponibile una nuova versione.', reload: 'Ricarica', loading: 'Verifica accesso…', signedOut: 'Effettua l’accesso.', notMember: 'Questo account non è ancora membro del club.', ready: 'Accesso effettuato e autorizzato per questo club.', unavailable: 'Servizio temporaneamente non disponibile.', retry: 'Riprova', login: 'Accedi', logout: 'Esci', loggingOut: 'Disconnessione…', error: 'Impossibile disconnettersi.', language: 'Lingua', heading: 'Area membri', intro: 'Eventi, risposte e passaggi per membri e genitori.', start: 'Inizio', schedule: 'Calendario', family: 'Famiglia', team: 'Squadra', admin: 'Amministrazione', main: 'Navigazione principale' },
 } satisfies Record<Language, Record<string, string>>
 
 type Tab = ReturnType<typeof tabOf>
+
+// Pages most members never open load on first use, so a parent's phone downloads only the member pages (review
+// 2026-11-29). Vite puts each into its own file; a missing file after an update shows the ErrorBoundary.
+const AdminPage = lazy(() => import('./AdminPage').then(module => ({ default: module.AdminPage })))
+const TeamPage = lazy(() => import('./TeamPage').then(module => ({ default: module.TeamPage })))
+const TeamDirectory = lazy(() => import('./TeamDirectory').then(module => ({ default: module.TeamDirectory })))
+const HelpersMissing = lazy(() => import('./HelpersMissing').then(module => ({ default: module.HelpersMissing })))
+const CoachOverview = lazy(() => import('./CoachPages').then(module => ({ default: module.CoachOverview })))
+const CoachEventPage = lazy(() => import('./CoachPages').then(module => ({ default: module.CoachEventPage })))
+const VenuesPage = lazy(() => import('./VenuesPage').then(module => ({ default: module.VenuesPage })))
 
 /**
  * The app shell: a header with the club's name, language and sign-out, navigation by task (Start, Schedule, Family,
@@ -162,6 +168,8 @@ export function App() {
           aria-current={tabOf(shown) === tab ? 'page' : undefined}>{words[tab]}</a></li>)}
       </ul></nav>}
       <main className="page">
+        <ErrorBoundary language={language} resetKey={window.location.hash}>
+        <Suspense fallback={<p className="muted">{words.loadingPage}</p>}>
         {/* Signed out, the heading and the Sign in button already say it; the line stays for screen readers. */}
         <p role="status" className={ready || access?.state === 'signed-out' ? 'vh' : 'status'}>{message}</p>
         {error && <p role="alert">{words.error}</p>}
@@ -192,6 +200,8 @@ export function App() {
         {ready && !waiting && shown.page === 'admin' && <AdminPage section={shown.section} part={shown.part} language={language} csrfToken={access.csrfToken}
           access={can} club={access} onClubChanged={updateClub} revision={directoryRevision}
           onDirectoryChanged={() => setDirectoryRevision(value => value + 1)} />}
+        </Suspense>
+        </ErrorBoundary>
       </main>
     </div>
   )

@@ -166,3 +166,44 @@ test('pages have one main region and heading, named controls and valid reference
         .filter(id => !document.getElementById(id)).map(id => attribute + ' -> ' + id))));
   expect(danglingReferences).toEqual([]);
 });
+
+test('in German on a 390 px phone, no page scrolls sideways and no button cuts its text', async ({ page }) => {
+  // German runs about 30 % longer than English; the guide screenshots and most tests are English (review 2026-11-29).
+  await page.setViewportSize({ width: 390, height: 844 });
+  await chooseLanguage(page, 'de');
+  try {
+    await show(page, '#/schedule');
+    const event = await page.locator('main a[href^="#/event/"]').first().getAttribute('href');
+    await show(page, '#/team');
+    const team = await page.locator('main a[href^="#/team/"]').first().getAttribute('href');
+    const pages = ['#/', '#/schedule', event, '#/family', '#/family/profile', '#/family/notifications', '#/venues',
+      '#/team', team, `${team}/members`, `${team}/statistics`, '#/admin/overview', '#/admin/members',
+      '#/admin/join-requests', '#/admin/fees', '#/admin/venues', '#/admin/permissions', '#/admin/settings'];
+    const problems = [];
+    for (const hash of pages) {
+      await show(page, hash);
+      await expect(page.locator('main :is(h1, h2)').first()).toBeVisible();
+      await expect(page.getByText(/wird geladen|Wird geladen/)).toHaveCount(0);
+      problems.push(...await page.evaluate(where => {
+        const found = [];
+        const width = document.documentElement.clientWidth;
+        if (document.documentElement.scrollWidth > width + 1) found.push(`${where}: the page is ${document.documentElement.scrollWidth} px wide`);
+        // Only what is meant to scroll sideways (a wide table in its own scroll box) may pass the edge.
+        const scrolls = el => { for (let e = el.parentElement; e; e = e.parentElement) if (['auto', 'scroll'].includes(getComputedStyle(e).overflowX)) return true; return false; };
+        for (const el of document.querySelectorAll('main *, nav *')) {
+          const box = el.getBoundingClientRect();
+          if (box.width === 0 || box.height === 0 || scrolls(el)) continue;
+          if (box.right > width + 1) found.push(`${where}: "${(el.textContent ?? '').trim().slice(0, 40)}" ends at ${Math.round(box.right)} px`);
+        }
+        for (const el of document.querySelectorAll('main button, main .btn, nav a')) {
+          if (el.getBoundingClientRect().width > 0 && el.scrollWidth > el.clientWidth + 1) found.push(`${where}: "${el.textContent.trim().slice(0, 40)}" is cut off`);
+        }
+        return found.slice(0, 5);
+      }, hash));
+    }
+    expect(problems, problems.join('\n')).toEqual([]);
+  } finally {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await chooseLanguage(page, 'en');
+  }
+});
