@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:contract": "tsc --noEmit -p tsconfig.contract.json"
   },
   "dependencies": {
     "react": "19.3.1",

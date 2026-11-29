@@ -85,10 +85,10 @@ jobs:
               [[ "$file" =~ ^loopcounter[0-9]+\.txt$ ]] && continue
               normal=true
               case "$file" in
-                # Docs-only changes should not rebuild the application.
-                # The contracts job always validates these OpenAPI files.
-                # No generated Kotlin/TS clients consume them yet, so do not
-                # rebuild API and web for contract-only documentation PRs.
+                # The web job checks its types against the generated contract
+                # types (contract-check.ts), so the v1 contract runs it.
+                docs/contracts/openapi-v1.yaml|dev/api-types/*) web=true ;;
+                # Other contract files are validated by the contracts job only.
                 docs/contracts/*) ;;
                 # Rauthy-only browser spec changes are covered by rauthy-e2e.yml.
                 dev/auth-e2e/rauthy-*.spec.js) ;;
@@ -160,7 +160,9 @@ jobs:
         with:
           node-version: '26'
           cache: pnpm
-          cache-dependency-path: apps/web/pnpm-lock.yaml
+          cache-dependency-path: |
+            apps/web/pnpm-lock.yaml
+            dev/api-types/pnpm-lock.yaml
       - name: Install dependencies
         working-directory: apps/web
         run: pnpm install --frozen-lockfile
@@ -170,3 +172,9 @@ jobs:
       - name: Frontend production build
         working-directory: apps/web
         run: pnpm build
+      # The web app's types against types generated from docs/contracts/openapi-v1.yaml (contract-check.ts).
+      - name: Web types match the API contract
+        run: |
+          pnpm --dir dev/api-types install --frozen-lockfile
+          pnpm --dir dev/api-types generate
+          pnpm --dir apps/web check:contract

@@ -1,0 +1,12 @@
+{
+  "name": "openclub-api-types",
+  "private": true,
+  "description": "Generates TypeScript types from docs/contracts/openapi-v1.yaml for the web app's contract check (not committed).",
+  "scripts": {
+    "generate": "openapi-typescript ../../docs/contracts/openapi-v1.yaml -o ../../apps/web/src/generated/api.d.ts"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

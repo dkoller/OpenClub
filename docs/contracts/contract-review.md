@@ -2,6 +2,8 @@
 
 ## Current contract status — 2026-11-29 (frozen 1.44.0)
 
+**Schema clarification, 2026-11-29 (no behaviour change, still 1.44.0):** `getMyNotificationSettings` repeats the four switches it already lists as required, so type generators also see them as always present (ADR-0008 decision 88).
+
 **Schema corrections, 2026-11-28 (no behaviour change, still 1.41.0):** the API tests now check every response against this contract (`apps/api/src/test/kotlin/org/openclub/api/ContractCheck.kt`). The first run found three places where the schema did not describe what the server has always answered: `MyEvent` could not carry `for` (it extended a closed `TeamEvent`; both now share `TeamEventFields` with `unevaluatedProperties: false`), a team's member list (`GET /v1/teams/{teamId}/members`) has no `teams` per row (only `GET /v1/members` does), and `VenueTaken` comes without `clash` when two coaches book at the same moment (1.33.1).
 
 **Frozen:** [`openapi-v1.yaml`](openapi-v1.yaml) is the owner-accepted **OpenAPI 1.x** contract for the synthetic M1 HTTP surface ([ADR-0007](../decisions/0007-owner-decisions-2026-11-17.md), [#13](https://github.com/dkoller/OpenClub/issues/13)). Every version since 1.0.0 was approved by the owner and is listed below; the decisions are in [ADR-0008](../decisions/0008-owner-decisions-2026-11-18.md). It contains exactly the **133 registered** club, member, team, role, grant and public-name operations. `dev/verify-m1-openapi.py` (run by `.github/workflows/m1-contract.yml`) fails if:

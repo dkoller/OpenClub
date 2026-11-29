@@ -160,3 +160,7 @@ Approved by the owner on 2026-11-29.
 - **Not taken automatically** (ignore rules in `dependabot.yml`): PostgreSQL majors (the data directory needs a dump
   and restore), nginx minor versions (odd ones are mainline; the yearly stable branch is taken by hand) and the test-only
   `json-schema-validator` 2.x/3.x (a new API for `ContractCheck.kt`).
+- **Contract types for the web app** (decision 88): the web job also generates types from the v1 contract
+  (`dev/api-types`) and type-checks `apps/web/src/contract-check.ts` against them, so a contract change that the web
+  app's types no longer match fails CI. A change to `docs/contracts/openapi-v1.yaml` or `dev/api-types` therefore runs
+  the web job. Dependabot keeps `dev/api-types` on TypeScript 5, which the generator needs.
