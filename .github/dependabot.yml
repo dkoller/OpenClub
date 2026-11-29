@@ -17,6 +17,13 @@ updates:
     groups:
       web-minor: { update-types: [minor, patch] }
   - package-ecosystem: npm
+    directory: /dev/api-types
+    schedule: { interval: weekly, day: monday, time: "05:17", timezone: Europe/Zurich }
+    ignore:
+      # openapi-typescript needs TypeScript's JavaScript API, which TypeScript 7 no longer has.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+  - package-ecosystem: npm
     directory: /dev/auth-e2e
     schedule: { interval: weekly, day: monday, time: "05:17", timezone: Europe/Zurich }
     groups:

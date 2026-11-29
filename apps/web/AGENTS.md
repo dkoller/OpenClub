@@ -5,7 +5,7 @@ Read root `AGENTS.md` and ADR-0001 first.
 - React + TypeScript + Vite; use strict TypeScript settings.
 - Build accessible, responsive UI using semantic elements and keyboard-operable controls.
 - Prefer simple functional components and local state over new state-management frameworks.
-- Use the OpenAPI contract for request/response types and integration boundaries.
+- Use the OpenAPI contract for request/response types and integration boundaries. `src/contract-check.ts` asserts that each module's response and request types match types generated from `docs/contracts/openapi-v1.yaml` (`dev/api-types`, openapi-typescript; the generated `src/generated/` is not committed and is outside the build's tsconfig). Add a `Reads`/`Sends` line there for every new read or write; run `pnpm --dir dev/api-types install && pnpm --dir dev/api-types generate && pnpm check:contract` locally. CI's web job runs the same.
 - When changing UI flows, commands, dependencies or API usage, update relevant README/setup instructions, contract examples and user-facing documentation **in the same PR**. Check [documentation maintenance](../../docs/contributing/documentation.md).
 - Never trust the client to enforce club permissions: the backend is authoritative.
 - Handle loading, error and empty states when user-facing behavior requires them.

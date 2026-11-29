@@ -3120,6 +3120,11 @@ paths:
                   - type: object
                     required: [helpersWanted, answerReminders, squadCalls, teamMessages, emailEnabled, hasEmail]
                     properties:
+                      # Repeated from NotificationSettings so type generators see them as always present here.
+                      helpersWanted: { type: boolean }
+                      answerReminders: { type: boolean }
+                      squadCalls: { type: boolean }
+                      teamMessages: { type: boolean }
                       emailEnabled: { type: boolean }
                       hasEmail: { type: boolean }
         '401': { $ref: '#/components/responses/Unauthenticated' }

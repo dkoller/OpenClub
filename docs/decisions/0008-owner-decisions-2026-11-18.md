@@ -454,3 +454,9 @@ The owner approved four contract changes, one after the other, on 2026-11-27. Th
 | # | Topic | Recorded decision |
 | --- | --- | --- |
 | 87 | Answering several trainings at once | Approved as OpenAPI **1.44.0** after the application review: the Schedule shows, per person and team with two or more open trainings without an answer, "Lea · Juniors U12: 6 trainings without an answer" with *Yes to all*. It answers only the listed events that are open and have no answer (neither a stored one nor an absence's No); existing answers and notes never change (`POST /v1/attendance/bulk`, at most 60 events, the rules of a single answer). An "opt-out" team setting (trainings count as Yes unless No) was not chosen. |
+
+## Addendum 49 — web types checked against the contract (2026-11-29)
+
+| # | Topic | Recorded decision |
+| --- | --- | --- |
+| 88 | Generated contract types | Approved on 2026-11-29 (application review item 7): the dev-only tool **openapi-typescript** (MIT, with TypeScript 5.9 for its compiler API) generates types from `docs/contracts/openapi-v1.yaml` in its own locked package `dev/api-types`. The output is not committed (it is about 7,500 lines and changes with every contract version); CI's web job generates it and type-checks `apps/web/src/contract-check.ts`, which asserts that the web app's response and request types match the contract. Nothing ships to browsers and the Docker build does not need it. |
