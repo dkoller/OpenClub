@@ -157,3 +157,6 @@ Approved by the owner on 2026-11-29.
 - **First run** found 2 vulnerable PostgreSQL JDBC releases (42.7.8 → 42.7.12), an end-of-life nginx 1.27 with
   critical OpenSSL, libxml2 and brotli findings (→ nginx 1.30, the stable branch) and fixed Alpine packages not
   yet in the base images (both runtime stages now run `apk upgrade`).
+- **Not taken automatically** (ignore rules in `dependabot.yml`): PostgreSQL majors (the data directory needs a dump
+  and restore), nginx mainline versions (odd minor numbers; the image stays on the stable branch) and the test-only
+  `json-schema-validator` 2.x/3.x (a new API for `ContractCheck.kt`).
