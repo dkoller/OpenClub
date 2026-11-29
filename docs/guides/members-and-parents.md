@@ -86,6 +86,11 @@ role, teams and your J+S person number (if the club entered one). Change your *E
 are changed by the club. Untick *Show my name on the public member list* to take your name off the list anyone can see. *Language of the app*
 sets the language on this device; the language of emails is set under *Email notifications*.
 
+*Where you are signed in* lists every phone or computer where you are signed in, this device first, with a rough
+device name such as "Firefox on Windows". A sign-in ends after 14 days without use, 90 days at most. *Sign out* ends one
+other device; *Sign out everywhere else* ends all of them except this one, for example after you lost a phone or used
+a shared computer.
+
 <img src="images/member-family-profile.png" alt="My profile on a phone" width="300">
 
 ## For parents (guardians)

@@ -38,6 +38,8 @@ ROUTE_SOURCES = {
     "venues/VenueHttpRoutes.kt": "installVenueHttpRoutes",
     "fees/HelperDutyHttpRoutes.kt": "installHelperDutyHttpRoutes",
     "notifications/PushHttpRoutes.kt": "installPushHttpRoutes",
+    "auth/SignInHttpRoutes.kt": "installSignInHttpRoutes",
+    "notifications/EmailFailureHttpRoutes.kt": "installEmailFailureHttpRoutes",
     "fees/FeeHttpRoutes.kt": "installFeeHttpRoutes",
     "fees/QrBillHttpRoutes.kt": "installQrBillHttpRoutes",
     "members/MemberListHttpRoutes.kt": "installMemberListHttpRoutes",
@@ -178,6 +180,11 @@ POST /v1/announcements
 PUT /v1/announcements/{announcementId}
 DELETE /v1/announcements/{announcementId}
 GET /v1/members/{memberId}/export
+GET /v1/me/sessions
+DELETE /v1/me/sessions/{sessionId}
+POST /v1/me/sessions/sign-out-others
+GET /v1/email-failures
+DELETE /v1/email-failures/{failureId}
 """.strip().splitlines())
 
 # A single direct-route pattern avoids interpreting JSON builder put() as an
@@ -214,7 +221,7 @@ def implemented_routes():
     return observed
 
 
-FROZEN_VERSION = "1.42.0"
+FROZEN_VERSION = "1.43.0"
 # Empty since 1.6.0: the guardian operations were implemented (ADR-0008 addendum 8).
 M2_PROPOSALS = ()
 OPERATIONS = {"get", "post", "put", "patch", "delete"}
@@ -247,7 +254,7 @@ def verify_contract(spec):
             fail(f"Missing implemented operation in OpenAPI: {entry}")
         responses = operation.get("responses", {})
         success = "201" if entry in {"POST /v1/members", "POST /v1/teams", "POST /v1/members/{memberId}/invitation", "POST /v1/teams/{teamId}/events", "POST /v1/fee-periods", "POST /v1/announcements", "POST /v1/events/{eventId}/shifts", "POST /v1/me/calendar-feed", "POST /v1/me/absences", "POST /v1/events/{eventId}/rides", "POST /v1/join-requests/{requestId}/accept", "POST /v1/venues"} else (
-            "200" if method == "GET" or entry in ("POST /v1/members/import", "POST /v1/events/{eventId}/attendance-reminders", "POST /v1/events/bulk", "POST /v1/events/{eventId}/messages") else "204"
+            "200" if method == "GET" or entry in ("POST /v1/members/import", "POST /v1/events/{eventId}/attendance-reminders", "POST /v1/events/bulk", "POST /v1/events/{eventId}/messages", "POST /v1/me/sessions/sign-out-others") else "204"
         )
         if entry == "POST /v1/public/join-requests":
             success = "202"
@@ -269,8 +276,9 @@ def verify_contract(spec):
             if operation.get("security") != [] or "404" not in responses or {"401", "403"} & responses.keys():
                 fail("The calendar feed must be session-free with a single 404 refusal")
             continue
-        # A guardian's own list answers an empty list to everyone else (never 403), so it reveals nothing.
-        denial = {"401"} if entry == "GET /v1/me/dependents" else {"401", "403"}
+        # A guardian's own list answers an empty list to everyone else (never 403), so it reveals nothing. Every
+        # signed-in account may read its own sign-ins (1.43.0), so that read has no 403 either.
+        denial = {"401"} if entry in ("GET /v1/me/dependents", "GET /v1/me/sessions") else {"401", "403"}
         if operation.get("security") == [] or not denial <= responses.keys():
             fail(f"Private endpoint has incomplete authentication/denial contract: {entry}")
         if method not in {"POST", "PUT", "PATCH", "DELETE"}:

@@ -1,4 +1,4 @@
-import { ensureTeam, fixtureSql, ensureMara, expect, openForm, show, test } from './club-fixtures.js';
+import { adminMemberSql, ensureTeam, fixtureSql, ensureMara, expect, openForm, show, test } from './club-fixtures.js';
 import { readFileSync } from 'node:fs';
 import { request as playwrightRequest } from '@playwright/test';
 // Join requests, fees and QR bills, Excel import, fields and halls, announcements.
@@ -188,4 +188,19 @@ test('an announcement keeps its line breaks and is never HTML', async ({ page })
   await expect(posted).toContainText('First line <b>not bold</b>');
   await expect(posted.locator('b')).toHaveCount(0);
   await expect(posted.locator('br')).toHaveCount(1);
+});
+
+test('an undelivered email waits on the overview until it is dismissed', async ({ page }) => {
+  // Undelivered emails (OpenAPI 1.43.0): a message given up after every attempt, as the mail worker leaves it.
+  fixtureSql(`INSERT INTO email_outbox (id, member_id, kind, subject, body, attempts, failed_at)
+              VALUES (gen_random_uuid(), ${adminMemberSql()}, 'ANNOUNCEMENT', 'Synthetic undelivered news', '', 8, now())`);
+  await show(page, '#/admin/overview');
+  const card = page.getByRole('article', { name: 'Email to Synthetic Administrator not delivered' });
+  await expect(card).toContainText('Synthetic undelivered news');
+  await expect(card.getByRole('link', { name: 'Check address' })).toHaveAttribute('href', '#/admin/members');
+  await card.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(card).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Waiting for you' })).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Email to Synthetic Administrator not delivered' })).toHaveCount(0);
 });

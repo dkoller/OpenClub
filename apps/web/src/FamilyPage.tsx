@@ -7,6 +7,7 @@ import { listDependents } from './guardians'
 import { readMyFees } from './fees'
 import { fill } from './EventBits'
 import { MyProfile } from './MyProfile'
+import { SignIns } from './SignIns'
 import { MyDependents } from './MyDependents'
 import { MyFees } from './MyFees'
 import { MyHelperDutyCard } from './HelperDuty'
@@ -68,7 +69,7 @@ export function FamilyPage({ language, csrfToken, self, section, onLanguage }: P
   if (!section) return <Overview language={language} />
   return <>
     <BackLink href={routeHash({ page: 'family' })} label={words[language].back} />
-    {section === 'profile' && <MyProfile language={language} csrfToken={csrfToken} onLanguage={onLanguage} />}
+    {section === 'profile' && <><MyProfile language={language} csrfToken={csrfToken} onLanguage={onLanguage} /><SignIns language={language} csrfToken={csrfToken} /></>}
     {section === 'children' && <MyDependents language={language} csrfToken={csrfToken} />}
     {section === 'absences' && <Absences language={language} csrfToken={csrfToken} self={self} onChange={() => undefined} />}
     {section === 'fees' && <><MyFees language={language} /><MyHelperDutyCard language={language} /></>}
