@@ -301,6 +301,12 @@ p > button.quiet:first-child { padding-left: 0; }
 /* Inside a row of actions a quiet link sits on the same line as the buttons. */
 .actions { align-items: center; }
 dl.summary > div { display: contents; }
+/* Phone: a summary's label goes above its value, so a long German label and an IBAN that must not break both fit
+   at 390 px (the German phone test found the fees page 458 px wide). */
+@media (max-width: 599px) {
+  dl.summary { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  dl.summary dd + dt, dl.summary > div + div > dt { margin-top: 0.5rem; }
+}
 /* File choice: the browser's own picker, dressed as an outlined button; the chosen name stays visible beside it. */
 .file-form { align-items: flex-start; }
 .file-form input[type='file'] { border: 0; padding: 0; background: none; min-height: 44px; }
