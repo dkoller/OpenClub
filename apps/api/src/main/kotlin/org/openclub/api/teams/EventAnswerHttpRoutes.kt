@@ -13,6 +13,7 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.routing
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -49,6 +50,8 @@ import org.openclub.api.rfc3339
 
 /** 500 member IDs as JSON. */
 private const val PRESENCE_BODY = 24 * 1024
+/** Events one "Yes to all" may list (1.44.0): about two months of trainings; 60 IDs fit the 4 KiB body limit. */
+private const val BULK_ANSWERS = 60
 private val EARLIEST = OffsetDateTime.parse("2000-01-01T00:00:00Z")
 private val LATEST = OffsetDateTime.parse("2100-01-01T00:00:00Z")
 
@@ -283,6 +286,33 @@ internal fun Application.installEventAnswerHttpRoutes(
         }
         delete("/api/v1/events/{eventId}/attendance/{memberId}") {
             call.attendance(sessions, cookies, origin, database, clear = true)
+        }
+        // "Yes to all" (1.44.0): one answer for the listed open events that have none yet; existing answers stay.
+        post("/api/v1/attendance/bulk") {
+            call.guarded(sessions, cookies, origin, database, null) { actor ->
+                if (!database.onDatabaseThread { TeamEvents(it).isMember(actor.accountId) }) {
+                    return@guarded call.refuse(HttpStatusCode.Forbidden, "forbidden")
+                }
+                val (member, response, events) = try {
+                    val body = call.receiveJsonObject(setOf("memberId", "response", "eventIds"))
+                    val member = UUID.fromString(body.requiredString("memberId"))
+                    val response = body.requiredString("response").let { value ->
+                        EventAttendance.Response.entries.firstOrNull { it.name == value } ?: throw IllegalArgumentException("response")
+                    }
+                    val ids = (body["eventIds"] as? JsonArray ?: throw IllegalArgumentException("eventIds")).map {
+                        val id = it as? JsonPrimitive ?: throw IllegalArgumentException("eventIds")
+                        require(id.isString) { "eventIds" }
+                        UUID.fromString(id.content)
+                    }
+                    require(ids.size in 1..BULK_ANSWERS && ids.toSet().size == ids.size) { "eventIds" }
+                    Triple(member, response, ids.toSet())
+                } catch (_: IllegalArgumentException) {
+                    return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
+                }
+                val filled = database.onDatabaseThread { EventAttendance(it).answerOpen(actor.accountId, member, events, response) }
+                    ?: return@guarded call.refuse(HttpStatusCode.Forbidden, "forbidden")
+                call.respondJson(buildJsonObject { put("answered", filled.answered); put("skipped", filled.skipped) })
+            }
         }
     }
 }

@@ -33,10 +33,11 @@ internal class EventAttendance(private val database: DSLContext) {
     }
 
     /**
-     * The event and target member the actor may answer for (one row), with whether answering is closed. Binds, in order:
-     * actor account, target member, event.
+     * The events and target member the actor may answer for (one row per event), with whether answering is closed.
+     * [events] picks the events: `e.id = ?` (one) or `e.id = ANY(?::uuid[])` (several, 1.44.0). Binds, in order: actor
+     * account, target member, the event or events.
      */
-    private val allowed = """
+    private fun allowed(events: String = "e.id = ?") = """
         WITH me AS (SELECT m.id FROM members m WHERE m.account_id = ? AND ${ActorSql.activeVerified("m")}),
              allowed AS (
                SELECT e.id AS event_id, target.id AS member_id, (e.cancelled OR e.starts_at <= now()) AS closed,
@@ -46,7 +47,7 @@ internal class EventAttendance(private val database: DSLContext) {
                JOIN members target ON target.id = a.member_id AND target.archived_at IS NULL
                JOIN me ON TRUE
                JOIN clubs c ON TRUE
-               WHERE a.member_id = ? AND e.id = ?
+               WHERE a.member_id = ? AND $events
                  AND (target.id = me.id OR EXISTS (
                        SELECT 1 FROM member_guardianships gs JOIN members guardian ON guardian.id = gs.guardian_member_id
                        WHERE gs.minor_member_id = target.id AND gs.guardian_member_id = me.id
@@ -61,7 +62,7 @@ internal class EventAttendance(private val database: DSLContext) {
      */
     fun answer(actor: UUID, eventId: UUID, memberId: UUID, response: Response, setNote: Boolean = false, note: String? = null): Change {
         val changed = database.fetch(
-            """$allowed
+            """${allowed()}
                INSERT INTO event_attendance (event_id, member_id, response, note)
                SELECT event_id, member_id, ?, ? FROM allowed WHERE NOT closed AND NOT deadline
                ON CONFLICT (event_id, member_id) DO UPDATE SET response = EXCLUDED.response, answered_at = now(),
@@ -72,7 +73,7 @@ internal class EventAttendance(private val database: DSLContext) {
 
     fun clear(actor: UUID, eventId: UUID, memberId: UUID): Change {
         val cleared = database.fetch(
-            """$allowed
+            """${allowed()}
                DELETE FROM event_attendance ea USING allowed
                WHERE ea.event_id = allowed.event_id AND ea.member_id = allowed.member_id AND NOT allowed.closed AND NOT allowed.deadline
                RETURNING 1""", actor, memberId, eventId).isNotEmpty()
@@ -80,8 +81,37 @@ internal class EventAttendance(private val database: DSLContext) {
         return if (cleared) Change.DONE else classify(actor, eventId, memberId)
     }
 
+    /** What [answerOpen] did: how many of the listed events got the answer and how many were left as they were. */
+    data class Filled(val answered: Int, val skipped: Int)
+
+    /**
+     * "Yes to all" (OpenAPI 1.44.0, ADR-0008 addendum 48): gives [response] for [memberId] to each of [eventIds] the
+     * actor may answer for that is still open and has no answer yet, neither a stored one nor the No of an absence. An
+     * existing answer or note is never changed. Null when the actor may answer for none of the events for this member
+     * (one 403, as for a single answer); events of other teams, closed ones and answered ones count as skipped.
+     */
+    fun answerOpen(actor: UUID, memberId: UUID, eventIds: Set<UUID>, response: Response): Filled? {
+        val row = database.fetchOne(
+            """${allowed("e.id = ANY(?::uuid[])")},
+               filled AS (
+                 INSERT INTO event_attendance (event_id, member_id, response)
+                 SELECT allowed.event_id, allowed.member_id, ? FROM allowed
+                 WHERE NOT allowed.closed AND NOT allowed.deadline
+                   AND NOT EXISTS (SELECT 1 FROM effective_attendance ea
+                                   WHERE ea.event_id = allowed.event_id AND ea.member_id = allowed.member_id)
+                 ON CONFLICT (event_id, member_id) DO NOTHING
+                 RETURNING 1)
+               SELECT (SELECT count(*) FROM allowed) AS allowed, (SELECT count(*) FROM filled) AS answered""",
+            actor, memberId, eventIds.map(UUID::toString).toTypedArray(), response.name,
+        ) ?: return null
+        val allowedCount = (row.get("allowed") as Number).toInt()
+        if (allowedCount == 0) return null
+        val answered = (row.get("answered") as Number).toInt()
+        return Filled(answered, eventIds.size - answered)
+    }
+
     private fun classify(actor: UUID, eventId: UUID, memberId: UUID): Change {
-        val row = database.fetchOne("$allowed SELECT closed, deadline FROM allowed", actor, memberId, eventId) ?: return Change.DENIED
+        val row = database.fetchOne("${allowed()} SELECT closed, deadline FROM allowed", actor, memberId, eventId) ?: return Change.DENIED
         return when {
             row.get(0, Boolean::class.java) == true -> Change.CLOSED
             row.get(1, Boolean::class.java) == true -> Change.DEADLINE

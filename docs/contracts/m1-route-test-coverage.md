@@ -1,7 +1,7 @@
 # M1 operation-to-test coverage (synthetic; supports R04/#13 review)
 
-Maps each of the 132 registered synthetic M1 operations in
-[`openapi-v1.yaml`](openapi-v1.yaml) (version 1.43.0) to the tests that exercise it. The operation list and
+Maps each of the 133 registered synthetic M1 operations in
+[`openapi-v1.yaml`](openapi-v1.yaml) (version 1.44.0) to the tests that exercise it. The operation list and
 documented status codes below were generated from that file and every test class named exists in
 `apps/api/src/test/kotlin/org/openclub/api`. It is a review aid. It does **not** approve the contract,
 private fields, retention or real data; those remain open in #13 and #12.
@@ -102,6 +102,7 @@ How to read the columns of test types:
 | `PUT /v1/venues/{venueId}` | 204, 400, 401, 403, 404, 409, 503 | `VenueHttpTest` (rename), `PrivateRoutesRevocationTest` (unknown 404) |
 | `DELETE /v1/venues/{venueId}` | 204, 400, 401, 403, 404, 503 | `VenueHttpTest` (coach 403; events stay without the venue; again 404), `PrivateRoutesRevocationTest` |
 | `GET /v1/venues/{venueId}/bookings` | 200, 400, 401, 403, 404, 503 | `VenueHttpTest` (team, kind, title and times only; cancelled left out; unknown 404; bad time 400), `PrivateRoutesRevocationTest` |
+| `POST /v1/attendance/bulk` | 200, 400, 401, 403, 503 | `AnswerAllHttpTest` (only open events without an answer, an existing No and its note and an absence stay, a past deadline and another team are skipped, a guardian for a minor, nobody for another adult, malformed bodies 400, no CSRF 403), browser `club-y-member-side.spec.js` |
 | `GET /v1/me/sessions` | 200, 401, 503 | `SignInHttpTest` (own sign-ins only, this device first, exact keys, device names from the fixed lists, signed out 401), browser `club-a-profile.spec.js` |
 | `DELETE /v1/me/sessions/{sessionId}` | 204, 400, 401, 403, 404, 503 | `SignInHttpTest` (no CSRF 403, malformed 400, someone else's, the current and an unknown one 404, the ended browser gets 401) |
 | `POST /v1/me/sessions/sign-out-others` | 200, 401, 403, 503 | `SignInHttpTest` (keeps this device, ends the account's others only, count) |
