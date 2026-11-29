@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { goneText } from './EventBits'
 import type { Language } from './language'
 import { readAttendanceStatistics, type AttendanceStatistics as Statistics } from './events'
 
@@ -18,7 +19,7 @@ export function AttendanceStatistics({ teamId, teamName, language, onRange }: {
   const t = words[language]
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
-  const [result, setResult] = useState<Statistics | 'denied' | 'invalid' | 'error' | null>(null)
+  const [result, setResult] = useState<Statistics | 'denied' | 'not-found' | 'invalid' | 'error' | null>(null)
 
   async function load(range?: { from: string; to: string }) {
     setResult(null)
@@ -57,6 +58,7 @@ export function AttendanceStatistics({ teamId, teamName, language, onRange }: {
       </form>
       {result === null && <p role="status">…</p>}
       {(result === 'denied' || result === 'invalid' || result === 'error') && <p role="alert">{t[result]}</p>}
+      {result === 'not-found' && <p role="alert">{goneText[language]}</p>}
       {typeof result === 'object' && result !== null && <>
         {/* Totals first, then one compact row per member: the name, a bar for the share of yes, the four counts. */}
         <p><b>{t.held}: {result.held}</b><br /><span className="muted">{t.total}: {counts(result.totals)}</span></p>

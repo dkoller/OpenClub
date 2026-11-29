@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { goneText } from './EventBits'
 import type { Language } from './language'
 import { checkJs, jsFileHref, readPresence, savePresence, type JsCheck, type Presence } from './presence'
 
@@ -17,7 +18,7 @@ export function PresencePanel({ eventId, cancelled, language, csrfToken }: {
   eventId: string; cancelled: boolean; language: Language; csrfToken: string
 }) {
   const t = words[language]
-  const [presence, setPresence] = useState<Presence | 'denied' | 'error' | null>(null)
+  const [presence, setPresence] = useState<Presence | 'denied' | 'not-found' | 'error' | null>(null)
   const [ticked, setTicked] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null)
@@ -32,6 +33,7 @@ export function PresencePanel({ eventId, cancelled, language, csrfToken }: {
   }, [eventId])
   // Before the start (and for a cancelled event) there is nothing to tick, so the page does not show the part at all.
   if (presence === null || presence === 'denied' || cancelled || (typeof presence === 'object' && !presence.open)) return null
+  if (presence === 'not-found') return <p role="alert">{goneText[language]}</p>
   if (presence === 'error') return <p role="alert">{t.error}</p>
   function toggle(id: string) {
     setNotice(null)
@@ -41,7 +43,7 @@ export function PresencePanel({ eventId, cancelled, language, csrfToken }: {
     setBusy(true); setNotice(null)
     try {
       const outcome = await savePresence(eventId, [...ticked], csrfToken)
-      setNotice(outcome === 'ok' ? { ok: true, text: t.saved } : outcome === 'not_started' ? { ok: false, text: t.early } : { ok: false, text: t.failed })
+      setNotice(outcome === 'ok' ? { ok: true, text: t.saved } : outcome === 'not_started' ? { ok: false, text: t.early } : outcome === 'not-found' ? { ok: false, text: goneText[language] } : { ok: false, text: t.failed })
     } catch { setNotice({ ok: false, text: t.failed }) } finally { setBusy(false) }
   }
   const groups = [['LEADER', t.leaders], ['PARTICIPANT', t.participants]] as const
@@ -79,7 +81,7 @@ export function JsExport({ teamId, language, range }: {
   range: { from: string; to: string } | null
 }) {
   const t = words[language]
-  const [result, setResult] = useState<JsCheck | 'denied' | 'invalid' | 'error' | null>(null)
+  const [result, setResult] = useState<JsCheck | 'denied' | 'not-found' | 'invalid' | 'error' | null>(null)
   useEffect(() => {
     if (!range) return
     let active = true
@@ -91,6 +93,7 @@ export function JsExport({ teamId, language, range }: {
     <h2 id="js-export">{t.jsTitle}</h2>
     <p className="muted small">{t.jsHint}</p>
     {(result === 'invalid' || result === 'error') && <p role="alert">{t[result]}</p>}
+    {result === 'not-found' && <p role="alert">{goneText[language]}</p>}
     {typeof result === 'object' && <>
       <p>{fill(t.rows, { n: result.rows })}</p>
       {result.withoutNumber.length > 0 && <p className="card pad attention">{fill(t.missingNumber, { names: result.withoutNumber.join(', ') })}</p>}

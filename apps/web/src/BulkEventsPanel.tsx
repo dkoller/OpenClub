@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { goneText } from './EventBits'
 import type { Language } from './language'
 import type { EventKind } from './events'
 import { bulkEvents, type BulkAction, type BulkInput } from './bulkEvents'
@@ -43,7 +44,7 @@ export function BulkEventsPanel({ teamId, language, csrfToken, onChanged, venues
       if (typeof outcome === 'object') {
         if (preview) setChecked(outcome.matched)
         else { setChecked(null); setNotice({ ok: true, text: fill(t.done, { n: outcome.changed }) }); onChanged() }
-      } else setNotice({ ok: false, text: outcome === 'too_many' ? t.tooMany : outcome === 'venue_taken' ? t.venueTaken : outcome === 'invalid' ? t.invalid : t.failed })
+      } else setNotice({ ok: false, text: outcome === 'too_many' ? t.tooMany : outcome === 'venue_taken' ? t.venueTaken : outcome === 'invalid' ? t.invalid : outcome === 'not-found' ? goneText[language] : t.failed })
     } catch { setNotice({ ok: false, text: t.failed }) } finally { setBusy(false) }
   }
   return <details className="card pad">

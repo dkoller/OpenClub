@@ -1,3 +1,4 @@
+import { refusal } from './api'
 /** Carpooling for team events (OpenAPI 1.21.0). */
 export type Direction = 'THERE' | 'BACK' | 'BOTH'
 export type Ride = {
@@ -36,15 +37,16 @@ export function parseRides(body: unknown): RideList {
   return body as RideList
 }
 
-export async function readRides(eventId: string, request: typeof fetch = fetch): Promise<RideList | 'denied'> {
+export async function readRides(eventId: string, request: typeof fetch = fetch): Promise<RideList | 'denied' | 'not-found'> {
   const response = await request('/api/v1/events/' + encodeURIComponent(eventId) + '/rides', { credentials: 'same-origin', cache: 'no-store' })
-  if (response.status === 401 || response.status === 403 || response.status === 404) return 'denied'
+  const refused = refusal(response.status)
+  if (refused) return refused
   if (!response.ok) throw new Error('Rides unavailable')
   return parseRides(await response.json())
 }
 
 /** 'exists': one offer per event; 'closed': departed or cancelled; 'full': no seat; 'conflict': fewer seats than bookings. */
-export type RideOutcome = 'ok' | 'invalid' | 'denied' | 'exists' | 'closed' | 'full' | 'conflict'
+export type RideOutcome = 'ok' | 'invalid' | 'denied' | 'not-found' | 'exists' | 'closed' | 'full' | 'conflict'
 
 async function write(path: string, method: 'POST' | 'PUT' | 'DELETE', csrfToken: string, body: object | undefined,
   request: typeof fetch): Promise<RideOutcome> {
@@ -55,7 +57,8 @@ async function write(path: string, method: 'POST' | 'PUT' | 'DELETE', csrfToken:
   })
   if (response.ok) return 'ok'
   if (response.status === 400) return 'invalid'
-  if (response.status === 401 || response.status === 403 || response.status === 404) return 'denied'
+  const refused = refusal(response.status)
+  if (refused) return refused
   if (response.status === 409) {
     const code = await response.json().then(value => (record(value) ? value.code : null), () => null)
     return code === 'exists' || code === 'full' || code === 'conflict' ? code : 'closed'

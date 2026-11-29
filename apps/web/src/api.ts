@@ -1,6 +1,17 @@
 /** Server said the session or permission is missing (401/403); callers must fail closed. */
 export type Denied = 'denied'
 
+/**
+ * How a refused request reads, the same in every module (2026-11-29): 401 and 403 are 'denied' (a 401 also ends the
+ * session, network.ts), 404 is 'not-found': the event, ride, shift or team was deleted or never existed, which the
+ * server says only to club-wide holders (everyone else gets 403). Null for any other status.
+ */
+export function refusal(status: number): 'denied' | 'not-found' | null {
+  if (status === 401 || status === 403) return 'denied'
+  if (status === 404) return 'not-found'
+  return null
+}
+
 const read = { credentials: 'same-origin', cache: 'no-store' } as const
 
 function deniedStatus(status: number): boolean {

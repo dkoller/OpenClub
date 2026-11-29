@@ -23,7 +23,8 @@ describe('volunteer shifts', () => {
     const request = vi.fn().mockResolvedValue(res(200, list))
     expect(await readShifts('e/1', request)).toEqual(list)
     expect(request.mock.calls[0]).toEqual(['/api/v1/events/e%2F1/shifts', { credentials: 'same-origin', cache: 'no-store' }])
-    for (const status of [401, 403, 404]) expect(await readShifts('e', vi.fn().mockResolvedValue(res(status)))).toBe('denied')
+    for (const status of [401, 403]) expect(await readShifts('e', vi.fn().mockResolvedValue(res(status)))).toBe('denied')
+    expect(await readShifts('e', vi.fn().mockResolvedValue(res(404)))).toBe('not-found')
     await expect(readShifts('e', vi.fn().mockResolvedValue(res(503)))).rejects.toThrow()
   })
 
@@ -44,7 +45,7 @@ describe('volunteer shifts', () => {
     expect(up.mock.calls[0][0]).toBe('/api/v1/shifts/s1/volunteers/m%2F1')
     expect(up.mock.calls[0][1]).toMatchObject({ method: 'PUT' })
     expect((await volunteer('s1', 'm1', true, 'c', vi.fn().mockResolvedValue(res(204))))).toBe('ok')
-    for (const [status, body, outcome] of [[400, undefined, 'invalid'], [403, undefined, 'denied'], [404, undefined, 'denied'],
+    for (const [status, body, outcome] of [[400, undefined, 'invalid'], [403, undefined, 'denied'], [404, undefined, 'not-found'],
       [409, { code: 'full' }, 'full'], [409, { code: 'closed' }, 'closed'], [409, { code: 'conflict' }, 'conflict'],
       [409, undefined, 'closed']] as const) {
       expect(await volunteer('s1', 'm1', false, 'c', vi.fn().mockResolvedValue(res(status, body)))).toBe(outcome)

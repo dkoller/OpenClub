@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { goneText } from './EventBits'
 import { formatDayTime, formatTime } from './dates'
 import type { Language } from './language'
 import type { MyEvent, TeamEvent } from './events'
@@ -19,7 +20,7 @@ const fill = (text: string, values: Record<string, string | number>) =>
 /** Coach event page, matches only: pick the squad, the meeting time and place. */
 export function SquadPanel({ event, language, csrfToken }: { event: TeamEvent; language: Language; csrfToken: string }) {
   const t = words[language]
-  const [squad, setSquad] = useState<Squad | 'denied' | 'error' | null>(null)
+  const [squad, setSquad] = useState<Squad | 'denied' | 'not-found' | 'error' | null>(null)
   const [called, setCalled] = useState<Set<string>>(new Set())
   const [meetAt, setMeetAt] = useState('')
   const [point, setPoint] = useState('')
@@ -39,12 +40,13 @@ export function SquadPanel({ event, language, csrfToken }: { event: TeamEvent; l
     return () => { active = false }
   }, [event.id, event.kind])
   if (event.kind !== 'MATCH' || squad === null || squad === 'denied') return null
+  if (squad === 'not-found') return <p role="alert">{goneText[language]}</p>
   if (squad === 'error') return <p role="alert">{t.failed}</p>
   async function save() {
     setBusy(true); setNotice(null)
     try {
       const outcome = await saveSquad(event.id, [...called], meetInstant(meetAt, event.startsAt), point.trim() || null, csrfToken)
-      setNotice(outcome === 'ok' ? { ok: true, text: t.saved } : outcome === 'closed' ? { ok: false, text: t.closed } : { ok: false, text: t.failed })
+      setNotice(outcome === 'ok' ? { ok: true, text: t.saved } : outcome === 'closed' ? { ok: false, text: t.closed } : outcome === 'not-found' ? { ok: false, text: goneText[language] } : { ok: false, text: t.failed })
     } catch { setNotice({ ok: false, text: t.failed }) } finally { setBusy(false) }
   }
   const open = squad.open

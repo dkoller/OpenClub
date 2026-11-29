@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { goneText } from './EventBits'
 import { Reveal } from './Reveal'
 import type { Language } from './language'
 import { formatWhen, instants, localParts } from './events'
@@ -24,7 +25,7 @@ export function ShiftsPanel({ event, language, csrfToken, self }: {
 }) {
   const t = words[language]
   const blank = (): Draft => ({ title: '', ...localParts(event), needed: '2' })
-  const [list, setList] = useState<ShiftList | 'denied' | 'error' | null>(null)
+  const [list, setList] = useState<ShiftList | 'denied' | 'not-found' | 'error' | null>(null)
   const [revision, setRevision] = useState(0)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<Exclude<ShiftOutcome, 'ok'> | 'failed' | null>(null)
@@ -77,6 +78,7 @@ export function ShiftsPanel({ event, language, csrfToken, self }: {
   </>
 
   if (list === 'denied') return null
+  if (list === 'not-found') return <p role="alert">{goneText[language]}</p>
   const open = (shift: Shift) => !event.cancelled && Date.parse(shift.startsAt) > Date.now()
   return (
     <section aria-label={`${t.shifts}: ${event.title}`} className="card pad stack panel">
@@ -123,7 +125,7 @@ export function ShiftsPanel({ event, language, csrfToken, self }: {
           <button type="submit" disabled={busy}>{t.add}</button>
         </form></Reveal>}
       </>}
-      {notice && <p role="alert">{t[notice]}</p>}
+      {notice && <p role="alert">{notice === 'not-found' ? goneText[language] : t[notice]}</p>}
     </section>
   )
 }

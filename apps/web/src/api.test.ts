@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { readItems, sendJson, writeJson } from './api'
+import { readItems, refusal, sendJson, writeJson } from './api'
 
 const csrf = 'x'.repeat(43)
 
@@ -67,5 +67,11 @@ describe('sendJson', () => {
 
   it('rejects on network errors so callers can show a retryable error', async () => {
     await expect(sendJson('/x', 'POST', csrf, {}, vi.fn().mockRejectedValue(new Error('offline')))).rejects.toThrow()
+  })
+})
+
+describe('refusal', () => {
+  it('maps 401 and 403 to denied, 404 to not-found, anything else to null', () => {
+    expect([401, 403, 404, 400, 409, 500].map(refusal)).toEqual(['denied', 'denied', 'not-found', null, null, null])
   })
 })

@@ -12,9 +12,10 @@ describe('presence', () => {
       { open: true, items: [{ ...person, role: 'COACH' }] }]) {
       await expect(readPresence('e1', vi.fn().mockResolvedValue(json(bad)))).rejects.toThrow()
     }
-    for (const status of [401, 403, 404]) {
+    for (const status of [401, 403]) {
       expect(await readPresence('e1', vi.fn().mockResolvedValue(json({}, status)))).toBe('denied')
     }
+    expect(await readPresence('e1', vi.fn().mockResolvedValue(json({}, 404)))).toBe('not-found')
   })
 
   it('saves the ticked IDs with the CSRF token and maps the answers', async () => {

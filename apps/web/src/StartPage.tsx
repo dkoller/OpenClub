@@ -31,7 +31,7 @@ function useRideSuggestions(events: MyEvent[] | null) {
     const candidates = (events ? nextSevenDays(events) : [])
       .filter(event => !event.cancelled && event.for.some(person => person.response === 'YES')).slice(0, 5)
     void Promise.all(candidates.map(event => readRides(event.id).then(rides => {
-      if (rides === 'denied') return null
+      if (rides === 'denied' || rides === 'not-found') return null
       const found = rideSuggestion(event, rides)
       return found ? { event, ...found } : null
     }).catch(() => null))).then(found => { if (active) setSuggestions(found.filter((item): item is Suggestion => item !== null)) })

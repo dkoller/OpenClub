@@ -1,3 +1,4 @@
+import { refusal } from './api'
 /** Volunteer shifts of a team event (OpenAPI 1.16.0). */
 export type Shift = {
   id: string; title: string; startsAt: string; endsAt: string; needed: number
@@ -33,15 +34,16 @@ export function parseShiftList(body: unknown): ShiftList {
 const shiftsPath = (eventId: string) => '/api/v1/events/' + encodeURIComponent(eventId) + '/shifts'
 const shiftPath = (shiftId: string) => '/api/v1/shifts/' + encodeURIComponent(shiftId)
 
-export async function readShifts(eventId: string, request: typeof fetch = fetch): Promise<ShiftList | 'denied'> {
+export async function readShifts(eventId: string, request: typeof fetch = fetch): Promise<ShiftList | 'denied' | 'not-found'> {
   const response = await request(shiftsPath(eventId), { credentials: 'same-origin', cache: 'no-store' })
-  if (response.status === 401 || response.status === 403 || response.status === 404) return 'denied'
+  const refused = refusal(response.status)
+  if (refused) return refused
   if (!response.ok) throw new Error('Shifts unavailable')
   return parseShiftList(await response.json())
 }
 
 /** 'closed': started or cancelled; 'full': no free place; 'conflict': fewer places than volunteers. */
-export type ShiftOutcome = 'ok' | 'invalid' | 'denied' | 'closed' | 'full' | 'conflict'
+export type ShiftOutcome = 'ok' | 'invalid' | 'denied' | 'not-found' | 'closed' | 'full' | 'conflict'
 
 async function write(path: string, method: 'POST' | 'PUT' | 'DELETE', csrfToken: string, body: object | undefined,
   request: typeof fetch): Promise<ShiftOutcome> {
@@ -52,7 +54,8 @@ async function write(path: string, method: 'POST' | 'PUT' | 'DELETE', csrfToken:
   })
   if (response.ok) return 'ok'
   if (response.status === 400) return 'invalid'
-  if (response.status === 401 || response.status === 403 || response.status === 404) return 'denied'
+  const refused = refusal(response.status)
+  if (refused) return refused
   if (response.status === 409) {
     const code = await response.json().then(value => (record(value) ? value.code : null), () => null)
     return code === 'full' ? 'full' : code === 'conflict' ? 'conflict' : 'closed'

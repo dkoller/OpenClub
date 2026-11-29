@@ -145,7 +145,7 @@ describe('answer reminders', () => {
     expect(await remindMissing('e', 'c', reply(409, { code: 'email_off' }))).toBe('email_off')
     expect(await remindMissing('e', 'c', reply(409, { code: 'closed' }))).toBe('closed')
     expect(await remindMissing('e', 'c', reply(403))).toBe('denied')
-    expect(await remindMissing('e', 'c', reply(404))).toBe('denied')
+    expect(await remindMissing('e', 'c', reply(404))).toBe('not-found')
     await expect(remindMissing('e', 'c', reply(200, { reminded: -1 }))).rejects.toThrow()
     await expect(remindMissing('e', 'c', reply(200, { reminded: 1, names: [] }))).rejects.toThrow()
     await expect(remindMissing('e', 'c', reply(503))).rejects.toThrow()

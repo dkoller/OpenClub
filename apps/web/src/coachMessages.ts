@@ -1,6 +1,7 @@
+import { refusal } from './api'
 /** Coach messages (OpenAPI 1.31.0): an email to part of an event's people, sent by the server. */
 export type Audience = 'ALL' | 'YES' | 'NO_ANSWER' | 'SQUAD'
-export type MessageOutcome = { members: number } | 'limit' | 'email_off' | 'closed' | 'not_match' | 'invalid' | 'denied'
+export type MessageOutcome = { members: number } | 'limit' | 'email_off' | 'closed' | 'not_match' | 'invalid' | 'denied' | 'not-found'
 
 export async function sendCoachMessage(eventId: string, audience: Audience, subject: string, body: string, csrfToken: string,
   request: typeof fetch = fetch): Promise<MessageOutcome> {
@@ -14,7 +15,8 @@ export async function sendCoachMessage(eventId: string, audience: Audience, subj
     return code === 'limit' || code === 'email_off' || code === 'not_match' ? code : 'closed'
   }
   if (response.status === 400) return 'invalid'
-  if (response.status === 401 || response.status === 403 || response.status === 404) return 'denied'
+  const refused = refusal(response.status)
+  if (refused) return refused
   if (!response.ok) throw new Error('Sending failed')
   const value: unknown = await response.json()
   if (typeof value !== 'object' || value === null || Object.keys(value).length !== 1 ||

@@ -1,3 +1,4 @@
+import { refusal } from './api'
 import { formatRange } from './dates'
 import type { Language } from './language'
 /** Trainings and events (OpenAPI 1.10.0). */
@@ -263,11 +264,12 @@ const tally = (value: unknown, extra: string[] = []): boolean => record(value) &
 
 /** How each team member answered the team's past events (OpenAPI 1.18.0); dates are YYYY-MM-DD (UTC), both optional. */
 export async function readAttendanceStatistics(teamId: string, from?: string, to?: string,
-  request: typeof fetch = fetch): Promise<AttendanceStatistics | 'denied' | 'invalid'> {
+  request: typeof fetch = fetch): Promise<AttendanceStatistics | 'denied' | 'not-found' | 'invalid'> {
   const query = new URLSearchParams({ ...(from ? { from } : {}), ...(to ? { to } : {}) }).toString()
   const response = await request('/api/v1/teams/' + encodeURIComponent(teamId) + '/attendance-statistics' +
     (query ? '?' + query : ''), { credentials: 'same-origin', cache: 'no-store' })
-  if (response.status === 401 || response.status === 403 || response.status === 404) return 'denied'
+  const refused = refusal(response.status)
+  if (refused) return refused
   if (response.status === 400) return 'invalid'
   if (!response.ok) throw new Error('Statistics unavailable')
   const body: unknown = await response.json()
@@ -280,13 +282,14 @@ export async function readAttendanceStatistics(teamId: string, from?: string, to
 }
 
 /** A coach reminds the team members without an answer (OpenAPI 1.25.0). */
-export type ReminderOutcome = { reminded: number } | 'closed' | 'email_off' | 'recent' | 'denied'
+export type ReminderOutcome = { reminded: number } | 'closed' | 'email_off' | 'recent' | 'denied' | 'not-found'
 
 export async function remindMissing(eventId: string, csrfToken: string, request: typeof fetch = fetch): Promise<ReminderOutcome> {
   const response = await request('/api/v1/events/' + encodeURIComponent(eventId) + '/attendance-reminders', {
     method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': csrfToken },
   })
-  if (response.status === 401 || response.status === 403 || response.status === 404) return 'denied'
+  const refused = refusal(response.status)
+  if (refused) return refused
   if (response.status === 409) {
     const code = await response.json().then(value => (record(value) ? value.code : null), () => null)
     return code === 'email_off' || code === 'recent' ? code : 'closed'

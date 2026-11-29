@@ -43,7 +43,7 @@ describe('carpooling', () => {
     expect(book.mock.calls[0][0]).toBe('/api/v1/rides/r1/passengers/m%2F1')
     expect(book.mock.calls[0][1]).toMatchObject({ method: 'PUT' })
     for (const [status, body, outcome] of [[409, { code: 'full' }, 'full'], [409, undefined, 'closed'], [400, undefined, 'invalid'],
-      [404, undefined, 'denied']] as const) {
+      [404, undefined, 'not-found']] as const) {
       expect(await seat('r1', 'm1', true, 'c', vi.fn().mockResolvedValue(res(status, body)))).toBe(outcome)
     }
     await expect(seat('r1', 'm1', false, 'c', vi.fn().mockResolvedValue(res(500)))).rejects.toThrow()

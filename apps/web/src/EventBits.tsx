@@ -3,6 +3,14 @@ import type { Language } from './language'
 import { answerable, type AttendanceResponse, type MyEvent } from './events'
 import type { Notice } from './useMyEvents'
 
+/** Shown when the server answers 404: the event, ride, shift or team was deleted meanwhile (api.ts refusal). */
+export const goneText: Record<Language, string> = {
+  de: 'Das wurde inzwischen gelöscht. Bitte die Seite neu laden.',
+  en: 'This was deleted in the meantime. Please reload the page.',
+  fr: 'Cet élément a été supprimé entre-temps. Veuillez recharger la page.',
+  it: 'Nel frattempo è stato eliminato. Ricarica la pagina.',
+}
+
 export const eventWords = {
   de: { note: 'Hinweis für den Trainer (freiwillig)', noteHint: 'Sehen nur die Trainer. Bitte keine Gesundheitsangaben.', saveNote: 'Hinweis speichern', until: 'Antworten bis {when}', answersClosed: 'Antworten geschlossen', change: 'Ändern', TRAINING: 'Training', MATCH: 'Spiel', OTHER: 'Termin', YES: 'Ja', NO: 'Nein', MAYBE: 'Vielleicht', you: 'Ich', coming: 'Kommt {name}?', comingSelf: 'Kommst du?', missing: 'Antwort fehlt', cancelled: 'Abgesagt', closed: 'Antworten nicht mehr möglich.', denied: 'Keine Berechtigung.', failed: 'Antwort nicht gespeichert. Bitte nochmals versuchen.', loading: 'Wird geladen…', error: 'Termine sind gerade nicht verfügbar. Bitte später nochmals versuchen.', open: 'Öffnen', answers: '{yes} Ja · {no} Nein · {maybe} Vielleicht' },
   en: { note: 'Note for the coach (optional)', noteHint: 'Only the coaches see it. Please no health details.', saveNote: 'Save note', until: 'Answers until {when}', answersClosed: 'Answers closed', change: 'Change', TRAINING: 'Training', MATCH: 'Match', OTHER: 'Event', YES: 'Yes', NO: 'No', MAYBE: 'Maybe', you: 'Me', coming: 'Is {name} coming?', comingSelf: 'Are you coming?', missing: 'Answer missing', cancelled: 'Cancelled', closed: 'Answers are closed for this event.', denied: 'No permission.', failed: 'Answer not saved. Please try again.', loading: 'Loading…', error: 'Events are unavailable right now. Please try again later.', open: 'Open', answers: '{yes} yes · {no} no · {maybe} maybe' },
