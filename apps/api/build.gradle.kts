@@ -33,7 +33,7 @@ dependencies {
     implementation("net.codecrete.qrbill:qrbill-generator:3.4.0")
 
     testImplementation("io.ktor:ktor-server-test-host:$ktorVersion")
-    testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+    testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
     // Owner-approved 2026-11-28, tests only (never shipped): every JSON response in the API tests is checked against
     // its operation's schema in docs/contracts/openapi-v1.yaml (ContractCheck.kt). Apache-2.0, free.
     testImplementation("com.networknt:json-schema-validator:1.5.6")
