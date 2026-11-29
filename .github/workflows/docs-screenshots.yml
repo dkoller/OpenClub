@@ -43,7 +43,7 @@ jobs:
       OPENCLUB_OIDC_REDIRECT_URI: http://localhost:5173/api/v1/auth/callback
       PORT: '8080'
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/setup-java@v6
@@ -133,7 +133,7 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
