@@ -1,4 +1,4 @@
-import { chooseLanguage, ensureTeam, expect, openForm, show, test } from './club-fixtures.js';
+import { adminAccountId, chooseLanguage, ensureTeam, expect, fixtureSql, openForm, show, test } from './club-fixtures.js';
 
 // Every language, invalid input in the real browser, and machine-checkable accessibility.
 test.skip(process.env.OPENCLUB_E2E_DISPOSABLE !== 'true',
@@ -165,4 +165,52 @@ test('pages have one main region and heading, named controls and valid reference
       (element.getAttribute(attribute) || '').split(/\s+/).filter(Boolean)
         .filter(id => !document.getElementById(id)).map(id => attribute + ' -> ' + id))));
   expect(danglingReferences).toEqual([]);
+});
+
+test('in German on a 390 px phone, no page scrolls sideways and no button cuts its text', async ({ page }) => {
+  // German runs about 30 % longer than English; the guide screenshots and most tests are English (review 2026-11-29).
+  await page.setViewportSize({ width: 390, height: 844 });
+  await chooseLanguage(page, 'de');
+  try {
+    // A team of the administrator's own with one event, whatever earlier tests left: member and coach pages need both.
+    const admin = fixtureSql(`SELECT id FROM members WHERE account_id = '${adminAccountId()}'`);
+    const teamId = ensureTeam('Phone Team', [admin]);
+    const eventId = fixtureSql(`INSERT INTO team_events (id, team_id, kind, title, starts_at, ends_at)
+      VALUES (gen_random_uuid(), '${teamId}', 'MATCH', 'Auswärtsspiel beim Fussballclub Beispielhausen',
+        now() + INTERVAL '3 days', now() + INTERVAL '3 days 2 hours') RETURNING id`).split('\n')[0];
+    const team = `#/team/${teamId}`;
+    const pages = ['#/', '#/schedule', `#/schedule/${eventId}`, '#/family', '#/family/profile', '#/family/notifications', '#/schedule/venues',
+      '#/team', team, `${team}/schedule`, `${team}/members`, `${team}/statistics`, `${team}/event/${eventId}`,
+      '#/admin/overview', '#/admin/members',
+      '#/admin/join-requests', '#/admin/fees', '#/admin/venues', '#/admin/permissions', '#/admin/settings'];
+    const problems = [];
+    for (const hash of pages) {
+      await show(page, hash);
+      // The hash change renders in the next task; then wait until no "… geladen…" line is left.
+      await page.waitForTimeout(150);
+      await expect(page.locator('main :is(h1, h2)').first()).toBeVisible();
+      await expect(page.getByText(/geladen…/)).toHaveCount(0);
+      problems.push(...await page.evaluate(where => {
+        const found = [];
+        const width = document.documentElement.clientWidth;
+        if (document.documentElement.scrollWidth > width + 1) found.push(`${where}: the page is ${document.documentElement.scrollWidth} px wide`);
+        // Only what is meant to scroll sideways (a wide table in its own scroll box) may pass the edge.
+        const scrolls = el => { for (let e = el.parentElement; e; e = e.parentElement) if (['auto', 'scroll'].includes(getComputedStyle(e).overflowX)) return true; return false; };
+        for (const el of document.querySelectorAll('main *, nav *')) {
+          const box = el.getBoundingClientRect();
+          if (box.width === 0 || box.height === 0 || scrolls(el)) continue;
+          if (box.right > width + 1) found.push(`${where}: "${(el.textContent ?? '').trim().slice(0, 40)}" ends at ${Math.round(box.right)} px`);
+        }
+        for (const el of document.querySelectorAll('main button, main .btn, nav a')) {
+          if (el.getBoundingClientRect().width > 0 && el.scrollWidth > el.clientWidth + 1) found.push(`${where}: "${el.textContent.trim().slice(0, 40)}" is cut off`);
+        }
+        return found.slice(0, 5);
+      }, hash));
+    }
+    expect(problems, problems.join('\n')).toEqual([]);
+  } finally {
+    fixtureSql("DELETE FROM teams WHERE name = 'Phone Team'");
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await chooseLanguage(page, 'en');
+  }
 });
