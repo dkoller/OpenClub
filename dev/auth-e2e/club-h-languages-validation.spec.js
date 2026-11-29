@@ -1,4 +1,4 @@
-import { chooseLanguage, ensureTeam, expect, openForm, show, test } from './club-fixtures.js';
+import { adminAccountId, chooseLanguage, ensureTeam, expect, fixtureSql, openForm, show, test } from './club-fixtures.js';
 
 // Every language, invalid input in the real browser, and machine-checkable accessibility.
 test.skip(process.env.OPENCLUB_E2E_DISPOSABLE !== 'true',
@@ -172,18 +172,24 @@ test('in German on a 390 px phone, no page scrolls sideways and no button cuts i
   await page.setViewportSize({ width: 390, height: 844 });
   await chooseLanguage(page, 'de');
   try {
-    await show(page, '#/schedule');
-    const event = await page.locator('main a[href^="#/event/"]').first().getAttribute('href');
-    await show(page, '#/team');
-    const team = await page.locator('main a[href^="#/team/"]').first().getAttribute('href');
-    const pages = ['#/', '#/schedule', event, '#/family', '#/family/profile', '#/family/notifications', '#/venues',
-      '#/team', team, `${team}/members`, `${team}/statistics`, '#/admin/overview', '#/admin/members',
+    // A team of the administrator's own with one event, whatever earlier tests left: member and coach pages need both.
+    const admin = fixtureSql(`SELECT id FROM members WHERE account_id = '${adminAccountId()}'`);
+    const teamId = ensureTeam('Phone Team', [admin]);
+    const eventId = fixtureSql(`INSERT INTO team_events (id, team_id, kind, title, starts_at, ends_at)
+      VALUES (gen_random_uuid(), '${teamId}', 'MATCH', 'Auswärtsspiel beim Fussballclub Beispielhausen',
+        now() + INTERVAL '3 days', now() + INTERVAL '3 days 2 hours') RETURNING id`).split('\n')[0];
+    const team = `#/team/${teamId}`;
+    const pages = ['#/', '#/schedule', `#/schedule/${eventId}`, '#/family', '#/family/profile', '#/family/notifications', '#/schedule/venues',
+      '#/team', team, `${team}/schedule`, `${team}/members`, `${team}/statistics`, `${team}/event/${eventId}`,
+      '#/admin/overview', '#/admin/members',
       '#/admin/join-requests', '#/admin/fees', '#/admin/venues', '#/admin/permissions', '#/admin/settings'];
     const problems = [];
     for (const hash of pages) {
       await show(page, hash);
+      // The hash change renders in the next task; then wait until no "… geladen…" line is left.
+      await page.waitForTimeout(150);
       await expect(page.locator('main :is(h1, h2)').first()).toBeVisible();
-      await expect(page.getByText(/wird geladen|Wird geladen/)).toHaveCount(0);
+      await expect(page.getByText(/geladen…/)).toHaveCount(0);
       problems.push(...await page.evaluate(where => {
         const found = [];
         const width = document.documentElement.clientWidth;
@@ -203,6 +209,7 @@ test('in German on a 390 px phone, no page scrolls sideways and no button cuts i
     }
     expect(problems, problems.join('\n')).toEqual([]);
   } finally {
+    fixtureSql("DELETE FROM teams WHERE name = 'Phone Team'");
     await page.setViewportSize({ width: 1280, height: 720 });
     await chooseLanguage(page, 'en');
   }
