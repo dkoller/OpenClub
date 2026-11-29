@@ -1,6 +1,6 @@
 # M1 operation-to-test coverage (synthetic; supports R04/#13 review)
 
-Maps each of the 123 registered synthetic M1 operations in
+Maps each of the 127 registered synthetic M1 operations in
 [`openapi-v1.yaml`](openapi-v1.yaml) (version 1.42.0) to the tests that exercise it. The operation list and
 documented status codes below were generated from that file and every test class named exists in
 `apps/api/src/test/kotlin/org/openclub/api`. It is a review aid. It does **not** approve the contract,
@@ -148,7 +148,7 @@ How to read the columns of test types:
 Browser coverage of the same operations is in `dev/auth-e2e/club-*.spec.js` (real Keycloak and
 Chromium, synthetic data): member, team, grant, role and club-setting workflows in four languages, real
 database denial with grants removed, a team-scoped grant that shows one team, invalid-input handling and
-accessibility structure (#25). The anonymous and authentication routes outside the 98 operations are covered
+accessibility structure (#25). The anonymous and authentication routes outside these operations are covered
 by `AuthAndPublicRoutesInputTest`, `SessionRoutesTest` and `BrowserLoginRoutesTest`.
 
 ## Known gaps in this evidence
@@ -156,10 +156,9 @@ by `AuthAndPublicRoutesInputTest`, `SessionRoutesTest` and `BrowserLoginRoutesTe
 - **Route-level 503.** The mapping from database faults to 503 is tested (`DatabaseErrorsTest`) and each
   route's code path is reviewed, but no test makes a real route answer 503 for every operation. A realistic
   fault injection is not built.
-- **Runtime payload conformance.** Response bodies are asserted exactly only for member create, search,
-  detail, the anonymous directory, the error envelope (#306) and the key sets of the 1.3.0 detail read. Other responses are checked for status and
-  for absence of private fields, not validated against the OpenAPI schema. Adding a schema validator would add a
-  dependency and needs an owner decision.
+- **Runtime payload conformance.** Closed on 2026-11-28: every API test response is checked against this
+  contract (status documented, body schema, formats) by the test-only `ContractCheck.kt` (ADR-0008 decision 83).
+  A response that no test produces is not checked.
 - **Statuses never produced by a test.** Where a documented status is only reachable through a race or a
   fault (for example some 409 and 503 cases), it is covered by service tests or reasoning, not by an HTTP test.
 - **Not tested at all:** any proposed, unimplemented operation, including member reactivation over HTTP, which the
