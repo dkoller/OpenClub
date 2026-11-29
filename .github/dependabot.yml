@@ -21,15 +21,20 @@ updates:
     schedule: { interval: weekly, day: monday, time: "05:17", timezone: Europe/Zurich }
     groups:
       e2e-minor: { update-types: [minor, patch] }
+    ignore:
+      # 1.65.1 broke the Rauthy passkey recovery test (2026-11-29, reverted); lift once that test passes with it.
+      - dependency-name: "@playwright/test"
+        versions: [">=1.57.0"]
   - package-ecosystem: docker
     directories: [/apps/api, /apps/web]
     schedule: { interval: weekly, day: monday, time: "05:17", timezone: Europe/Zurich }
     groups:
       images: { update-types: [minor, patch] }
     ignore:
-      # Stay on nginx's stable branch (even minor versions); odd ones are mainline.
+      # Stay on nginx's stable branch: odd minors are mainline, and the version ranges did not match the "-alpine"
+      # tags. The yearly stable branch (1.32 in April 2027) is taken by hand; the image scan flags anything urgent.
       - dependency-name: nginx
-        versions: ["1.31.x", "1.33.x", "1.35.x"]
+        update-types: [version-update:semver-minor]
   - package-ecosystem: docker-compose
     directory: /
     schedule: { interval: weekly, day: monday, time: "05:17", timezone: Europe/Zurich }
