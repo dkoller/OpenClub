@@ -37,7 +37,7 @@ dependencies {
     // Owner-approved 2026-11-28, tests only (never shipped): every JSON response in the API tests is checked against
     // its operation's schema in docs/contracts/openapi-v1.yaml (ContractCheck.kt). Apache-2.0, free.
     testImplementation("com.networknt:json-schema-validator:1.5.6")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.1.3")
 }
 
 kotlin {
