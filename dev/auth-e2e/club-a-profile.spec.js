@@ -56,3 +56,18 @@ test('my profile saves contacts, notifications say no email, the public-list swi
   await expect.poll(async () => (await context.request.get('/api/v1/public/members')).json())
     .toContainEqual({ displayName: 'Synthetic Administrator' });
 });
+
+test('my profile lists where I am signed in, this device first', async ({ page, context }) => {
+  // Sign-ins (OpenAPI 1.43.0): the list shows this browser; signing out the others keeps it signed in.
+  await show(page, '#/family/profile');
+  const signIns = page.getByRole('region', { name: 'Where you are signed in' });
+  await expect(signIns.getByText('This device', { exact: true })).toBeVisible();
+  const others = await signIns.getByRole('button', { name: 'Sign out everywhere else' }).count();
+  if (others > 0) {
+    await signIns.getByRole('button', { name: 'Sign out everywhere else' }).click();
+    await expect(signIns.getByRole('status')).toHaveText('All other devices are signed out.');
+  }
+  const list = await context.request.get('/api/v1/me/sessions');
+  expect(list.status()).toBe(200);
+  expect((await list.json()).items.filter(item => item.current)).toHaveLength(1);
+});

@@ -46,7 +46,7 @@ class AuthAdmissionLimiterTest {
                 return pending
             }
             override suspend fun finish(
-                state: String, browserBinding: String?, code: String, previousSession: String?,
+                state: String, browserBinding: String?, code: String, previousSession: String?, device: String?,
             ): IssuedSession? {
                 finishes++
                 return null

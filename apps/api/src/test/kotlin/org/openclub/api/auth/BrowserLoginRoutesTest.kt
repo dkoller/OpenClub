@@ -37,7 +37,7 @@ class BrowserLoginRoutesTest {
             return pending
         }
         override suspend fun finish(
-            state: String, browserBinding: String?, code: String, previousSession: String?,
+            state: String, browserBinding: String?, code: String, previousSession: String?, device: String?,
         ): IssuedSession? {
             finishes++
             lastBinding = browserBinding
@@ -132,7 +132,7 @@ class BrowserLoginRoutesTest {
         val operations = object : BrowserLoginOperations {
             override suspend fun begin(): PendingOidcLogin = error("sensitive provider diagnostic")
             override suspend fun finish(
-                state: String, browserBinding: String?, code: String, previousSession: String?,
+                state: String, browserBinding: String?, code: String, previousSession: String?, device: String?,
             ): IssuedSession? = error("sensitive exchange diagnostic")
         }
         application { checkContract(); module(operations, cookies) }

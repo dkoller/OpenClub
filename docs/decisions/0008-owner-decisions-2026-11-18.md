@@ -441,3 +441,10 @@ The owner approved four contract changes, one after the other, on 2026-11-27. Th
 | # | Topic | Recorded decision |
 | --- | --- | --- |
 | 84 | Session lifetime | Approved on 2026-11-29 after the backend review: a sign-in lasts **14 days without use and 90 days at most** (was 30 minutes and 12 hours), so parents who open the app weekly stay signed in. Sign-out, revoked identities and archiving still end a session at once; on a shared computer the session stays until someone signs out. No API change. Supersedes the session line of the privacy proposal of 2026-11-18. |
+
+## Addendum 47 — sign-ins and undelivered emails (2026-11-29)
+
+| # | Topic | Recorded decision |
+| --- | --- | --- |
+| 85 | Own sign-ins | Approved as OpenAPI **1.43.0**, with a device name: My profile lists the account's valid sign-ins (this device first, signed in on, last used, ends on) and signs out one other or all others (`GET /v1/me/sessions`, `DELETE /v1/me/sessions/{sessionId}`, `POST /v1/me/sessions/sign-out-others`), for every signed-in account and only its own. A rough device name such as "Firefox on Windows" is worked out at sign-in from two fixed lists and stored with the session; the browser's own string and the IP address are never stored. Sessions get a public ID; the session hash never leaves the server. |
+| 86 | Undelivered emails | Approved as **1.43.0** as proposed: Club administration's overview lists the emails given up after every attempt in the last 30 days, for `EDIT_MEMBERS` holders: member, subject and when (`GET /v1/email-failures`), linked to the member list to fix the address, and an editor dismisses one (`DELETE /v1/email-failures/{failureId}`). Given-up messages are kept 30 days without their text (was 2). A fixed address does not resend old messages; bounces after the mail server accepted a message are not detected. |

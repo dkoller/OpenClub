@@ -33,7 +33,7 @@ internal class PostgresBrowserLogin(
         database.onDatabaseThread { db -> OidcLoginTransactions(db, requests).start() }
 
     override suspend fun finish(
-        state: String, browserBinding: String?, code: String, previousSession: String?,
+        state: String, browserBinding: String?, code: String, previousSession: String?, device: String?,
     ): IssuedSession? {
         val consumed = database.onDatabaseThread { db ->
             OidcLoginTransactions(db, requests).consume(state, browserBinding)
@@ -44,7 +44,7 @@ internal class PostgresBrowserLogin(
         return database.onDatabaseThread { db ->
             val person = VerifiedAccounts(db, settings).resolveOrCreate(verified)
             // The old session must survive any failure to insert its replacement.
-            AuthSessions(db).replace(previousSession, person)
+            AuthSessions(db).replace(previousSession, person, device)
         }
     }
 }
