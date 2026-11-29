@@ -59,7 +59,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
       - uses: pnpm/action-setup@v5
         with:
           version: '10.24.0'
