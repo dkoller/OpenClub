@@ -82,3 +82,29 @@ test('as a team member: a note with the answer, the deadline, a fortnightly seri
     fixtureSql(`DELETE FROM teams WHERE id = '${team}'`);
   }
 });
+
+test('as a team member: "Yes to all" answers the open trainings and keeps an existing No', async ({ page }) => {
+  // OpenAPI 1.44.0: one button per person and team on the Schedule answers every open training without an answer.
+  const account = adminAccountId();
+  if (!/^[0-9a-f-]{36}$/i.test(account)) throw new Error('Unexpected synthetic account ID');
+  const admin = fixtureSql(`SELECT id FROM members WHERE account_id = '${account}'`);
+  const team = ensureTeam('Admin Yes Team', [admin]);
+  try {
+    const trainings = [2, 4, 6].map(day => fixtureSql(`INSERT INTO team_events (id, team_id, kind, title, starts_at, ends_at)
+      VALUES (gen_random_uuid(), '${team}', 'TRAINING', 'Yes training',
+        (((now() AT TIME ZONE 'Europe/Zurich')::date + ${day}) + time '18:00') AT TIME ZONE 'Europe/Zurich',
+        (((now() AT TIME ZONE 'Europe/Zurich')::date + ${day}) + time '19:30') AT TIME ZONE 'Europe/Zurich') RETURNING id`).split('\n')[0]);
+    fixtureSql(`INSERT INTO event_attendance (event_id, member_id, response) VALUES ('${trainings[2]}', '${admin}', 'NO')`);
+
+    await show(page, '#/schedule');
+    const all = page.getByRole('region', { name: 'Yes to all' });
+    const row = all.locator('.todo').filter({ hasText: 'Admin Yes Team: 2 trainings without an answer' });
+    await row.getByRole('button', { name: 'Yes to all' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Answered Yes to 2 trainings.' })).toBeVisible();
+    await expect(page.getByText('Admin Yes Team: 2 trainings without an answer')).toHaveCount(0);
+    expect(fixtureSql(`SELECT string_agg(response, ',' ORDER BY e.starts_at) FROM event_attendance a JOIN team_events e ON e.id = a.event_id
+      WHERE e.team_id = '${team}' AND a.member_id = '${admin}'`)).toBe('YES,YES,NO');
+  } finally {
+    fixtureSql(`DELETE FROM teams WHERE id = '${team}'`);
+  }
+});

@@ -448,3 +448,9 @@ The owner approved four contract changes, one after the other, on 2026-11-27. Th
 | --- | --- | --- |
 | 85 | Own sign-ins | Approved as OpenAPI **1.43.0**, with a device name: My profile lists the account's valid sign-ins (this device first, signed in on, last used, ends on) and signs out one other or all others (`GET /v1/me/sessions`, `DELETE /v1/me/sessions/{sessionId}`, `POST /v1/me/sessions/sign-out-others`), for every signed-in account and only its own. A rough device name such as "Firefox on Windows" is worked out at sign-in from two fixed lists and stored with the session; the browser's own string and the IP address are never stored. Sessions get a public ID; the session hash never leaves the server. |
 | 86 | Undelivered emails | Approved as **1.43.0** as proposed: Club administration's overview lists the emails given up after every attempt in the last 30 days, for `EDIT_MEMBERS` holders: member, subject and when (`GET /v1/email-failures`), linked to the member list to fix the address, and an editor dismisses one (`DELETE /v1/email-failures/{failureId}`). Given-up messages are kept 30 days without their text (was 2). A fixed address does not resend old messages; bounces after the mail server accepted a message are not detected. |
+
+## Addendum 48 — "Yes to all" (2026-11-29)
+
+| # | Topic | Recorded decision |
+| --- | --- | --- |
+| 87 | Answering several trainings at once | Approved as OpenAPI **1.44.0** after the application review: the Schedule shows, per person and team with two or more open trainings without an answer, "Lea · Juniors U12: 6 trainings without an answer" with *Yes to all*. It answers only the listed events that are open and have no answer (neither a stored one nor an absence's No); existing answers and notes never change (`POST /v1/attendance/bulk`, at most 60 events, the rules of a single answer). An "opt-out" team setting (trainings count as Yes unless No) was not chosen. |

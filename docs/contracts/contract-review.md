@@ -1,10 +1,10 @@
 # R04 — OpenAPI contract review and approval gate
 
-## Current contract status — 2026-11-29 (frozen 1.43.0)
+## Current contract status — 2026-11-29 (frozen 1.44.0)
 
 **Schema corrections, 2026-11-28 (no behaviour change, still 1.41.0):** the API tests now check every response against this contract (`apps/api/src/test/kotlin/org/openclub/api/ContractCheck.kt`). The first run found three places where the schema did not describe what the server has always answered: `MyEvent` could not carry `for` (it extended a closed `TeamEvent`; both now share `TeamEventFields` with `unevaluatedProperties: false`), a team's member list (`GET /v1/teams/{teamId}/members`) has no `teams` per row (only `GET /v1/members` does), and `VenueTaken` comes without `clash` when two coaches book at the same moment (1.33.1).
 
-**Frozen:** [`openapi-v1.yaml`](openapi-v1.yaml) is the owner-accepted **OpenAPI 1.x** contract for the synthetic M1 HTTP surface ([ADR-0007](../decisions/0007-owner-decisions-2026-11-17.md), [#13](https://github.com/dkoller/OpenClub/issues/13)). Every version since 1.0.0 was approved by the owner and is listed below; the decisions are in [ADR-0008](../decisions/0008-owner-decisions-2026-11-18.md). It contains exactly the **132 registered** club, member, team, role, grant and public-name operations. `dev/verify-m1-openapi.py` (run by `.github/workflows/m1-contract.yml`) fails if:
+**Frozen:** [`openapi-v1.yaml`](openapi-v1.yaml) is the owner-accepted **OpenAPI 1.x** contract for the synthetic M1 HTTP surface ([ADR-0007](../decisions/0007-owner-decisions-2026-11-17.md), [#13](https://github.com/dkoller/OpenClub/issues/13)). Every version since 1.0.0 was approved by the owner and is listed below; the decisions are in [ADR-0008](../decisions/0008-owner-decisions-2026-11-18.md). It contains exactly the **133 registered** club, member, team, role, grant and public-name operations. `dev/verify-m1-openapi.py` (run by `.github/workflows/m1-contract.yml`) fails if:
 
 - an implemented Ktor route is undocumented, or a documented operation is not implemented;
 - the version changes without a new approval;
@@ -60,12 +60,13 @@
 | 1.41.0 | Adds ride requests, `PUT`/`DELETE /v1/events/{eventId}/ride-requests/{memberId}`, `requests` in the rides list and `rideRequests` in the member export | ADR-0008 addendum 44 |
 | 1.42.0 | Adds `GET /v1/me/events/{eventId}` and `GET /v1/venue-bookings` | ADR-0008 addendum 45 |
 | 1.43.0 | Adds a person's own sign-ins with a rough device name, ending one or all others (`GET /v1/me/sessions`, `DELETE /v1/me/sessions/{sessionId}`, `POST /v1/me/sessions/sign-out-others`), and undelivered emails for editors with dismissing (`GET /v1/email-failures`, `DELETE /v1/email-failures/{failureId}`) | ADR-0008 addendum 47 |
+| 1.44.0 | Adds "Yes to all": one answer for several listed open events without an answer (`POST /v1/attendance/bulk`) | ADR-0008 addendum 48 |
 
 Selected PostgreSQL/Ktor tests additionally assert privacy-minimized member and public response keys and the safe error envelope.
 
 The M2 draft was extended on 2026-11-18 with six proposed operations (restricted detail read, erase, invitation create, revoke and accept, and account unlink), all marked NOT IMPLEMENTED and approved by the owner on 2026-11-18 (ADR-0008 addendum 4; the four invitation and unlink operations joined the frozen surface as 1.2.0 and the detail read and erase as 1.3.0; replacement and reactivation followed as 1.4.0 on 2026-11-19, ADR-0008 addendum 5, so the draft currently proposes nothing); `dev/verify-m1-openapi.py` pins the exact set, the marker, the CSRF header and the 401/503 contract of every draft operation.
 
-[M1 operation-to-test coverage](m1-route-test-coverage.md) maps each of the 132 operations to the HTTP, input, escalation, revocation and concurrency tests that exercise it and lists the known evidence gaps (route-level 503, statuses only reachable through a race).
+[M1 operation-to-test coverage](m1-route-test-coverage.md) maps each of the 133 operations to the HTTP, input, escalation, revocation and concurrency tests that exercise it and lists the known evidence gaps (route-level 503, statuses only reachable through a race).
 
 **Separate M2 proposals:** [`openapi-m2-draft.yaml`](openapi-m2-draft.yaml) (`0.0.0-draft`; **approved by the owner as a draft on 2026-11-18**, [ADR-0008](../decisions/0008-owner-decisions-2026-11-18.md), which does not authorize real data or any implementation) holds the operations that are **NOT IMPLEMENTED**: full confidential member replacement (`PUT /v1/members/{memberId}`) and HTTP reactivation. Internal database reactivation is not a user-facing route. These need the M2 privacy decisions, audit (#26) and security review. ADR-0007 already fixes that contacts are readable only by explicitly granted roles and that the adult age is configurable per club.
 

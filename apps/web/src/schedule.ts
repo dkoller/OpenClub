@@ -10,6 +10,25 @@ export function missingAnswers(events: MyEvent[], now = Date.now()): { event: My
     .map(person => ({ event, person: { id: person.id, firstName: person.firstName } })))
 }
 
+/**
+ * "Yes to all" (OpenAPI 1.44.0): per person and team, the open trainings still without an answer, soonest first, at
+ * most 60 (the API's limit). Only groups of two or more: for one training the answer buttons are as quick.
+ */
+export function openTrainings(events: MyEvent[], now = Date.now()): { person: Person; teamName: string; eventIds: string[] }[] {
+  const groups = new Map<string, { person: Person; teamName: string; eventIds: string[] }>()
+  for (const event of [...events].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))) {
+    if (event.kind !== 'TRAINING' || event.cancelled || !answerable(event, now)) continue
+    for (const person of event.for) {
+      if (person.response !== null) continue
+      const key = `${person.id} ${event.teamId}`
+      const group = groups.get(key) ?? { person: { id: person.id, firstName: person.firstName }, teamName: event.teamName, eventIds: [] }
+      if (group.eventIds.length < 60) group.eventIds.push(event.id)
+      groups.set(key, group)
+    }
+  }
+  return [...groups.values()].filter(group => group.eventIds.length > 1)
+}
+
 /** The people the schedule concerns, the member first, then children by first name. */
 export function people(events: MyEvent[], self: string | null): Person[] {
   const seen = new Map<string, Person>()
