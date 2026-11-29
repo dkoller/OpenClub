@@ -1,12 +1,32 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
-# first try
-
+# Weekly dependency update PRs (owner approval 2026-11-29). Minor and patch updates are grouped per ecosystem so they
+# arrive as one PR each; major updates come one by one. Every PR runs the normal CI and is merged only when it passes.
 version: 2
 updates:
-  - package-ecosystem: "" # See documentation for possible values
-    directory: "/" # Location of package manifests
-    schedule:
-      interval: "weekly"
+  - package-ecosystem: gradle
+    directory: /apps/api
+    schedule: { interval: weekly, day: monday, time: "05:17", timezone: Europe/Zurich }
+    groups:
+      api-minor: { update-types: [minor, patch] }
+  - package-ecosystem: npm
+    directory: /apps/web
+    schedule: { interval: weekly, day: monday, time: "05:17", timezone: Europe/Zurich }
+    groups:
+      web-minor: { update-types: [minor, patch] }
+  - package-ecosystem: npm
+    directory: /dev/auth-e2e
+    schedule: { interval: weekly, day: monday, time: "05:17", timezone: Europe/Zurich }
+    groups:
+      e2e-minor: { update-types: [minor, patch] }
+  - package-ecosystem: docker
+    directories: [/apps/api, /apps/web]
+    schedule: { interval: weekly, day: monday, time: "05:17", timezone: Europe/Zurich }
+    groups:
+      images: { update-types: [minor, patch] }
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "05:17", timezone: Europe/Zurich }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "05:17", timezone: Europe/Zurich }
+    groups:
+      actions: { update-types: [minor, patch] }
