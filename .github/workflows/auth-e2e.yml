@@ -65,7 +65,7 @@ jobs:
           version: '10.24.0'
       - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '22'  # Playwright 1.56 cannot install Chromium on Node 26; see dependabot.yml
       # The real browser install took ~34s in Keycloak #287. Run it while
       # the independent provider and JVM start, but require success before tests.
       - name: Prepare Playwright Chromium alongside provider startup
