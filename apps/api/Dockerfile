@@ -1,4 +1,4 @@
-FROM gradle:9.7.0-jdk21 AS build
+FROM gradle:9.9.2-jdk21 AS build
 WORKDIR /src
 COPY . .
 RUN ./gradlew installDist --no-daemon
