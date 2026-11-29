@@ -7,7 +7,8 @@ const squad = { open: true, meetAt: null, meetingPoint: 'Parkplatz', items: [{ m
 describe('squads', () => {
   it('reads strictly and hides itself for non-matches and non-managers', async () => {
     expect(await readSquad('e', vi.fn().mockResolvedValue(json(squad)))).toEqual(squad)
-    for (const status of [403, 404, 409]) expect(await readSquad('e', vi.fn().mockResolvedValue(json({}, status)))).toBe('denied')
+    for (const status of [403, 409]) expect(await readSquad('e', vi.fn().mockResolvedValue(json({}, status)))).toBe('denied')
+    expect(await readSquad('e', vi.fn().mockResolvedValue(json({}, 404)))).toBe('not-found')
     await expect(readSquad('e', vi.fn().mockResolvedValue(json({ ...squad, items: [{ ...squad.items[0], phone: '1' }] })))).rejects.toThrow()
   })
 

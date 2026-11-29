@@ -1,3 +1,4 @@
+import { refusal } from './api'
 /** Changing several events at once (OpenAPI 1.29.0), for the teams' managers. */
 import type { EventKind } from './events'
 
@@ -7,7 +8,7 @@ export type BulkInput = {
   teamIds: string[]; from: string; to: string; kinds: EventKind[]; action: BulkAction; location: string | null; venueId?: string | null
   startTime?: string; endTime?: string
 }
-export type BulkOutcome = { matched: number; changed: number } | 'too_many' | 'venue_taken' | 'invalid' | 'denied'
+export type BulkOutcome = { matched: number; changed: number } | 'too_many' | 'venue_taken' | 'invalid' | 'denied' | 'not-found'
 
 export async function bulkEvents(input: BulkInput, preview: boolean, csrfToken: string,
   request: typeof fetch = fetch): Promise<BulkOutcome> {
@@ -23,7 +24,8 @@ export async function bulkEvents(input: BulkInput, preview: boolean, csrfToken: 
     return code === 'venue_taken' ? 'venue_taken' : 'too_many'
   }
   if (response.status === 400) return 'invalid'
-  if (response.status === 401 || response.status === 403 || response.status === 404) return 'denied'
+  const refused = refusal(response.status)
+  if (refused) return refused
   if (!response.ok) throw new Error('Bulk change failed')
   const body: unknown = await response.json()
   if (typeof body !== 'object' || body === null || Array.isArray(body) || Object.keys(body).length !== 2 ||

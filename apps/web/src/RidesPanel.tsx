@@ -1,5 +1,6 @@
 import { formatPhone } from './phone'
 import { useEffect, useState, type FormEvent } from 'react'
+import { goneText } from './EventBits'
 import { Reveal } from './Reveal'
 import { formatDayTime } from './dates'
 import type { Language } from './language'
@@ -23,7 +24,7 @@ export function RidesPanel({ event, language, csrfToken, self }: {
   const t = words[language]
   const parts = localParts(event)
   const blank = (): Draft => ({ direction: 'BOTH', seats: '3', point: '', date: parts.date, time: parts.start })
-  const [list, setList] = useState<RideList | 'denied' | 'error' | null>(null)
+  const [list, setList] = useState<RideList | 'denied' | 'not-found' | 'error' | null>(null)
   const [revision, setRevision] = useState(0)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<Exclude<RideOutcome, 'ok'> | 'failed' | null>(null)
@@ -47,6 +48,7 @@ export function RidesPanel({ event, language, csrfToken, self }: {
   }
 
   if (list === 'denied') return null
+  if (list === 'not-found') return <p role="alert">{goneText[language]}</p>
   if (list === null) return <p role="status">…</p>
   if (list === 'error') return <p role="alert">{t.failed}</p>
   const own = list.items.find(ride => ride.mine)
@@ -116,7 +118,7 @@ export function RidesPanel({ event, language, csrfToken, self }: {
         <button type="submit" disabled={busy}>{own ? t.save : t.offer}</button>
       </form></Reveal>}
       {list.items.length > 0 && <p className="muted small">{t.phones}</p>}
-      {notice && <p role="alert">{t[notice]}</p>}
+      {notice && <p role="alert">{notice === 'not-found' ? goneText[language] : t[notice]}</p>}
     </section>
   )
 

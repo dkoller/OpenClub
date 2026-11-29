@@ -1,3 +1,4 @@
+import { refusal } from './api'
 /** Actual attendance and the J+S export (OpenAPI 1.27.0), for a team's managers. */
 import type { AttendanceResponse } from './events'
 
@@ -18,10 +19,11 @@ function isPerson(value: unknown): value is PresencePerson {
     typeof value.present === 'boolean'
 }
 
-export async function readPresence(eventId: string, request: typeof fetch = fetch): Promise<Presence | 'denied'> {
+export async function readPresence(eventId: string, request: typeof fetch = fetch): Promise<Presence | 'denied' | 'not-found'> {
   const response = await request('/api/v1/events/' + encodeURIComponent(eventId) + '/presence',
     { credentials: 'same-origin', cache: 'no-store' })
-  if (response.status === 401 || response.status === 403 || response.status === 404) return 'denied'
+  const refused = refusal(response.status)
+  if (refused) return refused
   if (!response.ok) throw new Error('Presence unavailable')
   const body: unknown = await response.json()
   if (!record(body) || Object.keys(body).length !== 2 || typeof body.open !== 'boolean' ||
@@ -29,7 +31,7 @@ export async function readPresence(eventId: string, request: typeof fetch = fetc
   return body as Presence
 }
 
-export type SaveOutcome = 'ok' | 'not_started' | 'denied' | 'invalid'
+export type SaveOutcome = 'ok' | 'not_started' | 'denied' | 'not-found' | 'invalid'
 
 export async function savePresence(eventId: string, present: string[], csrfToken: string,
   request: typeof fetch = fetch): Promise<SaveOutcome> {
@@ -40,7 +42,8 @@ export async function savePresence(eventId: string, present: string[], csrfToken
   if (response.ok) return 'ok'
   if (response.status === 409) return 'not_started'
   if (response.status === 400) return 'invalid'
-  if (response.status === 401 || response.status === 403 || response.status === 404) return 'denied'
+  const refused = refusal(response.status)
+  if (refused) return refused
   throw new Error('Saving failed')
 }
 
@@ -54,10 +57,11 @@ export const jsFileHref = (teamId: string, from: string, to: string) =>
   '/api/v1/teams/' + encodeURIComponent(teamId) + '/js-attendance.csv' + query(from, to)
 
 export async function checkJs(teamId: string, from: string, to: string,
-  request: typeof fetch = fetch): Promise<JsCheck | 'denied' | 'invalid'> {
+  request: typeof fetch = fetch): Promise<JsCheck | 'denied' | 'not-found' | 'invalid'> {
   const response = await request('/api/v1/teams/' + encodeURIComponent(teamId) + '/js-attendance' + query(from, to),
     { credentials: 'same-origin', cache: 'no-store' })
-  if (response.status === 401 || response.status === 403 || response.status === 404) return 'denied'
+  const refused = refusal(response.status)
+  if (refused) return refused
   if (response.status === 400) return 'invalid'
   if (!response.ok) throw new Error('Check unavailable')
   const body: unknown = await response.json()

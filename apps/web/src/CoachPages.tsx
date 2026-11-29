@@ -4,7 +4,7 @@ import type { Language } from './language'
 import { readTeams, type Team } from './teams'
 import { answerable, formatWhen, readAttendance, readTeamEvents, remindMissing, type AttendanceList, type TeamEvent } from './events'
 import { byAnswer, notAnswered, upcoming, type UpcomingEvent } from './coach'
-import { DateBlock, eventWords, fill } from './EventBits'
+import { DateBlock, eventWords, fill, goneText } from './EventBits'
 import { formatTime } from './dates'
 import { ManageEvent } from './TeamSchedule'
 import { routeHash } from './routes'
@@ -86,6 +86,7 @@ export function CoachEventPage({ teamId, eventId, language, csrfToken, self }: {
       const outcome = await remindMissing(eventId, csrfToken)
       setNotice(typeof outcome === 'object' ? { ok: true, text: fill(t.reminded, { n: outcome.reminded }) }
         : outcome === 'recent' ? { ok: false, text: t.recent } : outcome === 'email_off' ? { ok: false, text: t.emailOff }
+        : outcome === 'not-found' ? { ok: false, text: goneText[language] }
         : { ok: false, text: t.remindFailed })
     } catch { setNotice({ ok: false, text: t.remindFailed }) } finally { setBusy(false) }
   }

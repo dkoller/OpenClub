@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { goneText } from './EventBits'
 import type { Language } from './language'
 import type { TeamEvent } from './events'
 import { sendCoachMessage, type Audience } from './coachMessages'
@@ -26,7 +27,7 @@ export function MessagePanel({ event, language, csrfToken }: { event: TeamEvent;
       const outcome = await sendCoachMessage(event.id, audience, subject.trim(), body.trim(), csrfToken)
       if (typeof outcome === 'object') {
         setNotice({ ok: true, text: t.sent.replace('{n}', String(outcome.members)) }); setSubject(''); setBody('')
-      } else setNotice({ ok: false, text: outcome === 'denied' ? t.failed : t[outcome] })
+      } else setNotice({ ok: false, text: outcome === 'denied' ? t.failed : outcome === 'not-found' ? goneText[language] : t[outcome] })
     } catch { setNotice({ ok: false, text: t.failed }) } finally { setBusy(false) }
   }
   return <details className="card pad fold">

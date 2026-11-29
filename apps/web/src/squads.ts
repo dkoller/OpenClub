@@ -1,3 +1,4 @@
+import { refusal } from './api'
 /** Match squads (OpenAPI 1.28.0), for a team's managers. */
 import type { AttendanceResponse } from './events'
 
@@ -16,9 +17,12 @@ function isPerson(value: unknown): value is SquadPerson {
 
 const path = (eventId: string) => '/api/v1/events/' + encodeURIComponent(eventId) + '/squad'
 
-export async function readSquad(eventId: string, request: typeof fetch = fetch): Promise<Squad | 'denied'> {
+export async function readSquad(eventId: string, request: typeof fetch = fetch): Promise<Squad | 'denied' | 'not-found'> {
   const response = await request(path(eventId), { credentials: 'same-origin', cache: 'no-store' })
-  if (response.status === 401 || response.status === 403 || response.status === 404 || response.status === 409) return 'denied'
+  const refused = refusal(response.status)
+  if (refused) return refused
+  // 409 "not_match": the event is no longer a match, so there is no squad to show.
+  if (response.status === 409) return 'denied'
   if (!response.ok) throw new Error('Squad unavailable')
   const body: unknown = await response.json()
   if (!record(body) || Object.keys(body).length !== 4 || typeof body.open !== 'boolean' || !textOrNull(body.meetAt) ||
@@ -26,7 +30,7 @@ export async function readSquad(eventId: string, request: typeof fetch = fetch):
   return body as Squad
 }
 
-export type SquadOutcome = 'ok' | 'closed' | 'invalid' | 'denied'
+export type SquadOutcome = 'ok' | 'closed' | 'invalid' | 'denied' | 'not-found'
 
 export async function saveSquad(eventId: string, memberIds: string[], meetAt: string | null, meetingPoint: string | null,
   csrfToken: string, request: typeof fetch = fetch): Promise<SquadOutcome> {
@@ -38,7 +42,8 @@ export async function saveSquad(eventId: string, memberIds: string[], meetAt: st
   if (response.ok) return 'ok'
   if (response.status === 409) return 'closed'
   if (response.status === 400) return 'invalid'
-  if (response.status === 401 || response.status === 403 || response.status === 404) return 'denied'
+  const refused = refusal(response.status)
+  if (refused) return refused
   throw new Error('Saving failed')
 }
 
