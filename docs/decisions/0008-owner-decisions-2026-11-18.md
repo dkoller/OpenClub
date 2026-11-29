@@ -435,3 +435,9 @@ The owner approved four contract changes, one after the other, on 2026-11-27. Th
 | 81 | One event of My schedule | Approved as OpenAPI **1.42.0** as proposed: `GET /v1/me/events/{eventId}` returns the event as My schedule shows it, at any time, to the people who see it there; 404 for everyone else and for an unknown ID alike. The event page reloads only that event after an answer or a note. |
 | 82 | All bookings in one read | Approved as OpenAPI **1.42.0** as proposed: `GET /v1/venue-bookings` returns the bookings of every field and hall in a range of at most 62 days, with the same rules and fields as the per-venue read plus `venueId`. The week plan and the booked check in the event form use it; the per-venue read stays. |
 | 83 | Response check in API tests | Approved on 2026-11-28: the test-only library `com.networknt:json-schema-validator` (Apache-2.0, never shipped) checks every API test response against the contract. |
+
+## Addendum 46 — longer sign-ins (2026-11-29)
+
+| # | Topic | Recorded decision |
+| --- | --- | --- |
+| 84 | Session lifetime | Approved on 2026-11-29 after the backend review: a sign-in lasts **14 days without use and 90 days at most** (was 30 minutes and 12 hours), so parents who open the app weekly stay signed in. Sign-out, revoked identities and archiving still end a session at once; on a shared computer the session stays until someone signs out. No API change. Supersedes the session line of the privacy proposal of 2026-11-18. |

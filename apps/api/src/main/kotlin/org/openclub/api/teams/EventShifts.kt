@@ -262,7 +262,7 @@ internal class EventShifts(private val database: DSLContext) {
 
     private fun holdsClubTeamCapability(actor: UUID) = holdsClubTeamCapability(database, actor)
 
-    private fun holdsClubTeamCapability(db: DSLContext, actor: UUID): Boolean = ActorSql.holdsClubWide(db, actor, Capability.VIEW_TEAMS, Capability.MANAGE_TEAMS)
+    private fun holdsClubTeamCapability(db: DSLContext, actor: UUID): Boolean = ActorSql.seesEveryTeam(db, actor)
 
     companion object {
         const val MAX_PER_EVENT = 50

@@ -330,7 +330,7 @@ internal class Rides(private val database: DSLContext) {
 
     private fun clubWideTeamHolder(actor: UUID) = clubWideTeamHolder(database, actor)
 
-    private fun clubWideTeamHolder(db: DSLContext, actor: UUID): Boolean = ActorSql.holdsClubWide(db, actor, Capability.VIEW_TEAMS, Capability.MANAGE_TEAMS)
+    private fun clubWideTeamHolder(db: DSLContext, actor: UUID): Boolean = ActorSql.seesEveryTeam(db, actor)
 
     companion object {
         /** Departure between a day before the event's start and its end. Uses `x.departs`; binds nothing. */

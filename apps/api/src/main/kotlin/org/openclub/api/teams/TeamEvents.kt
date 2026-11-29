@@ -253,7 +253,7 @@ internal class TeamEvents(
 
     private fun teamExists(teamId: UUID) = database.fetchOne("SELECT 1 FROM teams WHERE id = ?", teamId) != null
 
-    private fun holdsClubTeamCapability(actor: UUID): Boolean = ActorSql.holdsClubWide(database, actor, Capability.VIEW_TEAMS, Capability.MANAGE_TEAMS)
+    private fun holdsClubTeamCapability(actor: UUID): Boolean = ActorSql.seesEveryTeam(database, actor)
 
     private fun <T> notFoundOrDenied(actor: UUID, notFound: T, denied: T): T =
         if (holdsClubTeamCapability(actor)) notFound else denied

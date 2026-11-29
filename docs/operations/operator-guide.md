@@ -49,7 +49,9 @@ fictional data, and record the evidence for the [M1 acceptance walkthrough](../d
 ## Email and push
 
 - **Email** goes through the club's own SMTP server; without `OPENCLUB_SMTP_HOST` it is off. Messages wait in an
-  outbox, are retried three times, and are deleted 7 days after sending (2 days if never sent).
+  outbox, are retried with growing waits for about 16 hours (8 attempts; a message that still fails is logged as
+  given up, without its text), and are deleted 7 days after sending (2 days if never sent). The database refuses any
+  statement running longer than 30 s and ends a transaction left idle for 60 s; migrations run without the limit.
 - **Push** (optional, works with or without email): add `push.hosts` to the settings file, run
   `bash dev/deployment/configure-demo-push.sh --synthetic-only`, then restart the API. The script creates the VAPID key
   pair with the app's own `PushKeysCli` and prints no key; a rerun keeps the keys (new keys make every device subscribe

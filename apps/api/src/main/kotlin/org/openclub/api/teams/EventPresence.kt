@@ -43,7 +43,7 @@ internal class EventPresence(private val database: DSLContext) {
              leaders AS (
                SELECT g.member_id FROM team_capability_grants g JOIN ev ON g.team_id = ev.team_id
                JOIN members m ON m.id = g.member_id AND m.archived_at IS NULL
-               WHERE g.capability = 'MANAGE_TEAMS'),
+               WHERE g.capability = '${Capability.MANAGE_TEAMS.name}'),
              candidates AS (
                SELECT a.member_id, CASE WHEN a.member_id IN (SELECT member_id FROM leaders) THEN 'LEADER' ELSE 'PARTICIPANT' END AS role
                FROM member_team_assignments a JOIN ev ON a.team_id = ev.team_id
@@ -99,11 +99,13 @@ internal class EventPresence(private val database: DSLContext) {
         db.execute(
             "DELETE FROM event_presence WHERE event_id = ? AND NOT (member_id = ANY (?::uuid[]))",
             eventId, present.map(UUID::toString).toTypedArray())
-        present.forEach { member ->
-            db.execute(
-                """INSERT INTO event_presence (event_id, member_id, role) VALUES (?, ?, ?)
-                   ON CONFLICT (event_id, member_id) DO NOTHING""", eventId, member, roles.getValue(member))
-        }
+        // One statement for the whole list (backend review 2026-11-29).
+        val ticked = present.toList()
+        db.execute(
+            """INSERT INTO event_presence (event_id, member_id, role)
+               SELECT ?, u.member_id::uuid, u.role FROM unnest(?::text[], ?::text[]) AS u(member_id, role)
+               ON CONFLICT (event_id, member_id) DO NOTHING""",
+            eventId, ticked.map(UUID::toString).toTypedArray(), ticked.map { roles.getValue(it) }.toTypedArray())
         Change.DONE
     }
 

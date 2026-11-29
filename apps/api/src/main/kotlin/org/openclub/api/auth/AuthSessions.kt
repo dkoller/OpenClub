@@ -37,8 +37,8 @@ internal class AuthSessions(
         database.execute(
             """INSERT INTO auth_sessions
                (session_hash, account_id, csrf_token, idle_expires_at, absolute_expires_at)
-               VALUES (?, ?, ?, CURRENT_TIMESTAMP + INTERVAL '30 minutes',
-                       CURRENT_TIMESTAMP + INTERVAL '12 hours')""",
+               VALUES (?, ?, ?, CURRENT_TIMESTAMP + INTERVAL '$IDLE',
+                       CURRENT_TIMESTAMP + INTERVAL '$ABSOLUTE')""",
             digest(issued.handle), accountId, issued.csrfToken,
         )
         return issued
@@ -83,20 +83,24 @@ internal class AuthSessions(
     }
 
     /**
-     * Slides the idle deadline of a valid session (never past its absolute one). Writes check Origin and the CSRF token
-     * separately, in HttpAnswers.isSameOriginWrite.
+     * Slides the idle deadline of a valid session (never past its absolute one). The row is written only when that moves
+     * the deadline by more than a minute, so a page loading several panels reads the session without rewriting it
+     * (backend review 2026-11-29). Writes check Origin and the CSRF token separately, in HttpAnswers.isSameOriginWrite.
      */
     private fun touch(handle: String?): ActiveSession? {
         if (!validSecret(handle)) return null
-        val row = database.fetchOne("""UPDATE auth_sessions
-            SET last_used_at = CURRENT_TIMESTAMP,
-                idle_expires_at = LEAST(absolute_expires_at, CURRENT_TIMESTAMP + INTERVAL '30 minutes')
-            WHERE session_hash = ?
-              AND idle_expires_at > CURRENT_TIMESTAMP
-              AND absolute_expires_at > CURRENT_TIMESTAMP
-              AND EXISTS (SELECT 1 FROM account_identities identity
-                          WHERE identity.account_id = auth_sessions.account_id)
-            RETURNING account_id, csrf_token""", digest(handle!!)) ?: return null
+        val row = database.fetchOne("""WITH valid AS (
+                SELECT s.session_hash, s.account_id, s.csrf_token,
+                       LEAST(s.absolute_expires_at, CURRENT_TIMESTAMP + INTERVAL '$IDLE') AS slid, s.idle_expires_at
+                FROM auth_sessions s
+                WHERE s.session_hash = ?
+                  AND s.idle_expires_at > CURRENT_TIMESTAMP
+                  AND s.absolute_expires_at > CURRENT_TIMESTAMP
+                  AND EXISTS (SELECT 1 FROM account_identities identity WHERE identity.account_id = s.account_id)),
+            slide AS (
+                UPDATE auth_sessions a SET last_used_at = CURRENT_TIMESTAMP, idle_expires_at = valid.slid
+                FROM valid WHERE a.session_hash = valid.session_hash AND valid.idle_expires_at < valid.slid - INTERVAL '1 minute')
+            SELECT account_id, csrf_token FROM valid""", digest(handle!!)) ?: return null
         return ActiveSession(
             requireNotNull(row.get("account_id", UUID::class.java)),
             requireNotNull(row.get("csrf_token", String::class.java)),
@@ -112,6 +116,13 @@ internal class AuthSessions(
         database.execute(
             "DELETE FROM auth_sessions WHERE idle_expires_at <= CURRENT_TIMESTAMP OR absolute_expires_at <= CURRENT_TIMESTAMP"
         )
+
+    companion object {
+        /** Owner decision 2026-11-29: 14 days without use, 90 days at most (was 30 minutes and 12 hours). */
+        const val IDLE = "14 days"
+        const val ABSOLUTE = "90 days"
+        const val ABSOLUTE_SECONDS = 90 * 24 * 60 * 60
+    }
 
     private fun newSecrets(): IssuedSession = IssuedSession(secret(), secret())
 

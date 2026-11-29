@@ -58,7 +58,7 @@ class AppRuntimeTest {
         val login = runtime.cookies.loginBinding("b".repeat(43))
         assertEquals("__Host-openclub_session", cookie.name)
         assertEquals("__Host-openclub_login", login.name)
-        assertEquals(12 * 60 * 60, cookie.maxAge)
+        assertEquals(90 * 24 * 60 * 60, cookie.maxAge)
         assertEquals(5 * 60, login.maxAge)
         for (item in listOf(cookie, login, runtime.cookies.clearLogin(), runtime.cookies.clearSession())) {
             assertTrue(item.secure)

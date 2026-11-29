@@ -42,8 +42,8 @@ advice. Placeholders are in square brackets.
 
 ## Technical and organisational measures (Art. 8 nDSG)
 
-- TLS for every connection; sign-in through the club's own OpenID Connect provider; server-side sessions (12 hours,
-  idle 30 minutes); CSRF and origin checks on every change.
+- TLS for every connection; sign-in through the club's own OpenID Connect provider; server-side sessions (90 days,
+  idle 14 days; ADR-0008 addendum 46); CSRF and origin checks on every change.
 - Least privilege: separate permissions for members, teams, permissions, fees and announcements; every check runs in the
   same database statement as the read or change.
 - Identifier-only audit trail; no personal data in application logs: failure lines carry only the route shape (IDs as
