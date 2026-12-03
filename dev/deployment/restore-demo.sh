@@ -53,14 +53,20 @@ ready() {
   echo "PostgreSQL did not start" >&2; return 1
 }
 report() {
-  "$@" psql -h 127.0.0.1 -U openclub -d openclub -Atc "
-    SELECT 'tables=' || count(*) FROM information_schema.tables WHERE table_schema = 'public';
-    SELECT 'schema=' || coalesce((SELECT max(version::int)::text FROM flyway_schema_history WHERE success), 'none')
-      WHERE to_regclass('public.flyway_schema_history') IS NOT NULL;
-    SELECT 'clubs=' || (SELECT count(*) FROM clubs) WHERE to_regclass('public.clubs') IS NOT NULL;
-    SELECT 'members=' || (SELECT count(*) FROM members) WHERE to_regclass('public.members') IS NOT NULL;"
+  # One -c per query: psql shows only the last result of a -c holding several.
+  local queries=(-c "SELECT 'tables=' || count(*) FROM information_schema.tables WHERE table_schema = 'public'")
+  # A query naming a missing table fails even behind a WHERE, so only ask about the tables that exist.
+  present() { [[ "$("$@" psql -h 127.0.0.1 -U openclub -d openclub -Atc "SELECT to_regclass('public.$table') IS NOT NULL")" == t ]]; }
+  local table
+  for table in flyway_schema_history clubs members; do
+    present "$@" || continue
+    case "$table" in
+      flyway_schema_history) queries+=(-c "SELECT 'schema=' || coalesce(max(version::int)::text, 'none') FROM flyway_schema_history WHERE success") ;;
+      *) queries+=(-c "SELECT '$table=' || count(*) FROM $table") ;;
+    esac
+  done
+  "$@" psql -h 127.0.0.1 -U openclub -d openclub -At "${queries[@]}"
 }
-
 if [[ "$mode" == --check ]]; then
   container="openclub-restore-check-$$"
   docker run -d --name "$container" --network none -e POSTGRES_DB=openclub -e POSTGRES_USER=openclub \
