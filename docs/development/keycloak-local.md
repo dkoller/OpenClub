@@ -19,7 +19,7 @@ http://localhost:8180/realms/openclub-dev/.well-known/openid-configuration
 
 The source file is `dev/keycloak/openclub-realm.json`, mounted inside the container as `openclub-dev-realm.json` to satisfy Keycloak's required `<realm-name>-realm.json` startup-import naming convention. The CI smoke test starts Keycloak and checks the realm discovery document, not just Compose syntax.
 
-The imported realm `openclub-dev` intentionally contains **no preset users, passwords, clients, or club memberships**. Self-registration is disabled. The Keycloak bootstrap administrator is **only** an identity-provider administrator; it is not automatically a Club ADMIN.
+The imported realm `openclub-dev` intentionally contains **no preset users, passwords, clients, or club memberships**. Self-registration is enabled (owner decision 89): a new account sees nothing of the club until it accepts an invitation. Email verification stays off here because the local setup has no mail server; a production realm turns on *Verify email* with SMTP. The Keycloak bootstrap administrator is **only** an identity-provider administrator; it is not automatically a Club ADMIN.
 
 ## Configure a test OIDC client
 

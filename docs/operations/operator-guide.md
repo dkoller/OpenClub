@@ -14,6 +14,12 @@ runbook. **Pre-production:** use synthetic data only until the M2 gates in the [
 | Identity provider | Keycloak or Rauthy (one per installation); members sign in there | sign-in accounts |
 | `demo-https` (Caddy) | TLS and the public entry in the one-host demo | none |
 
+**Members create their own sign-in** (owner decision 89, 2026-12-02): with Rauthy, registration is open when Rauthy
+email is configured (`compose.rauthy-email.demo.yaml` sets `OPEN_USER_REG`; Rauthy emails the link that sets the
+password); with Keycloak, turn on *User registration* and *Verify email* (with SMTP) in the realm. An account alone
+grants nothing: the person sees the club only after accepting an invitation. Without email at the identity provider,
+create accounts in its admin UI as before.
+
 One installation serves exactly one club. The demo kit for one Infomaniak VPS is in
 [infomaniak-demo.md](../deployment/infomaniak-demo.md); the general reference is
 [single-club.md](../deployment/single-club.md).

@@ -108,6 +108,10 @@ whole demo: check `demo-compose.sh … logs rauthy`, rerun `configure-demo-email
 again. Without this step everything works except outgoing email; the administrator then resets passwords in the
 Rauthy admin UI.
 
+With email, Rauthy also lets members **create their own sign-in** (owner decision 89): its sign-in page shows
+*Register*, Rauthy emails a link to set the password, and the new account sees nothing of the club until it accepts
+an invitation. Without email, registration stays closed and accounts are created in the Rauthy admin UI.
+
 ### Push notifications for the app (optional)
 
 Add the push services the app may call to `/etc/openclub/demo.yaml` (the hostnames live in the config, not in
@@ -174,8 +178,8 @@ pages for that parent then show both children, missing answers and the ride offe
 It runs in one transaction and refuses any database that is not
 a freshly bootstrapped club, so a second run stops with an error and changes nothing, and it cannot touch an
 installation in use. Seed rows are not in the audit
-trail. Grants are left to the walkthrough: give permissions in the UI, then invite members (create their Rauthy
-accounts in the Rauthy admin UI first).
+trail. Grants are left to the walkthrough: give permissions in the UI, then invite members (with Rauthy email they
+register themselves on Rauthy's sign-in page; without it, create their accounts in the Rauthy admin UI first).
 
 ## 8. Verify and record evidence
 

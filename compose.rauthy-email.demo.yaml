@@ -14,3 +14,7 @@ services:
       # Infomaniak requires the sender to be the authenticated address.
       SMTP_FROM: ${RAUTHY_SMTP_FROM:?Run dev/deployment/configure-demo-email.sh}
       EMAIL_SUB_PREFIX: OpenClub demo
+      # Members create their own sign-in (owner decision 89, 2026-12-02). Rauthy confirms the address by emailing
+      # the link that sets the password, so registration is only open where Rauthy can send email. An account
+      # sees nothing of the club until it accepts an invitation.
+      OPEN_USER_REG: "true"
