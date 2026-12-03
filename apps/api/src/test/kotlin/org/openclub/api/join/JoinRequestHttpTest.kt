@@ -200,7 +200,8 @@ class JoinRequestHttpTest {
         val adultRequest = items.single { it.getValue("kind").jsonPrimitive.content == "SELF" }
         val childRequest = items.single { it.getValue("kind").jsonPrimitive.content == "CHILD" }
         assertEquals(setOf("id", "createdAt", "kind", "firstName", "lastName", "dateOfBirth", "email", "phone", "parentFirstName",
-            "parentLastName", "parentDateOfBirth", "teamName", "message"), adultRequest.keys)
+            "parentLastName", "parentDateOfBirth", "teamName", "message", "parent"), adultRequest.keys)
+        assertEquals(kotlinx.serialization.json.JsonNull, adultRequest.getValue("parent"), "no parent preview for an adult")
         assertEquals("Pat", childRequest.getValue("parentFirstName").jsonPrimitive.content)
 
         val adultId = adultRequest.getValue("id").jsonPrimitive.content

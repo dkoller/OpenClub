@@ -157,6 +157,20 @@ internal fun Application.installJoinRequestHttpRoutes(
                             put("parentDateOfBirth", a.parentDateOfBirth?.let { JsonPrimitive(it.toString()) } ?: JsonNull)
                             put("teamName", request.teamName?.let(::JsonPrimitive) ?: JsonNull)
                             put("message", a.message?.let(::JsonPrimitive) ?: JsonNull)
+                            // 1.47.0: who would become the guardian, shown before Accept.
+                            put("parent", request.parent?.let { parent ->
+                                buildJsonObject {
+                                    put("status", parent.status.name)
+                                    put("member", parent.member?.let { member ->
+                                        buildJsonObject {
+                                            put("id", member.id.toString())
+                                            put("firstName", member.firstName); put("lastName", member.lastName)
+                                            put("email", member.email?.let(::JsonPrimitive) ?: JsonNull)
+                                            put("signsIn", member.signsIn)
+                                        }
+                                    } ?: JsonNull)
+                                }
+                            } ?: JsonNull)
                         }) }
                     })
                 })

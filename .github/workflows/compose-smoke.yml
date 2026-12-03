@@ -121,6 +121,7 @@ jobs:
             echo "clubName: CI Demo Club"
             echo "email:"
             echo "  sender: demo@example.invalid"
+            echo "  app: true"
             echo "push:"
             echo "  hosts:"
             echo "    - fcm.googleapis.com"
@@ -202,7 +203,11 @@ jobs:
             .services.rauthy.environment.SMTP_TLS_MODE == "tls" and
             .services.rauthy.environment.SMTP_USERNAME == "demo@example.invalid" and
             (.services.rauthy.environment.SMTP_FROM | contains("<demo@example.invalid>")) and
-            .services.rauthy.environment.SMTP_PASSWORD == "ci-only-mailbox-password"' > /dev/null
+            .services.rauthy.environment.SMTP_PASSWORD == "ci-only-mailbox-password" and
+            .services.api.environment.OPENCLUB_SMTP_HOST == "mail.infomaniak.com" and
+            .services.api.environment.OPENCLUB_SMTP_USERNAME == "demo@example.invalid" and
+            (.services.api.environment.OPENCLUB_SMTP_FROM | contains("<demo@example.invalid>")) and
+            .services.api.environment.OPENCLUB_SMTP_PASSWORD == "ci-only-mailbox-password"' > /dev/null
           # Push: the keys come from the API container in a real run; here placeholder lines stand in for them, so the
           # script keeps them (as on a rerun) and writes the contact and the hosts from the YAML config.
           printf '%s\n' 'OPENCLUB_PUSH_PUBLIC_KEY=ci-public-placeholder' 'OPENCLUB_PUSH_PRIVATE_KEY=ci-private-placeholder' >> "$env_dir/.env"

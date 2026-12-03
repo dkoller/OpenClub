@@ -3,7 +3,8 @@
 
   python3 dev/deployment/demo-config.py check        validate and print a summary (no secrets exist in it)
   python3 dev/deployment/demo-config.py get KEY      print one value: clubHost, idHost, adminEmail,
-                                                     envDirectory, clubName or emailSender (empty if unset)
+                                                     envDirectory, clubName, emailSender (empty if unset)
+                                                     or emailApp ("true" when the app sends email too)
 
 The file is OPENCLUB_DEMO_CONFIG, or /etc/openclub/demo.yaml. Unknown keys and invalid values are errors, so a
 typo cannot silently fall back to a default.
@@ -68,6 +69,7 @@ def load(path):
         "envDirectory": text("envDirectory", "/opt/openclub-demo-env"),
         "clubName": text("clubName", "Demo Club"),
         "emailSender": "",
+        "emailApp": "",
         "pushHosts": "",
     }
     for key in ("clubHost", "idHost"):
@@ -84,12 +86,16 @@ def load(path):
         fail("clubName must be 1 to 200 characters on one line")
     email = data.get("email")
     if email is not None:
-        if not isinstance(email, dict) or set(map(str, email)) != {"sender"}:
-            fail("email must contain exactly: sender")
+        if not isinstance(email, dict) or set(map(str, email)) not in ({"sender"}, {"sender", "app"}):
+            fail("email must contain sender and optionally app")
         sender = email["sender"]
         if not isinstance(sender, str) or not EMAIL.match(sender.strip()):
             fail("email.sender must be an email address")
         config["emailSender"] = sender.strip()
+        if "app" in email:
+            if not isinstance(email["app"], bool):
+                fail("email.app must be true or false")
+            config["emailApp"] = "true" if email["app"] else ""
     push = data.get("push")
     if push is not None:
         if not isinstance(push, dict) or set(map(str, push)) != {"hosts"} or not isinstance(push["hosts"], list) or not push["hosts"]:
@@ -110,7 +116,7 @@ def main(argv):
         config = load(path)
         print(f"{path}: app https://{config['clubHost']}, identity https://{config['idHost']}, "
               f"secrets in {config['envDirectory']}, club \"{config['clubName']}\", "
-              f"email {'via ' + config['emailSender'] if config['emailSender'] else 'off'}, "
+              f"email {'via ' + config['emailSender'] + (' for Rauthy and the app' if config['emailApp'] else ' for Rauthy') if config['emailSender'] else 'off'}, "
               f"push {'to ' + config['pushHosts'] if config['pushHosts'] else 'off'}")
     elif len(argv) == 2 and argv[0] == "get":
         config = load(path)

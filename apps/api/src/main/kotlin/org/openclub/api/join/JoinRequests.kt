@@ -37,7 +37,18 @@ internal class JoinRequests(private val database: DSLContext) {
         val parentDateOfBirth: LocalDate? = null,
     )
 
-    data class Request(val id: UUID, val createdAt: OffsetDateTime, val application: Application, val teamName: String?)
+    data class Request(
+        val id: UUID, val createdAt: OffsetDateTime, val application: Application, val teamName: String?,
+        /** CHILD only (1.47.0): what accepting would do about the parent; null for an adult's own application. */
+        val parent: ParentPreview? = null,
+    )
+
+    /** How accepting a child's application finds its parent (1.47.0, decision 101), shown before *Accept*. */
+    enum class ParentStatus { MEMBER, NEW, NONE, SEVERAL }
+
+    /** [member] is set for [ParentStatus.MEMBER]: the one active adult member with the application's email address. */
+    data class ParentPreview(val status: ParentStatus, val member: ParentMember? = null)
+    data class ParentMember(val id: UUID, val firstName: String, val lastName: String, val email: String?, val signsIn: Boolean)
 
     enum class Submitted { ACCEPTED, CLOSED, FULL, INVALID }
 
@@ -91,9 +102,28 @@ internal class JoinRequests(private val database: DSLContext) {
     fun list(actor: UUID): List<Request>? {
         if (!ClubCapabilityAccess(database).has(actor, Capability.EDIT_MEMBERS)) return null
         return database.fetch(
-            """SELECT r.*, t.name AS team_name FROM join_requests r LEFT JOIN teams t ON t.id = r.team_id
+            """SELECT r.*, t.name AS team_name, p.id AS match_id, p.first_name AS match_first_name,
+                      p.last_name AS match_last_name, p.email AS match_email, p.signs_in AS match_signs_in, p.matches
+               FROM join_requests r LEFT JOIN teams t ON t.id = r.team_id
+               LEFT JOIN LATERAL (
+                   SELECT m.id, m.first_name, m.last_name, m.email, m.account_id IS NOT NULL AS signs_in,
+                          count(*) OVER () AS matches
+                   FROM members m CROSS JOIN clubs c
+                   WHERE r.kind = 'CHILD' AND ${parentMatch("r.email")}
+                   ORDER BY m.id LIMIT 1) p ON TRUE
                WHERE ${ActorSql.holdsClubCapability(Capability.EDIT_MEMBERS)}
                ORDER BY r.created_at, r.id LIMIT $MAX_OPEN""", actor).map {
+            val child = it.get("kind", String::class.java) == Kind.CHILD.name
+            val matches = (it.get("matches") as Number?)?.toInt() ?: 0
+            val parent = when {
+                !child -> null
+                matches == 1 -> ParentPreview(ParentStatus.MEMBER, ParentMember(it.get("match_id", UUID::class.java),
+                    it.get("match_first_name", String::class.java), it.get("match_last_name", String::class.java),
+                    it.get("match_email", String::class.java), it.get("match_signs_in", Boolean::class.java)))
+                matches > 1 -> ParentPreview(ParentStatus.SEVERAL)
+                it.get("parent_date_of_birth") != null -> ParentPreview(ParentStatus.NEW)
+                else -> ParentPreview(ParentStatus.NONE)
+            }
             Request(it.get("id", UUID::class.java),
                 it.get("created_at", OffsetDateTime::class.java).withOffsetSameInstant(ZoneOffset.UTC),
                 Application(Kind.valueOf(it.get("kind", String::class.java)), it.get("first_name", String::class.java),
@@ -102,7 +132,7 @@ internal class JoinRequests(private val database: DSLContext) {
                     it.get("parent_first_name", String::class.java), it.get("parent_last_name", String::class.java),
                     it.get("team_id", UUID::class.java), it.get("message", String::class.java),
                     it.get("parent_date_of_birth", LocalDate::class.java)),
-                it.get("team_name", String::class.java))
+                it.get("team_name", String::class.java), parent)
         }
     }
 
@@ -161,8 +191,7 @@ internal class JoinRequests(private val database: DSLContext) {
     private fun parentOf(db: DSLContext, actor: UUID, row: org.jooq.Record): UUID? {
         val email = row.get("email", String::class.java)
         val found = db.fetch(
-            """SELECT m.id FROM members m CROSS JOIN clubs c
-               WHERE lower(m.email) = lower(?) AND m.archived_at IS NULL AND ${AgeSql.adult("m")} LIMIT 2""", email,
+            "SELECT m.id FROM members m CROSS JOIN clubs c WHERE ${parentMatch("?")} LIMIT 2", email,
         ).map { it.get(0, UUID::class.java) }
         if (found.size == 1) return found.single()
         if (found.size > 1) return null
@@ -216,6 +245,13 @@ internal class JoinRequests(private val database: DSLContext) {
 
     companion object {
         const val MAX_OPEN = 200
+
+        /**
+         * The members a child's application can take as its parent: active adults whose email address is [email]
+         * (an SQL expression: `?` binds the address, `r.email` reads it from the application), ignoring case. Needs
+         * `members m` and `clubs c`. Shared by accepting and by the preview in the list (1.47.0), so they agree.
+         */
+        fun parentMatch(email: String) = "lower(m.email) = lower($email) AND m.archived_at IS NULL AND ${AgeSql.adult("m")}"
 
         /** Shared field rules; returns null for anything invalid. */
         fun validate(

@@ -10,6 +10,16 @@ export type JoinRequest = {
   id: string; createdAt: string; kind: 'SELF' | 'CHILD'; firstName: string; lastName: string; dateOfBirth: string
   email: string; phone: string; parentFirstName: string | null; parentLastName: string | null; teamName: string | null
   message: string | null; parentDateOfBirth: string | null
+  /** A child's application (1.47.0): how accepting would find the parent; null for an adult's own application. */
+  parent: ParentPreview | null
+}
+/**
+ * MEMBER: the one active adult member with the application's email address; SEVERAL: more than one, none is taken;
+ * NEW: none, and the parent is created from the form; NONE: nothing happens to the parent.
+ */
+export type ParentPreview = {
+  status: 'MEMBER' | 'SEVERAL' | 'NEW' | 'NONE'
+  member: { id: string; firstName: string; lastName: string; email: string | null; signsIn: boolean } | null
 }
 /** What accepting did (1.45.0): the parent found or created for a child, and whether an invitation was emailed. */
 export type Accepted = { parentMemberId: string | null; invitationEmailed: boolean }
@@ -67,17 +77,29 @@ export async function setJoinOpen(open: boolean, csrfToken: string, request: typ
   throw new Error('Request failed')
 }
 
+function parentPreview(value: unknown, child: boolean): boolean {
+  if (value === null) return !child
+  if (!child || !record(value) || !keys(value, ['status', 'member']) ||
+    !['MEMBER', 'SEVERAL', 'NEW', 'NONE'].includes(value.status as string)) return false
+  if (value.member === null) return value.status !== 'MEMBER'
+  const member = value.member
+  return value.status === 'MEMBER' && record(member) && keys(member, ['id', 'firstName', 'lastName', 'email', 'signsIn']) &&
+    text(member.id) && text(member.firstName) && text(member.lastName) && textOrNull(member.email) &&
+    typeof member.signsIn === 'boolean'
+}
+
 export async function readJoinRequests(request: typeof fetch = fetch): Promise<JoinRequest[] | 'denied'> {
   const response = await request('/api/v1/join-requests', { credentials: 'same-origin', cache: 'no-store' })
   if (response.status === 401 || response.status === 403) return 'denied'
   if (!response.ok) throw new Error('Requests unavailable')
   const body: unknown = await response.json()
   const fields = ['id', 'createdAt', 'kind', 'firstName', 'lastName', 'dateOfBirth', 'email', 'phone', 'parentFirstName',
-    'parentLastName', 'parentDateOfBirth', 'teamName', 'message']
+    'parentLastName', 'parentDateOfBirth', 'teamName', 'message', 'parent']
   if (!record(body) || !keys(body, ['items']) || !Array.isArray(body.items) || !body.items.every(item => record(item) &&
     keys(item, fields) && ['SELF', 'CHILD'].includes(item.kind as string) &&
     ['id', 'createdAt', 'firstName', 'lastName', 'dateOfBirth', 'email', 'phone'].every(key => text(item[key])) &&
-    ['parentFirstName', 'parentLastName', 'parentDateOfBirth', 'teamName', 'message'].every(key => textOrNull(item[key])))) throw new Error('Invalid requests')
+    ['parentFirstName', 'parentLastName', 'parentDateOfBirth', 'teamName', 'message'].every(key => textOrNull(item[key])) &&
+    parentPreview(item.parent, item.kind === 'CHILD'))) throw new Error('Invalid requests')
   return body.items as JoinRequest[]
 }
 
