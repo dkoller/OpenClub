@@ -5,6 +5,7 @@ import org.jooq.Record
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.AgeSql
 import org.openclub.api.members.InvitationMail
+import org.openclub.api.teams.Rides
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -330,11 +331,15 @@ internal class Notifier(private val config: MailConfig?, private val origin: Str
     /**
      * The first ride request of an event (OpenAPI 1.41.0, ADR-0008 addendum 44): one message to each driver already
      * offering a ride to it (not [member] themselves), without the name of who asked, under the `teamMessages` switch.
+     * Only drivers who may still drive for the team, as everywhere else for rides (security review 2026-12-03).
      */
     fun rideRequested(db: DSLContext, eventId: UUID, member: UUID) {
         if (!enabled) return
         val event = events(db, listOf(eventId)).firstOrNull()?.takeIf { it.startsAt.isAfter(OffsetDateTime.now()) } ?: return
-        val drivers = recipients(db, "SELECT r.driver_member_id AS id FROM event_rides r WHERE r.event_id = ? AND r.driver_member_id <> ?",
+        val drivers = recipients(db,
+            """SELECT r.driver_member_id AS id FROM event_rides r
+               JOIN team_events e ON e.id = r.event_id JOIN members d ON d.id = r.driver_member_id JOIN clubs c ON TRUE
+               WHERE r.event_id = ? AND r.driver_member_id <> ? AND ${Rides.ELIGIBLE_DRIVER}""",
             arrayOf<Any>(eventId, member), Kind.TEAM_MESSAGE)
         queue(db, Kind.TEAM_MESSAGE, drivers) { text, club ->
             Message(text.subject(club, text.rideWanted, "${event.teamName} – ${event.title}"), buildString {

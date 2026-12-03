@@ -51,7 +51,6 @@ advice. Placeholders are in square brackets.
   `{id}`), exception classes, SQL state and code locations, never messages, bodies or parameters (since 2026-11-27).
 - Minimisation: no health data (notes with answers and absences are free text of at most 100 characters, seen only by the team's coaches and viewers; the form asks for no health details), no bank data, public list without contacts or birth dates.
 - Data export and erasure built in; erasure deletes the record (backups expire, never edited).
-- Independent security reviews of the feature sets up to OpenAPI 1.33.0 (2026-11-19, 2026-11-26; later versions were
-  reviewed per change only); automated tests for every permission boundary, and every API response checked against
-  the contract.
+- Independent security reviews of every feature set so far (2026-11-19, 2026-11-26, 2026-12-03 for OpenAPI 1.34.0–1.46.0);
+  automated tests for every permission boundary, and every API response checked against the contract.
 - Backups: encrypted, off-site, 30 days rolling (production, M2; not for the synthetic demo).

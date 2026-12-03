@@ -188,6 +188,66 @@ class InvitationJourneyHttpTest {
             "a linked member gets no invitation email")
     }
 
+    /** A second editor, whose right a test takes away again. Returns their member ID. */
+    private fun secondEditor(handle: String): UUID = sql { db ->
+        val member = member(db, "Second", "Editor", "1979-09-09", "$handle@journey.example.invalid", account(db, handle))
+        db.execute("INSERT INTO club_capability_grants VALUES (?, 'EDIT_MEMBERS')", member)
+        member
+    }
+
+    private fun guardianship(minor: UUID, guardian: UUID) = sql { db ->
+        db.fetchOne("SELECT 1 FROM member_guardianships WHERE minor_member_id = ? AND guardian_member_id = ?", minor, guardian) != null
+    }
+
+    @Test
+    fun childrenNamedByAnEditorWhoLostTheRightAreNotLinked() = app {
+        // Security review 2026-12-03: a removed editor cannot use an invitation they created to become a child's guardian.
+        val second = secondEditor("leaving")
+        val parent = sql { member(it, "Olga", "Outdated", "1983-03-04", "olga@journey.example.invalid") }
+        val kid = child("Otto")
+        val created = send(HttpMethod.Post, "/api/v1/members/$parent/invitation", "leaving", """{"guardianOf":["$kid"]}""")
+        assertEquals(HttpStatusCode.Created, created.status)
+        val secret = created.json().getValue("secret").jsonPrimitive.content
+        sql { it.execute("DELETE FROM club_capability_grants WHERE member_id = ?", second) }
+        sql { account(it, "olga") }
+        assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Post, "/api/v1/invitations/accept", "olga", """{"secret":"$secret"}""").status)
+        assertEquals(accounts.getValue("olga"), sql { it.fetchValue("SELECT account_id FROM members WHERE id = ?", parent) },
+            "the sign-in is linked as before")
+        assertFalse(guardianship(kid, parent), "but the child is not, as nobody with the right attests it any more")
+    }
+
+    @Test
+    fun aChildAddedByAnApplicationIsAttestedByTheEditorWhoAcceptedIt() = app {
+        // Security review 2026-12-03: the child joins the parent's open invitation, attested by the accepting editor.
+        val second = secondEditor("creator")
+        val parent = sql { member(it, "Rita", "Reader", "1985-05-06", "rita@journey.example.invalid") }
+        val created = send(HttpMethod.Post, "/api/v1/members/$parent/invitation", "creator")
+        assertEquals(HttpStatusCode.Created, created.status)
+        val secret = created.json().getValue("secret").jsonPrimitive.content
+        sql { it.execute("UPDATE clubs SET join_requests_open = TRUE") }
+        val applied = client.request("/api/v1/public/join-requests") {
+            method = HttpMethod.Post
+            header(HttpHeaders.Origin, origin)
+            header(HttpHeaders.ContentType, "application/json")
+            setBody("""{"kind":"CHILD","firstName":"Remo","lastName":"Journeykid","dateOfBirth":"2017-02-02",
+                "email":"rita@journey.example.invalid","phone":"+41790000001","parentFirstName":"Rita","parentLastName":"Reader",
+                "acceptedPrivacyNotice":true,"website":""}""")
+        }
+        assertEquals(HttpStatusCode.Accepted, applied.status)
+        val request = sql { db -> db.fetchValue("SELECT id FROM join_requests WHERE email = 'rita@journey.example.invalid'") as UUID }
+        val accepted = send(HttpMethod.Post, "/api/v1/join-requests/$request/accept", "editor").json()
+        val kid = UUID.fromString(accepted.getValue("memberId").jsonPrimitive.content)
+        assertEquals(parent.toString(), accepted.getValue("parentMemberId").jsonPrimitive.content)
+        // The invitation's creator loses the right; the accepting editor still has it, so the child is linked.
+        sql { it.execute("DELETE FROM club_capability_grants WHERE member_id = ?", second) }
+        sql { account(it, "rita") }
+        assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Post, "/api/v1/invitations/accept", "rita", """{"secret":"$secret"}""").status)
+        assertTrue(guardianship(kid, parent))
+        assertEquals(accounts.getValue("editor"), sql { db ->
+            db.fetchValue("SELECT actor_account_id FROM audit_events WHERE event_type = 'GUARDIAN_LINKED' AND target_member_id = ?", kid)
+        }, "the audit names the editor who accepted the application")
+    }
+
     @Test
     fun sendingByEmailNeedsAClubThatSendsEmail() {
         val quiet = sql { member(it, "Quinn", "Quiet", "1985-04-04", "quinn@journey.example.invalid") }

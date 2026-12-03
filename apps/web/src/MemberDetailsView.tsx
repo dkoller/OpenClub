@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { formatDate, formatDayTime } from './dates'
 import type { Language } from './language'
 import { fetchMemberDetails, memberExportPath, type MemberDetails } from './memberDetails'
+import { mailtoHref, telHref } from './contactLinks'
 import { formatPhone } from './phone'
 
 const words = {
@@ -63,8 +64,8 @@ export function MemberDetailsView({ memberId, language, onClose }: {
         {state.guardians.length === 0 ? <p>{t.noGuardian}</p> : <ul className="plain">{state.guardians.map(guardian =>
           <li key={`${guardian.firstName} ${guardian.lastName} ${guardian.email ?? ''}`}>
             {guardian.firstName} {guardian.lastName}
-            {guardian.email && <> · <a href={`mailto:${guardian.email}`}>{guardian.email}</a></>}
-            {guardian.phone && <> · <a href={`tel:${guardian.phone.replace(/\s/g, '')}`}>{formatPhone(guardian.phone)}</a></>}
+            {guardian.email && <> · <a href={mailtoHref(guardian.email)}>{guardian.email}</a></>}
+            {guardian.phone && <> · <a href={telHref(guardian.phone)}>{formatPhone(guardian.phone)}</a></>}
           </li>)}</ul>}
       </>}
       {/* Only an editor's full read carries a birth date; only editors may export (the server checks again). */}

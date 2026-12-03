@@ -61,6 +61,7 @@ Added 2026-12-03 for finding a decision by number; the addenda below are unchang
 | [49](#addendum-49--web-types-checked-against-the-contract-2026-11-29) | web types checked against the contract (2026-11-29) | 88 |
 | [50](#addendum-50--journey-review-approvals-2026-12-02) | journey review approvals (2026-12-02) | 89–97 |
 | [51](#addendum-51--invitation-records-and-the-named-parent-2026-12-03) | invitation records and the named parent (2026-12-03) | 98–99 |
+| [52](#addendum-52--fourth-security-review-2026-12-03) | fourth security review (2026-12-03) | 100 |
 
 ## Decisions
 
@@ -548,4 +549,14 @@ agent's choice and the owner may correct them. No contract change.
 | --- | --- | --- |
 | 98 | Invitation records expire | The hourly retention job deletes an invitation record (hash, times, the accounts that created and accepted it, the children it names) 30 days after it was accepted, revoked or expired. Open invitations are never touched; the audit events keep the history for 12 months. |
 | 99 | The parent is named after *Accept* | When a child's application is accepted, the message names the parent member found or created (name and address) and says whether they already sign in (guardian now), were invited, or still need an invitation, so a wrong match by email is seen at once and can be removed under *Guardians*. |
+
+## Addendum 52 — fourth security review (2026-12-03)
+
+The owner agreed to an independent review of everything since the third review (OpenAPI 1.34.0–1.46.0) and to fixing
+what it confirms. A separate agent reviewed read-only; each finding was checked against the code before fixing. No
+contract change.
+
+| # | Topic | Recorded decision |
+| --- | --- | --- |
+| 100 | Fixes of the fourth security review | Five low findings, all fixed: (1) a link to `#/admin/members/<id>` opens the member only for editors, so it cannot make a coach's browser write contact-read audit entries; (2) migrations run on Flyway's own connection, so pooled connections keep the 30-second statement limit; (3) the season move and accepting a join request share-lock the actor's right until their writes are done; (4) each child an invitation names records the editor who attested it (V52), is linked on acceptance only while that editor still holds `EDIT_MEMBERS`, and is audited with that editor; (5) the "ride wanted" email goes only to drivers who may still drive for the team. Also: `mailto:` links escape `?`, `&`, `#` and `%`, and the message after accepting a child's application mentions a parent's open invitation. Details in `docs/security/club-membership-access.md`. |
 

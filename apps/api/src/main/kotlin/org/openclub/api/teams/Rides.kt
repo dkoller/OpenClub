@@ -342,7 +342,7 @@ internal class Rides(private val database: DSLContext) {
          * longer a guardian there is hidden and cannot be booked or changed, so nobody keeps seeing their phone.
          * Needs `clubs c`; binds nothing.
          */
-        private val ELIGIBLE_DRIVER = """(${ActorSql.activeVerified("d")} AND ${AgeSql.adult("d")} AND (
+        internal val ELIGIBLE_DRIVER = """(${ActorSql.activeVerified("d")} AND ${AgeSql.adult("d")} AND (
             EXISTS (SELECT 1 FROM member_team_assignments da WHERE da.member_id = d.id AND da.team_id = e.team_id)
             OR EXISTS (SELECT 1 FROM member_guardianships dg JOIN members dm ON dm.id = dg.minor_member_id
                        JOIN member_team_assignments dma ON dma.member_id = dm.id AND dma.team_id = e.team_id
