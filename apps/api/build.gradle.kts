@@ -10,7 +10,7 @@ repositories {
     mavenCentral()
 }
 
-val ktorVersion = "3.6.1"
+val ktorVersion = "3.6.2"
 val jooqVersion = "3.21.10"
 val flywayVersion = "13.13.0"
 
