@@ -51,6 +51,7 @@ Each independent installation owns its club's member data: no shared database, c
 Every document by area: [docs/README.md](docs/README.md). The most used:
 
 - [MVP proposal (historical, 2026-11-14)](docs/concepts/product/mvp.md)
+- [Feature wishes after the pilot](docs/concepts/product/post-pilot-triage.md): candidates, what is not planned, and the wish form (#31)
 - [Technical decision record](docs/decisions/0001-stack-selection.md)
 - [Authentication architecture](docs/decisions/0003-oidc-session-proposal.md)
 - [Optional local Keycloak setup](docs/development/keycloak-local.md)

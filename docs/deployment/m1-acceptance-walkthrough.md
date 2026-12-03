@@ -183,6 +183,7 @@ Added 2026-12-03 for the reviews of 2026-11-29 and 2026-12-02. Uses the seeded d
 | Monthly cost (F4) | CHF \_ |
 | Backup and check (F5, optional) | done / skipped, size \_ MB, minutes \_; full restore tried yes / no |
 | Limitations observed | \_ |
+| Feature wishes heard | \_ (one [wish form](../concepts/product/post-pilot-triage.md#wish-form) each, no real people's data) |
 
 M1 is accepted only when this table is filled from the real host; it never authorizes real member data (M2 gates stay
 open).
