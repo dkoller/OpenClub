@@ -4,7 +4,8 @@
   python3 dev/deployment/demo-config.py check        validate and print a summary (no secrets exist in it)
   python3 dev/deployment/demo-config.py get KEY      print one value: clubHost, idHost, adminEmail,
                                                      envDirectory, clubName, emailSender (empty if unset)
-                                                     or emailApp ("true" when the app sends email too)
+                                                     emailApp ("true" when the app sends email too),
+                                                     backupDirectory or backupRecipient (empty if unset)
 
 The file is OPENCLUB_DEMO_CONFIG, or /etc/openclub/demo.yaml. Unknown keys and invalid values are errors, so a
 typo cannot silently fall back to a default.
@@ -17,7 +18,9 @@ DEFAULT_PATH = "/etc/openclub/demo.yaml"
 HOST = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$")
 EMAIL = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
 PATH = re.compile(r"^/[A-Za-z0-9._/-]+$")
-KEYS = {"clubHost", "idHost", "adminEmail", "envDirectory", "clubName", "email", "push"}
+KEYS = {"clubHost", "idHost", "adminEmail", "envDirectory", "clubName", "email", "push", "backup"}
+# An age public key (age-keygen -y); the private key never comes near the server.
+AGE_RECIPIENT = re.compile(r"^age1[02-9ac-hj-np-z]{58}$")
 
 
 def fail(message):
@@ -71,6 +74,8 @@ def load(path):
         "emailSender": "",
         "emailApp": "",
         "pushHosts": "",
+        "backupDirectory": "",
+        "backupRecipient": "",
     }
     for key in ("clubHost", "idHost"):
         if not HOST.match(config[key]):
@@ -107,6 +112,16 @@ def load(path):
                 fail("push.hosts must be host names such as fcm.googleapis.com or .push.apple.com")
             hosts.append(name)
         config["pushHosts"] = ",".join(hosts)
+    backup = data.get("backup")
+    if backup is not None:
+        if not isinstance(backup, dict) or set(map(str, backup)) != {"directory", "recipient"}:
+            fail("backup must contain exactly: directory, recipient")
+        directory, recipient = str(backup["directory"]).strip(), str(backup["recipient"]).strip()
+        if not PATH.match(directory) or "/../" in directory + "/":
+            fail("backup.directory must be an absolute path of letters, digits, '.', '_', '-' and '/'")
+        if not AGE_RECIPIENT.match(recipient):
+            fail("backup.recipient must be an age public key (age1…, from age-keygen -y)")
+        config["backupDirectory"], config["backupRecipient"] = directory, recipient
     return config
 
 
@@ -117,7 +132,8 @@ def main(argv):
         print(f"{path}: app https://{config['clubHost']}, identity https://{config['idHost']}, "
               f"secrets in {config['envDirectory']}, club \"{config['clubName']}\", "
               f"email {'via ' + config['emailSender'] + (' for Rauthy and the app' if config['emailApp'] else ' for Rauthy') if config['emailSender'] else 'off'}, "
-              f"push {'to ' + config['pushHosts'] if config['pushHosts'] else 'off'}")
+              f"push {'to ' + config['pushHosts'] if config['pushHosts'] else 'off'}, "
+              f"backups {'to ' + config['backupDirectory'] if config['backupDirectory'] else 'off'}")
     elif len(argv) == 2 and argv[0] == "get":
         config = load(path)
         if argv[1] not in config:

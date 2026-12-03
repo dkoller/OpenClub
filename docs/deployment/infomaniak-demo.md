@@ -2,9 +2,11 @@
 
 **Synthetic data only.** This runbook deploys the hosted M1 demo ([#27](https://github.com/dkoller/OpenClub/issues/27),
 [#28](https://github.com/dkoller/OpenClub/issues/28)) on one Infomaniak VPS: the club app, PostgreSQL, the Rauthy
-identity provider and the Caddy TLS ingress. The owner chose Infomaniak and decided that the demo has **no backups for
-now** ([ADR-0008 addendum 6](../decisions/0008-owner-decisions-2026-11-18.md)). Losing the VPS therefore loses the demo
-data, which is acceptable only because every record is fictional. Never enter real member data.
+identity provider and the Caddy TLS ingress. The owner chose Infomaniak and decided that the demo needs **no backups
+for now** ([ADR-0008 addendum 6](../decisions/0008-owner-decisions-2026-11-18.md)): losing the VPS loses the demo data,
+which is acceptable only because every record is fictional. An optional encrypted backup and restore
+([Backups](#backups-optional)) is there for upgrades, moving to a new server and the recovery drill. Never enter real
+member data.
 
 ## 1. Choose and order the server
 
@@ -203,17 +205,73 @@ Then work through the [M1 acceptance walkthrough](m1-acceptance-walkthrough.md) 
 invitations, guardians, the four languages, restart and reboot, resources and cost) and copy its results table into
 #28; the [M1 evidence checklist](m1-resource-evidence.md) explains what counts as evidence.
 
+## Backups (optional)
+
+One command writes one encrypted file with everything a new server needs: the app database, Rauthy's data (accounts
+and passkeys) and the private env directory with the generated secrets. Because it holds those secrets, it is always
+encrypted, with [age](https://age-encryption.org) to a public key from the settings file; the private key never goes
+on the server. TLS certificates are not included: Caddy requests new ones.
+
+1. **Once, on your own computer:** `age-keygen -o openclub-demo-backup.key` (install `age` from your package manager).
+   Keep that file safe and offline (a password manager or an encrypted USB stick): without it no backup can be read,
+   and whoever has it can read every backup. `age-keygen -y openclub-demo-backup.key` prints the public key.
+2. **In `/etc/openclub/demo.yaml`:**
+
+   ```yaml
+   backup:
+     directory: /var/backups/openclub
+     recipient: age1…              # the public key from step 1
+   ```
+
+3. **Back up** (rerun `deploy-demo.sh` once first if it has not installed `age` yet). Sign-in pauses for a few seconds
+   while Rauthy is stopped for a consistent copy:
+
+   ```sh
+   bash dev/deployment/backup-demo.sh --synthetic-only
+   ```
+
+   It prints the file name, `openclub-demo-<UTC time>.tar.age` in that directory (owner-only). **Copy it off the
+   server**, for example `scp root@club.example.ch:/var/backups/openclub/openclub-demo-*.tar.age .` from your computer;
+   a copy on the same disk does not survive losing the VPS. Delete old files yourself. The command takes no secret, so
+   it can also run from cron.
+4. **Check a backup** without touching the demo: it decrypts the file and restores the database into a throwaway
+   container without network, then prints the schema version and the number of tables, clubs and members.
+
+   ```sh
+   bash dev/deployment/restore-demo.sh --synthetic-only --check /var/backups/openclub/openclub-demo-….tar.age \
+     < openclub-demo-backup.key
+   ```
+
+   Pipe the key from your computer instead of copying it to the server, for example
+   `ssh root@club.example.ch 'cd /opt/openclub && bash dev/deployment/restore-demo.sh --synthetic-only --check /var/backups/openclub/openclub-demo-….tar.age' < openclub-demo-backup.key`.
+5. **Restore onto a new server** (lost VPS, or moving): set up the server as in sections 1 to 3 with the **same**
+   hostnames and DNS pointing to it, copy the backup there, then deploy from it instead of generating new secrets:
+
+   ```sh
+   bash dev/deployment/deploy-demo.sh --synthetic-only --restore /root/openclub-demo-….tar.age < openclub-demo-backup.key
+   ```
+
+   It refuses if the server already has a demo (an env directory or demo volumes), so nothing is overwritten. Members
+   sign in again with their existing accounts and passkeys (the restore drops the app's sessions, so none ended after
+   the backup can come back). Everything written after the backup is lost.
+
+CI runs all of this on every change to the kit: backup, check, a wrong key refused, a restore onto an existing demo
+refused, and a restore onto an empty "new server" whose Rauthy then serves sign-in again. It is still synthetic data
+only; real member data needs the M2 gates (off-site storage, retention, a witnessed restore).
+
 ## Updating
 
 ```sh
 cd /opt/openclub && git pull
+bash dev/deployment/backup-demo.sh --synthetic-only     # optional, see Backups
 bash dev/deployment/deploy-demo.sh --synthetic-only
 ```
 
-Database migrations run when the API starts ([upgrade and rollback](upgrade-and-rollback.md)). Without backups a
-failed migration cannot be rolled back to the old data: for the synthetic demo the fallback is to start over with
-`bash dev/deployment/demo-compose.sh down -v`, which **destroys all demo data and the Rauthy
-accounts**; keep `envDirectory` or delete it too for fresh secrets.
+Database migrations run when the API starts ([upgrade and rollback](upgrade-and-rollback.md)) and cannot be undone.
+If a migration fails, go back to the backup taken just before: check out the previous version, run
+`bash dev/deployment/demo-compose.sh down -v` (this **destroys the demo's data and Rauthy accounts** on this server),
+move `envDirectory` aside, and deploy with `--restore` as in step 5 of [Backups](#backups-optional). Without a backup the
+only way back is that fresh start without `--restore`, with new secrets and no data.
 
 **Changing the hostnames** in `demo.yaml` later needs that fresh start too: the Rauthy client and issuer are tied to the
 names. Run `demo-compose.sh down -v`, delete `envDirectory`, update DNS and the settings file, and deploy again; the
@@ -234,6 +292,7 @@ script refuses to reuse secrets generated for other names.
 
 ## What this kit does not do
 
-No backups (owner decision for the synthetic demo), no monitoring or alerting, no real-data approval. M2
+No scheduled or off-site backups (the optional backup is started and copied off by hand), no monitoring or alerting,
+no real-data approval. M2
 (real member data) needs the backup, restore drill, recovery and privacy gates in [#12](https://github.com/dkoller/OpenClub/issues/12),
 [#26](https://github.com/dkoller/OpenClub/issues/26) and [#180](https://github.com/dkoller/OpenClub/issues/180).

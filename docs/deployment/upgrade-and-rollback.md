@@ -20,7 +20,8 @@ running old code against a newly migrated schema is not supported.
 
 1. Take a private custom-format backup as in the
    [backup and restore rehearsal](backup-restore-rehearsal.md#1-capture-a-private-backup-from-a-disposable-source).
-   Keep it outside the repository; it can contain every member record and session.
+   Keep it outside the repository; it can contain every member record and session. On the one-host demo use
+   `backup-demo.sh` instead, which encrypts it ([demo runbook, Backups](infomaniak-demo.md#backups-optional)).
 2. Record where the schema is now:
 
    ```sql

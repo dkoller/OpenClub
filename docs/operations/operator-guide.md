@@ -97,8 +97,9 @@ a backup.
 
 ## Backups, upgrades and rollback
 
-- **Backups:** the synthetic demo has none by owner decision; a real-data installation needs encrypted off-host
-  backups before M2. Rehearse restores with [backup-restore-rehearsal.md](../deployment/backup-restore-rehearsal.md).
+- **Backups:** the synthetic demo needs none by owner decision, but has an optional encrypted backup, check and
+  restore onto a new server ([runbook, Backups](../deployment/infomaniak-demo.md#backups-optional)); a real-data
+  installation needs encrypted off-host backups before M2. Rehearse restores with [backup-restore-rehearsal.md](../deployment/backup-restore-rehearsal.md).
 - **Upgrades:** take and verify a backup, deploy the new images, check that the API started (it migrates forward
   only). Since V40 the database needs `btree_gist`; it is a trusted extension the database owner can create, so only a
   managed PostgreSQL where the app role does not own the database needs an administrator to run
