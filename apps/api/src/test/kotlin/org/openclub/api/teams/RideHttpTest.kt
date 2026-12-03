@@ -298,6 +298,9 @@ class RideHttpTest {
         } finally {
             sql { it.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)", kid, memberOf.getValue("guardian")) }
             sql { it.execute("DELETE FROM team_events WHERE id = ?", event) }
+            // The other ride-request test counts the driver's messages, so this test leaves none behind.
+            sql { it.execute("DELETE FROM email_outbox WHERE member_id = ANY(?::uuid[]) AND subject LIKE '%Mitfahrt gesucht%'",
+                arrayOf(memberOf.getValue("driver"), memberOf.getValue("guardian"))) }
         }
     }
 
