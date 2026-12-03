@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 import { formatDate } from './dates'
+import { fetchMemberDetails } from './memberDetails'
 import { formatPhone } from './phone'
 import type { Language } from './language'
 import { acceptJoinRequest, declineJoinRequest, readJoinRequests, readJoinSettings, setJoinOpen, type Accepted, type JoinRequest } from './joinRequests'
 
 const words = {
-  de: { invitedSelf: 'Mitglied erfasst. Die Einladung ging per E-Mail hinaus.', invitedParent: 'Kind erfasst; der Elternteil wurde per E-Mail eingeladen und wird mit der Annahme erziehungsberechtigt.', linked: 'Kind erfasst; der Elternteil meldet sich schon an und ist jetzt erziehungsberechtigt.', parentBirth: 'geboren', attest: 'Mit «Annehmen» bestätigen Sie, dass Sie die Beziehung zum Kind geprüft haben.', title: 'Aufnahmegesuche', switch: 'Öffentliches Aufnahmeformular eingeschaltet', none: 'Keine offenen Gesuche.', child: 'Kind', parent: 'Elternteil', team: 'Team', accept: 'Aufnehmen', decline: 'Ablehnen', confirm: 'Wirklich ablehnen und löschen', accepted: 'Mitglied angelegt. Bei Kindern jetzt den Elternteil als erziehungsberechtigt verknüpfen.', rejected: 'Das Mitglied kann so nicht angelegt werden (z. B. inzwischen volljährig). Bitte von Hand erfassen.', gone: 'Das Gesuch wurde inzwischen erledigt.', failed: 'Nicht gespeichert.', retention: 'Offene Gesuche werden nach 60 Tagen gelöscht.' },
-  en: { invitedSelf: 'Member created. The invitation went out by email.', invitedParent: 'Child created; the parent was invited by email and becomes the guardian on accepting.', linked: 'Child created; the parent already signs in and is now the guardian.', parentBirth: 'born', attest: 'Accepting confirms that you checked the relationship to the child.', title: 'Membership applications', switch: 'Public application form is on', none: 'No open applications.', child: 'Child', parent: 'Parent', team: 'Team', accept: 'Accept', decline: 'Decline', confirm: 'Really decline and delete', accepted: 'Member created. For a child, now link the parent as a guardian.', rejected: 'The member cannot be created like this (for example now of age). Please add them by hand.', gone: 'The application was handled meanwhile.', failed: 'Not saved.', retention: 'Open applications are deleted after 60 days.' },
-  fr: { invitedSelf: 'Membre créé. L’invitation a été envoyée par e-mail.', invitedParent: 'Enfant créé ; le parent a été invité par e-mail et devient représentant légal en acceptant.', linked: 'Enfant créé ; le parent se connecte déjà et est maintenant représentant légal.', parentBirth: 'né·e le', attest: 'En acceptant, vous confirmez avoir vérifié le lien avec l’enfant.', title: 'Demandes d’adhésion', switch: 'Formulaire public activé', none: 'Aucune demande ouverte.', child: 'Enfant', parent: 'Parent', team: 'Équipe', accept: 'Accepter', decline: 'Refuser', confirm: 'Vraiment refuser et supprimer', accepted: 'Membre créé. Pour un enfant, liez maintenant le parent comme représentant légal.', rejected: 'Le membre ne peut pas être créé ainsi (p. ex. devenu majeur). Saisissez-le à la main.', gone: 'La demande a été traitée entre-temps.', failed: 'Non enregistré.', retention: 'Les demandes ouvertes sont supprimées après 60 jours.' },
-  it: { invitedSelf: 'Membro creato. L’invito è stato inviato via email.', invitedParent: 'Bambino creato; il genitore è stato invitato via email e diventa rappresentante legale accettando.', linked: 'Bambino creato; il genitore accede già ed è ora rappresentante legale.', parentBirth: 'nato/a il', attest: 'Accettando confermate di aver verificato il legame con il bambino.', title: 'Domande di adesione', switch: 'Modulo pubblico attivo', none: 'Nessuna domanda aperta.', child: 'Figlio/a', parent: 'Genitore', team: 'Squadra', accept: 'Accetta', decline: 'Rifiuta', confirm: 'Rifiutare ed eliminare davvero', accepted: 'Membro creato. Per un figlio, collega ora il genitore come tutore.', rejected: 'Il membro non può essere creato così (ad es. ora maggiorenne). Inseriscilo a mano.', gone: 'La domanda è stata gestita nel frattempo.', failed: 'Non salvato.', retention: 'Le domande aperte vengono eliminate dopo 60 giorni.' },
+  de: { linkedNamed: 'Kind erfasst. {parent} meldet sich schon an und ist jetzt erziehungsberechtigt. Nicht der Elternteil? Unter Mitglieder → Erziehungsberechtigte entfernen.', invitedNamed: 'Kind erfasst. {parent} wurde per E-Mail eingeladen und wird mit der Annahme erziehungsberechtigt.', notInvitedNamed: 'Kind erfasst. {parent} ist als Elternteil erfasst, aber nicht eingeladen, weil der Verein keine E-Mails verschickt: unter Mitglieder → Einladungen und Konten die Einladung erstellen und das Kind ankreuzen.', parentRecorded: 'Kind erfasst; der Elternteil wurde gefunden oder erfasst. Bitte unter Mitglieder → Erziehungsberechtigte prüfen.', invitedSelf: 'Mitglied erfasst. Die Einladung ging per E-Mail hinaus.', invitedParent: 'Kind erfasst; der Elternteil wurde per E-Mail eingeladen und wird mit der Annahme erziehungsberechtigt.', parentBirth: 'geboren', attest: 'Mit «Annehmen» bestätigen Sie, dass Sie die Beziehung zum Kind geprüft haben.', title: 'Aufnahmegesuche', switch: 'Öffentliches Aufnahmeformular eingeschaltet', none: 'Keine offenen Gesuche.', child: 'Kind', parent: 'Elternteil', team: 'Team', accept: 'Aufnehmen', decline: 'Ablehnen', confirm: 'Wirklich ablehnen und löschen', accepted: 'Mitglied angelegt. Bei Kindern jetzt den Elternteil als erziehungsberechtigt verknüpfen.', rejected: 'Das Mitglied kann so nicht angelegt werden (z. B. inzwischen volljährig). Bitte von Hand erfassen.', gone: 'Das Gesuch wurde inzwischen erledigt.', failed: 'Nicht gespeichert.', retention: 'Offene Gesuche werden nach 60 Tagen gelöscht.' },
+  en: { linkedNamed: 'Child created. {parent} already signs in and is now the guardian. Not the parent? Remove them under Members → Guardians.', invitedNamed: 'Child created. {parent} was invited by email and becomes the guardian on accepting.', notInvitedNamed: 'Child created. {parent} is recorded as the parent but not invited, as the club sends no email: under Members → Invitations and accounts, create their invitation and tick the child.', parentRecorded: 'Child created; the parent was found or recorded. Please check under Members → Guardians.', invitedSelf: 'Member created. The invitation went out by email.', invitedParent: 'Child created; the parent was invited by email and becomes the guardian on accepting.', parentBirth: 'born', attest: 'Accepting confirms that you checked the relationship to the child.', title: 'Membership applications', switch: 'Public application form is on', none: 'No open applications.', child: 'Child', parent: 'Parent', team: 'Team', accept: 'Accept', decline: 'Decline', confirm: 'Really decline and delete', accepted: 'Member created. For a child, now link the parent as a guardian.', rejected: 'The member cannot be created like this (for example now of age). Please add them by hand.', gone: 'The application was handled meanwhile.', failed: 'Not saved.', retention: 'Open applications are deleted after 60 days.' },
+  fr: { linkedNamed: 'Enfant créé. {parent} se connecte déjà et est maintenant représentant légal. Ce n’est pas le parent ? Retirez-le sous Membres → Représentants légaux.', invitedNamed: 'Enfant créé. {parent} a été invité par e-mail et devient représentant légal en acceptant.', notInvitedNamed: 'Enfant créé. {parent} est enregistré comme parent mais pas invité, car le club n’envoie pas d’e-mails : sous Membres → Invitations et comptes, créez son invitation et cochez l’enfant.', parentRecorded: 'Enfant créé ; le parent a été trouvé ou enregistré. Veuillez vérifier sous Membres → Représentants légaux.', invitedSelf: 'Membre créé. L’invitation a été envoyée par e-mail.', invitedParent: 'Enfant créé ; le parent a été invité par e-mail et devient représentant légal en acceptant.', parentBirth: 'né·e le', attest: 'En acceptant, vous confirmez avoir vérifié le lien avec l’enfant.', title: 'Demandes d’adhésion', switch: 'Formulaire public activé', none: 'Aucune demande ouverte.', child: 'Enfant', parent: 'Parent', team: 'Équipe', accept: 'Accepter', decline: 'Refuser', confirm: 'Vraiment refuser et supprimer', accepted: 'Membre créé. Pour un enfant, liez maintenant le parent comme représentant légal.', rejected: 'Le membre ne peut pas être créé ainsi (p. ex. devenu majeur). Saisissez-le à la main.', gone: 'La demande a été traitée entre-temps.', failed: 'Non enregistré.', retention: 'Les demandes ouvertes sont supprimées après 60 jours.' },
+  it: { linkedNamed: 'Bambino creato. {parent} accede già ed è ora tutore. Non è il genitore? Rimuovetelo sotto Membri → Tutori.', invitedNamed: 'Bambino creato. {parent} è stato invitato via email e diventa tutore accettando.', notInvitedNamed: 'Bambino creato. {parent} è registrato come genitore ma non invitato, perché il club non invia email: sotto Membri → Inviti e account create il suo invito e selezionate il bambino.', parentRecorded: 'Bambino creato; il genitore è stato trovato o registrato. Verificate sotto Membri → Tutori.', invitedSelf: 'Membro creato. L’invito è stato inviato via email.', invitedParent: 'Bambino creato; il genitore è stato invitato via email e diventa rappresentante legale accettando.', parentBirth: 'nato/a il', attest: 'Accettando confermate di aver verificato il legame con il bambino.', title: 'Domande di adesione', switch: 'Modulo pubblico attivo', none: 'Nessuna domanda aperta.', child: 'Figlio/a', parent: 'Genitore', team: 'Squadra', accept: 'Accetta', decline: 'Rifiuta', confirm: 'Rifiutare ed eliminare davvero', accepted: 'Membro creato. Per un figlio, collega ora il genitore come tutore.', rejected: 'Il membro non può essere creato così (ad es. ora maggiorenne). Inseriscilo a mano.', gone: 'La domanda è stata gestita nel frattempo.', failed: 'Non salvato.', retention: 'Le domande aperte vengono eliminate dopo 60 giorni.' },
 } satisfies Record<Language, Record<string, string>>
 
 /** Editors switch the public form and handle applications (OpenAPI 1.22.0); hidden without EDIT_MEMBERS. */
@@ -19,7 +20,9 @@ export function JoinRequestsAdmin({ language, csrfToken, onChanged }: { language
   const [revision, setRevision] = useState(0)
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState<string | null>(null)
-  const [notice, setNotice] = useState<'accepted' | 'invitedSelf' | 'invitedParent' | 'linked' | 'rejected' | 'gone' | 'failed' | null>(null)
+  const [notice, setNotice] = useState<'accepted' | 'invitedSelf' | 'invitedParent' | 'parentRecorded' | 'rejected' | 'gone' | 'failed' | null>(null)
+  // For a child: who became (or will become) the guardian, by name and address, so a wrong match shows at once.
+  const [named, setNamed] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -32,17 +35,29 @@ export function JoinRequestsAdmin({ language, csrfToken, onChanged }: { language
   }, [revision])
 
   async function act(action: () => Promise<string | Accepted>, child = false) {
-    setBusy(true); setNotice(null)
+    setBusy(true); setNotice(null); setNamed(null)
     try {
       const outcome = await action()
       // What accepting did (1.45.0): who was invited by email, or whether the parent is the guardian already.
       if (typeof outcome === 'object') {
-        setNotice(outcome.invitationEmailed ? (child ? 'invitedParent' : 'invitedSelf') : child && outcome.parentMemberId ? 'linked' : 'accepted')
+        setNotice(outcome.invitationEmailed ? (child ? 'invitedParent' : 'invitedSelf') : child && outcome.parentMemberId ? 'parentRecorded' : 'accepted')
+        if (child && outcome.parentMemberId) setNamed(await describeParent(outcome.parentMemberId, outcome.invitationEmailed))
         onChanged()
       } else if (outcome === 'ok') { /* the switch */ }
       else if (outcome === 'denied') setOpen('denied')
       else setNotice(outcome as 'rejected' | 'gone')
     } catch { setNotice('failed') } finally { setBusy(false); setRevision(value => value + 1) }
+  }
+
+  /** The message naming the parent member the child was linked to; null (the general message) if it cannot be read. */
+  async function describeParent(memberId: string, emailed: boolean): Promise<string | null> {
+    try {
+      const parent = await fetchMemberDetails(memberId)
+      if (typeof parent === 'string') return null
+      const who = `${parent.firstName} ${parent.lastName}${parent.email ? ` (${parent.email})` : ''}`
+      const text = parent.hasLinkedLogin ? t.linkedNamed : emailed ? t.invitedNamed : t.notInvitedNamed
+      return text.replace('{parent}', who)
+    } catch { return null }
   }
 
   if (open === null || open === 'denied') return null
@@ -70,7 +85,7 @@ export function JoinRequestsAdmin({ language, csrfToken, onChanged }: { language
         </div>
       </li>)}</ul>}
       <p className="muted small">{t.retention}</p>
-      {notice && <p role={['accepted', 'invitedSelf', 'invitedParent', 'linked'].includes(notice) ? 'status' : 'alert'}>{t[notice]}</p>}
+      {notice && <p role={['accepted', 'invitedSelf', 'invitedParent', 'parentRecorded'].includes(notice) ? 'status' : 'alert'}>{named ?? t[notice]}</p>}
     </section>
   )
 }

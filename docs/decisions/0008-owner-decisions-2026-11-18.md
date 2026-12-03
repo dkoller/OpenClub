@@ -60,6 +60,7 @@ Added 2026-12-03 for finding a decision by number; the addenda below are unchang
 | [48](#addendum-48--yes-to-all-2026-11-29) | "Yes to all" (2026-11-29) | 87 |
 | [49](#addendum-49--web-types-checked-against-the-contract-2026-11-29) | web types checked against the contract (2026-11-29) | 88 |
 | [50](#addendum-50--journey-review-approvals-2026-12-02) | journey review approvals (2026-12-02) | 89–97 |
+| [51](#addendum-51--invitation-records-and-the-named-parent-2026-12-03) | invitation records and the named parent (2026-12-03) | 98–99 |
 
 ## Decisions
 
@@ -537,3 +538,14 @@ points without a decision were built in [#515](https://github.com/dkoller/OpenCl
 | 95 | The season move | A `MANAGE_TEAMS` holder puts up to 200 members into a team at once and optionally takes them out of another team (which needs `MANAGE_TEAMS` there too); archived and unknown members are skipped. The member import reads an optional *Team* column naming one existing team; an unknown name is a row problem. OpenAPI 1.46.0. |
 | 96 | Fee groups | A new fee period has a base amount and optional amounts for children under the adult age and for adult players (empty: the base amount). A group with 0 pays no fee and is not included; the period remembers the group amounts. OpenAPI 1.46.0. |
 | 97 | Payments from the bank file | The treasurer's browser reads the bank's camt.054 or camt.053 file itself; only the references whose amount fits an open fee of the period are sent and marked paid on the booking date (`FEE_PAID`). Fees paid already, other amounts and unknown references are listed, not changed. The file never reaches the server. OpenAPI 1.46.0. |
+
+## Addendum 51 — invitation records and the named parent (2026-12-03)
+
+Approved by the owner on 2026-12-03 ("fix all") after the documentation review of the same day; the 30 days are the
+agent's choice and the owner may correct them. No contract change.
+
+| # | Topic | Recorded decision |
+| --- | --- | --- |
+| 98 | Invitation records expire | The hourly retention job deletes an invitation record (hash, times, the accounts that created and accepted it, the children it names) 30 days after it was accepted, revoked or expired. Open invitations are never touched; the audit events keep the history for 12 months. |
+| 99 | The parent is named after *Accept* | When a child's application is accepted, the message names the parent member found or created (name and address) and says whether they already sign in (guardian now), were invited, or still need an invitation, so a wrong match by email is seen at once and can be removed under *Guardians*. |
+

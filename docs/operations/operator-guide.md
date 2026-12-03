@@ -91,8 +91,8 @@ The API deletes on its own, in small batches: audit events after 12 months; sign
 and absences 12 months after the event or day; events (with their squads, attendance ticks and coach-message log)
 24 months after they end; fee periods 24 months after the due date; announcements 6 months after show-until; join
 requests after 60 days. Expired sessions and unfinished sign-ins go every minute; the email outbox as described above.
-An invitation is valid 7 days, but its record (a hash of the secret, times and who created and accepted it) stays with
-the member until the member is erased. See [retention cleanup](../security/retention-cleanup.md). Nothing here replaces
+An invitation is valid 7 days; its record (a hash of the secret, times and who created and accepted it) is deleted 30
+days after it was accepted, revoked or expired. See [retention cleanup](../security/retention-cleanup.md). Nothing here replaces
 a backup.
 
 ## Backups, upgrades and rollback
