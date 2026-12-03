@@ -49,7 +49,7 @@ A partial or invalid email, push or sign-in configuration stops the API at start
 ## Installing the demo
 
 Follow [infomaniak-demo.md](../deployment/infomaniak-demo.md): order the VPS, set DNS, write the settings file, run
-`deploy-demo.sh`, optionally set up Rauthy email, bootstrap the first club and administrator, optionally load
+`deploy-demo.sh`, optionally set up email for Rauthy and the app, bootstrap the first club and administrator, optionally load
 fictional data, and record the evidence for the [M1 acceptance walkthrough](../deployment/m1-acceptance-walkthrough.md).
 
 ## Email and push

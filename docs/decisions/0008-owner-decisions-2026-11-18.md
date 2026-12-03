@@ -62,6 +62,7 @@ Added 2026-12-03 for finding a decision by number; the addenda below are unchang
 | [50](#addendum-50--journey-review-approvals-2026-12-02) | journey review approvals (2026-12-02) | 89–97 |
 | [51](#addendum-51--invitation-records-and-the-named-parent-2026-12-03) | invitation records and the named parent (2026-12-03) | 98–99 |
 | [52](#addendum-52--fourth-security-review-2026-12-03) | fourth security review (2026-12-03) | 100 |
+| [53](#addendum-53--the-parent-shown-before-accepting-2026-12-03) | the parent shown before accepting (2026-12-03) | 101 |
 
 ## Decisions
 
@@ -559,4 +560,13 @@ contract change.
 | # | Topic | Recorded decision |
 | --- | --- | --- |
 | 100 | Fixes of the fourth security review | Five low findings, all fixed: (1) a link to `#/admin/members/<id>` opens the member only for editors, so it cannot make a coach's browser write contact-read audit entries; (2) migrations run on Flyway's own connection, so pooled connections keep the 30-second statement limit; (3) the season move and accepting a join request share-lock the actor's right until their writes are done; (4) each child an invitation names records the editor who attested it (V52), is linked on acceptance only while that editor still holds `EDIT_MEMBERS`, and is audited with that editor; (5) the "ride wanted" email goes only to drivers who may still drive for the team. Also: `mailto:` links escape `?`, `&`, `#` and `%`, and the message after accepting a child's application mentions a parent's open invitation. Details in `docs/security/club-membership-access.md`. |
+
+## Addendum 53 — the parent shown before accepting (2026-12-03)
+
+Asked "What else?", the owner chose this item and approved the contract change one question at a time ("Approve
+(Recommended)").
+
+| # | Topic | Recorded decision |
+| --- | --- | --- |
+| 101 | The parent shown before *Accept* | OpenAPI **1.47.0**: each child's application in the editors' list says how accepting would find the parent: the one active adult member with that email address (name, email, whether they sign in), several such members (none taken), a new member from the form, or none. It uses the same match as accepting. Editors only, not audited like their other reads. |
 

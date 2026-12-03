@@ -35,6 +35,8 @@ test('the join form opens, a visitor applies and the application is declined', a
   await vera.getByRole('button', { name: 'Decline' }).click();
   await vera.getByRole('button', { name: 'Really decline and delete' }).click();
   const kira = applications.getByRole('listitem').filter({ hasText: 'Kira Visitor' });
+  // Since 1.47.0 the match is shown before Accept.
+  await expect(kira).toContainText(`Becomes the guardian: Synthetic Administrator (${adminEmail}), already signs in.`);
   await kira.getByRole('button', { name: 'Accept' }).click();
   await expect(applications.getByRole('status')).toHaveText(
     `Child created. Synthetic Administrator (${adminEmail}) already signs in and is now the guardian. ` +

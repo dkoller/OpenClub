@@ -15,6 +15,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
@@ -246,6 +247,40 @@ class InvitationJourneyHttpTest {
         assertEquals(accounts.getValue("editor"), sql { db ->
             db.fetchValue("SELECT actor_account_id FROM audit_events WHERE event_type = 'GUARDIAN_LINKED' AND target_member_id = ?", kid)
         }, "the audit names the editor who accepted the application")
+    }
+
+    @Test
+    fun theApplicationsListShowsWhoWouldBecomeTheGuardian() = app {
+        // OpenAPI 1.47.0 (decision 101): the same match as accepting, shown before Accept.
+        sql { it.execute("UPDATE clubs SET join_requests_open = TRUE") }
+        sql { db ->
+            member(db, "Tina", "Twin", "1980-01-01", "twins@journey.example.invalid")
+            member(db, "Toni", "Twin", "1981-01-01", "TWINS@journey.example.invalid")
+        }
+        suspend fun apply(email: String, kid: String, parentBirth: String? = null) = assertEquals(HttpStatusCode.Accepted,
+            client.request("/api/v1/public/join-requests") {
+                method = HttpMethod.Post
+                header(HttpHeaders.Origin, origin)
+                header(HttpHeaders.ContentType, "application/json")
+                setBody("""{"kind":"CHILD","firstName":"$kid","lastName":"Journeykid","dateOfBirth":"2017-03-03","email":"$email",
+                    "phone":"+41790000002","parentFirstName":"Paul","parentLastName":"Preview",
+                    ${parentBirth?.let { "\"parentDateOfBirth\":\"$it\"," } ?: ""}"acceptedPrivacyNotice":true,"website":""}""")
+            }.status)
+        apply("Linked@journey.example.invalid", "Pre")
+        apply("twins@journey.example.invalid", "Duo")
+        apply("fresh@journey.example.invalid", "Neu", "1987-07-07")
+        apply("nobody@journey.example.invalid", "Solo")
+        val listed = send(HttpMethod.Get, "/api/v1/join-requests", "editor").json().getValue("items").jsonArray.map { it.jsonObject }
+        fun parent(email: String) = listed.single { it.getValue("email").jsonPrimitive.content == email }.getValue("parent").jsonObject
+        val linked = parent("Linked@journey.example.invalid")
+        assertEquals("MEMBER", linked.getValue("status").jsonPrimitive.content)
+        val member = linked.getValue("member").jsonObject
+        assertEquals(listOf("Linda", "Linked", "linked@journey.example.invalid", "true"),
+            listOf("firstName", "lastName", "email", "signsIn").map { member.getValue(it).jsonPrimitive.content })
+        assertEquals(listOf("SEVERAL", "NEW", "NONE"), listOf("twins", "fresh", "nobody").map {
+            parent("$it@journey.example.invalid").getValue("status").jsonPrimitive.content
+        })
+        assertEquals(kotlinx.serialization.json.JsonNull, parent("fresh@journey.example.invalid").getValue("member"))
     }
 
     @Test

@@ -1,7 +1,7 @@
 # M1 operation-to-test coverage (synthetic; supports R04/#13 review)
 
 Maps each of the 136 registered synthetic M1 operations in
-[`openapi-v1.yaml`](openapi-v1.yaml) (version 1.46.0) to the tests that exercise it. The operation list and
+[`openapi-v1.yaml`](openapi-v1.yaml) (version 1.47.0) to the tests that exercise it. The operation list and
 documented status codes below were generated from that file and every test class named exists in
 `apps/api/src/test/kotlin/org/openclub/api`. It is a review aid. It does **not** approve the contract,
 private fields, retention or real data; those remain open in #13 and #12.
@@ -66,7 +66,7 @@ How to read the columns of test types:
 | `POST /v1/public/join-requests` (no session) | 202, 400, 403, 409, 429, 503 | `JoinRequestHttpTest` (Origin 403; privacy notice, age per kind, parent fields, unknown key and team, bad email 400 and nothing stored; honeypot and repeat 202 stored once; closed 409; 5 per address and hour 429, per last forwarded address; no address column), Keycloak journey |
 | `GET /v1/club/join-requests/settings` | 200, 401, 403, 503 | `JoinRequestHttpTest` (`EDIT_MEMBERS` only), `PrivateRoutesRevocationTest` |
 | `PUT /v1/club/join-requests/settings` | 204, 400, 401, 403, 503 | `JoinRequestHttpTest` (CSRF, `EDIT_MEMBERS`, boolean only), Keycloak journey |
-| `GET /v1/join-requests` | 200, 401, 403, 503 | `JoinRequestHttpTest`, `PrivateRoutesRevocationTest`, Keycloak journey |
+| `GET /v1/join-requests` | 200, 401, 403, 503 | `JoinRequestHttpTest`, `PrivateRoutesRevocationTest`, `InvitationJourneyHttpTest` (parent preview: MEMBER with name, email and sign-in ignoring case, SEVERAL, NEW, NONE), Keycloak journey (the preview before *Accept*) |
 | `POST /v1/join-requests/{requestId}/accept` | 201, 400, 401, 403, 404, 409, 503 | `JoinRequestHttpTest` (CSRF, `EDIT_MEMBERS`; adult with contacts and wished team, `MEMBER_CREATED`; child without contacts; gone afterwards 404), `InvitationJourneyHttpTest` (a child's parent created from `parentDateOfBirth` and invited by email; a signed-in parent with the same address becomes guardian at once; neither: only the child) |
 | `DELETE /v1/join-requests/{requestId}` | 204, 400, 401, 403, 404, 503 | `JoinRequestHttpTest`, `PrivateRoutesRevocationTest`, Keycloak journey |
 | `GET /v1/events/{eventId}/rides` | 200, 400, 401, 403, 404, 503 | `RideHttpTest` (phones only between driver and booked passengers, a minor's via the booking guardian; viewers, managers and other members see none; other team 403), `PrivateRoutesRevocationTest`, Keycloak journey |

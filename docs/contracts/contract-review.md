@@ -1,6 +1,6 @@
 # R04 — OpenAPI contract review and approval gate
 
-## Current contract status — 2026-12-03 (frozen 1.46.0)
+## Current contract status — 2026-12-03 (frozen 1.47.0)
 
 **Schema clarification, 2026-11-29 (no behaviour change, still 1.44.0):** `getMyNotificationSettings` repeats the four switches it already lists as required, so type generators also see them as always present (ADR-0008 decision 88).
 
@@ -65,6 +65,7 @@
 | 1.44.0 | Adds "Yes to all": one answer for several listed open events without an answer (`POST /v1/attendance/bulk`) | ADR-0008 addendum 48 |
 | 1.45.0 | Adds invitations by email: `sendEmail` and `guardianOf` when creating one (`emailed` in the answer), `POST /v1/invitations/bulk` for everyone without a sign-in, the parent's `parentDateOfBirth` in a child's join request and `parentMemberId` / `invitationEmailed` when accepting it | ADR-0008 addendum 50 |
 | 1.46.0 | Adds `guardians` (names, email, phone) to a team manager's detail read of a minor; archiving a member who signs in (the sign-in ends); `POST /v1/teams/{teamId}/bulk-assignments` and a *Team* column in the member import; fee periods with `childAmountCents` / `playerAmountCents`; `POST /v1/fee-periods/{periodId}/payments` for references read from a bank file | ADR-0008 addendum 50 |
+| 1.47.0 | Adds `parent` to each child's join request in `GET /v1/join-requests`: which member accepting would make the guardian (`MEMBER` with name, email and whether they sign in; `SEVERAL`, `NEW`, `NONE`) | ADR-0008 addendum 53 |
 
 Selected PostgreSQL/Ktor tests additionally assert privacy-minimized member and public response keys and the safe error envelope.
 

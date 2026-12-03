@@ -6,7 +6,7 @@ const application = { kind: 'SELF' as const, firstName: 'Ada', lastName: 'Exampl
   phone: '+41', parentFirstName: null, parentLastName: null, teamId: null, message: null, parentDateOfBirth: null }
 const item = { id: 'r1', createdAt: '2026-11-20T08:00:00Z', kind: 'CHILD', firstName: 'Lea', lastName: 'B', dateOfBirth: '2017-01-01',
   email: 'p@example.invalid', phone: '+41', parentFirstName: 'Pat', parentLastName: 'B', teamName: null, message: null,
-  parentDateOfBirth: '1985-03-03' }
+  parentDateOfBirth: '1985-03-03', parent: { status: 'NEW', member: null } }
 
 describe('join requests', () => {
   it('reads the public form strictly', async () => {
@@ -35,6 +35,18 @@ describe('join requests', () => {
     expect(put.mock.calls[0][1]).toMatchObject({ method: 'PUT', body: '{"open":true}', headers: { 'X-CSRF-Token': 'c' } })
     expect(await readJoinRequests(vi.fn().mockResolvedValue(res(200, { items: [item] })))).toEqual([item])
     await expect(readJoinRequests(vi.fn().mockResolvedValue(res(200, { items: [{ ...item, ip: '1.2.3.4' }] })))).rejects.toThrow()
+    // 1.47.0: the parent preview, strictly read.
+    const member = { id: 'm1', firstName: 'Linda', lastName: 'B', email: 'p@example.invalid', signsIn: true }
+    const matched = { ...item, parent: { status: 'MEMBER', member } }
+    expect(await readJoinRequests(vi.fn().mockResolvedValue(res(200, { items: [matched] })))).toEqual([matched])
+    const adult = { ...item, kind: 'SELF', parentFirstName: null, parentLastName: null, parentDateOfBirth: null, parent: null }
+    expect(await readJoinRequests(vi.fn().mockResolvedValue(res(200, { items: [adult] })))).toEqual([adult])
+    for (const parent of [null, { status: 'MEMBER', member: null }, { status: 'NEW', member }, { status: 'OTHER', member: null },
+      { status: 'MEMBER', member: { ...member, signsIn: 'yes' } }]) {
+      await expect(readJoinRequests(vi.fn().mockResolvedValue(res(200, { items: [{ ...item, parent }] })))).rejects.toThrow()
+    }
+    await expect(readJoinRequests(vi.fn().mockResolvedValue(res(200, { items: [{ ...adult, parent: { status: 'NONE', member: null } }] }))))
+      .rejects.toThrow()
     const post = vi.fn().mockResolvedValue(res(201, { memberId: 'm', parentMemberId: 'p', invitationEmailed: true }))
     expect(await acceptJoinRequest('r/1', 'c', post)).toEqual({ parentMemberId: 'p', invitationEmailed: true })
     await expect(acceptJoinRequest('r1', 'c', vi.fn().mockResolvedValue(res(201, { memberId: 'm' })))).rejects.toThrow()

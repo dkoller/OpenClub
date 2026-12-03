@@ -14,7 +14,8 @@ desktop browser in a private window per person; you need **three** Rauthy users,
 ## A. Deploy and first club (runbook sections 3 to 7)
 
 - [ ] A1 `deploy-demo.sh` finished with the HTTPS probe passing. Note the date.
-- [ ] A2 Optional email configured; a Rauthy password-reset email for `coach@…` arrives.
+- [ ] A2 Optional email configured; a Rauthy password-reset email for `coach@…` arrives. For H7 also set
+      `email.app: true` ([demo runbook, step 5](infomaniak-demo.md#5-email-for-rauthy-and-the-app-infomaniak-mailbox)).
 - [ ] A3 Signed in as `admin@…`, bootstrapped the club, ran the demo seed. The club page shows the administration.
 
 ## B. Languages and members (as the administrator)
@@ -153,8 +154,10 @@ Added 2026-12-03 for the reviews of 2026-11-29 and 2026-12-02. Uses the seeded d
       *Adult players* 0: the card shows the three amounts, Lea's fee is CHF 80.00 and adult players are under
       *Excluded*. Delete the period afterwards. Reading a bank file is covered by the CI browser test; do not try it
       with a real bank file on the demo.
-- [ ] H7 Only with SMTP configured: *Invitations and accounts* → a member without a sign-in, *Send by email* ticked:
-      the email arrives with the link; *Invite everyone without a sign-in* reports how many it sent.
+- [ ] H7 Only with the app's email on (A2, `email.app: true`): add a test member whose email address you read (for
+      example a `+h7` alias of your own mailbox), then *Invitations and accounts* → that member, *Send by email*
+      ticked: the email arrives with the link. *Invite everyone without a sign-in* reports how many it sent; the seeded
+      `@example.invalid` members are among them, so expect bounces in the sending mailbox.
 - [ ] H8 Last: invite a new test member (copy the link), accept it with the H1 account, then archive that member as
       administrator (*Archive*, the confirmation says the sign-in ends). The H1 browser is signed out at its next
       action; *Members* → *Archive* lists the member.

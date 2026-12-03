@@ -48,6 +48,7 @@ envDirectory: /opt/openclub-demo-env   # optional; where the generated secrets g
 clubName: Demo Club              # optional; the club created by bootstrap-demo-club.sh
 # email:                         # optional; Rauthy email through an Infomaniak mailbox
 #   sender: noreply@example.ch
+#   app: true                    # optional; the app's own emails (invitations) through the same mailbox
 ```
 
 It holds **no secrets**: passwords and keys are generated into `envDirectory`. Every script validates it first
@@ -88,10 +89,11 @@ Rerunning the script is safe and is also how you update (see below). For any oth
 which reads the settings file and picks the right files and env: `bash dev/deployment/demo-compose.sh ps` (or `logs api`,
 `restart web`, `down`).
 
-## 5. Email for Rauthy (Infomaniak mailbox)
+## 5. Email for Rauthy and the app (Infomaniak mailbox)
 
 Rauthy sends password-reset and notification emails. Create a mailbox in the Infomaniak Manager (for example
-`noreply@example.ch`), set it as `email.sender` in `/etc/openclub/demo.yaml`, then:
+`noreply@example.ch`), set it as `email.sender` in `/etc/openclub/demo.yaml` (add `app: true` under `email:` so the app
+sends its own emails through it too, see below), then:
 
 ```sh
 read -rs MAILBOX_PASSWORD && printf '%s' "$MAILBOX_PASSWORD" |
@@ -107,6 +109,14 @@ never printed. From then on the wrapper adds [`compose.rauthy-email.demo.yaml`](
 whole demo: check `demo-compose.sh … logs rauthy`, rerun `configure-demo-email.sh` with the right password and deploy
 again. Without this step everything works except outgoing email; the administrator then resets passwords in the
 Rauthy admin UI.
+
+**The app's own emails** (invitations by email, notifications, *Helpers wanted*) are off unless `email.app: true` is
+set before running `configure-demo-email.sh`; the script then also writes the `OPENCLUB_SMTP_*` settings for the same
+mailbox, and [`compose.https.demo.yaml`](../../compose.https.demo.yaml) passes them to the API (empty values keep
+email off). To turn it off again, remove `app: true`, rerun the script and deploy. The seeded members have
+`@example.invalid` addresses that can never receive mail: emails to them bounce back to the mailbox, or, if Infomaniak
+refuses them outright, appear in Administration under *Waiting for you* as not delivered. Test with a member whose
+address you read yourself (walkthrough H7). This is still synthetic data only: no real member's address goes in.
 
 With email, Rauthy also lets members **create their own sign-in** (owner decision 89): its sign-in page shows
 *Register*, Rauthy emails a link to set the password, and the new account sees nothing of the club until it accepts

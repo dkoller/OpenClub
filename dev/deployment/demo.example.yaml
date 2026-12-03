@@ -16,9 +16,12 @@ envDirectory: /opt/openclub-demo-env
 clubName: Demo Club
 
 # Optional outgoing email for Rauthy through an Infomaniak mailbox. The mailbox password is never stored here:
-# configure-demo-email.sh reads it from standard input.
+# configure-demo-email.sh reads it from standard input. With app: true the app sends its own emails (invitations,
+# notifications) through the same mailbox too. The seeded members have @example.invalid addresses that can never
+# receive mail, so only a test member with an address you read gets anything; emails to the others bounce.
 # email:
 #   sender: noreply@example.ch
+#   app: true
 
 # Optional push notifications for the app (OpenAPI 1.33.0). The hosts are the push services of the browser
 # vendors that the app server may call; configure-demo-push.sh creates the key pair in the private env file.
