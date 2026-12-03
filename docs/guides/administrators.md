@@ -25,7 +25,8 @@ tasks*): *Invitations and accounts*, *Guardians*, *Club roles* (with `MANAGE_PER
 - **An opened member** shows the stored fields, the sign-in and invitation state, then *Edit* and *Archive*; **Export all data (JSON)** answers a person's
   request for their data (recorded; give it only to the verified person).
 - **Archive** (then *Confirm archive*; *Undo archive* right after) removes the member from lists, permissions, teams and
-  guardianships. Only *Member*-role members without a linked sign-in can be archived. The *Archive* page lists archived
+  guardianships, and cancels an open invitation. A member who signs in can be archived too: the sign-in ends at once
+  (sessions, push on their devices, the account link). Administrators and you yourself cannot be archived. The *Archive* page lists archived
   members; *Reactivate* brings one back without former rights. Archived members are erased automatically after
   24 months; earlier erasure on request is done by the operator.
 

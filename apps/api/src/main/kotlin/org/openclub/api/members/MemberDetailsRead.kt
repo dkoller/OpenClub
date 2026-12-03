@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -21,7 +22,9 @@ import org.openclub.api.rfc3339
  *   [Result.NotFound] for them only.
  * - A MANAGE_TEAMS holder (club-wide, or on a team the member belongs to) reads names, email, phone and the
  *   player flag of an **active member of that team**, and each such read writes an identifier-only
- *   `CONTACT_READ` audit event in the same transaction.
+ *   `CONTACT_READ` audit event in the same transaction. For a minor the answer also lists the guardians' names,
+ *   email and phone (OpenAPI 1.46.0, decision 93), each guardian's read audited as `CONTACT_READ` with the minor as
+ *   related member.
  * - Everyone else, including a manager asking about a member outside their teams and any request about an
  *   unknown member, gets [Result.Denied], so existence is not revealed.
  *
@@ -67,13 +70,22 @@ internal class MemberDetailsRead(private val database: DSLContext) {
             }, row.get("row_version", Long::class.java))
         }
         val row = db.fetchOne(
-            """SELECT first_name, last_name, email, phone, is_player FROM members m
+            """SELECT first_name, last_name, email, phone, is_player, ${AgeSql.minor("m")} AS minor
+               FROM members m CROSS JOIN clubs c
                WHERE m.id = ? AND m.archived_at IS NULL
                  AND EXISTS (SELECT 1 FROM member_team_assignments a WHERE a.member_id = m.id
                              AND ${ActorSql.holdsTeamCapability("a.team_id", Capability.MANAGE_TEAMS)})""",
             memberId, actorAccountId) ?: return@transactionResult Result.Denied
         AuditEvents.record(db, AuditEvents.Type.CONTACT_READ, actorAccountId, memberId)
         fun text(name: String): JsonElement = row.get(name)?.toString()?.let(::JsonPrimitive) ?: JsonNull
+        // A child's coach reaches the parents (decision 93); guardianships exist only between active members.
+        val guardians = if (row.get("minor", Boolean::class.java) != true) null else db.fetch(
+            """SELECT g.id, g.first_name, g.last_name, g.email, g.phone FROM member_guardianships mg
+               JOIN members g ON g.id = mg.guardian_member_id AND g.archived_at IS NULL
+               WHERE mg.minor_member_id = ? ORDER BY g.last_name, g.first_name, g.id""", memberId)
+        guardians?.forEach {
+            AuditEvents.record(db, AuditEvents.Type.CONTACT_READ, actorAccountId, it.get("id", UUID::class.java), relatedMemberId = memberId)
+        }
         Result.Found(buildJsonObject {
             put("id", memberId.toString())
             put("firstName", text("first_name"))
@@ -81,6 +93,13 @@ internal class MemberDetailsRead(private val database: DSLContext) {
             put("email", text("email"))
             put("phone", text("phone"))
             put("isPlayer", row.get("is_player", Boolean::class.java))
+            if (guardians != null) put("guardians", JsonArray(guardians.map { guardian ->
+                fun field(name: String): JsonElement = guardian.get(name)?.toString()?.let(::JsonPrimitive) ?: JsonNull
+                buildJsonObject {
+                    put("firstName", field("first_name")); put("lastName", field("last_name"))
+                    put("email", field("email")); put("phone", field("phone"))
+                }
+            }))
         })
     }
 }

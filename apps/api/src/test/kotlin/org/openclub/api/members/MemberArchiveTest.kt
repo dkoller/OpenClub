@@ -15,7 +15,7 @@ import java.util.UUID
 
 class MemberArchiveTest {
     @Test
-    fun archivesOnlyUnlinkedOrdinaryMembersAndRevokesActiveAccessAtomically() {
+    fun archivesOrdinaryMembersEndingTheirSignInAndRevokesActiveAccessAtomically() {
         val url = System.getenv("DB_URL")
         assumeTrue(!url.isNullOrBlank(), "Requires PostgreSQL")
         HikariDataSource(HikariConfig().apply {
@@ -68,8 +68,23 @@ class MemberArchiveTest {
                     VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
                     UUID.randomUUID(), account, "archive-" + account)
                 assertFalse(archive.archive(outsider, archived))
-                assertFalse(archive.archive(account, linkedMember))
                 assertFalse(archive.archive(account, admin))
+                assertFalse(archive.archive(account, editor), "nobody archives themself")
+                // A member who signs in is archived too (decision 94): sessions, devices and the link end with it.
+                val session = UUID.randomUUID().toString().replace("-", "").repeat(2)
+                db.execute("""INSERT INTO auth_sessions (session_hash, account_id, csrf_token, idle_expires_at, absolute_expires_at)
+                    VALUES (?, ?, ?, CURRENT_TIMESTAMP + INTERVAL '1 hour', CURRENT_TIMESTAMP + INTERVAL '12 hours')""",
+                    session, linkedAccount, "c".repeat(43))
+                db.execute("INSERT INTO push_subscriptions (id, member_id, endpoint) VALUES (?, ?, ?)",
+                    UUID.randomUUID(), linkedMember, "https://push.example.invalid/" + linkedMember)
+                assertTrue(archive.archive(account, linkedMember))
+                assertNull(db.fetchValue("SELECT account_id FROM members WHERE id = ?", linkedMember))
+                assertNotNull(db.fetchValue("SELECT archived_at FROM members WHERE id = ?", linkedMember))
+                assertEquals(0, db.fetchValue("SELECT COUNT(*) FROM auth_sessions WHERE account_id = ?", linkedAccount)?.toString()?.toInt())
+                assertEquals(0, db.fetchValue("SELECT COUNT(*) FROM push_subscriptions WHERE member_id = ?", linkedMember)?.toString()?.toInt())
+                assertEquals(listOf("ACCOUNT_UNLINKED", "MEMBER_ARCHIVED"), db.fetch(
+                    "SELECT event_type FROM audit_events WHERE target_member_id = ? ORDER BY id", linkedMember)
+                    .map { it.get(0, String::class.java) })
                 assertNull(db.fetchValue("SELECT archived_at FROM members WHERE id = ?", archived))
                 // Direct SQL cannot archive a member while grants/assignments remain.
                 assertThrows(DataAccessException::class.java) {
@@ -138,6 +153,7 @@ class MemberArchiveTest {
                     "SELECT COUNT(*) FROM member_team_assignments WHERE member_id = ?", archived)
                     ?.toString()?.toInt())
             } finally {
+                db.execute("DELETE FROM audit_events WHERE target_member_id = ?", linkedMember)
                 db.execute("DELETE FROM teams WHERE id = ?", team)
                 db.execute("DELETE FROM members WHERE id IN (?, ?, ?, ?)",
                     editor, linkedMember, archived, admin)

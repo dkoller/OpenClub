@@ -7,8 +7,8 @@ import org.openclub.api.database.AuditEvents
 import java.util.UUID
 
 /**
- * Unlinking a member from their sign-in account (invitation design; owner-approved 2026-11-18): needed before
- * archiving and for a lost provider login, after which the member can be invited again. It changes who can sign
+ * Unlinking a member from their sign-in account (invitation design; owner-approved 2026-11-18): for a lost provider
+ * login (archiving ends the sign-in by itself since 1.46.0), after which the member can be invited again. It changes who can sign
  * in, so it needs a live club-wide MANAGE_PERMISSIONS grant held by an ADMIN with a verified identity, and it
  * serializes with every other privilege change under the permission-mutation advisory lock. Administrators are
  * never unlinked here: that is the operator recovery procedure.
@@ -32,6 +32,7 @@ internal class MemberAccountLink(private val database: DSLContext) {
         if (account == null || target.get("role", String::class.java) != "MEMBER") return@transactionResult Result.CONFLICT
         // The account can no longer sign in as this member: end its sessions and clear the member's rights.
         db.execute("DELETE FROM auth_sessions WHERE account_id = ?", account)
+        db.execute("DELETE FROM push_subscriptions WHERE member_id = ?", memberId)
         db.execute("DELETE FROM team_capability_grants WHERE member_id = ?", memberId)
         db.execute("DELETE FROM club_capability_grants WHERE member_id = ?", memberId)
         check(db.execute("UPDATE members SET account_id = NULL WHERE id = ? AND account_id = ?", memberId, account) == 1) {

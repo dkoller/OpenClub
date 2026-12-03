@@ -87,7 +87,8 @@ player and parent sees only their own status.
 ## The team's members
 
 The team's *Members* page lists one row per member; tapping a name shows an **active** team member's email and phone.
-With `MANAGE_TEAMS`, *Remove from team* sits inside that row, and *Add a member* below the list finds and assigns one. Birth dates stay hidden; each contact read is recorded.
+For a child, coaches with `MANAGE_TEAMS` also see the guardians with their email and phone, so they can reach the
+parents directly. With `MANAGE_TEAMS`, *Remove from team* sits inside that row, and *Add a member* below the list finds and assigns one. Birth dates stay hidden; each contact read, including each guardian's, is recorded.
 
 <img src="images/coach-team-members.png" alt="A team's members on a phone" width="300">
 

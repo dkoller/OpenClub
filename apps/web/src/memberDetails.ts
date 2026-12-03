@@ -21,7 +21,10 @@ export type MemberDetails = {
   /** Editors only (OpenAPI 1.27.0): the J+S person number. */
   jsPersonNumber?: string | null
   invitation?: { status: 'NONE' | 'OPEN'; expiresAt?: string }
+  /** A minor's team managers (OpenAPI 1.46.0): the guardians and how to reach them. */
+  guardians?: Guardian[]
 }
+export type Guardian = { firstName: string; lastName: string; email: string | null; phone: string | null }
 
 export function memberDetailsPath(memberId: string): string {
   return '/api/v1/members/' + encodeURIComponent(memberId) + '/details'
@@ -34,7 +37,8 @@ export function memberExportPath(memberId: string): string {
 
 const optionalText = ['dateOfBirth', 'email', 'phone', 'gender', 'archivedAt', 'jsPersonNumber'] as const
 const optionalFlag = ['isPlayer', 'hasLinkedLogin', 'listedPublicly'] as const
-const known = new Set<string>(['id', 'firstName', 'lastName', 'invitation', ...optionalText, ...optionalFlag])
+const known = new Set<string>(['id', 'firstName', 'lastName', 'invitation', 'guardians', ...optionalText, ...optionalFlag])
+const guardianKeys = ['firstName', 'lastName', 'email', 'phone']
 
 /** Validates the response shape strictly, so an unexpected field is never rendered. */
 export function parseMemberDetails(value: unknown): MemberDetails {
@@ -57,6 +61,12 @@ export function parseMemberDetails(value: unknown): MemberDetails {
       throw new Error('Invalid invitation')
     }
   }
+  if ('guardians' in body && (!Array.isArray(body.guardians) || body.guardians.length > 2 || !body.guardians.every(item => {
+    const guardian = item as Record<string, unknown> | null
+    return !!guardian && typeof guardian === 'object' && Object.keys(guardian).length === 4 &&
+      guardianKeys.every(key => key in guardian) && typeof guardian.firstName === 'string' && typeof guardian.lastName === 'string' &&
+      (guardian.email === null || typeof guardian.email === 'string') && (guardian.phone === null || typeof guardian.phone === 'string')
+  }))) throw new Error('Invalid guardians')
   return body as MemberDetails
 }
 

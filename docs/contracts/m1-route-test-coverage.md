@@ -1,7 +1,7 @@
 # M1 operation-to-test coverage (synthetic; supports R04/#13 review)
 
 Maps each of the 133 registered synthetic M1 operations in
-[`openapi-v1.yaml`](openapi-v1.yaml) (version 1.45.0) to the tests that exercise it. The operation list and
+[`openapi-v1.yaml`](openapi-v1.yaml) (version 1.46.0) to the tests that exercise it. The operation list and
 documented status codes below were generated from that file and every test class named exists in
 `apps/api/src/test/kotlin/org/openclub/api`. It is a review aid. It does **not** approve the contract,
 private fields, retention or real data; those remain open in #13 and #12.
@@ -29,7 +29,7 @@ How to read the columns of test types:
 | `POST /v1/members` | 201, 400, 401, 403, 409, 503 | `MemberHttpRoutesTest`, `MemberHttpInputAndEscalationTest`, `PrivateRoutesRevocationTest`, `MemberCreationTest` |
 | `GET /v1/members/{memberId}` | 200, 400, 401, 403, 404, 503 | `MemberHttpRoutesTest`, `MemberHttpInputAndEscalationTest`, `PrivateRoutesRevocationTest` |
 | `PATCH /v1/members/{memberId}` | 204, 400, 401, 403, 404, 503 | `MemberHttpRoutesTest`, `MemberHttpInputAndEscalationTest`, `PrivateRoutesRevocationTest`, `MemberDetailsUpdateTest` |
-| `POST /v1/members/{memberId}/archive` | 204, 400, 401, 403, 404, 409, 503 | `MemberHttpRoutesTest`, `MemberHttpInputAndEscalationTest`, `PrivateRoutesRevocationTest`, `MemberArchiveTest`, `ArchivedMemberConcurrencyTest` |
+| `POST /v1/members/{memberId}/archive` | 204, 400, 401, 403, 404, 409, 503 | `MemberHttpRoutesTest`, `MemberHttpInputAndEscalationTest`, `PrivateRoutesRevocationTest`, `MemberArchiveTest` (a member who signs in: sessions, push devices and link end, `ACCOUNT_UNLINKED`; not the editor themself), `ArchivedMemberConcurrencyTest` |
 | `GET /v1/members/{memberId}/role` | 200, 400, 401, 403, 503 | `MemberRoleHttpRoutesTest`, `RoleHttpInputAndEscalationTest`, `PrivateRoutesRevocationTest` |
 | `PATCH /v1/members/{memberId}/role` | 204, 400, 401, 403, 503 | `MemberRoleHttpRoutesTest`, `RoleHttpInputAndEscalationTest`, `PrivateRoutesRevocationTest`, `ConcurrentLastManagerHttpTest`, `MemberRolesTest` |
 | `GET /v1/teams` | 200, 401, 403, 503 | `TeamHttpRoutesTest`, `TeamHttpInputAndEscalationTest`, `PrivateRoutesRevocationTest` |
@@ -50,7 +50,7 @@ How to read the columns of test types:
 | `DELETE /v1/members/{memberId}/account-link` | 204, 400, 401, 403, 404, 409, 503 | `MemberInvitationHttpTest`, `PrivateRoutesRevocationTest`, `MemberInvitationsTest` |
 | `POST /v1/invitations/accept` | 204, 400, 401, 429, 503 | `MemberInvitationHttpTest` (no capability: every failure is one generic 400, rate limited), `MemberInvitationsTest` |
 | `DELETE /v1/grants` | 204, 400, 401, 403, 503 | `GrantHttpRoutesTest`, `GrantHttpInputAndEscalationTest`, `PrivateRoutesRevocationTest`, `ConcurrentLastManagerHttpTest`, `CapabilityGrantsTest` |
-| `GET /v1/members/{memberId}/details` | 200, 400, 401, 403, 404, 503 | `MemberDetailsAndErasureHttpTest` (fields per caller, team scoping, `CONTACT_READ` audit, archived reads by editors), `MemberReplaceAndReactivateHttpTest` (the editor's `ETag`), `PrivateRoutesRevocationTest` |
+| `GET /v1/members/{memberId}/details` | 200, 400, 401, 403, 404, 503 | `MemberDetailsAndErasureHttpTest` (fields per caller, team scoping, `CONTACT_READ` audit, archived reads by editors, a minor's guardians for the team manager with one `CONTACT_READ` each), `MemberReplaceAndReactivateHttpTest` (the editor's `ETag`), `PrivateRoutesRevocationTest` |
 | `PUT /v1/members/{memberId}` | 204, 400, 401, 403, 404, 412, 428, 503 | `MemberReplaceAndReactivateHttpTest` (database rules as 400, cleared fields, role/link/grants untouched; `If-Match` missing 428, stale/malformed/weak/wildcard 412 with nothing changed, new `ETag` usable once), `PrivateRoutesRevocationTest`, `MemberDetailsUpdateTest` |
 | `POST /v1/members/{memberId}/reactivate` | 204, 400, 401, 403, 404, 409, 503 | `MemberReplaceAndReactivateHttpTest` (no rights restored, current policy as 409, `MEMBER_REACTIVATED`), `PrivateRoutesRevocationTest`, `MemberArchiveTest` |
 | `GET /v1/members/{memberId}/guardians` | 200, 400, 401, 403, 404, 503 | `GuardianHttpTest`, `PrivateRoutesRevocationTest` |
