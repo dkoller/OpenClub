@@ -20,15 +20,19 @@ import org.openclub.api.logFailure
  * club's own bookkeeping keeps what it needs for 10 years, outside OpenClub), and announcements 6 months after their
  * show-until date. These deletions are routine expiry of club records, not decisions about one member, and are not
  * audited.
+ *
+ * Since 2026-12-03 also invitation records, 30 days after they were accepted, revoked or expired: until then they
+ * help answer "did my invitation work?"; the audit events keep the history for 12 months.
  */
 internal object RetentionCleanup {
     internal data class Counts(
         val auditEvents: Int, val orphanAccounts: Int, val erasedMembers: Int,
         val attendance: Int = 0, val events: Int = 0, val feePeriods: Int = 0, val announcements: Int = 0,
         val volunteers: Int = 0, val absences: Int = 0, val rides: Int = 0, val joinRequests: Int = 0, val rideRequests: Int = 0,
+        val invitations: Int = 0,
     ) {
         /** True when any rule filled its batch, so another batch may find more. */
-        fun full(batchSize: Int) = listOf(auditEvents, orphanAccounts, erasedMembers, attendance, events, feePeriods, announcements, volunteers, absences, rides, joinRequests, rideRequests)
+        fun full(batchSize: Int) = listOf(auditEvents, orphanAccounts, erasedMembers, attendance, events, feePeriods, announcements, volunteers, absences, rides, joinRequests, rideRequests, invitations)
             .any { it >= batchSize }
     }
 
@@ -37,8 +41,22 @@ internal object RetentionCleanup {
         return Counts(pruneAuditEvents(db, batchSize), pruneOrphanAccounts(db, batchSize), eraseArchivedMembers(db, batchSize),
             pruneAttendance(db, batchSize), pruneEvents(db, batchSize), pruneFeePeriods(db, batchSize),
             pruneAnnouncements(db, batchSize), pruneVolunteers(db, batchSize), pruneAbsences(db, batchSize), pruneRides(db, batchSize), pruneJoinRequests(db, batchSize),
-            pruneRideRequests(db, batchSize))
+            pruneRideRequests(db, batchSize), pruneInvitations(db, batchSize))
     }
+
+    /**
+     * Invitation records 30 days after they ended: accepted, revoked or expired, whichever came first. The children an
+     * invitation names go with it. An open invitation is never touched.
+     */
+    private fun pruneInvitations(db: DSLContext, batchSize: Int): Int = db.execute(
+        """WITH batch AS MATERIALIZED (
+            SELECT id FROM member_invitations
+            WHERE COALESCE(used_at, revoked_at, expires_at) < CURRENT_TIMESTAMP - INTERVAL '30 days'
+            ORDER BY COALESCE(used_at, revoked_at, expires_at) LIMIT ? FOR UPDATE SKIP LOCKED
+        )
+        DELETE FROM member_invitations WHERE id IN (SELECT id FROM batch)""",
+        batchSize,
+    )
 
     /** Attendance answers 12 months after the event ended. */
     private fun pruneAttendance(db: DSLContext, batchSize: Int): Int = db.execute(

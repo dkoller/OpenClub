@@ -433,8 +433,9 @@ independent security review; each was reviewed in its pull request and covered b
 - **A child's application brings the parent (1.45.0).** Accepting looks for the one active adult member with the
   application's email address (ignoring case) or creates the parent from the form when it has the parent's birth
   date. This only chooses which member record becomes guardian of the **new** child record; it never links a
-  sign-in. The accepting editor attests the relationship; the answer says whether the parent already signed in. As
-  the email comes from a public form, editors should check that the member found is the parent named.
+  sign-in. The accepting editor attests the relationship. As the email comes from a public form, the message after
+  *Accept* names the member found, with their address, and says whether they already sign in (and so are guardian
+  now) or were invited, so a wrong match is seen at once and can be removed under *Guardians*.
 - **Coaches reach the parents (1.46.0).** A team manager's detail read of a minor in their team adds the guardians'
   names, email and phone; each guardian read is a separate `CONTACT_READ` with the child as related member. Team
   viewers (`VIEW_TEAMS`) still read no contacts.

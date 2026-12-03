@@ -20,6 +20,13 @@ test('the join form opens, a visitor applies and the application is declined', a
     kind: 'SELF', firstName: 'Vera', lastName: 'Visitor', dateOfBirth: '1990-04-01', email: 'vera@example.invalid',
     phone: '+41 79 000 00 09', acceptedPrivacyNotice: true, website: '' } });
   expect(applied.status()).toBe(202);
+  // A child's application with the address of a member who signs in (here the administrator): accepting links that
+  // member as guardian, and the message names them so a wrong match shows at once.
+  const adminEmail = fixtureSql(`SELECT email FROM members WHERE id = ${adminMemberSql()}`);
+  expect((await visitor.post('/api/v1/public/join-requests', { headers: { Origin: 'http://localhost:5173' }, data: {
+    kind: 'CHILD', firstName: 'Kira', lastName: 'Visitor', dateOfBirth: '2016-04-01', email: adminEmail,
+    phone: '+41 79 000 00 08', parentFirstName: 'Pat', parentLastName: 'Visitor', acceptedPrivacyNotice: true, website: '' } })).status())
+    .toBe(202);
   // Closing the form again reloads the list; open applications stay until handled.
   await formSwitch.click();
   await expect(formSwitch).not.toBeChecked();
@@ -27,7 +34,14 @@ test('the join form opens, a visitor applies and the application is declined', a
   await expect(vera).toContainText('vera@example.invalid');
   await vera.getByRole('button', { name: 'Decline' }).click();
   await vera.getByRole('button', { name: 'Really decline and delete' }).click();
+  const kira = applications.getByRole('listitem').filter({ hasText: 'Kira Visitor' });
+  await kira.getByRole('button', { name: 'Accept' }).click();
+  await expect(applications.getByRole('status')).toHaveText(
+    `Child created. Synthetic Administrator (${adminEmail}) already signs in and is now the guardian. ` +
+    'Not the parent? Remove them under Members → Guardians.');
   await expect(applications.getByText('No open applications.')).toBeVisible();
+  fixtureSql("DELETE FROM audit_events WHERE target_member_id IN (SELECT id FROM members WHERE first_name = 'Kira' AND last_name = 'Visitor'); " +
+    "DELETE FROM members WHERE first_name = 'Kira' AND last_name = 'Visitor'");
 });
 
 test('a fee period, a paid fee, payment details and a QR bill', async ({ page, context }) => {

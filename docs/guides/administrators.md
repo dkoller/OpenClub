@@ -80,7 +80,9 @@ wished team); *Decline* (then *Really decline and delete*) deletes the applicati
 60 days. When the club sends email, accepting an adult also emails them an invitation. For a child, accepting confirms
 that you checked the relationship: a member who already signs in with the parent's address becomes the guardian at
 once; otherwise the parent is created from the form (with their date of birth) and invited by email as guardian. The
-message after *Accept* says which happened; if it says nothing about the parent, link the guardian by hand.
+message after *Accept* names the parent member with their address and says which happened. The parent is found by
+the email address from the public form: if the named member is not the parent, remove them under *Guardians*. If the
+message says nothing about the parent, link the guardian by hand.
 
 ![Join requests](images/admin-join-requests.png)
 

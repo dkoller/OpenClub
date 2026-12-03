@@ -246,6 +246,39 @@ class RetentionCleanupTest {
     }
 
     @Test
+    fun invitationRecordsGoThirtyDaysAfterTheyEnded() {
+        // 2026-12-03: accepted, revoked or expired more than 30 days ago is deleted (with the children it names); an
+        // open invitation and one that ended 29 days ago stay.
+        val people = List(5) { UUID.randomUUID().also { members += it } }
+        people.forEach {
+            db.execute("INSERT INTO members (id, first_name, last_name, date_of_birth) VALUES (?, 'Retention', 'Invited', DATE '2012-01-01')", it)
+        }
+        fun invitation(member: UUID, createdDaysAgo: Int, expiresInDays: Int, usedDaysAgo: Int? = null, revokedDaysAgo: Int? = null): UUID =
+            UUID.randomUUID().also {
+                db.execute(
+                    """INSERT INTO member_invitations (id, member_id, secret_hash, created_at, expires_at, used_at, accepted_by_account_id, revoked_at)
+                       VALUES (?, ?, ?, now() - make_interval(days => ?), now() + make_interval(days => ?),
+                               now() - make_interval(days => ?::int), CASE WHEN ?::int IS NULL THEN NULL ELSE gen_random_uuid() END,
+                               now() - make_interval(days => ?::int))""",
+                    it, member, (UUID.randomUUID().toString() + UUID.randomUUID().toString()).replace("-", ""),
+                    createdDaysAgo, expiresInDays, usedDaysAgo, usedDaysAgo, revokedDaysAgo)
+            }
+        val acceptedLongAgo = invitation(people[0], 40, -33, usedDaysAgo = 38)
+        db.execute("INSERT INTO member_invitation_minors (invitation_id, minor_member_id) VALUES (?, ?)", acceptedLongAgo, people[4])
+        val acceptedRecently = invitation(people[0], 25, 2, usedDaysAgo = 20)
+        val revokedLongAgo = invitation(people[1], 35, -28, revokedDaysAgo = 31)
+        val expiredLongAgo = invitation(people[2], 38, -31)
+        val expiredRecently = invitation(people[3], 36, -29)
+        val open = invitation(people[4], 1, 6)
+        fun present(id: UUID) = db.fetchCount(DSL.table("member_invitations"), DSL.field("id").eq(id)) == 1
+        repeat(2) { RetentionCleanup.pruneBatch(db) }
+        assertEquals(listOf(false, true, false, false, true, true),
+            listOf(acceptedLongAgo, acceptedRecently, revokedLongAgo, expiredLongAgo, expiredRecently, open).map(::present))
+        assertEquals(0, db.fetchCount(DSL.table("member_invitation_minors"), DSL.field("invitation_id").eq(acceptedLongAgo)))
+        assertEquals(5, db.fetchCount(DSL.table("members"), DSL.field("id").`in`(people)), "the members stay")
+    }
+
+    @Test
     fun signingInRecordsTheLastLogin() {
         val id = account(daysSinceLogin = 760)
         AuthSessions(db).create(id)
