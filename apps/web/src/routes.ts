@@ -18,7 +18,8 @@ export type Route =
   | { page: 'family'; section?: FamilySection }
   | { page: 'team'; teamId?: string; section?: TeamSection }
   | { page: 'team-event'; teamId: string; eventId: string }
-  | { page: 'admin'; section: AdminSection; part?: MemberPart }
+  /** memberId (#/admin/members/<id>) opens that member in the list, e.g. from an undelivered-email card. */
+  | { page: 'admin'; section: AdminSection; part?: MemberPart; memberId?: string }
 
 const sections: AdminSection[] = ['overview', 'members', 'join-requests', 'fees', 'venues', 'permissions', 'settings']
 const familySections: FamilySection[] = ['profile', 'children', 'absences', 'fees', 'calendar', 'notifications']
@@ -38,6 +39,7 @@ export function parseRoute(hash: string): Route {
       ? { page: 'team-event', teamId, eventId: fourth.toLowerCase() } : { page: 'start' }
   }
   if (first === 'admin' && second === 'members' && third !== undefined) {
+    if (id.test(third) && fourth === undefined) return { page: 'admin', section: 'members', memberId: third.toLowerCase() }
     return memberParts.includes(third as MemberPart) && fourth === undefined
       ? { page: 'admin', section: 'members', part: third as MemberPart } : { page: 'start' }
   }
@@ -63,7 +65,8 @@ export function routeHash(route: Route): string {
     case 'family': return route.section ? '#/family/' + route.section : '#/family'
     case 'team': return route.teamId ? `#/team/${route.teamId}${route.section ? '/' + route.section : ''}` : '#/team'
     case 'team-event': return `#/team/${route.teamId}/event/${route.eventId}`
-    case 'admin': return route.section === 'overview' ? '#/admin' : '#/admin/' + route.section + (route.part ? '/' + route.part : '')
+    case 'admin': return route.section === 'overview' ? '#/admin'
+      : '#/admin/' + route.section + (route.part ? '/' + route.part : route.memberId ? '/' + route.memberId : '')
   }
 }
 

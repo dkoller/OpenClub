@@ -35,7 +35,8 @@ here is on the *Team* page and on each event's coach page. See the [overview](RE
 
 <img src="images/coach-team-schedule.png" alt="A team's schedule on a phone, with the form to add events" width="300">
 
-- A team's *Schedule* shows eight weeks. *New event*, then *Kind* (Training, Match, Event), *Title*, *Date*, *Start*, *End*,
+- A team's *Schedule* shows eight weeks, each event with its answers and how many have not answered yet
+  (*3 without an answer*). *New event* (above the list), then *Kind* (Training, Match, Event), *Title*, *Date*, *Start*, *End*,
   optionally *Place*, *Field or hall* (if the club keeps a list), *Notes* and *Answers until* (after that, nobody can
   answer or change an answer; the reminder email goes out a day before). *Repeat weekly until* creates up to 52 copies
   keeping the local time, and *How often* spaces them every 1, 2, 3 or 4 weeks; *Add event* saves.

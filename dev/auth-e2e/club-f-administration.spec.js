@@ -197,7 +197,11 @@ test('an undelivered email waits on the overview until it is dismissed', async (
   await show(page, '#/admin/overview');
   const card = page.getByRole('article', { name: 'Email to Synthetic Administrator not delivered' });
   await expect(card).toContainText('Synthetic undelivered news');
-  await expect(card.getByRole('link', { name: 'Check address' })).toHaveAttribute('href', '#/admin/members');
+  // Check address opens that member in the list, already found and expanded.
+  await card.getByRole('link', { name: 'Check address' }).click();
+  await expect(page).toHaveURL(/#\/admin\/members\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('button', { name: /^Synthetic Administrator/, expanded: true })).toBeVisible();
+  await show(page, '#/admin/overview');
   await card.getByRole('button', { name: 'Dismiss' }).click();
   await expect(card).toHaveCount(0);
   await page.reload();

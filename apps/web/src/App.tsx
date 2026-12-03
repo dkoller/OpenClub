@@ -184,6 +184,7 @@ export function App() {
         </>}
         {access?.state === 'not-member' && <AcceptInvitation language={language} csrfToken={access.csrfToken} initial={invite}
           onAccepted={() => { try { window.sessionStorage.removeItem('openclub.invite') } catch { /* storage may be disabled */ } void retryAccess() }} />}
+        {access?.state === 'not-member' && !invite && <JoinForm language={language} />}
         {access?.state === 'not-member' && <LanguageChoice language={language} label={words.language} onChange={setLanguage} />}
         {ready && shown.page === 'start' && <StartPage language={language} csrfToken={access.csrfToken} self={self} />}
         {ready && shown.page === 'schedule' && <SchedulePage language={language} csrfToken={access.csrfToken} self={self} />}
@@ -197,7 +198,7 @@ export function App() {
           section={shown.section} language={language} csrfToken={access.csrfToken} />}
         {ready && !waiting && shown.page === 'team-event' && <CoachEventPage key={shown.eventId} teamId={shown.teamId} eventId={shown.eventId}
           language={language} csrfToken={access.csrfToken} self={self} />}
-        {ready && !waiting && shown.page === 'admin' && <AdminPage section={shown.section} part={shown.part} language={language} csrfToken={access.csrfToken}
+        {ready && !waiting && shown.page === 'admin' && <AdminPage key={shown.memberId ?? ''} section={shown.section} part={shown.part} memberId={shown.memberId} language={language} csrfToken={access.csrfToken}
           access={can} club={access} onClubChanged={updateClub} revision={directoryRevision}
           onDirectoryChanged={() => setDirectoryRevision(value => value + 1)} />}
         </Suspense>
