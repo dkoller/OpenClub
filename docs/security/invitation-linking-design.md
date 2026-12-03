@@ -2,7 +2,16 @@
 
 **Status: defaults approved by the owner on 2026-11-18 for decisions 2, 3, 4 and 6 ([ADR-0008 addendum](../decisions/0008-owner-decisions-2026-11-18.md), decision 8). Later the same day the owner decided that invitations are part of the hosted M1 demo (decision 1), that a guardian signs in for a minor (decision 5; a guardian design and privacy review come before code for minors) and that the agent may draft the contract extension and build against it once the owner approves its text (decision 7; ADR-0008 addendum 2). Not implemented.** The owner decided on 2026-11-18 that members must be able to sign in themselves for the pilot ([ADR-0008](../decisions/0008-owner-decisions-2026-11-18.md), decision 4), so the previously deferred [#20](https://github.com/dkoller/OpenClub/issues/20) is in scope. This design needs the owner's approval, and a new contract version, before any code. Whether the hosted M1 synthetic demo must include it is **not decided**.
 
-## What exists today
+**Implementation (2026-12-03):** built as OpenAPI 1.2.0 and extended since; the shipped link has the form
+`https://<host>/#invite=<secret>`. Two parts of the flow below changed by later owner decisions (ADR-0008 addendum
+50): people **register their own sign-in** at the club's identity provider (decision 89), and an editor may have the
+link **sent by email** (decision 90), for one member or for every adult member without a sign-in; the address is read
+only when the message is sent, and only while the member is active and unlinked. An invitation can also **name up to
+four children**; accepting it makes the invitee their guardian (decision 91). Since 1.46.0 archiving a linked member
+ends the sign-in (decision 94), so the "unlink first" step is no longer needed for archiving. The principles below
+are unchanged: email is still never used to link an account.
+
+## What existed before this design (2026-11-18)
 
 - A person signs in with an OIDC provider. The API resolves the verified issuer and subject to an installation-local **account**. A first login creates an account with **no member**: authentication alone grants no club access (`VerifiedAccountsTest`).
 - Members are created by an administrator without an account (`members.account_id` is empty). `members.account_id` is unique, and an account has at most one member.
@@ -21,7 +30,7 @@
 ## Flow
 
 1. An administrator with `EDIT_MEMBERS` opens an **active, unlinked ordinary member** and creates an invitation. The API returns a link once: `https://<host>/invite#<secret>`. The secret is 256 random bits; the fragment is never sent to the server by the browser, so it stays out of access logs.
-2. The administrator gives the link to the person **outside OpenClub** (no email is sent by the system; this also avoids unsolicited mail in development and any SMTP dependency).
+2. The administrator gives the link to the person **outside OpenClub** (no email is sent by the system; this also avoids unsolicited mail in development and any SMTP dependency). *Since 1.45.0 the club may also email it; without SMTP this step is unchanged.*
 3. The invitee opens the link and signs in with the club's OIDC provider.
 4. The page sends the secret in the body of `POST /v1/invitations/accept` with the session cookie, the exact Origin and the CSRF token. In **one transaction** the server locks the invitation, checks it is open, unexpired and unrevoked, locks the member row and checks it is still active, unlinked and a plain `MEMBER`, and checks that the signed-in account has no member. It then sets `members.account_id`, marks the invitation used, and writes an audit event.
 5. The invitee now sees the club as that member, with names-only access until an administrator grants more.

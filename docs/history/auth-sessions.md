@@ -2,7 +2,7 @@
 
 > **Historical (moved here on 2026-11-28).** An R05 implementation step (session store). findForMutation, rotate and revokeAllForAccount described below were removed unused on 2026-11-28; writes check Origin and CSRF in HttpAnswers.isSameOriginWrite (docs/security/session-api.md). Links inside may point to files that have since moved or changed.
 
-**Status (2026-11-14; route note updated 2026-11-17):** Opt-in login/callback and session routes exist; default authentication remains disabled. *Member, team, role, grant and club-settings routes have since been added* and use these sessions with CSRF/Origin checks. See [session API](session-api.md).
+**Status (2026-11-14; route note updated 2026-11-17):** Opt-in login/callback and session routes exist; default authentication remains disabled. *Member, team, role, grant and club-settings routes have since been added* and use these sessions with CSRF/Origin checks. See [session API](../security/session-api.md).
 
 Fresh Flyway `V1__single_club.sql` adds a separate authenticated-session table. The browser's 256-bit random session handle is **never persisted as plaintext**: only its SHA-256 digest is the primary key. Each session references an existing `accounts.id` and has a distinct 256-bit CSRF token stored server-side, creation/last-use timestamps, a **30-minute idle expiry** and an **unextendable 12-hour absolute expiry**, determined by PostgreSQL's clock.
 
@@ -12,7 +12,7 @@ Fresh Flyway `V1__single_club.sql` adds a separate authenticated-session table. 
 
 All jOOQ/JDBC calls are synchronous. Future Ktor handlers **must run them on a bounded I/O dispatcher**, not the event loop; maintain a live scoped connection pool rather than using the temporary migration pool. Fail database errors closed. Session identity does **not** grant club access: R06/#15 must check the authenticated account's membership/role for the sole installation club and each authorized team.
 
-PostgreSQL integration tests (with `DB_URL`, `DB_USER`, `DB_PASSWORD`, as in CI) cover hashes, forged/missing handles, CSRF rejection preserving **both** `last_used_at` and `idle_expires_at`, valid reads/mutations extending a shortened idle deadline to approximately 30 minutes, access and rotation clamping the idle deadline to a near-term absolute expiry, single-use rotation, hard-expiry preservation, pruning, revocation, FK deletion and DB failure. No OpenAPI changes because no routes are added. See [BFF design](oidc-bff-design.md) and [security checklist](../contributing/security-review.md).
+PostgreSQL integration tests (with `DB_URL`, `DB_USER`, `DB_PASSWORD`, as in CI) cover hashes, forged/missing handles, CSRF rejection preserving **both** `last_used_at` and `idle_expires_at`, valid reads/mutations extending a shortened idle deadline to approximately 30 minutes, access and rotation clamping the idle deadline to a near-term absolute expiry, single-use rotation, hard-expiry preservation, pruning, revocation, FK deletion and DB failure. No OpenAPI changes because no routes are added. See [BFF design](../security/oidc-bff-design.md) and [security checklist](../contributing/security-review.md).
 
 
 **Architecture update (2026-11-15):** sessions now link to local `accounts.id`; they contain no member profile data or club switching. See [ADR-0005](../decisions/0005-single-club-installation.md). Real member data remains subject to privacy/release gates.

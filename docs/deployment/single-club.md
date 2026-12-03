@@ -249,7 +249,7 @@ Do not check off hosted proof because local CI succeeds. Do not import or proces
 
 **PostgreSQL extension (since V40, OpenAPI 1.30.0):** the venue double-booking rule needs the contrib extension
 `btree_gist`. V40 runs `CREATE EXTENSION IF NOT EXISTS btree_gist`; it is a *trusted* extension, so the database owner
-can create it (the bundled `postgres:16` image and the demo compose file already allow it). On a managed PostgreSQL
+can create it (the bundled `postgres:17` image and the demo compose file already allow it). On a managed PostgreSQL
 where the app role does not own the database, have an administrator run that statement once before upgrading.
 
 See the [upgrade and rollback runbook](upgrade-and-rollback.md): backup, preflight queries for data that
@@ -288,5 +288,5 @@ services:
       OPENCLUB_TIME_ZONE: Europe/Zurich          # all club dates and times (default)
 ```
 
-The API refuses to start with a partial or invalid email setup. It needs the OIDC settings (the browser origin is the link in every message). Plain-text SMTP is never used. The SMTP provider processes members' addresses and message contents for the club: list it in the processing record (C8) and conclude a data processing agreement before real data. Messages wait at most 2 days in the database; failures are logged as a count only.
+The API refuses to start with a partial or invalid email setup. It needs the OIDC settings (the browser origin is the link in every message). Plain-text SMTP is never used. The SMTP provider processes members' addresses and message contents for the club: list it in the processing record (C8) and conclude a data processing agreement before real data. With email on, editors can also send invitations by email (OpenAPI 1.45.0): one member, or every adult member without a sign-in at once; an invitation email goes only to a member who is still active and unlinked when it is sent. A message is retried with growing waits for about 16 hours (8 attempts); one that still fails is given up, logged without its text and shown to editors for 30 days so they can check the address. Sent messages keep only their subject (7 days), unsent ones are deleted after 2 days.
 

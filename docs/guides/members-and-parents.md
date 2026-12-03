@@ -98,7 +98,9 @@ a shared computer.
 
 ## For parents (guardians)
 
-If the club recorded you as a guardian, *Family* → *My children* lists your children by first name.
+If the club recorded you as a guardian (or you accepted an invitation, or the club accepted an application, that
+names your child), *Family* → *My children* lists your children by first name. Your child's coaches see your name,
+email and phone, so they can reach you.
 
 <img src="images/member-family.png" alt="The Family page on a phone" width="300"> <img src="images/member-family-children.png" alt="Family → My children on a phone" width="300">
 

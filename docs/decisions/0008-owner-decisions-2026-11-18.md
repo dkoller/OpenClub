@@ -3,6 +3,64 @@
 - **Status:** Accepted by the repository owner on 2026-11-18. Each decision was asked one at a time and answered by the owner; the wording of what each answer does **not** approve is the agent's, and the owner may correct it.
 - **Scope:** Delivery gates and product scope. This is **not** legal approval and does **not** authorize real member data, a production deployment, spending or any security or privacy exception.
 
+## Addenda at a glance
+
+Added 2026-12-03 for finding a decision by number; the addenda below are unchanged.
+
+| Addendum | Topic | Decisions |
+| --- | --- | --- |
+| [—](#decisions) | the original decisions of 2026-11-18 | 1–6 |
+| [1](#addendum--later-on-2026-11-18-approval-of-the-proposed-defaults) | later on 2026-11-18: approval of the proposed defaults | 7–9 |
+| [2](#addendum-2--later-on-2026-11-18-invitations-in-the-m1-demo-guardians-contract-draft) | later on 2026-11-18: invitations in the M1 demo, guardians, contract draft | 10–14 |
+| [3](#addendum-3--contract-extension-drafted-awaiting-approval) | contract extension drafted (awaiting approval) | – |
+| [4](#addendum-4--contract-text-approved-guardian-design-privacy-reviewed) | contract text approved, guardian design privacy-reviewed | 15–17 |
+| [5](#addendum-5--full-member-edit-and-reactivation-approved-2026-11-19) | full member edit and reactivation approved (2026-11-19) | 18–21 |
+| [6](#addendum-6--hosting-provider-and-backups-for-the-synthetic-demo-2026-11-19) | hosting provider and backups for the synthetic demo (2026-11-19) | 22–25 |
+| [7](#addendum-7--archived-member-search-2026-11-19) | archived-member search (2026-11-19) | 26–27 |
+| [8](#addendum-8--guardian-contract-approved-and-built-2026-11-19) | guardian contract approved and built (2026-11-19) | 28–29 |
+| [9](#addendum-9--demo-operator-2026-11-19) | demo operator (2026-11-19) | 30–31 |
+| [10](#addendum-10--member-export-for-editors-2026-11-19) | member export for editors (2026-11-19) | 32–33 |
+| [11](#addendum-11--conditional-member-replacement-2026-11-19) | conditional member replacement (2026-11-19) | 34 |
+| [12](#addendum-12--features-before-pilot-feedback-my-profile-2026-11-19) | features before pilot feedback; My profile (2026-11-19) | 35–36 |
+| [13](#addendum-13--trainings-and-events-2026-11-19) | trainings and events (2026-11-19) | 37 |
+| [14](#addendum-14--attendance-2026-11-19) | attendance (2026-11-19) | 38–39 |
+| [15](#addendum-15--membership-fees-2026-11-19) | membership fees (2026-11-19) | 40 |
+| [16](#addendum-16--two-more-features-2026-11-19) | two more features (2026-11-19) | – |
+| [17](#addendum-17--member-list-import-and-export-2026-11-19) | member list import and export (2026-11-19) | 41–42 |
+| [18](#addendum-18--announcements-2026-11-19) | announcements (2026-11-19) | 43 |
+| [19](#addendum-19--controller-decisions-for-real-member-data-2026-11-20) | controller decisions for real member data (2026-11-20) | 44–46 |
+| [20](#addendum-20--volunteer-shifts-2026-11-20) | volunteer shifts (2026-11-20) | 47–48 |
+| [21](#addendum-21--calendar-feeds-2026-11-20) | calendar feeds (2026-11-20) | 49–50 |
+| [22](#addendum-22--attendance-statistics-2026-11-20) | attendance statistics (2026-11-20) | 51 |
+| [23](#addendum-23--email-notifications-2026-11-20) | email notifications (2026-11-20) | 52–53 |
+| [24](#addendum-24--absences-2026-11-20) | absences (2026-11-20) | 54 |
+| [25](#addendum-25--carpooling-2026-11-20) | carpooling (2026-11-20) | 55 |
+| [26](#addendum-26--join-requests-2026-11-20) | join requests (2026-11-20) | 56–57 |
+| [27](#addendum-27--task-based-navigation-and-the-unfilled-shifts-overview-2026-11-2122) | task-based navigation and the unfilled-shifts overview (2026-11-21/22) | 58–59 |
+| [28](#addendum-28--helpers-wanted-email-2026-11-22) | helpers-wanted email (2026-11-22) | 60 |
+| [29](#addendum-29--answer-reminders-2026-11-22) | answer reminders (2026-11-22) | 61 |
+| [30](#addendum-30--swiss-qr-bills-for-fees-2026-11-22) | Swiss QR bills for fees (2026-11-22) | 62 |
+| [31](#addendum-31--actual-attendance-and-the-js-export-2026-11-25) | actual attendance and the J+S export (2026-11-25) | 63 |
+| [32](#addendum-32--match-squads-2026-11-25) | match squads (2026-11-25) | 64 |
+| [33](#addendum-33--changing-several-events-at-once-2026-11-26) | changing several events at once (2026-11-26) | 65 |
+| [34](#addendum-34--fields-and-halls-2026-11-26) | fields and halls (2026-11-26) | 66 |
+| [35](#addendum-35--coach-messages-2026-11-26) | coach messages (2026-11-26) | 67 |
+| [36](#addendum-36--helper-duty-2026-11-26) | helper duty (2026-11-26) | 68 |
+| [37](#addendum-37--push-notifications-2026-11-26) | push notifications (2026-11-26) | 69 |
+| [38](#addendum-38--third-security-review-2026-11-26) | third security review (2026-11-26) | 70 |
+| [39](#addendum-39--presence-and-call-ups-in-the-member-export-2026-11-26) | presence and call-ups in the member export (2026-11-26) | 71 |
+| [40](#addendum-40--the-clubs-name-for-visitors-2026-11-26) | the club's name for visitors (2026-11-26) | 72 |
+| [41](#addendum-41--permissions-overview-2026-11-26) | permissions overview (2026-11-26) | 73 |
+| [42](#addendum-42--team-names-in-the-member-list-2026-11-26) | team names in the member list (2026-11-26) | 74 |
+| [43](#addendum-43--role-holders-and-minors-without-a-guardian-2026-11-27) | role holders and minors without a guardian (2026-11-27) | 75–76 |
+| [44](#addendum-44--notes-answer-deadline-series-and-ride-requests-2026-11-27) | notes, answer deadline, series and ride requests (2026-11-27) | 77–80 |
+| [45](#addendum-45--fewer-sturdier-requests-2026-11-28) | fewer, sturdier requests (2026-11-28) | 81–83 |
+| [46](#addendum-46--longer-sign-ins-2026-11-29) | longer sign-ins (2026-11-29) | 84 |
+| [47](#addendum-47--sign-ins-and-undelivered-emails-2026-11-29) | sign-ins and undelivered emails (2026-11-29) | 85–86 |
+| [48](#addendum-48--yes-to-all-2026-11-29) | "Yes to all" (2026-11-29) | 87 |
+| [49](#addendum-49--web-types-checked-against-the-contract-2026-11-29) | web types checked against the contract (2026-11-29) | 88 |
+| [50](#addendum-50--journey-review-approvals-2026-12-02) | journey review approvals (2026-12-02) | 89–97 |
+
 ## Decisions
 
 | # | Topic | Decision | Issue |
@@ -463,8 +521,10 @@ The owner approved four contract changes, one after the other, on 2026-11-27. Th
 
 ## Addendum 50 — journey review approvals (2026-12-02)
 
-Approved one after the other on 2026-12-02 after the user-journey review of 2026-11-30. Each row is implemented in
-the pull request named in it.
+Approved one after the other on 2026-12-02 after the user-journey review of 2026-11-30. Implemented in
+[#516](https://github.com/dkoller/OpenClub/pull/516) (89), [#517](https://github.com/dkoller/OpenClub/pull/517)
+(90–92, OpenAPI 1.45.0) and [#520](https://github.com/dkoller/OpenClub/pull/520) (93–97, OpenAPI 1.46.0); the review's
+points without a decision were built in [#515](https://github.com/dkoller/OpenClub/pull/515).
 
 | # | Topic | Recorded decision |
 | --- | --- | --- |

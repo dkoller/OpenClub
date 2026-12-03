@@ -1,6 +1,6 @@
 # Informativa sulla protezione dei dati — BOZZA
 
-> **Traduzione italiana della [bozza tedesca](datenschutzerklaerung-entwurf.md) (stato OpenAPI 1.34.0, 26.11.2026),
+> **Traduzione italiana della [bozza tedesca](datenschutzerklaerung-entwurf.md) (stato OpenAPI 1.46.0, 03.12.2026),
 > non è una consulenza legale.** In caso di divergenze vale il testo tedesco finché il club non ha approvato entrambe
 > le versioni. Aperto (#12): se conservare la presenza effettiva meno di 24 mesi. I campi da completare sono tra
 > parentesi quadre. Da usare solo quando il club ha confermato tutte le decisioni.
@@ -16,25 +16,34 @@ Trattiamo i vostri dati per gestire il club secondo gli statuti:
 
 - **Registro dei membri:** nome e cognome, data di nascita, per gli adulti e-mail e telefono, se giocate, il vostro
   ruolo e le vostre squadre. Il sesso solo se il club lo richiede per giocatrici e giocatori.
-- **Accesso:** un identificativo presso il servizio di accesso del club (sullo stesso server) e la vostra sessione.
+- **Accesso:** il vostro account presso il servizio di accesso del club (sullo stesso server): un identificativo e,
+  se vi registrate da soli, il vostro indirizzo email, che il servizio conferma. Inoltre le vostre sessioni con una
+  designazione approssimativa del dispositivo (ad es. «Firefox su Windows», nessun indirizzo IP), visibile solo a voi
+  sotto «Il mio profilo». Il club può inviarvi l'invito ad accedere via email; il link vale 7 giorni e una sola volta.
 - **Squadre, allenamenti ed eventi:** quando e dove ci si allena o si gioca.
-- **Presenza annunciata:** la vostra risposta «Sì», «No» o «Forse» per evento, senza motivazione.
+- **Presenza annunciata:** la vostra risposta «Sì», «No» o «Forse» per evento, se volete con una breve nota (vedi
+  sotto).
 - **Notifiche via email:** se avete effettuato l'accesso, vi inviamo email su appuntamenti modificati, annullati o
   nuovi della vostra squadra (o delle squadre dei vostri figli), sugli annunci, come promemoria prima dei vostri turni
   di aiuto, una settimana prima dei turni di aiuto con posti liberi («Cercasi aiutanti», solo con il numero, senza
   nomi) e quando manca la vostra risposta a un appuntamento (due giorni prima o quando l'allenatrice o l'allenatore lo
   ricorda). Potete disattivare ogni tipo sotto «Famiglia» → «Notifiche via email». Cancelliamo il testo di un messaggio
-  appena è inviato; l'oggetto e lo stato di invio dopo 7 giorni.
+  appena è inviato; l'oggetto e lo stato di invio dopo 7 giorni. Se un'email non può essere recapitata, il comitato
+  vede per 30 giorni il vostro nome e l'oggetto, per poter verificare l'indirizzo.
 - **Abbonamento al calendario (facoltativo):** se create un link sotto «Famiglia» → «Abbonamento al calendario», la
   vostra app calendario (ad es. Google o Apple) carica i vostri appuntamenti con luogo e note tramite questo link e li
   salva nel vostro account presso quel fornitore. Potete revocare il link in qualsiasi momento.
 - **Domande di ammissione:** se vi candidate tramite il modulo sul nostro sito, salviamo i vostri dati (per un figlio
-  anche quelli dei genitori) fino al trattamento della domanda, al massimo 60 giorni. Non salviamo il vostro indirizzo
-  IP. Se vi ammettiamo, diventate membri con i dati descritti sopra.
+  anche nome e data di nascita di un genitore) fino al trattamento della domanda, al massimo 60 giorni. Non salviamo il
+  vostro indirizzo IP. Se vi ammettiamo, diventate membri con i dati descritti sopra e ricevete un invito via email (se
+  il club invia email). Se ammettiamo un figlio, viene collegato al membro con questo indirizzo email, oppure
+  registriamo il genitore come membro e lo invitiamo via email come rappresentante legale.
 - **Car pooling:** i passaggi che offrite e i posti che prenotate (anche per vostro figlio). La vostra squadra vede il
   vostro nome presso il passaggio. Chi guida e i passeggeri prenotati vedono reciprocamente il numero di telefono
-  (per un figlio, quello del genitore che ha prenotato), nessun altro.
-- **Assenze:** i giorni in cui voi (o vostro figlio) siete assenti, senza motivo. Per gli appuntamenti di quei giorni
+  (per un figlio, quello del genitore che ha prenotato), nessun altro. Se voi (o vostro figlio) cercate un passaggio,
+  la squadra vede il vostro nome e la direzione, senza numero di telefono; chi guida già riceve alla prima richiesta un
+  messaggio senza nomi. La richiesta viene cancellata dopo l'appuntamento.
+- **Assenze:** i giorni in cui voi (o vostro figlio) siete assenti, con una breve nota facoltativa per l'allenamento. Per gli appuntamenti di quei giorni
   vale «No»; allenatrici e allenatori vedono solo questo «No».
 - **Turni di aiuto:** i turni durante gli eventi della vostra squadra per cui vi siete iscritti. La vostra squadra vede
   il vostro nome presso il turno, così tutti possono organizzarsi.
@@ -42,7 +51,9 @@ Trattiamo i vostri dati per gestire il club secondo gli statuti:
   bancari dei membri. Per una quota aperta potete scaricare una fattura QR (PDF) sotto «Famiglia» → «Quote»: contiene
   l'importo, la scadenza, un riferimento di pagamento, il vostro nome (o quello di vostro figlio) e il conto del club.
   La fattura viene creata al download e non viene salvata; il vostro indirizzo non vi figura, perché non registriamo
-  indirizzi. Con il riferimento la cassiera o il cassiere attribuisce il vostro pagamento.
+  indirizzi. Con il riferimento la cassiera o il cassiere attribuisce il vostro pagamento, anche leggendo nell'app il
+  file degli accrediti della banca (camt): il file resta sul suo dispositivo, si salva solo quale quota è stata pagata e
+  in che giorno. L'importo può dipendere dalla vostra età (minorenne o no) e dal fatto che giochiate.
 - **Annunci** del club e delle vostre squadre.
 - **Notifiche push (facoltative):** se le attivate per un dispositivo sotto «Famiglia» → «Notifiche via email»,
   salviamo l'indirizzo push che il vostro browser assegna. Il servizio push del produttore del browser (ad es. Google,
@@ -59,14 +70,16 @@ Trattiamo i vostri dati per gestire il club secondo gli statuti:
 - **Obbligo di aiuto:** se il club fissa un numero di turni per stagione, la cassiera o il cassiere vede quanti turni
   ogni adulto (inclusi i figli) ha svolto; voi vedete il vostro numero.
 
-Non registriamo dati sanitari né motivi delle assenze. Vi preghiamo di non scriverli neppure negli annunci o nelle
-note.
+Non registriamo dati sanitari. Per una risposta o un'assenza potete scrivere una breve nota per allenatrici e
+allenatori (al massimo 100 caratteri, ad esempio «campo scuola»); solo loro la vedono. Vi preghiamo di non scrivervi, come
+neppure negli annunci o nelle note, alcuna informazione sanitaria.
 
 ## Bambini e ragazzi
 
-I minori di [18] anni non accedono da soli. Il club può registrare fino a due genitori o tutori, che gestiscono poi i
-contatti e le risposte del figlio. Questo collegamento termina automaticamente quando il figlio diventa maggiorenne ai
-sensi del club.
+I minori di [18] anni non accedono da soli. Il club può registrare fino a due genitori o tutori (direttamente, tramite
+un invito o una domanda di ammissione), che gestiscono poi i contatti e le risposte del figlio. Allenatrici e
+allenatori del figlio vedono nome, email e telefono dei genitori o tutori; ogni accesso è registrato. Questo
+collegamento termina automaticamente quando il figlio diventa maggiorenne ai sensi del club.
 
 ## Chi vede i vostri dati?
 
@@ -74,7 +87,7 @@ sensi del club.
   l'iniziale del cognome per i minori, nient'altro. Potete nascondere voi stessi il vostro nome sotto «Il mio
   profilo»; per i minori lo fa il club su richiesta dei genitori.
 - **Comitato e funzioni autorizzate:** solo ciò che serve per il loro compito (ad es. allenatrici e allenatori i
-  contatti dei membri della loro squadra, con ogni accesso registrato; la cassiera o il cassiere le quote).
+  contatti dei membri della loro squadra e, per i minori, quelli dei genitori o tutori, con ogni accesso registrato; la cassiera o il cassiere le quote).
 - **Altri membri:** non vedono i vostri contatti, la vostra data di nascita o le vostre risposte, solo totali come
   «12 sì, 3 no».
 - **Fornitori:** Infomaniak (Svizzera) gestisce il server [e l'invio delle email] su nostro incarico. Non trasmettiamo

@@ -1,7 +1,7 @@
 # Datenschutzerklärung — ENTWURF
 
 > **Entwurf vom 19.11.2026, Fristen und Ausblenden der öffentlichen Liste am 20.11.2026 vom Verein entschieden,
-> ergänzt am 26.11.2026 bis OpenAPI 1.33.1, keine Rechtsberatung.** Offen (#12): ob die tatsächliche Anwesenheit kürzer
+> ergänzt am 26.11.2026 bis OpenAPI 1.33.1 und am 03.12.2026 bis OpenAPI 1.46.0, keine Rechtsberatung.** Offen (#12): ob die tatsächliche Anwesenheit kürzer
 > als 24 Monate aufbewahrt wird. Grundlage: [Entscheidungsblatt](controller-decisions.md) und
 > [Bearbeitungsverzeichnis](processing-record.md). Platzhalter stehen in eckigen Klammern. Erst verwenden, wenn der
 > Verein alle Entscheide bestätigt hat. Übersetzungen: [französisch](declaration-protection-donnees-projet.md),
@@ -18,21 +18,27 @@ Wir bearbeiten Ihre Daten, um den Verein gemäss Statuten zu führen:
 
 - **Mitgliederverzeichnis:** Vor- und Nachname, Geburtsdatum, bei Erwachsenen E-Mail und Telefon, ob Sie spielen, Ihre
   Rolle und Ihre Teams. Das Geschlecht nur, wenn der Verein es für Spielerinnen und Spieler verlangt.
-- **Anmeldung:** Eine Kennung beim Anmeldedienst des Vereins (auf demselben Server) und Ihre Sitzung.
+- **Anmeldung:** Ihr Konto beim Anmeldedienst des Vereins (auf demselben Server): eine Kennung und, wenn Sie sich
+  selbst registrieren, Ihre E-Mail-Adresse, die der Dienst bestätigt. Dazu Ihre Sitzungen mit einer groben
+  Gerätebezeichnung (z. B. «Firefox auf Windows», keine IP-Adresse), die nur Sie unter «Mein Profil» sehen. Die
+  Einladung zur Anmeldung kann Ihnen der Verein per E-Mail senden; der Link gilt 7 Tage und nur einmal.
 - **Teams, Trainings und Anlässe:** Wann und wo trainiert oder gespielt wird.
-- **Anwesenheit:** Ihre Antwort «Ja», «Nein» oder «Vielleicht» pro Anlass, ohne Begründung.
+- **Anwesenheit:** Ihre Antwort «Ja», «Nein» oder «Vielleicht» pro Anlass, auf Wunsch mit einem kurzen Hinweis (siehe unten).
 - **E-Mail-Benachrichtigungen:** Wenn Sie sich angemeldet haben, senden wir Ihnen E-Mails zu geänderten, abgesagten
   oder neuen Terminen Ihres Teams (oder der Teams Ihrer Kinder), zu Mitteilungen, als Erinnerung vor Helfereinsätzen
   eine Woche vor Helfereinsätzen mit freien Plätzen («Helfer gesucht», nur mit Anzahl, ohne Namen) und wenn Ihre Antwort
   zu einem Termin fehlt (zwei Tage vorher oder wenn die Trainerin oder der Trainer erinnert). Sie können jede
   Art unter «Familie» → «E-Mail-Benachrichtigungen» abbestellen. Den Text einer Nachricht löschen wir, sobald sie
-  versendet ist; Betreff und Versandstatus nach 7 Tagen.
+  versendet ist; Betreff und Versandstatus nach 7 Tagen. Kann eine E-Mail nicht zugestellt werden, sieht der Vorstand
+  während 30 Tagen Ihren Namen und den Betreff, damit er die Adresse prüfen kann.
 - **Kalender-Abo (freiwillig):** Wenn Sie unter «Familie» → «Kalender-Abo» einen Kalender-Link erstellen, lädt Ihre
   Kalender-App (z. B. Google oder Apple) Ihre Termine samt Ort und Notizen über diesen Link und speichert sie in Ihrem
   Konto bei diesem Anbieter. Sie können den Link jederzeit widerrufen.
 - **Aufnahmegesuche:** Wenn Sie sich über das Formular auf unserer Website bewerben, speichern wir Ihre Angaben
-  (bei Kindern auch die der Eltern) bis wir das Gesuch bearbeitet haben, höchstens 60 Tage. Ihre IP-Adresse speichern
-  wir nicht. Nehmen wir Sie auf, werden Sie Mitglied mit den oben beschriebenen Daten.
+  (bei Kindern auch Name und Geburtsdatum eines Elternteils) bis wir das Gesuch bearbeitet haben, höchstens 60 Tage.
+  Ihre IP-Adresse speichern wir nicht. Nehmen wir Sie auf, werden Sie Mitglied mit den oben beschriebenen Daten und
+  erhalten eine Einladung per E-Mail (wenn der Verein E-Mails versendet). Nehmen wir ein Kind auf, wird es mit dem Mitglied mit dieser E-Mail-Adresse
+  verknüpft, oder wir erfassen den Elternteil als Mitglied und laden ihn per E-Mail als erziehungsberechtigt ein.
 - **Fahrgemeinschaften:** Fahrten, die Sie anbieten, und Plätze, die Sie (oder für Ihr Kind) buchen. Ihr Team sieht
   Ihren Namen bei der Fahrt. Fahrerin oder Fahrer und die gebuchten Mitfahrenden sehen gegenseitig ihre
   Telefonnummer (bei Kindern die der buchenden erziehungsberechtigten Person), sonst niemand. Wenn Sie (oder Ihr Kind)
@@ -46,7 +52,10 @@ Wir bearbeiten Ihre Daten, um den Verein gemäss Statuten zu führen:
   keine Bankdaten von Mitgliedern. Für offene Beiträge können Sie unter «Familie → Beiträge» eine QR-Rechnung (PDF)
   herunterladen: Sie enthält Betrag, Fälligkeit, eine Zahlungsreferenz, Ihren Namen (bzw. den Ihres Kindes) und das
   Konto des Vereins. Die Rechnung wird beim Herunterladen erstellt und nicht gespeichert; Ihre Adresse steht nicht
-  darauf, weil wir keine Adressen erfassen. Mit der Referenz ordnet die Kassierin oder der Kassier Ihre Zahlung zu.
+  darauf, weil wir keine Adressen erfassen. Mit der Referenz ordnet die Kassierin oder der Kassier Ihre Zahlung zu,
+  auch indem sie oder er die Gutschriften-Datei der Bank (camt) in der App einliest: Die Datei bleibt auf ihrem bzw.
+  seinem Gerät, gespeichert wird nur, welcher Beitrag an welchem Tag bezahlt wurde. Der Betrag kann davon abhängen,
+  ob Sie minderjährig sind oder spielen.
 - **Mitteilungen** des Vereins und Ihrer Teams.
 - **Push-Benachrichtigungen (freiwillig):** Wenn Sie sie unter «Familie» → «E-Mail-Benachrichtigungen» für ein Gerät
   einschalten, speichern wir die Push-Adresse, die Ihr Browser dafür vergibt. Der Push-Dienst des Browser-Herstellers
@@ -69,9 +78,10 @@ Sie dort, in Mitteilungen oder Notizen keine Gesundheitsangaben.
 
 ## Kinder und Jugendliche
 
-Kinder unter [18] Jahren melden sich nicht selbst an. Der Verein kann bis zu zwei Erziehungsberechtigte erfassen, die
-dann die Kontaktdaten und Antworten ihres Kindes pflegen. Diese Zuordnung endet automatisch, wenn das Kind volljährig
-im Sinne des Vereins wird.
+Kinder unter [18] Jahren melden sich nicht selbst an. Der Verein kann bis zu zwei Erziehungsberechtigte erfassen
+(direkt, über eine Einladung oder ein Aufnahmegesuch), die dann die Kontaktdaten und Antworten ihres Kindes pflegen.
+Die Trainerinnen und Trainer des Kindes sehen Namen, E-Mail und Telefon der Erziehungsberechtigten; jeder solche
+Zugriff wird protokolliert. Diese Zuordnung endet automatisch, wenn das Kind volljährig im Sinne des Vereins wird.
 
 ## Wer sieht Ihre Daten?
 
@@ -79,7 +89,8 @@ im Sinne des Vereins wird.
   mit Initiale des Nachnamens bei Kindern, sonst nichts. Sie können Ihren Namen unter «Mein Profil» selbst ausblenden; für Kinder erledigt das der Verein
   auf Wunsch der Erziehungsberechtigten.
 - **Vorstand und berechtigte Funktionäre:** nur, was sie für ihre Aufgabe brauchen (z. B. Trainerinnen und Trainer die
-  Kontaktdaten der Mitglieder ihres Teams; jeder solche Zugriff wird protokolliert; die Kassierin oder der Kassier die
+  Kontaktdaten der Mitglieder ihres Teams und bei Kindern die der Erziehungsberechtigten; jeder solche Zugriff wird
+  protokolliert; die Kassierin oder der Kassier die
   Beiträge).
 - **Andere Mitglieder:** sehen Ihre Kontaktdaten, Ihr Geburtsdatum oder Ihre Antworten nicht, nur Summen wie
   «12 Ja, 3 Nein».

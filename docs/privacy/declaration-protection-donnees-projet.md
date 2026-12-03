@@ -1,6 +1,6 @@
 # Déclaration de protection des données — PROJET
 
-> **Traduction française du [projet allemand](datenschutzerklaerung-entwurf.md) (état OpenAPI 1.34.0, 26.11.2026),
+> **Traduction française du [projet allemand](datenschutzerklaerung-entwurf.md) (état OpenAPI 1.46.0, 03.12.2026),
 > pas un conseil juridique.** En cas de divergence, le texte allemand fait foi jusqu'à ce que le club ait validé les
 > deux versions. Ouvert (#12) : conserver la présence effective moins de 24 mois ou non. Les champs à remplir sont
 > entre crochets. À n'utiliser qu'une fois toutes les décisions confirmées par le club.
@@ -16,26 +16,38 @@ Nous traitons vos données pour gérer le club conformément à ses statuts :
 
 - **Registre des membres :** prénom et nom, date de naissance, pour les adultes e-mail et téléphone, si vous jouez,
   votre rôle et vos équipes. Le genre seulement si le club l'exige pour les joueuses et joueurs.
-- **Connexion :** un identifiant auprès du service de connexion du club (sur le même serveur) et votre session.
+- **Connexion :** votre compte auprès du service de connexion du club (sur le même serveur) : un identifiant et, si
+  vous vous inscrivez vous-même, votre adresse e-mail, que le service confirme. S'y ajoutent vos sessions avec une
+  désignation approximative de l'appareil (p. ex. « Firefox sur Windows », pas d'adresse IP), que vous seul·e voyez
+  sous « Mon profil ». Le club peut vous envoyer l'invitation à vous connecter par e-mail ; le lien est valable 7 jours
+  et une seule fois.
 - **Équipes, entraînements et événements :** quand et où l'on s'entraîne ou joue.
-- **Présence annoncée :** votre réponse « Oui », « Non » ou « Peut-être » par événement, sans justification.
+- **Présence annoncée :** votre réponse « Oui », « Non » ou « Peut-être » par événement, si vous le souhaitez avec
+  une courte remarque (voir plus bas).
 - **Notifications par e-mail :** si vous vous êtes connecté·e, nous vous envoyons des e-mails sur les rendez-vous
   modifiés, annulés ou nouveaux de votre équipe (ou des équipes de vos enfants), sur les annonces, comme rappel avant
   vos services de bénévole, une semaine avant les services de bénévoles qui ont encore des places libres (« Bénévoles
   recherchés », seulement avec le nombre, sans noms) et lorsque votre réponse à un rendez-vous manque (deux jours
   avant ou quand l'entraîneur·e fait un rappel). Vous pouvez désactiver chaque type sous « Famille » →
   « Notifications par e-mail ». Nous effaçons le texte d'un message dès qu'il est envoyé ; l'objet et l'état d'envoi
-  après 7 jours.
+  après 7 jours. Si un e-mail ne peut pas être distribué, le comité voit pendant 30 jours votre nom et l'objet, pour
+  pouvoir vérifier l'adresse.
 - **Abonnement au calendrier (facultatif) :** si vous créez un lien sous « Famille » → « Abonnement au calendrier »,
   votre application de calendrier (p. ex. Google ou Apple) charge vos rendez-vous avec lieu et notes par ce lien et
   les enregistre dans votre compte chez ce fournisseur. Vous pouvez révoquer le lien à tout moment.
 - **Demandes d'adhésion :** si vous postulez via le formulaire de notre site, nous enregistrons vos indications (pour
-  un enfant aussi celles des parents) jusqu'au traitement de la demande, au plus 60 jours. Nous n'enregistrons pas
-  votre adresse IP. Si nous vous admettons, vous devenez membre avec les données décrites ci-dessus.
+  un enfant aussi le nom et la date de naissance d'un parent) jusqu'au traitement de la demande, au plus 60 jours.
+  Nous n'enregistrons pas votre adresse IP. Si nous vous admettons, vous devenez membre avec les données décrites
+  ci-dessus et recevez une invitation par e-mail (si le club envoie des e-mails). Si nous admettons un enfant, il est
+  lié au membre ayant cette adresse e-mail, ou nous enregistrons le parent comme membre et l'invitons par e-mail en tant
+  que représentant légal.
 - **Covoiturage :** les trajets que vous proposez et les places que vous réservez (ou pour votre enfant). Votre équipe
   voit votre nom au trajet. La conductrice ou le conducteur et les passagers ayant réservé voient mutuellement leur
-  numéro de téléphone (pour un enfant, celui du représentant légal qui a réservé), personne d'autre.
-- **Absences :** les jours où vous (ou votre enfant) êtes absent·e, sans motif. Pour les rendez-vous de ces jours,
+  numéro de téléphone (pour un enfant, celui du représentant légal qui a réservé), personne d'autre. Si vous (ou votre
+  enfant) cherchez une place, l'équipe voit votre nom et le sens du trajet, sans numéro de téléphone ; qui conduit déjà
+  reçoit à la première demande un message sans nom. La demande est effacée après l'événement.
+- **Absences :** les jours où vous (ou votre enfant) êtes absent·e, avec une courte remarque facultative pour
+  l'entraînement. Pour les rendez-vous de ces jours,
   la réponse est « Non » ; les entraîneur·es ne voient que ce « Non ».
 - **Services de bénévoles :** les services lors d'événements de votre équipe pour lesquels vous vous êtes inscrit·e.
   Votre équipe voit votre nom au service, pour que chacun puisse s'organiser.
@@ -44,7 +56,9 @@ Nous traitons vos données pour gérer le club conformément à ses statuts :
   (PDF) sous « Famille » → « Cotisations » : elle contient le montant, l'échéance, une référence de paiement, votre nom
   (ou celui de votre enfant) et le compte du club. La facture est créée au téléchargement et n'est pas conservée ;
   votre adresse n'y figure pas, car nous ne saisissons pas d'adresses. Grâce à la référence, la ou le trésorier·ère
-  attribue votre paiement.
+  attribue votre paiement, aussi en lisant dans l'application le fichier des crédits de la banque (camt) : le fichier
+  reste sur son appareil, seul est enregistré quelle cotisation a été payée et quel jour. Le montant peut dépendre de
+  votre âge (mineur·e ou non) et du fait que vous jouiez.
 - **Annonces** du club et de vos équipes.
 - **Notifications push (facultatives) :** si vous les activez pour un appareil sous « Famille » → « Notifications par
   e-mail », nous enregistrons l'adresse push que votre navigateur attribue. Le service push du fabricant du navigateur
@@ -62,14 +76,16 @@ Nous traitons vos données pour gérer le club conformément à ses statuts :
 - **Obligation de bénévolat :** si le club fixe un nombre de services par saison, la ou le trésorier·ère voit combien de
   services chaque adulte (y compris ses enfants) a effectués ; vous voyez votre propre nombre.
 
-Nous ne saisissons ni données de santé ni motifs d'absence. Merci de ne pas en écrire non plus dans les annonces ou
-les notes.
+Nous ne saisissons pas de données de santé. Pour une réponse ou une absence, vous pouvez écrire une courte remarque
+pour les entraîneur·es (100 caractères au plus, par exemple « camp ») ; eux seuls la voient. Merci de n'y écrire,
+pas plus que dans les annonces ou les notes, aucune information de santé.
 
 ## Enfants et adolescents
 
 Les enfants de moins de [18] ans ne se connectent pas eux-mêmes. Le club peut enregistrer jusqu'à deux représentants
-légaux, qui gèrent alors les coordonnées et les réponses de leur enfant. Ce lien prend fin automatiquement quand
-l'enfant devient majeur au sens du club.
+légaux (directement, par une invitation ou par une demande d'adhésion), qui gèrent alors les coordonnées et les
+réponses de leur enfant. Les entraîneur·es de l'enfant voient le nom, l'e-mail et le téléphone des représentants
+légaux ; chaque accès est journalisé. Ce lien prend fin automatiquement quand l'enfant devient majeur au sens du club.
 
 ## Qui voit vos données ?
 
@@ -77,7 +93,8 @@ l'enfant devient majeur au sens du club.
   avec l'initiale du nom pour les enfants, rien d'autre. Vous pouvez masquer votre nom vous-même sous « Mon profil » ;
   pour les enfants, le club le fait à la demande des représentants légaux.
 - **Comité et fonctions autorisées :** seulement ce dont ils ont besoin pour leur tâche (p. ex. les entraîneur·es les
-  coordonnées des membres de leur équipe, chaque accès étant journalisé ; la ou le trésorier·ère les cotisations).
+  coordonnées des membres de leur équipe et, pour les enfants, celles des représentants légaux, chaque accès étant
+  journalisé ; la ou le trésorier·ère les cotisations).
 - **Autres membres :** ne voient ni vos coordonnées, ni votre date de naissance, ni vos réponses, seulement des totaux
   comme « 12 oui, 3 non ».
 - **Prestataires :** Infomaniak (Suisse) exploite le serveur [et l'envoi des e-mails] sur notre mandat. Nous ne
