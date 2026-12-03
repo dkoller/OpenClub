@@ -10,7 +10,7 @@ runbook. **Pre-production:** use synthetic data only until the M2 gates in the [
 | --- | --- | --- |
 | `web` (nginx) | Serves the React app, the service worker `/sw.js` and proxies `/api/` | none |
 | `api` (Kotlin/Ktor) | All business logic; migrates the database at start; background jobs every minute (email, push) and hourly (retention) | — |
-| `postgres` (16) | The only data store; needs the contrib extension `btree_gist` (since V40) | everything |
+| `postgres` (17) | The only data store; needs the contrib extension `btree_gist` (since V40) | everything |
 | Identity provider | Keycloak or Rauthy (one per installation); members sign in there | sign-in accounts |
 | `demo-https` (Caddy) | TLS and the public entry in the one-host demo | none |
 
@@ -90,7 +90,10 @@ The API deletes on its own, in small batches: audit events after 12 months; sign
 2 years without sign-in; archived members 24 months after archiving; attendance answers, volunteer sign-ups, rides
 and absences 12 months after the event or day; events (with their squads, attendance ticks and coach-message log)
 24 months after they end; fee periods 24 months after the due date; announcements 6 months after show-until; join
-requests after 60 days. See [retention cleanup](../security/retention-cleanup.md). Nothing here replaces a backup.
+requests after 60 days. Expired sessions and unfinished sign-ins go every minute; the email outbox as described above.
+An invitation is valid 7 days, but its record (a hash of the secret, times and who created and accepted it) stays with
+the member until the member is erased. See [retention cleanup](../security/retention-cleanup.md). Nothing here replaces
+a backup.
 
 ## Backups, upgrades and rollback
 

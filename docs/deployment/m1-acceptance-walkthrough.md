@@ -1,7 +1,7 @@
 # M1 acceptance walkthrough on the hosted demo (operator checklist)
 
 **For the operator (the owner, [ADR-0008](../decisions/0008-owner-decisions-2026-11-18.md) decision 30) after the
-[Infomaniak runbook](infomaniak-demo.md).** Work through it in one sitting (about 60 to 90 minutes) and copy the results
+[Infomaniak runbook](infomaniak-demo.md).** Work through it in one sitting (about 75 to 110 minutes) and copy the results
 table at the end into [#28](https://github.com/dkoller/OpenClub/issues/28). Everything is synthetic: use only the
 fictional demo data and `example.invalid` addresses. Never paste secrets, cookies, account IDs, tokens or screenshots
 containing them into the issue.
@@ -133,6 +133,32 @@ the administrator.
       and `free -m`, `df -h /`. Note the peak used memory and swap.
 - [ ] F4 The Infomaniak invoice for the month (CHF, with or without VAT, plus the domain).
 
+## H. Sign-in, invitations, season and fees (OpenAPI 1.43–1.46)
+
+Added 2026-12-03 for the reviews of 2026-11-29 and 2026-12-02. Uses the seeded data, `parent@…` with D2 done and
+`coach@…` with the C3 grant.
+
+- [ ] H1 With Rauthy email (A2): on the sign-in page choose *Register* with a fresh address; the email arrives; after
+      setting the password and signing in, the page says *This account is not yet a club member* and offers
+      *Accept an invitation* (and *Join the club* while the form is on).
+- [ ] H2 *Family* → *My profile* → *Where you are signed in* lists this device first with a rough name. Sign in on a
+      second device, then *Sign out everywhere else*: the second device is signed out at its next action.
+- [ ] H3 As `parent@…`: *Schedule* offers *Yes to all* for Lea's open U12 trainings; it answers those without an
+      answer and keeps an existing *No*.
+- [ ] H4 As `coach@…`: Juniors U12 → *Members*, open Lea Brunner: the guardians are listed with email and phone.
+- [ ] H5 Administrator: create a team "Juniors U13 test"; on its *Members* page *Take over from another team* →
+      Juniors U12, untick one, *Add (they stay in the other team too)*, *Take over*: the message counts them and they
+      are in both teams. Delete the test team afterwards.
+- [ ] H6 Administrator, *Fees*: *New fee period* "Test groups" with CHF 150, *Children under the adult age* 80 and
+      *Adult players* 0: the card shows the three amounts, Lea's fee is CHF 80.00 and adult players are under
+      *Excluded*. Delete the period afterwards. Reading a bank file is covered by the CI browser test; do not try it
+      with a real bank file on the demo.
+- [ ] H7 Only with SMTP configured: *Invitations and accounts* → a member without a sign-in, *Send by email* ticked:
+      the email arrives with the link; *Invite everyone without a sign-in* reports how many it sent.
+- [ ] H8 Last: invite a new test member (copy the link), accept it with the H1 account, then archive that member as
+      administrator (*Archive*, the confirmation says the sign-in ends). The H1 browser is signed out at its next
+      action; *Members* → *Archive* lists the member.
+
 ## Results for #28 (copy, fill, no secrets)
 
 | Evidence | Result |
@@ -144,6 +170,7 @@ the administrator.
 | Guardians (D1–D4) | pass / fail, notes \_ |
 | Match day, planning, helper duty, push (G1–G7) | pass / fail, NDS import tried yes / no, notes \_ |
 | Denial and sessions (E1–E3) | pass / fail, notes \_ |
+| Sign-in, invitations, season and fees (H1–H8) | pass / fail, SMTP configured yes / no, notes \_ |
 | Restart and reboot persistence (F1–F2) | pass / fail |
 | Peak memory / swap / disk (F3) | \_ MB / \_ MB / \_ GB used |
 | Monthly cost (F4) | CHF \_ |

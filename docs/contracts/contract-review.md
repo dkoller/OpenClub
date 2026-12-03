@@ -70,11 +70,11 @@ Selected PostgreSQL/Ktor tests additionally assert privacy-minimized member and 
 
 The M2 draft was extended on 2026-11-18 with six proposed operations (restricted detail read, erase, invitation create, revoke and accept, and account unlink), all marked NOT IMPLEMENTED and approved by the owner on 2026-11-18 (ADR-0008 addendum 4; the four invitation and unlink operations joined the frozen surface as 1.2.0 and the detail read and erase as 1.3.0; replacement and reactivation followed as 1.4.0 on 2026-11-19, ADR-0008 addendum 5, so the draft currently proposes nothing); `dev/verify-m1-openapi.py` pins the exact set, the marker, the CSRF header and the 401/503 contract of every draft operation.
 
-[M1 operation-to-test coverage](m1-route-test-coverage.md) maps each of the 133 operations to the HTTP, input, escalation, revocation and concurrency tests that exercise it and lists the known evidence gaps (route-level 503, statuses only reachable through a race).
+[M1 operation-to-test coverage](m1-route-test-coverage.md) maps each of the 136 operations to the HTTP, input, escalation, revocation and concurrency tests that exercise it and lists the known evidence gaps (route-level 503, statuses only reachable through a race).
 
 **Separate M2 proposals:** [`openapi-m2-draft.yaml`](openapi-m2-draft.yaml) (`0.0.0-draft`; **approved by the owner as a draft on 2026-11-18**, [ADR-0008](../decisions/0008-owner-decisions-2026-11-18.md), which does not authorize real data or any implementation) holds the operations that are **NOT IMPLEMENTED**: full confidential member replacement (`PUT /v1/members/{memberId}`) and HTTP reactivation. Internal database reactivation is not a user-facing route. These need the M2 privacy decisions, audit (#26) and security review. ADR-0007 already fixes that contacts are readable only by explicitly granted roles and that the adult age is configurable per club.
 
-**What 1.x does not mean:** approval of real member data, private-field reads or writes, export or erasure, or complete runtime payload conformance. A change to the M1 surface needs a new, owner-approved contract version. A real-data deployment also requires [M2 authorization](../roadmap.md#delivery-gates).
+**What 1.x does not mean:** approval of real member data. Its private-field reads and writes, export and erasure are approved for synthetic data only; since 2026-11-28 every API test response is checked against the schema (`ContractCheck.kt`), but that is test coverage, not a proof for every possible payload. A change to the M1 surface needs a new, owner-approved contract version. A real-data deployment also requires [M2 authorization](../roadmap.md#delivery-gates).
 
 ## Historical review chronology — superseded implementation snapshots
 

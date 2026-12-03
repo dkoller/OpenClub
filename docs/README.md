@@ -15,11 +15,11 @@ What is where. Current documents first; `history/` keeps superseded ones with a 
 
 ## API contract
 
-- [auth-api-proposal.yaml](contracts/auth-api-proposal.yaml)
+- [auth-api-proposal.yaml](contracts/auth-api-proposal.yaml) (the R05 sign-in proposal; superseded by the session routes in `openapi-v1.yaml`)
 - [R04 — OpenAPI contract review and approval gate](contracts/contract-review.md)
 - [M1 operation-to-test coverage (synthetic; supports R04/#13 review)](contracts/m1-route-test-coverage.md)
-- [openapi-m2-draft.yaml](contracts/openapi-m2-draft.yaml)
-- [openapi-v1.yaml](contracts/openapi-v1.yaml)
+- [openapi-m2-draft.yaml](contracts/openapi-m2-draft.yaml) (proposed operations, approved as a draft only)
+- [openapi-v1.yaml](contracts/openapi-v1.yaml) (the frozen contract the API implements, currently 1.46.0)
 
 ## Security and privacy design
 
@@ -111,8 +111,8 @@ What is where. Current documents first; `history/` keeps superseded ones with a 
 - [R05 / C4b — Internal authorization-code exchange](history/oidc-code-exchange.md)
 - [R01 — First pilot workflow (discussion draft)](history/pilot-workflow.md)
 - [R05 authentication implementation closeout (2026-11-14)](history/r05-closeout.md)
-- [history/readme-status-2026-11-17.md](history/readme-status-2026-11-17.md)
-- [history/roadmap-2026-11-17.md](history/roadmap-2026-11-17.md)
+- [OpenClub README status history (archived 2026-11-17)](history/readme-status-2026-11-17.md)
+- [OpenClub delivery roadmap (snapshot of 2026-11-17)](history/roadmap-2026-11-17.md)
 - [M1 private team directory (synthetic-data only)](history/team-directory-m1.md)
 
 ## Other

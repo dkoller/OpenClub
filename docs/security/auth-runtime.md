@@ -16,7 +16,7 @@ Production requires HTTPS for configured issuer and public callback origin. Deve
 
 ## Cookie contract (not yet emitted)
 
-`AuthCookiePolicy` constructs Ktor `Cookie` instances for 43-character URL-safe random handles only. Production: `__Host-openclub_login` (five-minute pre-auth binding) and `__Host-openclub_session` (maximum 12-hour browser cookie), `Secure; HttpOnly; SameSite=Lax; Path=/`, no Domain. Explicit loopback development uses `openclub_dev_login` and `openclub_dev_session`, without Secure. Clearing uses matching name/path/flags and Max-Age=0. Server-side session expiration remains authoritative (30-minute idle and 12-hour hard limit).
+`AuthCookiePolicy` constructs Ktor `Cookie` instances for 43-character URL-safe random handles only. Production: `__Host-openclub_login` (five-minute pre-auth binding) and `__Host-openclub_session` (browser cookie of at most 90 days), `Secure; HttpOnly; SameSite=Lax; Path=/`, no Domain. Explicit loopback development uses `openclub_dev_login` and `openclub_dev_session`, without Secure. Clearing uses matching name/path/flags and Max-Age=0. Server-side session expiration remains authoritative: 14 days without use and 90 days at most (ADR-0008 addendum 46, 2026-11-29; originally 30 minutes and 12 hours).
 
 No cookie is currently issued. The next HTTP PRs must implement the exact same-origin Origin and CSRF checks, reject unsafe redirects, and ensure the pre-auth cookie is cleared on all callback outcomes. [Proposed browser auth API](../contracts/auth-api-proposal.yaml) is a separate parallel workstream.
 

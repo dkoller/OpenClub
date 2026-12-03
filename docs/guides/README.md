@@ -45,7 +45,7 @@ club page then opens like an app with its own icon. On an iPhone this is also ne
 
 Choose *Sign in*. You are sent to the club's sign-in service, then back to the club page. The first time, choose
 *Register* there (if the club offers it): the sign-in service emails you a link to set your password. Then open your
-invitation link again and sign in. If it says *This account is
+invitation link (from the club's email, or as the club gave it to you) again and sign in. If it says *This account is
 not yet a club member*, your account works but no member record is linked to it: ask the club for an invitation, or
 paste one you received into *Accept an invitation*. If you are new and the club offers it, *Join the club* is on that
 page too. *Sign out* ends your session on this device.
@@ -54,8 +54,9 @@ page too. *Sign out* ends your session on this device.
 
 ## Privacy in short
 
-- Contacts (email, phone, birth date) are shown only to people the club explicitly allowed. The one exception is
-  carpooling: a driver and the people they carry see each other's phone.
+- Contacts (email, phone, birth date) are shown only to people the club explicitly allowed. A child's coaches also see
+  the parents' name, email and phone. The one exception is carpooling: a driver and the people they carry see each
+  other's phone.
 - Children appear to other members as first name and surname initial.
 - An absence never shows a reason; coaches see only *No*.
 - Every read of private details and every change to member data is recorded (identifiers only).

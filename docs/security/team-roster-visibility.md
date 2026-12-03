@@ -1,8 +1,13 @@
 # Internal team-roster visibility (pre-production)
 
-**Status (updated 2026-11-17):** The roster is now exposed to authorized users as
+**Status (updated 2026-12-03):** The roster is part of the frozen contract as
 `GET /api/v1/teams/{teamId}/members`, with assignment through `POST`/`DELETE
-/api/v1/teams/{teamId}/members/{memberId}` (`TeamMemberHttpRoutes.kt`, OpenAPI draft).
+/api/v1/teams/{teamId}/members/{memberId}` and, since OpenAPI 1.46.0, many members at once through
+`POST /api/v1/teams/{teamId}/bulk-assignments` (`TeamMemberHttpRoutes.kt`). The roster itself still returns names
+only. Contacts are a separate, audited detail read for team managers (ADR-0007; since 1.46.0 including a minor's
+guardians); see [capability guards](club-membership-access.md#openapi-142-to-146).
+
+*Status of 2026-11-17:* the roster was exposed with the assignment routes (then an OpenAPI draft).
 The DE/EN/FR/IT browser roster is in `apps/web/src/TeamMembers.tsx`. The rules below still apply:
 the roster requires both the directory grant and a club-wide or exact-team team grant, and the
 query itself requires a current verified identity. There is still **no approved

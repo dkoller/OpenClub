@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Java 21 (the API image runs Java 25), Node.js 26, pnpm 10.24.0, Docker. Gradle is provided by the checked-in wrapper. For container-only use, Docker Compose is sufficient.
+- Java 21 (the API image runs Java 25), Node.js 26 (the browser test workflows stay on Node 22 while the pinned Playwright cannot install Chromium on 26; see `.github/dependabot.yml`), pnpm 10.24.0, Docker. Gradle is provided by the checked-in wrapper. For container-only use, Docker Compose is sufficient.
 - The selected architecture is documented in [ADR-0001](../../decisions/0001-stack-selection.md).
 
 ## Start locally

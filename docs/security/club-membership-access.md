@@ -1,5 +1,19 @@
 # Installation-local club lookup and explicit capability guards
 
+**How to read this document (2026-12-03).** It grew as a dated record of each security-relevant change, so later
+sections can supersede earlier ones. The rules that hold today, in short:
+
+- Every private read or write runs one SQL statement (or one transaction) that checks the caller's active member, a
+  current verified identity and the needed capability or relationship (`ActorSql`); refusals are one generic 403 and
+  come before input validation; authentication alone grants nothing.
+- Contacts and birth dates go only to editors (`EDIT_MEMBERS`), team managers for their team's active members (and,
+  since 1.46.0, the guardians of their team's minors), guardians for their minors, and each member for themselves;
+  every manager read is audited as `CONTACT_READ`. Carpooling shows phones only between a driver and booked passengers.
+- A sign-in is linked to a member only by an invitation secret plus a verified sign-in, never by email or name. Since
+  1.45.0 an invitation may be emailed and may name children; since 1.46.0 archiving a member ends their sign-in.
+- The newest changes are described in [OpenAPI 1.42.0 to 1.46.0](#openapi-142-to-146) below; the contract itself is
+  [`openapi-v1.yaml`](../contracts/openapi-v1.yaml).
+
 **M1 same-session role authorization regression (2026-11-17):** PostgreSQL-backed role HTTP acceptance explicitly removes and restores an administrator's `MANAGE_PERMISSIONS` grant without replacing the browser session: the revoked manager is denied; restored rights work; then deleting its verified OIDC identity denies both reads and writes even though the grant remains. The role stays unchanged. This tests defense in depth, not full M2 production security acceptance.
 
 **Current-vs-historical boundary (2026-11-17):** This document records how authorization primitives were originally implemented as internal-only database services. **Member, team, role and grant HTTP routes and DE/EN/FR/IT React workflows have since been implemented and exercised in synthetic Keycloak/Chromium CI** (see [roadmap](../roadmap.md) and [R04 contract review](../contracts/contract-review.md)). Statements in the historical implementation subsections below saying that no such route or UI exists describe their earlier delivery stage; they are **not current blocker claims**. Current routes still require real identity, explicit grants, CSRF/Origin and backend authorization. Private-data contracts and M2 human/legal approval remain outstanding.
@@ -93,6 +107,11 @@ in one transaction. It serializes privilege revocation through the existing
 permission-mutation advisory lock. Repeating archive or acting without authority
 returns false. Linked members and administrators cannot be archived through this
 path; first unlink and perform separate reviewed authorization decisions.
+
+*Changed in OpenAPI 1.46.0 (ADR-0008 decision 94):* a linked `MEMBER` can now be archived by an editor. In the same
+transaction the account's sessions and the member's push devices are deleted, the account link is removed
+(`ACCOUNT_UNLINKED`, the editor as actor) and an open invitation is revoked; the V10 rule that an archived row has no
+account still holds. Administrators and the editor themself are refused.
 
 Active member directory queries exclude archived records; detail updates, role
 changes, team assignments, capability grants, and club-access checks refuse
@@ -389,6 +408,44 @@ Owner-approved (ADR-0008 addendum 23). Messages are queued inside the transactio
 ## Absences (OpenAPI 1.20.0)
 
 Owner-approved (ADR-0008 addendum 24). Entering, listing and deleting are limited inside the statement to the caller's own member row and their current minors (the `people` pattern of My schedule); a foreign member and a foreign or unknown absence are one 403. Since 1.39.0 (addendum 44) an absence may carry a note of at most 100 characters, which the team's viewers and managers see next to the implied No; the form asks for no health details, and nothing else of the absence (its dates) is shown. The implied No comes from the view `effective_attendance` (V32), which every attendance read now uses; it adds a NO only for events of a team the member is assigned to and only where no explicit answer exists, so nothing an absence does is visible beyond what the member's own No would show. Calendar days use the club time zone set on every database connection from the validated `OPENCLUB_TIME_ZONE`. Retention deletes absences 12 months after the last day; the export lists them; erasure cascades. Tests: `AbsenceHttpTest`, `RetentionCleanupTest`, `PrivateRoutesRevocationTest`, web unit tests and the Keycloak journey.
+
+## OpenAPI 1.42 to 1.46
+
+These versions came from the reviews of 2026-11-28 to 2026-12-02 (ADR-0008 addenda 45–50). They had no separate
+independent security review; each was reviewed in its pull request and covered by API, contract and browser tests.
+
+- **Own sign-ins (1.43.0).** `GET /v1/me/sessions` lists the caller's own valid sessions by a public `id`, never the
+  session hash, with a device name picked from a fixed list when the session is created (never the browser string
+  or IP address). Ending one (`DELETE /v1/me/sessions/{sessionId}`) or all others deletes in one statement that also
+  requires the caller's account and spares the current session, so a foreign or the current ID is a 404.
+- **Undelivered emails (1.43.0).** `GET /v1/email-failures` (`EDIT_MEMBERS`) lists messages given up in the last 30
+  days with the member's name and the subject only, never the address or text; dismissing hides one.
+- **"Yes to all" (1.44.0).** `POST /v1/attendance/bulk` answers only the listed events that are still open and have no
+  answer, with the same who-may-answer rule as a single answer.
+- **Invitations by email (1.45.0).** The outbox row of an invitation gets its address only when the mail worker claims
+  it, and only while the member is active and unlinked; it is never pushed and never shown in the push inbox; its text
+  (with the one-time link) is cleared once sent or skipped. `POST /v1/invitations/bulk` (`EDIT_MEMBERS`) invites at
+  most 500 active, unlinked, adult `MEMBER`s with an address and no open invitation per call.
+- **Invitations that name children (1.45.0).** At most four; each must be an active minor with a free guardian place
+  (fewer than two), checked under a row lock when the invitation is created and again on acceptance. Accepting
+  writes `GUARDIAN_LINKED` with the editor who created the invitation as actor: their creation is the attestation.
+  The V19 trigger still refuses any guardianship that breaks the rules.
+- **A child's application brings the parent (1.45.0).** Accepting looks for the one active adult member with the
+  application's email address (ignoring case) or creates the parent from the form when it has the parent's birth
+  date. This only chooses which member record becomes guardian of the **new** child record; it never links a
+  sign-in. The accepting editor attests the relationship; the answer says whether the parent already signed in. As
+  the email comes from a public form, editors should check that the member found is the parent named.
+- **Coaches reach the parents (1.46.0).** A team manager's detail read of a minor in their team adds the guardians'
+  names, email and phone; each guardian read is a separate `CONTACT_READ` with the child as related member. Team
+  viewers (`VIEW_TEAMS`) still read no contacts.
+- **The season move (1.46.0).** `POST /v1/teams/{teamId}/bulk-assignments` needs `MANAGE_TEAMS` for the team and,
+  when moving, for the other team, checked with `FOR SHARE` on both team rows; up to 200 distinct IDs; archived or
+  unknown members are skipped. The member import's *Team* column assigns only to an existing team and needs only
+  `EDIT_MEMBERS`, like accepting a join request with a wished team.
+- **Payments from the bank file (1.46.0).** The camt file is parsed in the browser by a small reader without DTD or
+  entity support and never uploaded. `POST /v1/fee-periods/{periodId}/payments` (`MANAGE_FEES`) accepts at most 500
+  references (letters, digits, spaces) with booking dates and marks only open fees of that period whose QR or
+  creditor reference matches; each is audited as `FEE_PAID`.
 
 ## Ride requests (OpenAPI 1.41.0)
 
