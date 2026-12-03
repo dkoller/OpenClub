@@ -88,6 +88,7 @@ What is where. Current documents first; `history/` keeps superseded ones with a 
 - [Ponytail development workflow](concepts/ai/ponytail.md)
 - [First runnable scaffold](concepts/ai/scaffold.md)
 - [OpenClub MVP proposal](concepts/product/mvp.md)
+- [Feature wishes after the pilot](concepts/product/post-pilot-triage.md)
 - [R01 — Pilot workflow validation](concepts/product/r01-pilot-validation.md)
 
 ## Discovery and proposals

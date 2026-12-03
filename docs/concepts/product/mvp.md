@@ -45,6 +45,8 @@ Consider sport-specific domain objects (teams, schedules, competitions) only aft
 Payments, accounting, event scheduling, tournaments, live scores, federation integrations, push notifications, chat, file sharing, agent orchestration as a product feature, and general nonprofit workflows.
 
 > **Status note (2026-11-19):** by owner decision ([ADR-0008 addendum 12](../../decisions/0008-owner-decisions-2026-11-18.md)), team event scheduling, attendance and membership-fee tracking without payment processing (built as OpenAPI 1.10.0, 1.11.0 and 1.12.0) are brought forward before pilot feedback. The rest of this list stays out of scope.
+> *Status note (2026-12-03):* later owner choices built more of it (listed in #31); what remains, and the evidence that would justify each item
+> after the pilot, is in the [post-pilot triage](post-pilot-triage.md).
 
 ## Open questions before implementation
 
