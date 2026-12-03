@@ -108,7 +108,7 @@ demo exec -T postgres psql -q -h 127.0.0.1 -U openclub -d openclub -v ON_ERROR_S
   IF to_regclass('public.oidc_login_transactions') IS NOT NULL THEN DELETE FROM oidc_login_transactions; END IF;
 END \$\$"
 # Compose creates Rauthy's volume (with its labels) without starting Rauthy; then its files go in.
-demo create --no-deps rauthy >/dev/null
+demo create rauthy >/dev/null
 docker volume inspect "${project}_rauthy_demo_data" >/dev/null
 docker run --rm --network none -i -v "${project}_rauthy_demo_data:/target" --entrypoint tar "$image" \
   --numeric-owner -C /target -xf - < "$work/rauthy-data.tar"
