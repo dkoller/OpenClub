@@ -16,6 +16,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
@@ -269,6 +270,38 @@ class MemberDetailsAndErasureHttpTest {
         sql { it.execute("DELETE FROM member_team_assignments WHERE member_id = ?", own) }
         assertEquals(HttpStatusCode.Forbidden, details(own, "teamManager").status)
         assertEquals(2, contactReads(own, "teamManager"))
+    }
+
+    @Test
+    fun aChildsCoachAlsoReadsTheGuardiansContactsAndEachIsAudited() = app {
+        // Decision 93 (OpenAPI 1.46.0): for a minor, the team manager reaches the parents.
+        val child = UUID.randomUUID().also { members += it }
+        val parent = UUID.randomUUID().also { members += it }
+        val parentAccount = UUID.randomUUID().also { accounts["parent"] = it }
+        sql { tx ->
+            tx.execute("INSERT INTO accounts (id) VALUES (?)", parentAccount)
+            tx.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
+                          VALUES (?, ?, 'Paula', 'Parent', DATE '1984-04-04', 'paula@example.invalid', '+41790000004')""",
+                parent, parentAccount)
+            tx.execute("""INSERT INTO members (id, first_name, last_name, date_of_birth)
+                          VALUES (?, 'Kim', 'Kid', CURRENT_DATE - INTERVAL '9 years')""", child)
+            tx.execute("INSERT INTO member_team_assignments VALUES (?, ?)", ownTeam, child)
+            tx.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)", child, parent)
+        }
+        val body = details(child, "teamManager").json()
+        assertEquals(setOf("id", "firstName", "lastName", "email", "phone", "isPlayer", "guardians"), body.keys)
+        val guardian = body.getValue("guardians").jsonArray.single().jsonObject
+        assertEquals(mapOf("firstName" to "Paula", "lastName" to "Parent", "email" to "paula@example.invalid", "phone" to "+41790000004"),
+            guardian.mapValues { it.value.jsonPrimitive.content })
+        assertEquals(1, contactReads(parent, "teamManager"), "the guardian's contacts are a contact read of their own")
+        assertEquals(child, sql { db ->
+            db.fetchValue("""SELECT related_member_id FROM audit_events WHERE event_type = 'CONTACT_READ' AND target_member_id = ?
+                             AND actor_account_id = ?""", parent, accounts.getValue("teamManager"))
+        })
+        // A viewer still reads nothing, and an adult's answer has no guardians at all.
+        assertEquals(HttpStatusCode.Forbidden, details(child, "viewer").status)
+        assertFalse("guardians" in details(member(first = "Adult", last = "Player", team = ownTeam), "teamManager").json())
+        assertEquals(0, contactReads(parent, "viewer"))
     }
 
     @Test

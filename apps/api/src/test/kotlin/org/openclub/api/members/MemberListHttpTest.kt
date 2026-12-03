@@ -198,4 +198,30 @@ class MemberListHttpTest {
         assertEquals("0", again.getValue("created").jsonPrimitive.content)
         assertEquals(1, count("SELECT COUNT(*) FROM members WHERE last_name = ? AND first_name = 'New'", tag))
     }
+
+    @Test
+    fun aTeamColumnPutsNewMembersIntoAnExistingTeam() = app {
+        // Decision 95 (OpenAPI 1.46.0): one team per row, by name ignoring case; an unknown name is a problem.
+        val team = UUID.randomUUID()
+        sql { it.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "Team $tag") }
+        try {
+            val csv = """
+                Vorname;Nachname;Geburtsdatum;Mannschaft;Teams
+                Teamed;$tag;4.4.2014;team ${tag.uppercase()};ignored, list
+                Lost;$tag;5.5.2014;No such team;
+                Free;$tag;6.6.2014;;
+            """.trimIndent()
+            val rows = Json.parseToJsonElement(upload("editor", csv).bodyAsText()).jsonObject.getValue("rows").jsonArray.map { it.jsonObject }
+            assertEquals(listOf("OK", "INVALID", "OK"), rows.map { it.getValue("status").jsonPrimitive.content })
+            assertEquals(listOf("TEAM"), rows[1].getValue("problems").jsonArray.map { it.jsonPrimitive.content })
+            assertEquals("2", Json.parseToJsonElement(upload("editor", csv, mode = "commit").bodyAsText()).jsonObject
+                .getValue("created").jsonPrimitive.content)
+            assertEquals(1, count("""SELECT COUNT(*) FROM member_team_assignments a JOIN members m ON m.id = a.member_id
+                                     WHERE a.team_id = ? AND m.first_name = 'Teamed' AND m.last_name = ?""", team, tag))
+            assertEquals(0, count("""SELECT COUNT(*) FROM member_team_assignments a JOIN members m ON m.id = a.member_id
+                                     WHERE m.first_name = 'Free' AND m.last_name = ?""", tag))
+        } finally {
+            sql { it.execute("DELETE FROM teams WHERE id = ?", team) }
+        }
+    }
 }

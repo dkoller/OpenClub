@@ -287,7 +287,10 @@ test('an administrator without grants sees nothing private, a team grant shows o
     const managed = await context.request.get(detailsPath);
     expect(managed.status()).toBe(200);
     expect(managed.headers()['cache-control']).toBe('no-store');
-    expect(Object.keys(await managed.json()).sort()).toEqual(['email', 'firstName', 'id', 'isPlayer', 'lastName', 'phone']);
+    // The fixture is a child, so since 1.46.0 the manager also gets its guardians (none here).
+    const managedBody = await managed.json();
+    expect(Object.keys(managedBody).sort()).toEqual(['email', 'firstName', 'guardians', 'id', 'isPlayer', 'lastName', 'phone']);
+    expect(managedBody.guardians).toEqual([]);
     expect(Number(fixtureSql("SELECT COUNT(*) FROM audit_events WHERE event_type = 'CONTACT_READ' " +
       "AND target_member_id = '" + contactMember + "'"))).toBe(auditedBefore + 1);
     fixtureSql("UPDATE member_team_assignments SET team_id = '" + hiddenTeams[0].id + "' WHERE member_id = '" + contactMember + "'");

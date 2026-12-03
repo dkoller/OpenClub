@@ -2,7 +2,11 @@
 export type FeePeriod = {
   id: string; name: string; dueDate: string; amountCents: number
   members: number; paid: number; totalCents: number; paidCents: number
+  /** The group amounts the period was created with (1.46.0); null means amountCents, 0 means no fee. */
+  childAmountCents: number | null; playerAmountCents: number | null
 }
+/** A new period's amounts (1.46.0): the base, and optionally children's and adult players' (null: the base). */
+export type PeriodAmounts = { amountCents: number; childAmountCents: number | null; playerAmountCents: number | null }
 export type Fee = {
   memberId: string; firstName: string; lastName: string; archived: boolean
   amountCents: number | null; paidOn: string | null
@@ -33,9 +37,11 @@ const exactly = (value: Record<string, unknown>, keys: string[]) =>
 const optionalText = (value: unknown) => value === null || text(value)
 
 function isPeriod(value: unknown): value is FeePeriod {
-  return record(value) && exactly(value, ['id', 'name', 'dueDate', 'amountCents', 'members', 'paid', 'totalCents', 'paidCents']) &&
+  return record(value) && exactly(value, ['id', 'name', 'dueDate', 'amountCents', 'members', 'paid', 'totalCents', 'paidCents',
+    'childAmountCents', 'playerAmountCents']) &&
     text(value.id) && text(value.name) && date(value.dueDate) && cents(value.amountCents) && cents(value.members) &&
-    cents(value.paid) && cents(value.totalCents) && cents(value.paidCents)
+    cents(value.paid) && cents(value.totalCents) && cents(value.paidCents) &&
+    (value.childAmountCents === null || cents(value.childAmountCents)) && (value.playerAmountCents === null || cents(value.playerAmountCents))
 }
 
 function isFee(value: unknown): value is Fee {
@@ -114,8 +120,26 @@ async function write(path: string, method: 'POST' | 'PATCH' | 'PUT' | 'DELETE', 
 
 const periodPath = (periodId: string) => '/api/v1/fee-periods/' + encodeURIComponent(periodId)
 
-export const createPeriod = (name: string, dueDate: string, amountCents: number, csrfToken: string, request: typeof fetch = fetch) =>
-  write('/api/v1/fee-periods', 'POST', csrfToken, { name: name.trim(), dueDate, amountCents }, request)
+export const createPeriod = (name: string, dueDate: string, amounts: PeriodAmounts, csrfToken: string, request: typeof fetch = fetch) =>
+  write('/api/v1/fee-periods', 'POST', csrfToken, { name: name.trim(), dueDate, ...amounts }, request)
+
+export type MarkedPaid = { marked: number; alreadyPaid: number; unknown: number }
+
+/** Marks open fees paid by the references read from a bank file (1.46.0); at most 500 at once. */
+export async function markPaidByReference(periodId: string, payments: { reference: string; paidOn: string }[], csrfToken: string,
+  request: typeof fetch = fetch): Promise<MarkedPaid | 'denied' | 'not-found'> {
+  const response = await request(periodPath(periodId) + '/payments', {
+    method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': csrfToken, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ payments }),
+  })
+  if (response.status === 401 || response.status === 403) return 'denied'
+  if (response.status === 404) return 'not-found'
+  if (!response.ok) throw new Error('Request failed')
+  const body: unknown = await response.json()
+  if (!record(body) || !exactly(body, ['marked', 'alreadyPaid', 'unknown']) || !cents(body.marked) || !cents(body.alreadyPaid) ||
+    !cents(body.unknown)) throw new Error('Invalid answer')
+  return body as MarkedPaid
+}
 
 export const deletePeriod = (periodId: string, confirmation: string, csrfToken: string, request: typeof fetch = fetch) =>
   write(periodPath(periodId), 'DELETE', csrfToken, { name: confirmation }, request)

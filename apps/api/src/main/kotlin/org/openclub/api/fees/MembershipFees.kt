@@ -16,10 +16,22 @@ import java.util.UUID
  * audited with identifiers only: FEE_ASSIGNED, FEE_CHANGED, FEE_PAID, FEE_UNPAID, FEE_REMOVED.
  */
 internal class MembershipFees(private val database: DSLContext) {
+    /** [childAmountCents] and [playerAmountCents]: the group amounts the period was created with (1.46.0), or null. */
     data class Period(
         val id: UUID, val name: String, val dueDate: LocalDate, val amountCents: Int,
         val members: Int, val paid: Int, val totalCents: Long, val paidCents: Long,
+        val childAmountCents: Int? = null, val playerAmountCents: Int? = null,
     )
+
+    /** The fee groups of a new period (1.46.0, decision 96); a null group pays the base amount, 0 means no fee. */
+    data class Amounts(val base: Int, val children: Int? = null, val players: Int? = null)
+
+    /** What reading a bank file did (1.46.0, decision 97). */
+    sealed interface Payments {
+        data class Done(val marked: Int, val alreadyPaid: Int, val unknown: Int) : Payments
+        data object NotFound : Payments
+        data object Denied : Payments
+    }
 
     /**
      * One member's fee in a period; [amountCents] is null when the active member is excluded. [reference] is the QR bill
@@ -61,7 +73,7 @@ internal class MembershipFees(private val database: DSLContext) {
         val db = DSL.using(configuration)
         if (!lockManager(db, actor)) return@transactionResult null
         db.fetch(
-            """SELECT p.id, p.name, p.due_date, p.amount_cents,
+            """SELECT p.id, p.name, p.due_date, p.amount_cents, p.child_amount_cents, p.player_amount_cents,
                       count(f.member_id) AS members, count(f.paid_on) AS paid,
                       COALESCE(sum(f.amount_cents), 0) AS total_cents,
                       COALESCE(sum(f.amount_cents) FILTER (WHERE f.paid_on IS NOT NULL), 0) AS paid_cents
@@ -69,25 +81,37 @@ internal class MembershipFees(private val database: DSLContext) {
                GROUP BY p.id ORDER BY p.due_date DESC, p.name, p.id""").map {
             Period(it.get("id", UUID::class.java), it.get("name", String::class.java), it.get("due_date", LocalDate::class.java),
                 it.get("amount_cents", Int::class.java), it.get("members", Int::class.java), it.get("paid", Int::class.java),
-                it.get("total_cents", Long::class.java), it.get("paid_cents", Long::class.java))
+                it.get("total_cents", Long::class.java), it.get("paid_cents", Long::class.java),
+                it.get("child_amount_cents", Int::class.javaObjectType), it.get("player_amount_cents", Int::class.javaObjectType))
         }
     }
 
-    /** Creates the period and includes every active member at its amount, all in one transaction. */
-    fun create(actor: UUID, name: String, dueDate: LocalDate, amountCents: Int): Created = try {
+    /**
+     * Creates the period and includes every active member at their group's amount, all in one transaction: children
+     * under the adult age, adult players, everyone else at the base amount (1.46.0). A group whose amount is 0 pays no
+     * fee and is not included; it can still be included one by one.
+     */
+    fun create(actor: UUID, name: String, dueDate: LocalDate, amounts: Amounts): Created = try {
         database.transactionResult { configuration ->
             val db = DSL.using(configuration)
             if (!lockManager(db, actor)) return@transactionResult Created.Denied
             val id = UUID.randomUUID()
-            db.execute("INSERT INTO fee_periods (id, name, due_date, amount_cents) VALUES (?, ?, ?::date, ?)",
-                id, name, dueDate.toString(), amountCents)
+            db.execute(
+                """INSERT INTO fee_periods (id, name, due_date, amount_cents, child_amount_cents, player_amount_cents)
+                   VALUES (?, ?, ?::date, ?, ?::int, ?::int)""",
+                id, name, dueDate.toString(), amounts.base, amounts.children, amounts.players)
             db.execute(
                 """WITH included AS (
                      INSERT INTO member_fees (period_id, member_id, amount_cents)
-                     SELECT ?, m.id, ? FROM members m WHERE m.archived_at IS NULL
+                     SELECT ?, m.id, a.amount FROM members m CROSS JOIN clubs c
+                     CROSS JOIN LATERAL (SELECT CASE WHEN ${AgeSql.minor("m")} THEN COALESCE(?::int, ?::int)
+                                                     WHEN m.is_player THEN COALESCE(?::int, ?::int)
+                                                     ELSE ?::int END AS amount) a
+                     WHERE m.archived_at IS NULL AND a.amount > 0
                      RETURNING member_id)
                    INSERT INTO audit_events (event_type, actor_account_id, target_member_id)
-                   SELECT 'FEE_ASSIGNED', ?, member_id FROM included""", id, amountCents, actor)
+                   SELECT 'FEE_ASSIGNED', ?, member_id FROM included""",
+                id, amounts.children, amounts.base, amounts.players, amounts.base, amounts.base, actor)
             Created.Done(id)
         }
     } catch (failure: DataAccessException) {
@@ -177,6 +201,42 @@ internal class MembershipFees(private val database: DSLContext) {
             if (oldAmount != amountCents) audit(db, "FEE_CHANGED", actor, memberId)
             if (oldPaid != paidOn) audit(db, if (paidOn == null) "FEE_UNPAID" else "FEE_PAID", actor, memberId)
             Change.DONE
+        }
+
+    /**
+     * Marks open fees of the period paid from a bank file (1.46.0, decision 97): each payment names a QR or creditor
+     * reference (spaces and case ignored) and its booking date. Either reference form of a fee matches, so bills
+     * printed before the club changed its account still count. Fees paid already and unknown references only count.
+     */
+    fun markPaid(actor: UUID, periodId: UUID, payments: List<Pair<String, LocalDate>>): Payments =
+        database.transactionResult { configuration ->
+            val db = DSL.using(configuration)
+            if (!lockManager(db, actor)) return@transactionResult Payments.Denied
+            val periodNo = db.fetchOne("SELECT reference_no FROM fee_periods WHERE id = ? FOR NO KEY UPDATE", periodId)
+                ?.get(0, Int::class.java) ?: return@transactionResult Payments.NotFound
+            val fees = db.fetch(
+                "SELECT member_id, reference_no, paid_on FROM member_fees WHERE period_id = ? FOR UPDATE", periodId)
+            val byReference = fees.flatMap { fee ->
+                val number = fee.get("reference_no", Int::class.java)
+                listOf(SwissPayments.qrReference(periodNo, number), SwissPayments.creditorReference(periodNo, number)).map { it to fee }
+            }.toMap()
+            var marked = 0; var alreadyPaid = 0; var unknown = 0
+            val seen = mutableSetOf<UUID>()
+            payments.forEach { (reference, paidOn) ->
+                val fee = byReference[reference.filterNot(Char::isWhitespace).uppercase()]
+                val member = fee?.get("member_id", UUID::class.java)
+                when {
+                    fee == null || member == null -> unknown++
+                    fee.get("paid_on") != null || !seen.add(member) -> alreadyPaid++
+                    else -> {
+                        db.execute("UPDATE member_fees SET paid_on = ?::date WHERE period_id = ? AND member_id = ?",
+                            paidOn.toString(), periodId, member)
+                        audit(db, "FEE_PAID", actor, member)
+                        marked++
+                    }
+                }
+            }
+            Payments.Done(marked, alreadyPaid, unknown)
         }
 
     /** Excludes the member from the period; excluding someone without a fee is a success that audits nothing. */

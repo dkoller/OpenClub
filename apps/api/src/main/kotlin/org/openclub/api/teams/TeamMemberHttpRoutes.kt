@@ -12,6 +12,9 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -27,6 +30,7 @@ import org.openclub.api.members.MemberPageCursor
 import java.util.UUID
 import org.openclub.api.logFailure
 import org.openclub.api.isSameOriginWrite
+import org.openclub.api.receiveJsonObject
 
 /** Team roster names need both live directory and team grants. Mutations need MANAGE_TEAMS. */
 internal fun Application.installTeamMemberHttpRoutes(
@@ -103,6 +107,46 @@ internal fun Application.installTeamMemberHttpRoutes(
         }
         delete("/api/v1/teams/{teamId}/members/{memberId}") {
             call.changeAssignment(sessions, cookies, database, origin, assign = false)
+        }
+        // 1.46.0 (decision 95): the season move, many members into a team at once, optionally out of another.
+        post("/api/v1/teams/{teamId}/bulk-assignments") {
+            call.response.headers.append(HttpHeaders.CacheControl, "no-store")
+            try {
+                val actor = call.actor(sessions, cookies) ?: return@post
+                if (!call.isSameOriginWrite(actor, origin)) return@post call.rejected(HttpStatusCode.Forbidden, "forbidden")
+                val mayManageSomeTeam = database.onDatabaseThread { db ->
+                    db.fetchOne("SELECT ${ActorSql.holdsTeamCapability(null, Capability.MANAGE_TEAMS)}", actor.accountId)
+                        ?.get(0, Boolean::class.java) == true
+                }
+                if (!mayManageSomeTeam) return@post call.rejected(HttpStatusCode.Forbidden, "forbidden")
+                val (teamId, members, from) = try {
+                    val team = UUID.fromString(call.parameters["teamId"])
+                    val body = call.receiveJsonObject(setOf("memberIds", "fromTeamId"), maxBytes = 16 * 1024)
+                    val ids = (body["memberIds"] as? JsonArray ?: throw IllegalArgumentException("memberIds")).map {
+                        UUID.fromString((it as? JsonPrimitive)?.takeIf(JsonPrimitive::isString)?.content ?: throw IllegalArgumentException("id"))
+                    }
+                    require(ids.size in 1..TeamAssignments.MAX_BULK && ids.distinct().size == ids.size) { "memberIds" }
+                    val source = body["fromTeamId"].let { value ->
+                        if (value == JsonNull) null
+                        else UUID.fromString((value as? JsonPrimitive)?.takeIf(JsonPrimitive::isString)?.content ?: throw IllegalArgumentException("from"))
+                    }
+                    require(source != team) { "fromTeamId" }
+                    Triple(team, ids, source)
+                } catch (_: IllegalArgumentException) {
+                    return@post call.rejected(HttpStatusCode.BadRequest, "invalid")
+                }
+                val result = database.onDatabaseThread { TeamAssignments(it).bulk(actor.accountId, teamId, members, from) }
+                    ?: return@post call.rejected(HttpStatusCode.Forbidden, "forbidden")
+                call.respondText(buildJsonObject {
+                    put("added", result.added); put("alreadyIn", result.alreadyIn)
+                    put("removed", result.removed); put("skipped", result.skipped)
+                }.toString(), ContentType.Application.Json)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                call.logFailure(failure)
+                call.rejected(HttpStatusCode.ServiceUnavailable, "unavailable")
+            }
         }
     }
 }

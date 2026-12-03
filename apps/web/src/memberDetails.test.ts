@@ -30,6 +30,14 @@ describe('member details', () => {
     expect('invitation' in parsed).toBe(false)
   })
 
+  it('reads a minor\'s guardians strictly (OpenAPI 1.46.0)', () => {
+    const guardian = { firstName: 'Paula', lastName: 'Parent', email: 'p@example.invalid', phone: null }
+    expect(parseMemberDetails({ ...manager, guardians: [guardian] }).guardians).toEqual([guardian])
+    for (const guardians of [null, {}, [{ ...guardian, id: 'x' }], [{ ...guardian, phone: 1 }], [guardian, guardian, guardian]]) {
+      expect(() => parseMemberDetails({ ...manager, guardians })).toThrow()
+    }
+  })
+
   it('rejects malformed or unexpected bodies', () => {
     for (const bad of [null, [], 'x', {}, { ...manager, id: 1 }, { ...manager, accountId: 'a' },
       { ...manager, email: 3 }, { ...manager, isPlayer: 'yes' }, { ...editor, invitation: { status: 'MAYBE' } },

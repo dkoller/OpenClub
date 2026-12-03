@@ -1,6 +1,7 @@
 package org.openclub.api.teams
 
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 import java.util.UUID
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.ClubCapabilityAccess.Capability
@@ -56,6 +57,35 @@ internal class TeamAssignments(private val database: DSLContext) {
             memberId, teamId, actorAccountId, teamId,
         ) == 1
 
+    /** What a bulk assignment did (1.46.0): new in the team, there already, removed from the other team, skipped. */
+    data class Bulk(val added: Int, val alreadyIn: Int, val removed: Int, val skipped: Int)
+
+    /**
+     * Assigns up to [MAX_BULK] active members to [teamId] at once and, with [fromTeamId], removes them from that team:
+     * the season move of decision 95. Needs MANAGE_TEAMS for the team, and for the other team when moving; null
+     * otherwise (also for an unknown team). Archived or unknown members are skipped. One transaction.
+     */
+    fun bulk(actorAccountId: UUID, teamId: UUID, memberIds: List<UUID>, fromTeamId: UUID?): Bulk? =
+        database.transactionResult { configuration ->
+            val db = DSL.using(configuration)
+            fun manages(team: UUID) = db.fetchOne(
+                "SELECT 1 FROM teams team WHERE team.id = ? AND $MANAGE_ONE_TEAM_GATE FOR SHARE OF team",
+                team, actorAccountId, team) != null
+            if (!manages(teamId) || (fromTeamId != null && !manages(fromTeamId))) return@transactionResult null
+            val ids = memberIds.distinct()
+            val active = db.fetch(
+                "SELECT id FROM members WHERE id = ANY(?::uuid[]) AND archived_at IS NULL ORDER BY id FOR UPDATE",
+                ids.toTypedArray()).map { it.get(0, UUID::class.java) }
+            val added = db.execute(
+                """INSERT INTO member_team_assignments (team_id, member_id)
+                   SELECT ?, id FROM unnest(?::uuid[]) AS id ON CONFLICT DO NOTHING""",
+                teamId, active.toTypedArray())
+            val removed = if (fromTeamId == null) 0 else db.execute(
+                "DELETE FROM member_team_assignments WHERE team_id = ? AND member_id = ANY(?::uuid[])",
+                fromTeamId, active.toTypedArray())
+            Bulk(added, active.size - added, removed, ids.size - active.size)
+        }
+
     fun unassign(actorAccountId: UUID, teamId: UUID, memberId: UUID): Boolean =
         database.execute(
             """DELETE FROM member_team_assignments
@@ -80,6 +110,8 @@ internal class TeamAssignments(private val database: DSLContext) {
         }
 
     companion object {
+        const val MAX_BULK = 200
+
         /** Trimmed 1..200 characters; also applied at the HTTP boundary so bad names are a 400. */
         fun validName(name: String): String =
             name.trim().also { require(it.length in 1..200) { "Invalid team name" } }

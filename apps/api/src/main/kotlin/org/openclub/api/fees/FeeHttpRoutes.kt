@@ -11,6 +11,7 @@ import io.ktor.server.routing.patch
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.routing
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -56,6 +57,8 @@ internal fun Application.installFeeHttpRoutes(
                             put("dueDate", period.dueDate.toString()); put("amountCents", period.amountCents)
                             put("members", period.members); put("paid", period.paid)
                             put("totalCents", period.totalCents); put("paidCents", period.paidCents)
+                            put("childAmountCents", period.childAmountCents?.let(::JsonPrimitive) ?: JsonNull)
+                            put("playerAmountCents", period.playerAmountCents?.let(::JsonPrimitive) ?: JsonNull)
                         }) }
                     })
                 })
@@ -64,8 +67,11 @@ internal fun Application.installFeeHttpRoutes(
         post("/api/v1/fee-periods") {
             call.guarded(sessions, cookies, origin, database, Capability.MANAGE_FEES) { actor ->
                 val (name, due, amount) = try {
-                    val body = call.receiveJsonObject(setOf("name", "dueDate", "amountCents"))
-                    Triple(body.name(), body.dueDate(), body.amount("amountCents"))
+                    val body = call.receiveJsonObject(setOf("name", "dueDate", "amountCents"), setOf("childAmountCents", "playerAmountCents"))
+                    // 1.46.0: optional group amounts; null or absent means the base amount.
+                    fun group(key: String) = if (body[key] == null || body[key] == JsonNull) null else body.amount(key)
+                    Triple(body.name(), body.dueDate(),
+                        MembershipFees.Amounts(body.amount("amountCents"), group("childAmountCents"), group("playerAmountCents")))
                 } catch (_: IllegalArgumentException) {
                     return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
                 } catch (_: DateTimeException) {
@@ -133,6 +139,34 @@ internal fun Application.installFeeHttpRoutes(
                 }
             }
         }
+        // 1.46.0 (decision 97): the browser reads the bank file and sends only the references it matched.
+        post("/api/v1/fee-periods/{periodId}/payments") {
+            call.guarded(sessions, cookies, origin, database, Capability.MANAGE_FEES) { actor ->
+                val period = call.uuid("periodId") ?: return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
+                val payments = try {
+                    val items = call.receiveJsonObject(setOf("payments"), maxBytes = 64 * 1024)["payments"] as? JsonArray ?: throw IllegalArgumentException("payments")
+                    require(items.size in 1..MAX_PAYMENTS) { "payments" }
+                    items.map { item ->
+                        val payment = item as? JsonObject ?: throw IllegalArgumentException("payment")
+                        require(payment.keys == setOf("reference", "paidOn")) { "payment" }
+                        val reference = payment.requiredString("reference")
+                        require(reference.length in 1..40 && reference.all { it.isLetterOrDigit() && it.code < 128 || it == ' ' }) { "reference" }
+                        reference to payment.date("paidOn")
+                    }
+                } catch (_: IllegalArgumentException) {
+                    return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
+                } catch (_: DateTimeException) {
+                    return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
+                }
+                when (val result = database.onDatabaseThread { MembershipFees(it).markPaid(actor.accountId, period, payments) }) {
+                    is MembershipFees.Payments.Done -> call.respondJson(buildJsonObject {
+                        put("marked", result.marked); put("alreadyPaid", result.alreadyPaid); put("unknown", result.unknown)
+                    })
+                    MembershipFees.Payments.NotFound -> call.refuse(HttpStatusCode.NotFound, "not_found")
+                    MembershipFees.Payments.Denied -> call.refuse(HttpStatusCode.Forbidden, "forbidden")
+                }
+            }
+        }
         put("/api/v1/fee-periods/{periodId}/fees/{memberId}") {
             call.guarded(sessions, cookies, origin, database, Capability.MANAGE_FEES) { actor ->
                 val period = call.uuid("periodId")
@@ -177,6 +211,9 @@ internal fun Application.installFeeHttpRoutes(
         }
     }
 }
+
+/** At most this many payments per bank file request (1.46.0). */
+private const val MAX_PAYMENTS = 500
 
 private fun ApplicationCall.uuid(name: String): UUID? = runCatching { UUID.fromString(parameters[name]) }.getOrNull()
 

@@ -5,7 +5,7 @@ export const memberListExportPath = (language: Language) => '/api/v1/members/exp
 
 export type ImportStatus = 'OK' | 'DUPLICATE' | 'INVALID'
 export type ImportProblem = 'FIRST_NAME' | 'LAST_NAME' | 'DATE_OF_BIRTH' | 'EMAIL' | 'PHONE' | 'GENDER' | 'PLAYER' |
-  'ADULT_CONTACTS' | 'GENDER_REQUIRED' | 'DUPLICATE_IN_FILE'
+  'ADULT_CONTACTS' | 'GENDER_REQUIRED' | 'DUPLICATE_IN_FILE' | 'TEAM'
 export type ImportResult = {
   rows: { line: number; firstName: string; lastName: string; status: ImportStatus; problems: ImportProblem[] }[]
   counts: { ok: number; duplicate: number; invalid: number }
@@ -13,7 +13,7 @@ export type ImportResult = {
 }
 
 const problems = new Set(['FIRST_NAME', 'LAST_NAME', 'DATE_OF_BIRTH', 'EMAIL', 'PHONE', 'GENDER', 'PLAYER',
-  'ADULT_CONTACTS', 'GENDER_REQUIRED', 'DUPLICATE_IN_FILE'])
+  'ADULT_CONTACTS', 'GENDER_REQUIRED', 'DUPLICATE_IN_FILE', 'TEAM'])
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 const count = (value: unknown) => typeof value === 'number' && Number.isInteger(value) && value >= 0

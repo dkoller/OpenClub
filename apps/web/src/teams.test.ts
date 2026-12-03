@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { changeAssignment, createTeam, deleteTeam, readRoster, readTeams, renameTeam, rosterPath } from './teams'
+import { assignInBulk, changeAssignment, createTeam, deleteTeam, readRoster, readTeams, readWholeRoster, renameTeam, rosterPath } from './teams'
 
 const csrf = 'x'.repeat(43)
 const json = (status: number, body?: unknown) =>
@@ -53,5 +53,25 @@ describe('team writes', () => {
       .toBe('denied')
     await expect(changeAssignment('t1', 'm1', 'DELETE', csrf, vi.fn().mockResolvedValue({ ok: false, status: 409 })))
       .rejects.toThrow()
+  })
+})
+
+describe('the season move (1.46.0)', () => {
+  const answer = (status: number, body?: unknown) => ({ ok: status >= 200 && status < 300, status, json: async () => body })
+  it('sends the members and the other team, and reads the counts strictly', async () => {
+    const request = vi.fn().mockResolvedValue(answer(200, { added: 2, alreadyIn: 0, removed: 2, skipped: 0 }))
+    expect(await assignInBulk('t/1', ['a', 'b'], 'u', 'c', request)).toEqual({ added: 2, alreadyIn: 0, removed: 2, skipped: 0 })
+    expect(request.mock.calls[0][0]).toBe('/api/v1/teams/t%2F1/bulk-assignments')
+    expect(request.mock.calls[0][1]).toMatchObject({ method: 'POST', body: '{"memberIds":["a","b"],"fromTeamId":"u"}' })
+    expect(await assignInBulk('t', ['a'], null, 'c', vi.fn().mockResolvedValue(answer(403)))).toBe('denied')
+    await expect(assignInBulk('t', ['a'], null, 'c', vi.fn().mockResolvedValue(answer(200, { added: 1 })))).rejects.toThrow()
+  })
+
+  it('reads a whole roster page after page', async () => {
+    const request = vi.fn()
+      .mockResolvedValueOnce(answer(200, { items: [{ id: 'a', firstName: 'A', lastName: 'X' }], nextCursor: 'n' }))
+      .mockResolvedValueOnce(answer(200, { items: [{ id: 'b', firstName: 'B', lastName: 'X' }] }))
+    expect((await readWholeRoster('t', undefined, request) as { id: string }[]).map(person => person.id)).toEqual(['a', 'b'])
+    expect(request.mock.calls[1][0]).toContain('cursor=n')
   })
 })
