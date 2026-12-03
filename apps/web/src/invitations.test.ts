@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { acceptInvitation, accountLinkPath, createInvitation, invitationLink, invitationPath, revokeInvitation,
+import { acceptInvitation, accountLinkPath, createInvitation, invitationLink, invitationPath, inviteEveryone, revokeInvitation,
   secretFromHash, unlinkAccount } from './invitations'
 
 const csrf = 'x'.repeat(43)
@@ -21,15 +21,32 @@ describe('invitation requests', () => {
   })
 
   it('creates an invitation with CSRF and maps outcomes', async () => {
-    const ok = vi.fn().mockResolvedValue(res(201, { secret, expiresAt: '2026-01-01T00:00:00Z' }))
-    expect(await createInvitation('m1', csrf, ok)).toEqual({ secret, expiresAt: '2026-01-01T00:00:00Z' })
-    expect(ok.mock.calls[0][1]).toMatchObject({ method: 'POST', headers: { 'X-CSRF-Token': csrf } })
+    const ok = vi.fn().mockResolvedValue(res(201, { secret, expiresAt: '2026-01-01T00:00:00Z', emailed: false }))
+    expect(await createInvitation('m1', csrf, ok)).toEqual({ secret, expiresAt: '2026-01-01T00:00:00Z', emailed: false })
+    expect(ok.mock.calls[0][1]).toMatchObject({ method: 'POST', headers: { 'X-CSRF-Token': csrf }, body: undefined })
+    const mailed = vi.fn().mockResolvedValue(res(201, { secret, expiresAt: '2026-01-01T00:00:00Z', emailed: true }))
+    expect(await createInvitation('m1', csrf, mailed, { sendEmail: true, guardianOf: ['k1'] })).toMatchObject({ emailed: true })
+    expect(mailed.mock.calls[0][1]).toMatchObject({ headers: { 'X-CSRF-Token': csrf, 'Content-Type': 'application/json' },
+      body: '{"sendEmail":true,"guardianOf":["k1"]}' })
+    for (const code of ['guardian', 'no_email', 'email_off'] as const) {
+      expect(await createInvitation('m1', csrf, vi.fn().mockResolvedValue(res(409, { code })))).toBe(code)
+    }
     expect(await createInvitation('m1', csrf, vi.fn().mockResolvedValue(res(403)))).toBe('denied')
     expect(await createInvitation('m1', csrf, vi.fn().mockResolvedValue(res(401)))).toBe('denied')
     expect(await createInvitation('m1', csrf, vi.fn().mockResolvedValue(res(409)))).toBe('conflict')
-    for (const bad of [res(503), res(201, {}), res(201, null), res(201, { secret: 'short', expiresAt: 'x' })]) {
+    for (const bad of [res(503), res(201, {}), res(201, null), res(201, { secret: 'short', expiresAt: 'x', emailed: false }),
+      res(201, { secret, expiresAt: '2026-01-01T00:00:00Z' })]) {
       await expect(createInvitation('m1', csrf, vi.fn().mockResolvedValue(bad))).rejects.toThrow()
     }
+  })
+
+  it('invites everyone by email and reads the counts strictly', async () => {
+    const ok = vi.fn().mockResolvedValue(res(200, { sent: 3, alreadyInvited: 1, withoutEmail: 0 }))
+    expect(await inviteEveryone(csrf, ok)).toEqual({ sent: 3, alreadyInvited: 1, withoutEmail: 0 })
+    expect(ok.mock.calls[0]).toEqual(['/api/v1/invitations/bulk', expect.objectContaining({ method: 'POST', headers: { 'X-CSRF-Token': csrf } })])
+    expect(await inviteEveryone(csrf, vi.fn().mockResolvedValue(res(409, { code: 'email_off' })))).toBe('email_off')
+    expect(await inviteEveryone(csrf, vi.fn().mockResolvedValue(res(403)))).toBe('denied')
+    await expect(inviteEveryone(csrf, vi.fn().mockResolvedValue(res(200, { sent: 1 })))).rejects.toThrow()
   })
 
   it('revokes and unlinks with CSRF and maps outcomes', async () => {

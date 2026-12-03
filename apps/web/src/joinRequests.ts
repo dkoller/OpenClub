@@ -3,12 +3,16 @@ export type JoinForm = { open: boolean; teams: { id: string; name: string }[] }
 export type Application = {
   kind: 'SELF' | 'CHILD'; firstName: string; lastName: string; dateOfBirth: string; email: string; phone: string
   parentFirstName: string | null; parentLastName: string | null; teamId: string | null; message: string | null
+  /** CHILD only (1.45.0): with it, accepting creates the parent's member record and invites them. */
+  parentDateOfBirth: string | null
 }
 export type JoinRequest = {
   id: string; createdAt: string; kind: 'SELF' | 'CHILD'; firstName: string; lastName: string; dateOfBirth: string
   email: string; phone: string; parentFirstName: string | null; parentLastName: string | null; teamName: string | null
-  message: string | null
+  message: string | null; parentDateOfBirth: string | null
 }
+/** What accepting did (1.45.0): the parent found or created for a child, and whether an invitation was emailed. */
+export type Accepted = { parentMemberId: string | null; invitationEmailed: boolean }
 
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -69,21 +73,25 @@ export async function readJoinRequests(request: typeof fetch = fetch): Promise<J
   if (!response.ok) throw new Error('Requests unavailable')
   const body: unknown = await response.json()
   const fields = ['id', 'createdAt', 'kind', 'firstName', 'lastName', 'dateOfBirth', 'email', 'phone', 'parentFirstName',
-    'parentLastName', 'teamName', 'message']
+    'parentLastName', 'parentDateOfBirth', 'teamName', 'message']
   if (!record(body) || !keys(body, ['items']) || !Array.isArray(body.items) || !body.items.every(item => record(item) &&
     keys(item, fields) && ['SELF', 'CHILD'].includes(item.kind as string) &&
     ['id', 'createdAt', 'firstName', 'lastName', 'dateOfBirth', 'email', 'phone'].every(key => text(item[key])) &&
-    ['parentFirstName', 'parentLastName', 'teamName', 'message'].every(key => textOrNull(item[key])))) throw new Error('Invalid requests')
+    ['parentFirstName', 'parentLastName', 'parentDateOfBirth', 'teamName', 'message'].every(key => textOrNull(item[key])))) throw new Error('Invalid requests')
   return body.items as JoinRequest[]
 }
 
 /** 'rejected': the member cannot be created as requested; 'gone': handled meanwhile. */
 export async function acceptJoinRequest(id: string, csrfToken: string, request: typeof fetch = fetch):
-  Promise<'ok' | 'rejected' | 'gone' | 'denied'> {
+  Promise<Accepted | 'rejected' | 'gone' | 'denied'> {
   const response = await request('/api/v1/join-requests/' + encodeURIComponent(id) + '/accept', {
     method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': csrfToken },
   })
-  if (response.status === 201) return 'ok'
+  if (response.status === 201) {
+    const body: unknown = await response.json()
+    if (!record(body) || !textOrNull(body.parentMemberId) || typeof body.invitationEmailed !== 'boolean') throw new Error('Invalid answer')
+    return { parentMemberId: body.parentMemberId as string | null, invitationEmailed: body.invitationEmailed }
+  }
   if (response.status === 409) return 'rejected'
   if (response.status === 404) return 'gone'
   if (response.status === 401 || response.status === 403) return 'denied'

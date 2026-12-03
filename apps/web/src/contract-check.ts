@@ -18,7 +18,8 @@ import type { AttendanceList, AttendanceStatistics, EventInput, MyEvent, TeamEve
 import type { Fee, FeePeriod, MyFee, PaymentDetails, PaymentDetailsInput } from './fees'
 import type { GrantHolder } from './grants'
 import type { HelperDutyOverview, MyHelperDuty } from './helperDuty'
-import type { JoinForm, JoinRequest } from './joinRequests'
+import type { BulkInvitations, Invitation, InvitationOptions } from './invitations'
+import type { Accepted, Application, JoinForm, JoinRequest } from './joinRequests'
 import type { ArchivedMember, Member } from './members'
 import type { MemberDetails } from './memberDetails'
 import type { ImportResult } from './memberList'
@@ -63,6 +64,7 @@ export type ContractCheck = [
   Expect<Reads<'answerOpenEvents', { answered: number; skipped: number }>>,
   Expect<Reads<'listPublicMemberNames', PublicName[]>>,
   Expect<Reads<'getJoinRequestForm', JoinForm>>,
+  Expect<Sends<'submitJoinRequest', Application & { acceptedPrivacyNotice: true; website: string }>>,
   // Teams and events
   Expect<Reads<'listLocalTeams', { items: Team[] }>>,
   Expect<Reads<'listTeamEvents', { items: TeamEvent[] }>>,
@@ -90,6 +92,10 @@ export type ContractCheck = [
   Expect<Reads<'listRoleHolders', { items: RoleHolder[] }>>,
   Expect<Reads<'listGrantOverview', { items: GrantHolder[] }>>,
   Expect<Reads<'listJoinRequests', { items: JoinRequest[] }>>,
+  Expect<Reads<'acceptJoinRequest', Accepted>>,
+  Expect<Reads<'createLocalMemberInvitation', Invitation>>,
+  Expect<Sends<'createLocalMemberInvitation', InvitationOptions>>,
+  Expect<Reads<'inviteAllByEmail', BulkInvitations>>,
   Expect<Reads<'listFeePeriods', { items: FeePeriod[] }>>,
   Expect<Reads<'listFees', { items: Fee[] }>>,
   Expect<Reads<'getPaymentDetails', PaymentDetails>>,

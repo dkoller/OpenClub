@@ -166,6 +166,8 @@ class JoinRequestHttpTest {
             "adult too young" to adult().replace("1990-05-01", "$childBirth"),
             "parent missing" to child().replace(""","parentFirstName":"Pat","parentLastName":"Applicant"""", ""),
             "parent for an adult" to adult(extra = ""","parentFirstName":"Pat","parentLastName":"X""""),
+            "parent birth date for an adult" to adult(extra = ""","parentDateOfBirth":"1980-01-01""""),
+            "parent birth date not a date" to child().replace(""""website":""""", """"parentDateOfBirth":"1.1.1980","website":"""""),
             "unknown key" to adult(extra = ""","ip":"1.2.3.4""""), "bad email" to adult().replace("ada@join", "ada join"),
             "unknown team" to adult().replace("$team", "${UUID.randomUUID()}"))) {
             expect(label, send(HttpMethod.Post, path, null, body, forwardedFor = "198.51.100.${label.length}"), HttpStatusCode.BadRequest)
@@ -198,7 +200,7 @@ class JoinRequestHttpTest {
         val adultRequest = items.single { it.getValue("kind").jsonPrimitive.content == "SELF" }
         val childRequest = items.single { it.getValue("kind").jsonPrimitive.content == "CHILD" }
         assertEquals(setOf("id", "createdAt", "kind", "firstName", "lastName", "dateOfBirth", "email", "phone", "parentFirstName",
-            "parentLastName", "teamName", "message"), adultRequest.keys)
+            "parentLastName", "parentDateOfBirth", "teamName", "message"), adultRequest.keys)
         assertEquals("Pat", childRequest.getValue("parentFirstName").jsonPrimitive.content)
 
         val adultId = adultRequest.getValue("id").jsonPrimitive.content

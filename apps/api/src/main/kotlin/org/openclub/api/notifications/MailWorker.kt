@@ -81,7 +81,10 @@ internal object MailWorker {
                         ORDER BY next_attempt_at, id LIMIT ? FOR UPDATE SKIP LOCKED)
            UPDATE email_outbox o SET attempts = o.attempts + 1, next_attempt_at = now() + INTERVAL '30 minutes'
            FROM due, members m WHERE o.id = due.id AND m.id = o.member_id
-           RETURNING o.id, o.subject, o.body, o.attempts, CASE WHEN ${ActorSql.activeVerified("m")} THEN m.email END AS address""",
+           -- An invitation (1.45.0) goes to a member who has no sign-in yet, while active and still unlinked.
+           RETURNING o.id, o.subject, o.body, o.attempts,
+                     CASE WHEN o.kind = 'INVITATION' THEN (CASE WHEN m.archived_at IS NULL AND m.account_id IS NULL THEN m.email END)
+                          WHEN ${ActorSql.activeVerified("m")} THEN m.email END AS address""",
         MAX_ATTEMPTS, limit).map {
         Claimed(it.get("id", UUID::class.java), it.get("subject", String::class.java), it.get("body", String::class.java),
             it.get("attempts", Int::class.java), it.get("address", String::class.java))
@@ -106,12 +109,13 @@ internal object MailWorker {
 
     /**
      * Records what [deliver] did. A sent message keeps only its subject (for the push inbox); a skipped one is not tried
-     * again; a failed one waits per [backoff], and after [MAX_ATTEMPTS] it is given up and its text cleared.
+     * again and loses its text too; a failed one waits per [backoff], and after [MAX_ATTEMPTS] it is given up and its text cleared.
      */
     fun settle(db: DSLContext, message: Claimed, result: Result) {
         when (result) {
             Result.SENT -> db.execute("UPDATE email_outbox SET sent_at = now(), body = '' WHERE id = ?", message.id)
-            Result.SKIPPED -> db.execute("UPDATE email_outbox SET attempts = ? WHERE id = ?", MAX_ATTEMPTS, message.id)
+            // The text goes too: an invitation's carries its one-time link (1.45.0).
+            Result.SKIPPED -> db.execute("UPDATE email_outbox SET attempts = ?, body = '' WHERE id = ?", MAX_ATTEMPTS, message.id)
             Result.FAILED -> if (message.attempts >= MAX_ATTEMPTS) {
                 db.execute("UPDATE email_outbox SET failed_at = now(), body = '' WHERE id = ?", message.id)
             } else {
