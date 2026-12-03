@@ -44,12 +44,20 @@ tasks*): *Invitations and accounts*, *Guardians*, *Club roles* (with `MANAGE_PER
 
 ## Invitations and sign-in
 
-1. *Invitations and accounts*: find the member, *Create invitation*, copy the link (shown once, valid seven days, works
-   once) and send it through a channel you trust.
-2. *Revoke invitation* cancels it. *Unlink account* disconnects a sign-in and ends the session at once; it needs
+1. *Invitations and accounts*: find the member, *Create invitation*. When the club sends email, *Send by email* is ticked
+   and the member gets the link with a short explanation; the link is also shown once here (valid seven days, works
+   once), so you can send it through another channel you trust.
+2. For a parent, tick their children under *Children this person becomes guardian of on accepting* (children without a
+   guardian, those with the same last name first; *Show all children without a guardian* for other names) and confirm
+   that you checked the relationship. Accepting the invitation makes the parent the guardian.
+3. *Invite everyone without a sign-in* (only when the club sends email) emails an invitation to every adult member who
+   does not sign in yet and has no open invitation, then shows how many were sent, already invited or without an
+   address.
+4. *Revoke invitation* cancels it. *Unlink account* disconnects a sign-in and ends the session at once; it needs
    `MANAGE_PERMISSIONS` and the *Administrator* role.
 
-Minors and archived members cannot be invited.
+Minors and archived members cannot be invited. The invitation email tells people to register at the sign-in page
+first if they have no sign-in yet.
 
 ![Members → Invitations and accounts](images/admin-members-invitations.png)
 
@@ -67,7 +75,10 @@ adult age, on archiving or when the guardian's sign-in is unlinked. A guardiansh
 *Join requests*: tick *Public application form is on* to show *Join the club* on the signed-out page. Each application is a card
 with the person, the wished team, the contacts and the message. *Accept* creates the member (and puts them in the
 wished team); *Decline* (then *Really decline and delete*) deletes the application. Unhandled applications are deleted after
-60 days. For a child, link the parent as guardian afterwards.
+60 days. When the club sends email, accepting an adult also emails them an invitation. For a child, accepting confirms
+that you checked the relationship: a member who already signs in with the parent's address becomes the guardian at
+once; otherwise the parent is created from the form (with their date of birth) and invited by email as guardian. The
+message after *Accept* says which happened; if it says nothing about the parent, link the guardian by hand.
 
 ![Join requests](images/admin-join-requests.png)
 

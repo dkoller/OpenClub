@@ -1,0 +1,271 @@
+package org.openclub.api.members
+
+import io.ktor.client.request.header
+import io.ktor.client.request.request
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.testing.ApplicationTestBuilder
+import io.ktor.server.testing.testApplication
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.jooq.DSLContext
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import org.openclub.api.auth.ActiveSession
+import org.openclub.api.auth.AuthCookiePolicy
+import org.openclub.api.auth.BrowserSessionOperations
+import org.openclub.api.auth.LogoutResult
+import org.openclub.api.checkContract
+import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.module
+import org.openclub.api.notifications.MailConfig
+import org.openclub.api.notifications.MailWorker
+import org.openclub.api.notifications.Notifier
+import java.util.UUID
+
+/**
+ * OpenAPI 1.45.0 (decisions 90-92): invitations by email, singly and in bulk; an invitation that makes the invitee a
+ * guardian on acceptance; a child's join request that creates and invites the parent.
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class InvitationJourneyHttpTest {
+    private var database: DatabaseRuntime? = null
+    private val club = UUID.randomUUID()
+    private val origin = "http://localhost:5173"
+    private val csrf = "x".repeat(43)
+    private val cookies = AuthCookiePolicy.localDevelopment()
+    private val accounts = mutableMapOf<String, UUID>()
+    private val members = mutableListOf<UUID>()
+    private val notifier = Notifier(requireNotNull(MailConfig.fromEnvironment(mapOf(
+        "OPENCLUB_SMTP_HOST" to "mail.example.invalid", "OPENCLUB_SMTP_USERNAME" to "u", "OPENCLUB_SMTP_PASSWORD" to "p",
+        "OPENCLUB_SMTP_FROM" to "club@example.invalid"))), origin)
+    private val sessions = object : BrowserSessionOperations {
+        override suspend fun read(handle: String?): ActiveSession? = accounts[handle]?.let { ActiveSession(it, csrf) }
+        override suspend fun logout(handle: String?, csrfToken: String?) = LogoutResult.UNAUTHENTICATED
+    }
+
+    private fun <T> sql(block: (DSLContext) -> T): T = runBlocking { requireNotNull(database).onDatabaseThread(block) }
+
+    @BeforeAll
+    fun fixture() {
+        val env = System.getenv()
+        assumeTrue(!env["DB_URL"].isNullOrBlank(), "Requires PostgreSQL")
+        database = requireNotNull(DatabaseRuntime.openIfConfigured(env))
+        sql { tx ->
+            tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Journey Club', ?)", club, "journey-$club")
+            for (handle in listOf("editor", "plain", "parent", "linked-parent")) account(tx, handle)
+            val editor = member(tx, "Edi", "Tor", "1980-01-01", "editor@journey.example.invalid", accounts.getValue("editor"), "ADMIN")
+            member(tx, "Plain", "Member", "1981-01-01", "plain@journey.example.invalid", accounts.getValue("plain"))
+            member(tx, "Linda", "Linked", "1982-01-01", "linked@journey.example.invalid", accounts.getValue("linked-parent"))
+            tx.execute("INSERT INTO club_capability_grants VALUES (?, 'EDIT_MEMBERS')", editor)
+        }
+    }
+
+    @AfterAll
+    fun cleanup() {
+        val db = database ?: return
+        runBlocking {
+            db.onDatabaseThread { tx ->
+                val ids = tx.fetch("SELECT id FROM members WHERE email LIKE '%@journey.example.invalid' OR last_name = 'Journeykid'")
+                    .map { it.get(0, UUID::class.java) } + members
+                tx.execute("DELETE FROM join_requests WHERE email LIKE '%@journey.example.invalid'")
+                tx.execute("DELETE FROM email_outbox WHERE member_id = ANY(?::uuid[])", ids.toTypedArray())
+                tx.execute("DELETE FROM audit_events WHERE target_member_id = ANY(?::uuid[])", ids.toTypedArray())
+                tx.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", ids.toTypedArray())
+                tx.execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", accounts.values.toTypedArray())
+                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+            }
+        }
+        db.close()
+        database = null
+    }
+
+    private fun account(tx: DSLContext, handle: String) = UUID.randomUUID().also { account ->
+        accounts[handle] = account
+        tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
+        tx.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
+                      VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "journey-$account")
+    }
+
+    private fun member(
+        tx: DSLContext, first: String, last: String, born: String, email: String?, account: UUID? = null, role: String = "MEMBER",
+    ) = UUID.randomUUID().also {
+        members += it
+        tx.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
+                      VALUES (?, ?, ?, ?, ?::date, ?, ?, ?)""", it, account, first, last, born, email,
+            if (email == null) null else "+41000000000", role)
+    }
+
+    private fun child(first: String) = sql { member(it, first, "Journeykid", "2016-05-05", null) }
+
+    private fun app(withMail: Boolean = true, block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
+        application { checkContract()
+            module(sessions = sessions, cookiePolicy = cookies, publicOrigin = origin, database = requireNotNull(database),
+                notifier = if (withMail) notifier else Notifier.DISABLED)
+        }
+        block()
+    }
+
+    private suspend fun ApplicationTestBuilder.send(method: HttpMethod, path: String, handle: String, body: String? = null): HttpResponse =
+        client.request(path) {
+            this.method = method
+            header(HttpHeaders.Cookie, "${cookies.sessionName}=$handle")
+            header(HttpHeaders.Origin, origin)
+            header("X-CSRF-Token", csrf)
+            if (body != null) { header(HttpHeaders.ContentType, "application/json"); setBody(body) }
+        }
+
+    private suspend fun HttpResponse.json(): JsonObject = Json.parseToJsonElement(bodyAsText()).jsonObject
+
+    private fun invitationMails(member: UUID): List<String> = sql { db ->
+        db.fetch("SELECT body FROM email_outbox WHERE member_id = ? AND kind = 'INVITATION' ORDER BY created_at", member)
+            .map { it.get(0, String::class.java) }
+    }
+
+    @Test
+    fun anInvitationGoesOutByEmailAndMakesTheInviteeAGuardian() = app {
+        val parent = sql { member(it, "Paula", "Parent", "1984-02-02", "paula@journey.example.invalid") }
+        val lea = child("Lea")
+        val adult = sql { member(it, "Adam", "Adult", "1983-03-03", "adam@journey.example.invalid") }
+        val full = child("Full")
+        sql { db ->
+            listOf("1970-01-01", "1971-01-01").forEach { born ->
+                val guardian = member(db, "G", "Uardian", born, "g$born@journey.example.invalid", account(db, "g$born"))
+                db.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)", full, guardian)
+            }
+        }
+        val path = "/api/v1/members/$parent/invitation"
+        // A child with two guardians, an adult in place of a child, and the member themselves are refused.
+        for (bad in listOf(full, adult, parent)) {
+            val refused = send(HttpMethod.Post, path, "editor", """{"sendEmail":true,"guardianOf":["$bad"]}""")
+            assertEquals(HttpStatusCode.Conflict, refused.status)
+            assertEquals("guardian", refused.json().getValue("code").jsonPrimitive.content)
+        }
+        assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Post, path, "editor", """{"guardianOf":"$lea"}""").status)
+        assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Post, path, "editor", """{"sendEmail":"yes"}""").status)
+        assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Post, path, "plain", """{"sendEmail":true}""").status)
+
+        val created = send(HttpMethod.Post, path, "editor", """{"sendEmail":true,"guardianOf":["$lea"]}""")
+        assertEquals(HttpStatusCode.Created, created.status)
+        val body = created.json()
+        assertTrue(body.getValue("emailed").jsonPrimitive.boolean)
+        val secret = body.getValue("secret").jsonPrimitive.content
+        val mail = invitationMails(parent).single()
+        assertTrue(mail.contains("$origin/#invite=$secret"), "the email carries the link")
+        assertTrue(mail.contains("Lea"), "and names the child")
+        // The worker addresses an invitation to the not-yet-linked member, and to nobody once linked.
+        assertEquals("paula@journey.example.invalid", sql { db -> MailWorker.claim(db, 1000) }
+            .single { it.body.contains(secret) }.address)
+
+        sql { account(it, "paula") }
+        assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Post, "/api/v1/invitations/accept", "paula", """{"secret":"$secret"}""").status)
+        assertEquals(1, sql { db ->
+            db.fetchValue("SELECT count(*) FROM member_guardianships WHERE minor_member_id = ? AND guardian_member_id = ?", lea, parent) as Number
+        }.toInt(), "accepting made Paula Lea's guardian")
+        assertEquals(1, sql { db ->
+            db.fetchValue("SELECT count(*) FROM audit_events WHERE event_type = 'GUARDIAN_LINKED' AND target_member_id = ? AND actor_account_id = ?",
+                lea, accounts.getValue("editor")) as Number
+        }.toInt(), "audited with the attesting editor as actor")
+        sql { it.execute("UPDATE email_outbox SET next_attempt_at = now(), attempts = 1 WHERE member_id = ? AND kind = 'INVITATION'", parent) }
+        assertNull(sql { db -> MailWorker.claim(db, 1000) }.single { it.body.contains(secret) }.address,
+            "a linked member gets no invitation email")
+    }
+
+    @Test
+    fun sendingByEmailNeedsAClubThatSendsEmail() {
+        val quiet = sql { member(it, "Quinn", "Quiet", "1985-04-04", "quinn@journey.example.invalid") }
+        val someone = sql { member(it, "Sam", "Someone", "1986-05-05", "sam@journey.example.invalid") }
+        app {
+            // Without a body: the link only, as before, and nothing is emailed.
+            val plain = send(HttpMethod.Post, "/api/v1/members/$quiet/invitation", "editor")
+            assertEquals(HttpStatusCode.Created, plain.status)
+            assertFalse(plain.json().getValue("emailed").jsonPrimitive.boolean)
+            assertEquals(0, invitationMails(quiet).size)
+        }
+        app(withMail = false) {
+            val off = send(HttpMethod.Post, "/api/v1/members/$someone/invitation", "editor", """{"sendEmail":true}""")
+            assertEquals("email_off", off.json().getValue("code").jsonPrimitive.content)
+            assertEquals(HttpStatusCode.Conflict, send(HttpMethod.Post, "/api/v1/invitations/bulk", "editor").status)
+        }
+    }
+
+    @Test
+    fun everyoneWhoCanBeInvitedIsInvitedOnce() = app {
+        val first = sql { member(it, "Bea", "Bulk", "1987-06-06", "bea@journey.example.invalid") }
+        val minor = child("Bulkkid")
+        assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Post, "/api/v1/invitations/bulk", "plain").status)
+        val result = send(HttpMethod.Post, "/api/v1/invitations/bulk", "editor")
+        assertEquals(HttpStatusCode.OK, result.status)
+        val counts = result.json()
+        assertTrue(counts.getValue("sent").jsonPrimitive.int >= 1)
+        assertTrue(counts.getValue("withoutEmail").jsonPrimitive.int >= 0)
+        assertEquals(1, invitationMails(first).size)
+        assertEquals(0, invitationMails(sql { db ->
+            db.fetchValue("SELECT id FROM members WHERE email = 'plain@journey.example.invalid'") as UUID
+        }).size, "a member who signs in already is not invited")
+        assertEquals(0, invitationMails(minor).size, "children are never invited")
+        val again = send(HttpMethod.Post, "/api/v1/invitations/bulk", "editor").json()
+        assertEquals(0, again.getValue("sent").jsonPrimitive.int, "a second run invites nobody twice")
+        assertEquals(1, invitationMails(first).size)
+    }
+
+    @Test
+    fun aChildsJoinRequestCreatesAndInvitesTheParent() = app {
+        sql { it.execute("UPDATE clubs SET join_requests_open = TRUE") }
+        suspend fun apply(email: String, parentBirth: String?, kid: String = "Mia") = client.request("/api/v1/public/join-requests") {
+            method = HttpMethod.Post
+            header(HttpHeaders.Origin, origin)
+            header(HttpHeaders.ContentType, "application/json")
+            setBody("""{"kind":"CHILD","firstName":"$kid","lastName":"Journeykid","dateOfBirth":"2017-01-01","email":"$email",
+                "phone":"+41790000000","parentFirstName":"Pia","parentLastName":"Journeyparent",
+                ${parentBirth?.let { "\"parentDateOfBirth\":\"$it\"," } ?: ""}"acceptedPrivacyNotice":true,"website":""}""")
+        }
+        fun requestId(email: String) = sql { db -> db.fetchValue("SELECT id FROM join_requests WHERE email = ?", email) as UUID }
+
+        // A parent's birth date that is not of adult age is refused.
+        assertEquals(HttpStatusCode.BadRequest, apply("young@journey.example.invalid", "2015-01-01").status)
+
+        // A new parent: created, and invited by email as the child's guardian.
+        assertEquals(HttpStatusCode.Accepted, apply("pia@journey.example.invalid", "1988-08-08").status)
+        val listed = send(HttpMethod.Get, "/api/v1/join-requests", "editor")
+        assertTrue(listed.bodyAsText().contains("\"parentDateOfBirth\":\"1988-08-08\""))
+        val accepted = send(HttpMethod.Post, "/api/v1/join-requests/${requestId("pia@journey.example.invalid")}/accept", "editor").json()
+        val parent = UUID.fromString(accepted.getValue("parentMemberId").jsonPrimitive.content)
+        assertTrue(accepted.getValue("invitationEmailed").jsonPrimitive.boolean)
+        assertTrue(invitationMails(parent).single().contains("Mia"))
+        assertEquals("1988-08-08", sql { db -> db.fetchValue("SELECT date_of_birth::text FROM members WHERE id = ?", parent) })
+
+        // A parent who already signs in becomes the guardian at once; nothing is emailed.
+        assertEquals(HttpStatusCode.Accepted, apply("linked@journey.example.invalid", null, "Max").status)
+        val direct = send(HttpMethod.Post, "/api/v1/join-requests/${requestId("linked@journey.example.invalid")}/accept", "editor").json()
+        val linked = UUID.fromString(direct.getValue("parentMemberId").jsonPrimitive.content)
+        assertFalse(direct.getValue("invitationEmailed").jsonPrimitive.boolean)
+        val kid = UUID.fromString(direct.getValue("memberId").jsonPrimitive.content)
+        assertNotNull(sql { db ->
+            db.fetchOne("SELECT 1 FROM member_guardianships WHERE minor_member_id = ? AND guardian_member_id = ?", kid, linked)
+        })
+        assertEquals(0, invitationMails(linked).size)
+
+        // Without the parent's birth date and no member with that address: only the child, as before.
+        assertEquals(HttpStatusCode.Accepted, apply("unknown@journey.example.invalid", null, "Mo").status)
+        val only = send(HttpMethod.Post, "/api/v1/join-requests/${requestId("unknown@journey.example.invalid")}/accept", "editor").json()
+        assertTrue(only.getValue("parentMemberId") is kotlinx.serialization.json.JsonNull)
+    }
+}

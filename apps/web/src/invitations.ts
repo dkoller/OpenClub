@@ -1,6 +1,10 @@
 import { sendJson, type Denied } from './api'
 
-export type Invitation = { secret: string; expiresAt: string }
+export type Invitation = { secret: string; expiresAt: string; emailed: boolean }
+/** 1.45.0: send the link by email; the children the invitee becomes guardian of on acceptance. */
+export type InvitationOptions = { sendEmail: boolean; guardianOf: string[] }
+/** Why an invitation was refused (409): open or linked already; a ticked child cannot get this guardian; no email. */
+export type InvitationRefusal = 'conflict' | 'guardian' | 'no_email' | 'email_off'
 
 export function invitationPath(memberId: string): string {
   return '/api/v1/members/' + encodeURIComponent(memberId) + '/invitation'
@@ -21,21 +25,45 @@ export function secretFromHash(hash: string): string | null {
   return match ? match[1]! : null
 }
 
-/** Creates an invitation. 'conflict' means one is already open or the member cannot be invited. */
+/** Creates an invitation, with [options] (1.45.0) sent as the body. */
 export async function createInvitation(memberId: string, csrfToken: string,
-  request: typeof fetch = fetch): Promise<Invitation | Denied | 'conflict'> {
+  request: typeof fetch = fetch, options?: InvitationOptions): Promise<Invitation | Denied | InvitationRefusal> {
   const response = await request(invitationPath(memberId), {
-    method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': csrfToken },
+    method: 'POST', credentials: 'same-origin',
+    headers: options ? { 'X-CSRF-Token': csrfToken, 'Content-Type': 'application/json' } : { 'X-CSRF-Token': csrfToken },
+    body: options ? JSON.stringify(options) : undefined,
   })
   if (response.status === 401 || response.status === 403) return 'denied'
-  if (response.status === 409) return 'conflict'
+  if (response.status === 409) {
+    const code: unknown = await response.json().then(value => (value as { code?: unknown } | null)?.code, () => null)
+    return code === 'guardian' || code === 'no_email' || code === 'email_off' ? code : 'conflict'
+  }
   if (!response.ok) throw new Error('Invitation failed')
   const value: unknown = await response.json()
   if (!value || typeof value !== 'object' || !('secret' in value) || typeof value.secret !== 'string' ||
-      !('expiresAt' in value) || typeof value.expiresAt !== 'string' || !secretFromHash('#invite=' + value.secret)) {
+      !('expiresAt' in value) || typeof value.expiresAt !== 'string' || !secretFromHash('#invite=' + value.secret) ||
+      !('emailed' in value) || typeof value.emailed !== 'boolean') {
     throw new Error('Invalid invitation')
   }
-  return { secret: value.secret, expiresAt: value.expiresAt }
+  return { secret: value.secret, expiresAt: value.expiresAt, emailed: value.emailed }
+}
+
+export type BulkInvitations = { sent: number; alreadyInvited: number; withoutEmail: number }
+
+/** Invites by email everyone who can be invited (1.45.0); 'email_off' when the club sends no email. */
+export async function inviteEveryone(csrfToken: string, request: typeof fetch = fetch): Promise<BulkInvitations | Denied | 'email_off'> {
+  const response = await request('/api/v1/invitations/bulk', {
+    method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': csrfToken },
+  })
+  if (response.status === 401 || response.status === 403) return 'denied'
+  if (response.status === 409) return 'email_off'
+  if (!response.ok) throw new Error('Invitations failed')
+  const value: unknown = await response.json()
+  const counts = value as Record<string, unknown> | null
+  if (!counts || !(['sent', 'alreadyInvited', 'withoutEmail'] as const).every(key => typeof counts[key] === 'number')) {
+    throw new Error('Invalid answer')
+  }
+  return counts as BulkInvitations
 }
 
 async function remove(path: string, csrfToken: string, request: typeof fetch): Promise<'ok' | Denied | 'conflict'> {

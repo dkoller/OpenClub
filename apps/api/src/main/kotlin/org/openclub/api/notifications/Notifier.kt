@@ -4,6 +4,7 @@ import org.jooq.DSLContext
 import org.jooq.Record
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.AgeSql
+import org.openclub.api.members.InvitationMail
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -22,6 +23,9 @@ import java.util.UUID
 internal class Notifier(private val config: MailConfig?, private val origin: String, val push: PushConfig? = null) {
     /** Messages are queued when the club sends email or push notifications (1.33.0). */
     val enabled: Boolean get() = config != null || push != null
+
+    /** Invitation emails (1.45.0), only when the club sends email: push cannot reach someone without a sign-in. */
+    val invitations: InvitationMail? get() = config?.let { InvitationMail(origin) }
     // Only used to write messages, which needs a configuration; UTC only for a disabled notifier.
     private val zone: ZoneId get() = config?.zone ?: ZoneOffset.UTC
 

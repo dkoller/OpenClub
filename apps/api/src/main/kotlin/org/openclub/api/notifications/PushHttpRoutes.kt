@@ -65,7 +65,7 @@ internal class PushSubscriptions(private val database: DSLContext) {
         val member = database.fetchOne(me, actor)?.get(0, UUID::class.java) ?: return null
         return database.fetch(
             """SELECT kind, subject, created_at FROM email_outbox
-               WHERE member_id = ? AND created_at > ?::timestamptz AND created_at > now() - INTERVAL '2 days'
+               WHERE member_id = ? AND kind <> 'INVITATION' AND created_at > ?::timestamptz AND created_at > now() - INTERVAL '2 days'
                ORDER BY created_at DESC, id LIMIT 10""", member, since.toString()).map {
             Item(it.get("kind", String::class.java), it.get("subject", String::class.java),
                 it.get("created_at", OffsetDateTime::class.java).withOffsetSameInstant(ZoneOffset.UTC))

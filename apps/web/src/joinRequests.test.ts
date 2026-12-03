@@ -3,9 +3,10 @@ import { acceptJoinRequest, declineJoinRequest, readJoinForm, readJoinRequests, 
 
 const res = (status: number, body?: unknown) => ({ ok: status >= 200 && status < 300, status, json: async () => body })
 const application = { kind: 'SELF' as const, firstName: 'Ada', lastName: 'Example', dateOfBirth: '1990-01-01', email: 'a@example.invalid',
-  phone: '+41', parentFirstName: null, parentLastName: null, teamId: null, message: null }
+  phone: '+41', parentFirstName: null, parentLastName: null, teamId: null, message: null, parentDateOfBirth: null }
 const item = { id: 'r1', createdAt: '2026-11-20T08:00:00Z', kind: 'CHILD', firstName: 'Lea', lastName: 'B', dateOfBirth: '2017-01-01',
-  email: 'p@example.invalid', phone: '+41', parentFirstName: 'Pat', parentLastName: 'B', teamName: null, message: null }
+  email: 'p@example.invalid', phone: '+41', parentFirstName: 'Pat', parentLastName: 'B', teamName: null, message: null,
+  parentDateOfBirth: '1985-03-03' }
 
 describe('join requests', () => {
   it('reads the public form strictly', async () => {
@@ -34,8 +35,9 @@ describe('join requests', () => {
     expect(put.mock.calls[0][1]).toMatchObject({ method: 'PUT', body: '{"open":true}', headers: { 'X-CSRF-Token': 'c' } })
     expect(await readJoinRequests(vi.fn().mockResolvedValue(res(200, { items: [item] })))).toEqual([item])
     await expect(readJoinRequests(vi.fn().mockResolvedValue(res(200, { items: [{ ...item, ip: '1.2.3.4' }] })))).rejects.toThrow()
-    const post = vi.fn().mockResolvedValue(res(201, { memberId: 'm' }))
-    expect(await acceptJoinRequest('r/1', 'c', post)).toBe('ok')
+    const post = vi.fn().mockResolvedValue(res(201, { memberId: 'm', parentMemberId: 'p', invitationEmailed: true }))
+    expect(await acceptJoinRequest('r/1', 'c', post)).toEqual({ parentMemberId: 'p', invitationEmailed: true })
+    await expect(acceptJoinRequest('r1', 'c', vi.fn().mockResolvedValue(res(201, { memberId: 'm' })))).rejects.toThrow()
     expect(post.mock.calls[0][0]).toBe('/api/v1/join-requests/r%2F1/accept')
     expect(await acceptJoinRequest('r1', 'c', vi.fn().mockResolvedValue(res(409)))).toBe('rejected')
     expect(await acceptJoinRequest('r1', 'c', vi.fn().mockResolvedValue(res(404)))).toBe('gone')

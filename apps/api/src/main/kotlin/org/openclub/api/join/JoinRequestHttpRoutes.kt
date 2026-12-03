@@ -26,6 +26,7 @@ import org.openclub.api.guarded
 import org.openclub.api.readSession
 import org.openclub.api.refuse
 import org.openclub.api.respondJson
+import org.openclub.api.members.InvitationMail
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.requiredBoolean
 import org.openclub.api.requiredString
@@ -48,13 +49,15 @@ import org.openclub.api.rfc3339
  *
  * For `EDIT_MEMBERS` holders, with the usual session, Origin and CSRF checks: the switch
  * (`GET`/`PUT /api/v1/club/join-requests/settings`), the list (`GET /api/v1/join-requests`), accept
- * (`POST /api/v1/join-requests/{id}/accept`, 201 with the new member's ID) and decline (`DELETE`).
+ * (`POST /api/v1/join-requests/{id}/accept`, 201 with the new member's ID and, since 1.45.0, the parent and whether an
+ * invitation was emailed) and decline (`DELETE`).
  */
 internal fun Application.installJoinRequestHttpRoutes(
     sessions: BrowserSessionOperations,
     cookies: AuthCookiePolicy,
     origin: String,
     database: DatabaseRuntime,
+    mail: InvitationMail? = null,
     limiter: JoinRequestLimiter = JoinRequestLimiter(),
 ) {
     val strict = DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT)
@@ -81,7 +84,7 @@ internal fun Application.installJoinRequestHttpRoutes(
             val body: JsonObject = try {
                 call.receiveJsonObject(
                     setOf("kind", "firstName", "lastName", "dateOfBirth", "email", "phone", "acceptedPrivacyNotice", "website"),
-                    setOf("parentFirstName", "parentLastName", "teamId", "message"))
+                    setOf("parentFirstName", "parentLastName", "teamId", "message", "parentDateOfBirth"))
             } catch (_: IllegalArgumentException) {
                 return@post call.refuse(HttpStatusCode.BadRequest, "invalid")
             }
@@ -92,7 +95,8 @@ internal fun Application.installJoinRequestHttpRoutes(
                 JoinRequests.validate(body.requiredString("kind"), body.requiredString("firstName"), body.requiredString("lastName"),
                     LocalDate.parse(body.requiredString("dateOfBirth"), strict), body.requiredString("email"), body.requiredString("phone"),
                     body.optionalString("parentFirstName"), body.optionalString("parentLastName"),
-                    body.optionalString("teamId")?.let(UUID::fromString), body.optionalString("message"))
+                    body.optionalString("teamId")?.let(UUID::fromString), body.optionalString("message"),
+                    body.optionalString("parentDateOfBirth")?.let { LocalDate.parse(it, strict) })
             } catch (_: IllegalArgumentException) {
                 null
             } catch (_: DateTimeException) {
@@ -150,6 +154,7 @@ internal fun Application.installJoinRequestHttpRoutes(
                             put("email", a.email); put("phone", a.phone)
                             put("parentFirstName", a.parentFirstName?.let(::JsonPrimitive) ?: JsonNull)
                             put("parentLastName", a.parentLastName?.let(::JsonPrimitive) ?: JsonNull)
+                            put("parentDateOfBirth", a.parentDateOfBirth?.let { JsonPrimitive(it.toString()) } ?: JsonNull)
                             put("teamName", request.teamName?.let(::JsonPrimitive) ?: JsonNull)
                             put("message", a.message?.let(::JsonPrimitive) ?: JsonNull)
                         }) }
@@ -163,9 +168,12 @@ internal fun Application.installJoinRequestHttpRoutes(
                     return@guarded call.refuse(HttpStatusCode.Forbidden, "forbidden")
                 }
                 val id = call.requestId() ?: return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
-                when (val result = database.onDatabaseThread { JoinRequests(it).accept(actor.accountId, id) }) {
-                    is JoinRequests.Accepted.Done -> call.respondText(buildJsonObject { put("memberId", result.memberId.toString()) }.toString(),
-                        ContentType.Application.Json, HttpStatusCode.Created)
+                when (val result = database.onDatabaseThread { JoinRequests(it).accept(actor.accountId, id, mail) }) {
+                    is JoinRequests.Accepted.Done -> call.respondText(buildJsonObject {
+                        put("memberId", result.memberId.toString())
+                        put("parentMemberId", result.parentMemberId?.let { JsonPrimitive(it.toString()) } ?: JsonNull)
+                        put("invitationEmailed", result.emailed)
+                    }.toString(), ContentType.Application.Json, HttpStatusCode.Created)
                     JoinRequests.Accepted.NotFound -> call.refuse(HttpStatusCode.NotFound, "not_found")
                     JoinRequests.Accepted.Rejected -> call.refuse(HttpStatusCode.Conflict, "rejected")
                     JoinRequests.Accepted.Denied -> call.refuse(HttpStatusCode.Forbidden, "forbidden")

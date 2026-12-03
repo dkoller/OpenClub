@@ -54,7 +54,8 @@ fictional data, and record the evidence for the [M1 acceptance walkthrough](../d
 
 ## Email and push
 
-- **Email** goes through the club's own SMTP server; without `OPENCLUB_SMTP_HOST` it is off. Messages wait in an
+- **Email** goes through the club's own SMTP server; without `OPENCLUB_SMTP_HOST` it is off, and invitations are only
+  shown as links to copy (with it, editors can send invitations by email, singly or to everyone without a sign-in). Messages wait in an
   outbox, are retried with growing waits for about 16 hours (8 attempts; a message that still fails is logged as
   given up, without its text, and shown to editors on *Waiting for you* for 30 days), and are deleted 7 days after sending (2 days if still pending, 30 days after being given up). The database refuses any
   statement running longer than 30 s and ends a transaction left idle for 60 s; migrations run without the limit.

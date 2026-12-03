@@ -18,7 +18,10 @@ import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.receiveJsonObject
+import org.openclub.api.requiredBoolean
 import org.openclub.api.requiredString
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import java.util.UUID
 import org.openclub.api.refuse
 import org.openclub.api.logFailure
@@ -35,19 +38,52 @@ internal fun Application.installMemberInvitationHttpRoutes(
     origin: String,
     database: DatabaseRuntime,
     admission: AuthAdmissionLimiter,
+    mail: InvitationMail? = null,
 ) {
     routing {
         post("/api/v1/members/{memberId}/invitation") {
             call.guarded(sessions, cookies, origin, database, ClubCapabilityAccess.Capability.EDIT_MEMBERS) { actor ->
                 val id = call.memberId() ?: return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
-                when (val result = database.onDatabaseThread { MemberInvitations(it).create(actor.accountId, id) }) {
+                // 1.45.0: an optional body asks to send the link by email and names the children (no body: as before).
+                val options = try {
+                    if (call.request.headers[HttpHeaders.ContentType] == null) MemberInvitations.Options()
+                    else call.receiveJsonObject(emptySet(), setOf("sendEmail", "guardianOf")).let { body ->
+                        MemberInvitations.Options(
+                            sendEmail = if ("sendEmail" in body) body.requiredBoolean("sendEmail") else false,
+                            guardianOf = (body["guardianOf"]?.let { it as? JsonArray ?: throw IllegalArgumentException("list") } ?: JsonArray(emptyList()))
+                                .map { item ->
+                                    val text = (item as? JsonPrimitive)?.takeIf(JsonPrimitive::isString)?.content
+                                    UUID.fromString(text ?: throw IllegalArgumentException("uuid"))
+                                },
+                        ).also { require(it.guardianOf.size <= MemberInvitations.MAX_MINORS) }
+                    }
+                } catch (_: IllegalArgumentException) {
+                    return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
+                }
+                when (val result = database.onDatabaseThread { MemberInvitations(it).create(actor.accountId, id, options, mail) }) {
                     is MemberInvitations.CreateResult.Created -> call.respondText(
-                        buildJsonObject { put("secret", result.secret); put("expiresAt", result.expiresAt.toString()) }.toString(),
+                        buildJsonObject {
+                            put("secret", result.secret); put("expiresAt", result.expiresAt.toString()); put("emailed", result.emailed)
+                        }.toString(),
                         ContentType.Application.Json, HttpStatusCode.Created)
                     MemberInvitations.CreateResult.Denied -> call.refuse(HttpStatusCode.Forbidden, "forbidden")
                     MemberInvitations.CreateResult.NotFound -> call.refuse(HttpStatusCode.NotFound, "not_found")
                     MemberInvitations.CreateResult.Conflict -> call.refuse(HttpStatusCode.Conflict, "conflict")
+                    MemberInvitations.CreateResult.GuardianConflict -> call.refuse(HttpStatusCode.Conflict, "guardian")
+                    MemberInvitations.CreateResult.NoEmail -> call.refuse(HttpStatusCode.Conflict, "no_email")
+                    MemberInvitations.CreateResult.EmailOff -> call.refuse(HttpStatusCode.Conflict, "email_off")
                 }
+            }
+        }
+        // 1.45.0 (decision 90): invite by email everyone who can be invited and has an address.
+        post("/api/v1/invitations/bulk") {
+            call.guarded(sessions, cookies, origin, database, ClubCapabilityAccess.Capability.EDIT_MEMBERS) { actor ->
+                if (mail == null) return@guarded call.refuse(HttpStatusCode.Conflict, "email_off")
+                val result = database.onDatabaseThread { MemberInvitations(it).inviteAll(actor.accountId, mail) }
+                    ?: return@guarded call.refuse(HttpStatusCode.Forbidden, "forbidden")
+                call.respondText(buildJsonObject {
+                    put("sent", result.sent); put("alreadyInvited", result.alreadyInvited); put("withoutEmail", result.withoutEmail)
+                }.toString(), ContentType.Application.Json)
             }
         }
         delete("/api/v1/members/{memberId}/invitation") {

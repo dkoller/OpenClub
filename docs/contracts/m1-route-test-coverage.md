@@ -1,7 +1,7 @@
 # M1 operation-to-test coverage (synthetic; supports R04/#13 review)
 
 Maps each of the 133 registered synthetic M1 operations in
-[`openapi-v1.yaml`](openapi-v1.yaml) (version 1.44.0) to the tests that exercise it. The operation list and
+[`openapi-v1.yaml`](openapi-v1.yaml) (version 1.45.0) to the tests that exercise it. The operation list and
 documented status codes below were generated from that file and every test class named exists in
 `apps/api/src/test/kotlin/org/openclub/api`. It is a review aid. It does **not** approve the contract,
 private fields, retention or real data; those remain open in #13 and #12.
@@ -44,7 +44,8 @@ How to read the columns of test types:
 | `GET /v1/guardians/missing` | 200, 401, 403, 503 | `GuardianHttpTest`, `PrivateRoutesRevocationTest` (only `EDIT_MEMBERS`; minors without a guardian, not adults, guarded minors or archived ones) |
 | `GET /v1/grants/overview` | 200, 401, 403, 503 | `GrantHttpRoutesTest` (only club-wide `MANAGE_PERMISSIONS`; names and grants with team names, no contacts, archived members and members without grants left out) |
 | `POST /v1/grants` | 204, 400, 401, 403, 503 | `GrantHttpRoutesTest`, `GrantHttpInputAndEscalationTest`, `PrivateRoutesRevocationTest`, `CapabilityGrantsTest` |
-| `POST /v1/members/{memberId}/invitation` | 201, 400, 401, 403, 404, 409, 503 | `MemberInvitationHttpTest`, `PrivateRoutesRevocationTest`, `MemberInvitationsTest` |
+| `POST /v1/members/{memberId}/invitation` | 201, 400, 401, 403, 404, 409, 503 | `MemberInvitationHttpTest`, `PrivateRoutesRevocationTest`, `MemberInvitationsTest`, `InvitationJourneyHttpTest` (by email with the link in the outbox and the worker's address only while unlinked; `guardianOf` refused for adults, the member, a child with two guardians; the guardianship and `GUARDIAN_LINKED` on acceptance; `email_off`; malformed body 400) |
+| `POST /v1/invitations/bulk` | 200, 401, 403, 409, 503 | `InvitationJourneyHttpTest` (`EDIT_MEMBERS` only; adults without a sign-in get one email, children and linked members none, a second run sends nothing; `email_off`) |
 | `DELETE /v1/members/{memberId}/invitation` | 204, 400, 401, 403, 404, 503 | `MemberInvitationHttpTest`, `PrivateRoutesRevocationTest`, `MemberInvitationsTest` |
 | `DELETE /v1/members/{memberId}/account-link` | 204, 400, 401, 403, 404, 409, 503 | `MemberInvitationHttpTest`, `PrivateRoutesRevocationTest`, `MemberInvitationsTest` |
 | `POST /v1/invitations/accept` | 204, 400, 401, 429, 503 | `MemberInvitationHttpTest` (no capability: every failure is one generic 400, rate limited), `MemberInvitationsTest` |
@@ -65,7 +66,7 @@ How to read the columns of test types:
 | `GET /v1/club/join-requests/settings` | 200, 401, 403, 503 | `JoinRequestHttpTest` (`EDIT_MEMBERS` only), `PrivateRoutesRevocationTest` |
 | `PUT /v1/club/join-requests/settings` | 204, 400, 401, 403, 503 | `JoinRequestHttpTest` (CSRF, `EDIT_MEMBERS`, boolean only), Keycloak journey |
 | `GET /v1/join-requests` | 200, 401, 403, 503 | `JoinRequestHttpTest`, `PrivateRoutesRevocationTest`, Keycloak journey |
-| `POST /v1/join-requests/{requestId}/accept` | 201, 400, 401, 403, 404, 409, 503 | `JoinRequestHttpTest` (CSRF, `EDIT_MEMBERS`; adult with contacts and wished team, `MEMBER_CREATED`; child without contacts; gone afterwards 404) |
+| `POST /v1/join-requests/{requestId}/accept` | 201, 400, 401, 403, 404, 409, 503 | `JoinRequestHttpTest` (CSRF, `EDIT_MEMBERS`; adult with contacts and wished team, `MEMBER_CREATED`; child without contacts; gone afterwards 404), `InvitationJourneyHttpTest` (a child's parent created from `parentDateOfBirth` and invited by email; a signed-in parent with the same address becomes guardian at once; neither: only the child) |
 | `DELETE /v1/join-requests/{requestId}` | 204, 400, 401, 403, 404, 503 | `JoinRequestHttpTest`, `PrivateRoutesRevocationTest`, Keycloak journey |
 | `GET /v1/events/{eventId}/rides` | 200, 400, 401, 403, 404, 503 | `RideHttpTest` (phones only between driver and booked passengers, a minor's via the booking guardian; viewers, managers and other members see none; other team 403), `PrivateRoutesRevocationTest`, Keycloak journey |
 | `POST /v1/events/{eventId}/rides` | 201, 400, 401, 403, 404, 409, 503 | `RideHttpTest` (team adults and guardians only; viewer, other team, unknown event 403; seats, departure window, direction, text bounds 400; second offer 409), `PrivateRoutesRevocationTest` |
