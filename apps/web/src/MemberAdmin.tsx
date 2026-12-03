@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Language } from './language'
 import { writeJson } from './api'
 import { fetchMemberPage, memberCreateBody, type Member, type MemberDraft } from './members'
-import { draftFromDetails, fetchMemberForEdit, reactivateMember, replaceMember, setMemberJsNumber, setMemberPublicListing } from './memberDetails'
+import { draftFromDetails, fetchMemberDetails, fetchMemberForEdit, reactivateMember, replaceMember, setMemberJsNumber, setMemberPublicListing } from './memberDetails'
 import { MemberDetailsView } from './MemberDetailsView'
 import { Reveal } from './Reveal'
 
@@ -13,9 +13,9 @@ const strings = {
   it: { newMember: 'Nuovo membro', js: 'Numero personale G+S', jsHint: 'Solo cifre; per il controllo delle presenze G+S.', listed: 'Mostra nell’elenco pubblico', changed: 'Non salvato: qualcuno ha modificato questo membro nel frattempo. Modificalo di nuovo.', invalid: 'Controlla i campi: gli adulti richiedono email e telefono, i giocatori talvolta un genere.', archivedNotice: 'Membro archiviato.', undo: 'Annulla archiviazione', reactivated: 'Membro riattivato (senza diritti, squadre o accesso precedenti).', stale: 'Riattivazione impossibile: la scheda non rispetta più le regole attuali del club.', heading: 'Gestisci membri', search: 'Cerca nomi', find: 'Cerca', loading: 'Caricamento membri…', denied: 'Nessun permesso di gestione membri.', unavailable: 'Gestione membri non disponibile.', retry: 'Riprova', first: 'Nome', last: 'Cognome', dob: 'Data di nascita', email: 'Email', phone: 'Telefono', create: 'Aggiungi membro', edit: 'Modifica', save: 'Salva', cancel: 'Annulla', archive: 'Archivia', more: 'Altri membri', saved: 'Membro aggiornato.', empty: 'Nessun membro trovato.', problem: 'Operazione non riuscita.', player: 'Giocatore', gender: 'Genere (testo libero)', policy: 'Obbligatorio per i giocatori di questo club.', adultContacts: 'Per gli adulti sono obbligatori sia l’email sia il telefono; per i minorenni sono facoltativi.', details: 'Dettagli', confirmArchive: 'Archiviare questo membro?', confirm: 'Conferma archiviazione', adultFrom: 'Adulto da {age} anni.' },
 } satisfies Record<Language, Record<string, string>>
 
-export function MemberAdmin({ language, csrfToken, onChanged, genderRequiredForPlayers, adultAgeYears }: {
+export function MemberAdmin({ language, csrfToken, onChanged, genderRequiredForPlayers, adultAgeYears, focus }: {
   language: Language; csrfToken: string; onChanged: () => void; genderRequiredForPlayers: boolean
-  adultAgeYears: number
+  adultAgeYears: number; focus?: string
 }) {
   const t = strings[language]
   const [items, setItems] = useState<Member[] | null>(null)
@@ -69,7 +69,15 @@ export function MemberAdmin({ language, csrfToken, onChanged, genderRequiredForP
   }, [])
 
   useEffect(() => {
-    void load('')
+    // Opened for one member (#/admin/members/<id>): search for that name and open it (journey review 2026-11-30).
+    if (focus) {
+      void fetchMemberDetails(focus).then(found => {
+        if (typeof found === 'string') { void load(''); return }
+        const name = `${found.firstName} ${found.lastName}`
+        setSearch(name); setQuery(name); setShowing(focus)
+        void load(name)
+      }).catch(() => { void load('') })
+    } else void load('')
     return () => activeLoad.current?.abort()
   }, []) // Refresh after each write, search or language change below.
 
@@ -196,6 +204,30 @@ export function MemberAdmin({ language, csrfToken, onChanged, genderRequiredForP
         <input id="member-search" value={search} maxLength={100} onChange={e => setSearch(e.target.value)} />
         <button type="submit">{t.find}</button>
       </form>
+      {/* New member above the list, not below hundreds of names (journey review 2026-11-30). */}
+      <Reveal label={t.newMember}><form className="card pad" onSubmit={event => {
+        event.preventDefault()
+        void mutation('/api/v1/members', 'POST', memberCreateBody({
+          firstName: first, lastName: last, dateOfBirth: dob, email, phone, isPlayer, gender,
+        }))
+      }}>
+        <label>{t.first}<input value={first} required maxLength={200} onChange={e => setFirst(e.target.value)} /></label>
+        <label>{t.last}<input value={last} required maxLength={200} onChange={e => setLast(e.target.value)} /></label>
+        <label>{t.dob}<input type="date" value={dob} required onChange={e => setDob(e.target.value)} /></label>
+        <p id="member-adult-contacts-help">{t.adultContacts} {t.adultFrom.replace('{age}', String(adultAgeYears))}</p>
+        <label>{t.email}<input type="email" value={email} aria-describedby="member-adult-contacts-help"
+          onChange={e => setEmail(e.target.value)} /></label>
+        <label>{t.phone}<input type="tel" value={phone} aria-describedby="member-adult-contacts-help"
+          onChange={e => setPhone(e.target.value)} /></label>
+        <label>{t.player}<input type="checkbox" checked={isPlayer}
+          onChange={e => { setIsPlayer(e.target.checked); if (!e.target.checked) setGender('') }} /></label>
+        {isPlayer && <label>{t.gender}
+          <input value={gender} maxLength={200} required={genderRequiredForPlayers}
+            onChange={e => setGender(e.target.value)} />
+          {genderRequiredForPlayers && <span>{t.policy}</span>}
+        </label>}
+        <button type="submit" disabled={busy}>{t.create}</button>
+      </form></Reveal>
       {failure && <p role="alert">{t[failure]} <button type="button" onClick={() => { void load(failedPage?.q ?? query, failedPage?.cursor) }} disabled={loadingPage}>{t.retry}</button></p>}
       {notice && <p role="status">{t[notice]}{notice === 'archivedNotice' && lastArchived && <>{' '}
         <button type="button" disabled={busy} onClick={() => { void undoArchive(lastArchived) }}>{t.undo}</button></>}</p>}
@@ -258,29 +290,6 @@ export function MemberAdmin({ language, csrfToken, onChanged, genderRequiredForP
         </ul>
       )}
       {cursor && <button type="button" disabled={busy || loadingPage || !!failure} onClick={() => { void load(query, cursor) }}>{t.more}</button>}
-      <Reveal label={t.newMember}><form className="card pad" onSubmit={event => {
-        event.preventDefault()
-        void mutation('/api/v1/members', 'POST', memberCreateBody({
-          firstName: first, lastName: last, dateOfBirth: dob, email, phone, isPlayer, gender,
-        }))
-      }}>
-        <label>{t.first}<input value={first} required maxLength={200} onChange={e => setFirst(e.target.value)} /></label>
-        <label>{t.last}<input value={last} required maxLength={200} onChange={e => setLast(e.target.value)} /></label>
-        <label>{t.dob}<input type="date" value={dob} required onChange={e => setDob(e.target.value)} /></label>
-        <p id="member-adult-contacts-help">{t.adultContacts} {t.adultFrom.replace('{age}', String(adultAgeYears))}</p>
-        <label>{t.email}<input type="email" value={email} aria-describedby="member-adult-contacts-help"
-          onChange={e => setEmail(e.target.value)} /></label>
-        <label>{t.phone}<input type="tel" value={phone} aria-describedby="member-adult-contacts-help"
-          onChange={e => setPhone(e.target.value)} /></label>
-        <label>{t.player}<input type="checkbox" checked={isPlayer}
-          onChange={e => { setIsPlayer(e.target.checked); if (!e.target.checked) setGender('') }} /></label>
-        {isPlayer && <label>{t.gender}
-          <input value={gender} maxLength={200} required={genderRequiredForPlayers}
-            onChange={e => setGender(e.target.value)} />
-          {genderRequiredForPlayers && <span>{t.policy}</span>}
-        </label>}
-        <button type="submit" disabled={busy}>{t.create}</button>
-      </form></Reveal>
     </section>
   )
 }

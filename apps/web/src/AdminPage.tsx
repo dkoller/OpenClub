@@ -105,7 +105,7 @@ function Overview({ language, access, csrfToken }: { language: Language; access:
     // Undelivered emails (1.43.0): the address is fixed in the member list; the message itself is not sent again.
     ...failures.map(failure => ({ key: failure.id, title: fill(t.mailTitle, { name: `${failure.firstName} ${failure.lastName}` }),
       detail: fill(t.mailDetail, { subject: failure.subject, date: formatDate(failure.failedAt) }), tag: t.mail,
-      href: routeHash({ page: 'admin', section: 'members' }), action: t.fixAddress, dismiss: () => { void dismiss(failure.id) } })),
+      href: routeHash({ page: 'admin', section: 'members', memberId: failure.memberId }), action: t.fixAddress, dismiss: () => { void dismiss(failure.id) } })),
   ]
   return <section aria-labelledby="waiting" className="stack">
     <h1 id="waiting">{t.overview}</h1>
@@ -126,8 +126,8 @@ function Overview({ language, access, csrfToken }: { language: Language; access:
 export type ClubState = { clubName: string; genderRequiredForPlayers: boolean; adultAgeYears: number }
 
 /** Club administration: a sidebar of the sections this person may use, one section at a time. */
-export function AdminPage({ section, part, language, csrfToken, access, club, onClubChanged, onDirectoryChanged, revision }: {
-  section: AdminSection; part?: MemberPart; language: Language; csrfToken: string; access: Access; club: ClubState
+export function AdminPage({ section, part, memberId, language, csrfToken, access, club, onClubChanged, onDirectoryChanged, revision }: {
+  section: AdminSection; part?: MemberPart; memberId?: string; language: Language; csrfToken: string; access: Access; club: ClubState
   onClubChanged: (change: Partial<ClubState>) => void; onDirectoryChanged: () => void; revision: number
 }) {
   const t = words[language]
@@ -148,7 +148,7 @@ export function AdminPage({ section, part, language, csrfToken, access, club, on
         <nav aria-label={p.more}><ul className="chips plain">{parts.map(item => <li key={item}>
           <a className="btn chip" href={routeHash({ page: 'admin', section: 'members', part: item })}>{p[item]}</a></li>)}</ul></nav>
         <MemberAdmin language={language} csrfToken={csrfToken} genderRequiredForPlayers={club.genderRequiredForPlayers}
-          adultAgeYears={club.adultAgeYears} onChanged={onDirectoryChanged} />
+          adultAgeYears={club.adultAgeYears} onChanged={onDirectoryChanged} focus={memberId} />
       </>}
       {current === 'members' && task && <>
         <BackLink href={routeHash({ page: 'admin', section: 'members' })} label={p.back} />

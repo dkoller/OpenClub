@@ -45,7 +45,8 @@ club page then opens like an app with its own icon. On an iPhone this is also ne
 
 Choose *Sign in*. You are sent to the club's sign-in service, then back to the club page. If it says *This account is
 not yet a club member*, your account works but no member record is linked to it: ask the club for an invitation, or
-paste one you received into *Accept an invitation*. *Sign out* ends your session on this device.
+paste one you received into *Accept an invitation*. If you are new and the club offers it, *Join the club* is on that
+page too. *Sign out* ends your session on this device.
 
 <img src="images/public-signed-out.png" alt="Signed out: the start page with Sign in" width="300"> <img src="images/public-not-member.png" alt="Signed in, but not yet a member: Accept an invitation" width="300">
 

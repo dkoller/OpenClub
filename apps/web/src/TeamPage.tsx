@@ -163,7 +163,7 @@ export function TeamPage({ teamId, section, language, csrfToken }: {
       {teamSections.map(item => <li key={item}><a href={routeHash({ page: 'team', teamId, section: item })}
         aria-current={item === section ? 'page' : undefined}>{t[item]}</a></li>)}
     </ul></nav>
-    {section === 'schedule' && <TeamSchedule teamId={teamId} teamName={team.name} language={language} csrfToken={csrfToken} />}
+    {section === 'schedule' && <TeamSchedule teamId={teamId} teamName={team.name} memberCount={team.memberCount} language={language} csrfToken={csrfToken} />}
     {section === 'members' && <TeamMembers teamId={teamId} language={language} csrfToken={csrfToken} onChanged={() => undefined} />}
     {section === 'statistics' && <>
       <AttendanceStatistics teamId={teamId} teamName={team.name} language={language} onRange={setStatsRange} />
