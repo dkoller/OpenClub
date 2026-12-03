@@ -90,6 +90,11 @@ The team's *Members* page lists one row per member; tapping a name shows an **ac
 For a child, coaches with `MANAGE_TEAMS` also see the guardians with their email and phone, so they can reach the
 parents directly. With `MANAGE_TEAMS`, *Remove from team* sits inside that row, and *Add a member* below the list finds and assigns one. Birth dates stay hidden; each contact read, including each guardian's, is recorded.
 
+**Season change:** *Take over from another team* (below the list) picks another team, lists its members all ticked,
+and puts the ticked ones into this team at once (up to 200). *Move* takes them out of the other team, which needs
+`MANAGE_TEAMS` for both teams; *Add* keeps them in both. The message says how many were added, already there and
+removed.
+
 <img src="images/coach-team-members.png" alt="A team's members on a phone" width="300">
 
 ## Team announcements

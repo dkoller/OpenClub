@@ -38,8 +38,9 @@ tasks*): *Invitations and accounts*, *Guardians*, *Club roles* (with `MANAGE_PER
   ![Members → Public member list](images/admin-members-public.png)
 
 - **Excel:** download the member list as CSV, or import from *CSV UTF-8* (First name, Last name, Date of birth, and
-  optionally Email, Phone, Gender, Player). *Check file* previews every row; nothing is created until *Import N
-  members*; existing members are never changed.
+  optionally Email, Phone, Gender, Player and Team). *Team* names one existing team (capital letters do not matter);
+  an unknown name marks the row as having a problem, and imported members join their team. *Check file* previews
+  every row; nothing is created until *Import N members*; existing members are never changed.
 
   ![Members → Excel import and export](images/admin-members-transfer.png)
 

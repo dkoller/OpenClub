@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
-  createPeriod, deletePeriod, formatFrancs, parseFrancs, qrBillPath, readFees, readMyFees, readPaymentDetails, readPeriods, removeFee,
+  createPeriod, deletePeriod, formatFrancs, markPaidByReference, parseFrancs, qrBillPath, readFees, readMyFees, readPaymentDetails, readPeriods, removeFee,
   savePaymentDetails, setFee, today,
 } from './fees'
 
 const res = (status: number, body?: unknown) => ({ ok: status >= 200 && status < 300, status, json: async () => body })
-const period = { id: 'p1', name: 'Season', dueDate: '2026-12-31', amountCents: 15000, members: 3, paid: 1, totalCents: 45000, paidCents: 15000 }
+const period = { id: 'p1', name: 'Season', dueDate: '2026-12-31', amountCents: 15000, members: 3, paid: 1, totalCents: 45000, paidCents: 15000,
+  childAmountCents: 0, playerAmountCents: null }
 const fee = { memberId: 'm1', firstName: 'Ada', lastName: 'Example', archived: false, amountCents: null, paidOn: null, reference: null }
 const mine = { periodId: 'p1', periodName: 'Season', dueDate: '2026-12-31', amountCents: 8000, paidOn: '2026-11-01', for: { id: 'k1', firstName: 'Kim' }, qrBill: false }
 
@@ -17,7 +18,7 @@ describe('fees client', () => {
     expect(request.mock.calls[0][0]).toBe('/api/v1/fee-periods/p%2F1/fees?status=excluded')
     expect(await readMyFees(vi.fn().mockResolvedValue(res(200, { items: [mine] })))).toEqual([mine])
     expect(await readPeriods(vi.fn().mockResolvedValue(res(403)))).toBe('denied')
-    for (const broken of [{ ...period, extra: 1 }, { ...period, amountCents: 1.5 }, { ...period, dueDate: '31.12.2026' }]) {
+    for (const broken of [{ ...period, extra: 1 }, { ...period, amountCents: 1.5 }, { ...period, dueDate: '31.12.2026' }, { ...period, childAmountCents: '0' }]) {
       await expect(readPeriods(vi.fn().mockResolvedValue(res(200, { items: [broken] })))).rejects.toThrow()
     }
     await expect(readMyFees(vi.fn().mockResolvedValue(res(200, { items: [{ ...mine, for: { id: 'k1' } }] })))).rejects.toThrow()
@@ -56,10 +57,22 @@ describe('fees client', () => {
     expect(qrBillPath('p/1', 'm 1', 'fr')).toBe('/api/v1/me/fees/p%2F1/m%201/qr-bill?lang=fr')
   })
 
+  it('marks fees paid by reference and reads the counts strictly (1.46.0)', async () => {
+    const request = vi.fn().mockResolvedValue(res(200, { marked: 2, alreadyPaid: 1, unknown: 0 }))
+    expect(await markPaidByReference('p/1', [{ reference: 'RF18P1M2', paidOn: '2030-01-05' }], 'c', request))
+      .toEqual({ marked: 2, alreadyPaid: 1, unknown: 0 })
+    expect(request.mock.calls[0][0]).toBe('/api/v1/fee-periods/p%2F1/payments')
+    expect(request.mock.calls[0][1]).toMatchObject({ method: 'POST', body: '{"payments":[{"reference":"RF18P1M2","paidOn":"2030-01-05"}]}' })
+    expect(await markPaidByReference('p1', [], 'c', vi.fn().mockResolvedValue(res(404)))).toBe('not-found')
+    expect(await markPaidByReference('p1', [], 'c', vi.fn().mockResolvedValue(res(403)))).toBe('denied')
+    await expect(markPaidByReference('p1', [], 'c', vi.fn().mockResolvedValue(res(200, { marked: 1 })))).rejects.toThrow()
+  })
+
   it('writes with CSRF and maps statuses', async () => {
     const request = vi.fn().mockResolvedValue(res(201, { id: 'p1' }))
-    expect(await createPeriod(' Season ', '2026-12-31', 15000, 'c', request)).toBe('ok')
-    expect(request.mock.calls[0][1]).toMatchObject({ method: 'POST', body: '{"name":"Season","dueDate":"2026-12-31","amountCents":15000}',
+    expect(await createPeriod(' Season ', '2026-12-31', { amountCents: 15000, childAmountCents: 0, playerAmountCents: null }, 'c', request)).toBe('ok')
+    expect(request.mock.calls[0][1]).toMatchObject({ method: 'POST',
+      body: '{"name":"Season","dueDate":"2026-12-31","amountCents":15000,"childAmountCents":0,"playerAmountCents":null}',
       headers: { 'X-CSRF-Token': 'c' } })
     const put = vi.fn().mockResolvedValue(res(204))
     await setFee('p1', 'm 1', 8000, null, 'c', put)

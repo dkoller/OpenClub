@@ -37,6 +37,41 @@ export function readRoster(teamId: string, cursor?: string, signal?: AbortSignal
   return readItems<{ id: string; firstName: string; lastName: string }>(rosterPath(teamId, cursor), signal, request)
 }
 
+export type BulkAssignment = { added: number; alreadyIn: number; removed: number; skipped: number }
+
+/**
+ * The season move (OpenAPI 1.46.0): puts up to 200 members into [teamId] and, with [fromTeamId], takes them out of
+ * that team. 'denied' when the caller does not manage both teams.
+ */
+export async function assignInBulk(teamId: string, memberIds: string[], fromTeamId: string | null, csrfToken: string,
+  request: typeof fetch = fetch): Promise<BulkAssignment | Denied> {
+  const response = await request('/api/v1/teams/' + encodeURIComponent(teamId) + '/bulk-assignments', {
+    method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': csrfToken, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ memberIds, fromTeamId }),
+  })
+  if (response.status === 401 || response.status === 403) return 'denied'
+  if (!response.ok) throw new Error('Assignment rejected')
+  const body = await response.json() as Record<string, unknown> | null
+  const keys = ['added', 'alreadyIn', 'removed', 'skipped']
+  if (!body || typeof body !== 'object' || Object.keys(body).length !== 4 ||
+      !keys.every(key => typeof body[key] === 'number')) throw new Error('Unexpected response')
+  return body as BulkAssignment
+}
+
+/** Every member of a team, page after page (the roster pages hold 20). */
+export async function readWholeRoster(teamId: string, signal?: AbortSignal, request: typeof fetch = fetch) {
+  const all: { id: string; firstName: string; lastName: string }[] = []
+  let cursor: string | undefined
+  for (let page = 0; page < 20; page++) {
+    const result = await readRoster(teamId, cursor, signal, request)
+    if (result === 'denied') return result
+    all.push(...result.items)
+    cursor = result.nextCursor
+    if (!cursor) break
+  }
+  return all
+}
+
 /** Assign (POST) or unassign (DELETE) a member; no body. Returns 'denied' for 401/403; throws otherwise. */
 export async function changeAssignment(teamId: string, memberId: string, method: 'POST' | 'DELETE',
   csrfToken: string, request: typeof fetch = fetch): Promise<'ok' | Denied> {

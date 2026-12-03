@@ -74,6 +74,7 @@ DELETE /v1/teams/{teamId}
 GET /v1/teams/{teamId}/members
 POST /v1/teams/{teamId}/members/{memberId}
 DELETE /v1/teams/{teamId}/members/{memberId}
+POST /v1/teams/{teamId}/bulk-assignments
 GET /v1/grants
 GET /v1/grants/overview
 POST /v1/grants
@@ -169,6 +170,7 @@ DELETE /v1/fee-periods/{periodId}
 GET /v1/fee-periods/{periodId}/fees
 PUT /v1/fee-periods/{periodId}/fees/{memberId}
 DELETE /v1/fee-periods/{periodId}/fees/{memberId}
+POST /v1/fee-periods/{periodId}/payments
 GET /v1/me/fees
 GET /v1/club/payment-details
 PUT /v1/club/payment-details
@@ -256,7 +258,7 @@ def verify_contract(spec):
             fail(f"Missing implemented operation in OpenAPI: {entry}")
         responses = operation.get("responses", {})
         success = "201" if entry in {"POST /v1/members", "POST /v1/teams", "POST /v1/members/{memberId}/invitation", "POST /v1/teams/{teamId}/events", "POST /v1/fee-periods", "POST /v1/announcements", "POST /v1/events/{eventId}/shifts", "POST /v1/me/calendar-feed", "POST /v1/me/absences", "POST /v1/events/{eventId}/rides", "POST /v1/join-requests/{requestId}/accept", "POST /v1/venues"} else (
-            "200" if method == "GET" or entry in ("POST /v1/members/import", "POST /v1/events/{eventId}/attendance-reminders", "POST /v1/events/bulk", "POST /v1/events/{eventId}/messages", "POST /v1/me/sessions/sign-out-others", "POST /v1/attendance/bulk", "POST /v1/invitations/bulk") else "204"
+            "200" if method == "GET" or entry in ("POST /v1/members/import", "POST /v1/events/{eventId}/attendance-reminders", "POST /v1/events/bulk", "POST /v1/events/{eventId}/messages", "POST /v1/me/sessions/sign-out-others", "POST /v1/attendance/bulk", "POST /v1/invitations/bulk", "POST /v1/teams/{teamId}/bulk-assignments", "POST /v1/fee-periods/{periodId}/payments") else "204"
         )
         if entry == "POST /v1/public/join-requests":
             success = "202"

@@ -19,13 +19,15 @@ import java.util.Locale
 internal object MemberCsv {
     const val MAX_ROWS = 1000
 
-    enum class Field { FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, PHONE, GENDER, PLAYER }
+    enum class Field { FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, PHONE, GENDER, PLAYER, TEAM }
 
-    enum class Problem { FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, PHONE, GENDER, PLAYER, ADULT_CONTACTS, GENDER_REQUIRED, DUPLICATE_IN_FILE }
+    enum class Problem { FIRST_NAME, LAST_NAME, DATE_OF_BIRTH, EMAIL, PHONE, GENDER, PLAYER, ADULT_CONTACTS, GENDER_REQUIRED, DUPLICATE_IN_FILE, TEAM }
 
     data class Row(
         val line: Int, val firstName: String, val lastName: String, val dateOfBirth: LocalDate?,
         val email: String?, val phone: String?, val gender: String?, val isPlayer: Boolean, val problems: Set<Problem>,
+        /** The team named in the optional Team column (1.46.0, decision 95), checked against the teams by the caller. */
+        val team: String? = null,
     )
 
     /** Header names in German, English, French and Italian, compared after [normalize]. */
@@ -39,6 +41,8 @@ internal object MemberCsv {
         Field.PHONE to listOf("phone", "telephone", "mobile", "telefon", "handy", "natel", "téléphone", "telefono", "cellulare"),
         Field.GENDER to listOf("gender", "geschlecht", "genre", "genere", "sesso"),
         Field.PLAYER to listOf("player", "spieler", "spielerin", "joueur", "joueuse", "giocatore", "giocatrice"),
+        // One team per row (1.46.0). The export's plural "Teams" column (a list) stays ignored.
+        Field.TEAM to listOf("team", "mannschaft", "équipe", "equipe", "squadra"),
     ).flatMap { (field, names) -> names.map { normalize(it) to field } }.toMap()
 
     private val yes = setOf("yes", "y", "ja", "j", "oui", "si", "sì", "true", "1", "x")
@@ -99,7 +103,7 @@ internal object MemberCsv {
 
     /**
      * The data rows with their problems. Needs first name, last name and date of birth columns; other known columns are
-     * optional, unknown ones (such as role or teams from an export) are ignored. A duplicate within the file is flagged
+     * optional (since 1.46.0 also one Team), unknown ones (such as role or the teams list from an export) are ignored. A duplicate within the file is flagged
      * on its later rows. [adultAge] and [genderRequired] are the club's current rules.
      */
     fun rows(table: List<List<String>>, adultAge: Int, genderRequired: Boolean, today: LocalDate): List<Row> {
@@ -133,8 +137,10 @@ internal object MemberCsv {
                 !seen.add(Triple(first.lowercase(Locale.ROOT), last.lowercase(Locale.ROOT), born))) {
                 problems += Problem.DUPLICATE_IN_FILE
             }
+            val team = cell(Field.TEAM).ifEmpty { null }
+            if (team != null && team.length > 200) problems += Problem.TEAM
             Row(index + 2, first ?: cell(Field.FIRST_NAME).take(200), last ?: cell(Field.LAST_NAME).take(200), born,
-                email, phone, gender, player, problems)
+                email, phone, gender, player, problems, team?.take(200))
         }
     }
 

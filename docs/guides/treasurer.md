@@ -8,7 +8,9 @@ collect money or read the bank account. See the [overview](README.md) for findin
 ![The fees page in Administration](images/treasurer-fees.png)
 
 - **New fee period:** *Name* (for example "Season 2026/27"), *Due date*, *Amount (CHF)*, then *Create period*. Every active
-  member gets a fee at that amount.
+  member gets a fee at that amount. Children under the club's adult age and adult players can have their own amount
+  (*Children under the adult age*, *Adult players*; empty means the same amount). An amount of 0 means that group pays
+  no fee and is left out of the period; you can still *Include* someone by hand. The card then shows the three amounts.
 - Each period is a card: what is still open first ("17 open · CHF 3,060.00 outstanding"), a bar and the paid count.
 - **Open** a period to see each member's fee; *Show* filters *All*, *Open*, *Paid* or *Excluded*. Per member: *Mark paid*
   or *Mark unpaid*, *Change amount* (for example a reduced fee), *Exclude* (for example an honorary member) and
@@ -24,6 +26,12 @@ address, then *Save payment details* (each change is recorded); later, *Change p
 each open fee. With a QR-IBAN the bill carries a 27-digit QR reference, otherwise an *RF* creditor reference. The
 *Reference* column of an opened period shows each member's reference, so you can match a payment in the bank statement
 and then *Mark paid*.
+
+**Bank file:** in an opened period, *Read bank file (camt.054/053)* reads the file you download from your e-banking
+(camt.054 credit notification or camt.053 statement, XML). The file is read on your device and never uploaded. Payments
+whose reference and amount fit an open fee are counted; *Mark N paid* marks them paid on their booking date. Fees paid
+already are only counted; payments with a different amount, and payments without a known reference, are listed so you
+can check them by hand.
 
 ## Helper duty
 

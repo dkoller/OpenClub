@@ -15,7 +15,8 @@ import java.util.UUID
  * first takes a share lock on the actor's live `EDIT_MEMBERS` grant and member row. The export audits every listed
  * member as `MEMBER_LISTED`; the import only creates members (never changes one), skips rows matching an existing
  * member (same first name, last name and birth date, ignoring case, archived members included) and rows with problems,
- * and audits each created member as `MEMBER_CREATED`.
+ * and audits each created member as `MEMBER_CREATED`. Since 1.46.0 (decision 95) an optional Team column names one
+ * existing team (ignoring case); an unknown name makes the row invalid, and a created member joins that team.
  */
 internal class MemberListTransfer(private val database: DSLContext) {
     enum class Status { OK, DUPLICATE, INVALID }
@@ -40,7 +41,13 @@ internal class MemberListTransfer(private val database: DSLContext) {
             Triple(it.get(0, String::class.java).lowercase(Locale.ROOT), it.get(1, String::class.java).lowercase(Locale.ROOT),
                 it.get(2, LocalDate::class.java))
         }.toSet()
-        val checked = rows.map { row ->
+        val teams = db.fetch("SELECT id, name FROM teams").associate {
+            it.get(1, String::class.java).lowercase(Locale.ROOT) to it.get(0, UUID::class.java)
+        }
+        val checked = rows.map { listed ->
+            val row = if (listed.team != null && listed.team.lowercase(Locale.ROOT) !in teams) {
+                listed.copy(problems = listed.problems + MemberCsv.Problem.TEAM)
+            } else listed
             val key = row.dateOfBirth?.let { Triple(row.firstName.lowercase(Locale.ROOT), row.lastName.lowercase(Locale.ROOT), it) }
             Checked(row, when {
                 row.problems.isNotEmpty() -> Status.INVALID
@@ -52,8 +59,13 @@ internal class MemberListTransfer(private val database: DSLContext) {
         val creation = MemberCreation(db)
         val created = checked.filter { it.status == Status.OK }.count { item ->
             val row = item.row
-            creation.create(actor, MemberCreation.Input(row.firstName, row.lastName, requireNotNull(row.dateOfBirth),
-                row.email, row.phone, row.gender, row.isPlayer)) != null
+            val member = creation.create(actor, MemberCreation.Input(row.firstName, row.lastName, requireNotNull(row.dateOfBirth),
+                row.email, row.phone, row.gender, row.isPlayer))
+            val team = row.team?.let { teams[it.lowercase(Locale.ROOT)] }
+            if (member != null && team != null) {
+                db.execute("INSERT INTO member_team_assignments (team_id, member_id) VALUES (?, ?)", team, member)
+            }
+            member != null
         }
         Imported(checked, created)
     }

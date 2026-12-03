@@ -15,7 +15,7 @@ import type { Announcement } from './announcements'
 import type { BulkInput } from './bulkEvents'
 import type { EmailFailure } from './emailFailures'
 import type { AttendanceList, AttendanceStatistics, EventInput, MyEvent, TeamEvent } from './events'
-import type { Fee, FeePeriod, MyFee, PaymentDetails, PaymentDetailsInput } from './fees'
+import type { Fee, FeePeriod, MarkedPaid, MyFee, PaymentDetails, PaymentDetailsInput, PeriodAmounts } from './fees'
 import type { GrantHolder } from './grants'
 import type { HelperDutyOverview, MyHelperDuty } from './helperDuty'
 import type { BulkInvitations, Invitation, InvitationOptions } from './invitations'
@@ -32,7 +32,7 @@ import type { RideInput, RideList } from './rides'
 import type { RoleHolder } from './roles'
 import type { ShiftInput, ShiftList, UnfilledList } from './shifts'
 import type { SignIn } from './signIns'
-import type { Team } from './teams'
+import type { BulkAssignment, Team } from './teams'
 import type { Booking, Venue } from './venues'
 
 type Json<R> = R extends { content: { 'application/json': infer B } } ? B : never
@@ -67,6 +67,8 @@ export type ContractCheck = [
   Expect<Sends<'submitJoinRequest', Application & { acceptedPrivacyNotice: true; website: string }>>,
   // Teams and events
   Expect<Reads<'listLocalTeams', { items: Team[] }>>,
+  Expect<Sends<'assignTeamMembersInBulk', { memberIds: string[]; fromTeamId: string | null }>>,
+  Expect<Reads<'assignTeamMembersInBulk', BulkAssignment>>,
   Expect<Reads<'listTeamEvents', { items: TeamEvent[] }>>,
   Expect<Sends<'createTeamEvents', EventInput>>,
   Expect<Reads<'listEventAttendance', AttendanceList>>,
@@ -98,6 +100,9 @@ export type ContractCheck = [
   Expect<Reads<'inviteAllByEmail', BulkInvitations>>,
   Expect<Reads<'listFeePeriods', { items: FeePeriod[] }>>,
   Expect<Reads<'listFees', { items: Fee[] }>>,
+  Expect<Sends<'createFeePeriod', { name: string; dueDate: string } & PeriodAmounts>>,
+  Expect<Sends<'markFeesPaidFromBankFile', { payments: { reference: string; paidOn: string }[] }>>,
+  Expect<Reads<'markFeesPaidFromBankFile', MarkedPaid>>,
   Expect<Reads<'getPaymentDetails', PaymentDetails>>,
   Expect<Sends<'setPaymentDetails', PaymentDetailsInput>>,
   Expect<Reads<'getHelperDuty', HelperDutyOverview>>,

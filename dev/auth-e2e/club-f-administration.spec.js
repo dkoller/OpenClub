@@ -70,6 +70,29 @@ test('a fee period, a paid fee, payment details and a QR bill', async ({ page, c
   await expect(payment.getByLabel('IBAN or QR-IBAN')).toHaveValue('CH9300762011623852957');
   await season.getByRole('button', { name: 'Open' }).click();
   await expect(maraFee).toContainText(/RF\d{2} P\d+M/);
+
+  // Bank file (OpenAPI 1.46.0): a synthetic camt.054 is read in the browser; the open fee whose reference and amount
+  // fit is marked paid on the booking date, Mara's (paid already) and an unknown reference are only listed.
+  const feeTable = feeAdmin.getByRole('region', { name: 'Season 2026/27' });
+  const openFee = feeTable.getByRole('row').filter({ hasText: /RF\d{2}/ }).filter({ hasNotText: 'Paid on' }).first();
+  const openReference = (await openFee.locator('td[data-label="Reference"]').innerText()).trim();
+  const maraReference = (await maraFee.locator('td[data-label="Reference"]').innerText()).trim();
+  const credit = (reference, amount) => `<Ntry><Amt Ccy="CHF">${amount}</Amt><CdtDbtInd>CRDT</CdtDbtInd>` +
+    `<BookgDt><Dt>2026-12-01</Dt></BookgDt><NtryDtls><TxDtls><Amt Ccy="CHF">${amount}</Amt>` +
+    `<RmtInf><Strd><CdtrRefInf><Ref>${reference}</Ref></CdtrRefInf></Strd></RmtInf></TxDtls></NtryDtls></Ntry>`;
+  await feeTable.getByRole('button', { name: 'Read bank file (camt.054/053)' }).click();
+  await feeTable.getByLabel('File from e-banking').setInputFiles({
+    name: 'camt054.xml', mimeType: 'application/xml',
+    buffer: Buffer.from('<?xml version="1.0"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.054.001.08">' +
+      `<BkToCstmrDbtCdtNtfctn><Ntfctn>${credit(openReference, '150.00')}${credit(maraReference, '150.00')}` +
+      `${credit('RF18 P9999 9999 M1', '20.00')}</Ntfctn></BkToCstmrDbtCdtNtfctn></Document>`),
+  });
+  await expect(feeTable).toContainText('1 payments fit open fees.');
+  await expect(feeTable).toContainText('1 were marked paid already.');
+  await expect(feeTable).toContainText('Not found in this period');
+  await feeTable.getByRole('button', { name: 'Mark 1 paid' }).click();
+  await expect(feeTable.getByRole('status').filter({ hasText: 'Marked paid' })).toHaveText('Marked paid: 1. Paid already: 0. Not found: 0.');
+  await expect(feeTable.getByRole('row').filter({ hasText: openReference })).toContainText('Paid on');
   await show(page, '#/family/fees');
   const qrBill = page.getByRole('region', { name: 'My fees' }).getByRole('link', { name: /^QR bill \(PDF\): Season 2026\/27/ }).first();
   const qrPdf = await context.request.get(await qrBill.getAttribute('href'));
