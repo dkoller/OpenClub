@@ -411,8 +411,9 @@ Owner-approved (ADR-0008 addendum 24). Entering, listing and deleting are limite
 
 ## OpenAPI 1.42 to 1.46
 
-These versions came from the reviews of 2026-11-28 to 2026-12-02 (ADR-0008 addenda 45–50). They had no separate
-independent security review; each was reviewed in its pull request and covered by API, contract and browser tests.
+These versions came from the reviews of 2026-11-28 to 2026-12-02 (ADR-0008 addenda 45–50). Each was reviewed in its
+pull request, and an independent review of all changes from 1.34.0 to 1.46.0 on 2026-12-03 (ADR-0008 addendum 52)
+found five low defects, all fixed in the same week; they are noted in the items below.
 
 - **Own sign-ins (1.43.0).** `GET /v1/me/sessions` lists the caller's own valid sessions by a public `id`, never the
   session hash, with a device name picked from a fixed list when the session is created (never the browser string
@@ -428,8 +429,12 @@ independent security review; each was reviewed in its pull request and covered b
   most 500 active, unlinked, adult `MEMBER`s with an address and no open invitation per call.
 - **Invitations that name children (1.45.0).** At most four; each must be an active minor with a free guardian place
   (fewer than two), checked under a row lock when the invitation is created and again on acceptance. Accepting
-  writes `GUARDIAN_LINKED` with the editor who created the invitation as actor: their creation is the attestation.
-  The V19 trigger still refuses any guardianship that breaks the rules.
+  writes `GUARDIAN_LINKED` with the editor who attested that child as actor. *Since 2026-12-03 (V52)* each named
+  child records its attesting editor (the invitation's creator, or the editor who accepted the application that added
+  it), and on acceptance a child is linked only while that editor still holds `EDIT_MEMBERS` (share-locked); a removed
+  editor's invitation still links the sign-in but no child. An accepted application may add a child to an open
+  invitation beyond four, each attested by the accepting editor. The V19 trigger still refuses any guardianship that
+  breaks the rules.
 - **A child's application brings the parent (1.45.0).** Accepting looks for the one active adult member with the
   application's email address (ignoring case) or creates the parent from the form when it has the parent's birth
   date. This only chooses which member record becomes guardian of the **new** child record; it never links a
@@ -438,9 +443,19 @@ independent security review; each was reviewed in its pull request and covered b
   now) or were invited, so a wrong match is seen at once and can be removed under *Guardians*.
 - **Coaches reach the parents (1.46.0).** A team manager's detail read of a minor in their team adds the guardians'
   names, email and phone; each guardian read is a separate `CONTACT_READ` with the child as related member. Team
-  viewers (`VIEW_TEAMS`) still read no contacts.
+  viewers (`VIEW_TEAMS`) still read no contacts. *Since 2026-12-03* the web app opens a member from a link
+  (`#/admin/members/<id>`) only for editors, whose reads are not contact reads, so a link sent to a coach cannot make
+  their browser write audit entries without a click.
+- **Ride requests and drivers (1.41.0, fixed 2026-12-03).** The "ride wanted" email goes only to drivers who may still
+  drive for the team (`Rides.ELIGIBLE_DRIVER`), like every other ride read; a former guardian's stale offer gets none.
+- **Connection limits (fixed 2026-12-03).** Migrations run on Flyway's own connection, so no pooled connection keeps
+  "no statement limit" after start-up; every pooled connection has 30 s per statement and 60 s idle in a transaction.
+- **Email links (fixed 2026-12-03).** `mailto:` links built from member data escape `?`, `&`, `#` and `%`, so an
+  address from the public join form cannot add fields to the editor's email.
 - **The season move (1.46.0).** `POST /v1/teams/{teamId}/bulk-assignments` needs `MANAGE_TEAMS` for the team and,
-  when moving, for the other team, checked with `FOR SHARE` on both team rows; up to 200 distinct IDs; archived or
+  when moving, for the other team. *Since 2026-12-03* the check (`ActorSql.holdsForTeamLocked`) share-locks the team
+  rows, the actor's member row and the grant, so a revocation or archive waits until the writes are done; accepting a
+  join request locks the editor's right the same way before writing a guardianship; up to 200 distinct IDs; archived or
   unknown members are skipped. The member import's *Team* column assigns only to an existing team and needs only
   `EDIT_MEMBERS`, like accepting a join request with a wished team.
 - **Payments from the bank file (1.46.0).** The camt file is parsed in the browser by a small reader without DTD or

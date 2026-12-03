@@ -64,8 +64,9 @@ internal class DatabaseRuntime private constructor(
             }
             val source = HikariDataSource(config)
             try {
-                // Migrations may take longer than a request; they run without the statement limit.
-                Flyway.configure().dataSource(source).initSql("SET statement_timeout = 0").load().migrate()
+                // Migrations may take longer than a request; they run without the statement limit, on Flyway's own
+                // connection, so no pooled connection keeps "no limit" afterwards (security review 2026-12-03).
+                Flyway.configure().dataSource(url, user, password).initSql("SET statement_timeout = 0").load().migrate()
                 check(DSL.using(source, SQLDialect.POSTGRES).fetchValue("SELECT 1") == 1) {
                     "PostgreSQL connectivity check failed"
                 }

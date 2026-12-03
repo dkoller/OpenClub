@@ -279,6 +279,29 @@ class RideHttpTest {
     }
 
     @Test
+    fun aFormerGuardiansOldOfferGetsNoRideWantedMessage() = app {
+        // Security review 2026-12-03: "ride wanted" goes only to drivers who may still drive for the team.
+        val event = event()
+        offer(event, "guardian")
+        offer(event, "driver")
+        fun mails(handle: String) = sql {
+            (it.fetchValue("SELECT count(*) FROM email_outbox WHERE member_id = ? AND subject LIKE '%Mitfahrt gesucht%'",
+                memberOf.getValue(handle)) as Number).toInt()
+        }
+        val before = mails("guardian") to mails("driver")
+        sql { it.execute("DELETE FROM member_guardianships WHERE minor_member_id = ? AND guardian_member_id = ?", kid, memberOf.getValue("guardian")) }
+        try {
+            assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Put, "/api/v1/events/$event/ride-requests/${memberOf.getValue("rider")}",
+                "rider", """{"direction":"THERE"}""").status)
+            assertEquals(before.first, mails("guardian"), "the former guardian's stale offer gets no message")
+            assertEquals(before.second + 1, mails("driver"))
+        } finally {
+            sql { it.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)", kid, memberOf.getValue("guardian")) }
+            sql { it.execute("DELETE FROM team_events WHERE id = ?", event) }
+        }
+    }
+
+    @Test
     fun aRideRequestIsSeenLikeTheRidesAndEndsWithABookedSeat() = app {
         val event = event()
         val path = "/api/v1/events/$event/rides"

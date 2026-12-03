@@ -84,6 +84,22 @@ internal object ActorSql {
     fun seesEveryTeam(db: DSLContext, actor: UUID): Boolean =
         holdsClubWide(db, actor, Capability.VIEW_TEAMS, Capability.MANAGE_TEAMS)
 
+    /**
+     * True when the actor holds [capability] (a team capability) club-wide or for [team], which must exist. Share-locks
+     * the team row, the actor's member row and the grant until the transaction ends, so a revocation, an archive or a
+     * team deletion waits for the writes it authorizes: for a check followed by several writes (the season move;
+     * security review 2026-12-03).
+     */
+    fun holdsForTeamLocked(db: DSLContext, actor: UUID, team: UUID, capability: Capability): Boolean {
+        require(capability == Capability.VIEW_TEAMS || capability == Capability.MANAGE_TEAMS) { "A team capability" }
+        if (db.fetchOne("SELECT 1 FROM teams WHERE id = ? FOR SHARE", team) == null) return false
+        if (holdsClubWide(db, actor, capability, lock = true)) return true
+        return db.fetchOne(
+            """SELECT 1 FROM members actor JOIN team_capability_grants g ON g.member_id = actor.id
+               WHERE actor.account_id = ? AND ${activeVerified("actor")} AND g.team_id = ? AND g.capability = '${capability.name}'
+               LIMIT 1 FOR SHARE OF actor, g""", actor, team) != null
+    }
+
     fun holdsClubWide(db: DSLContext, actor: UUID, vararg capabilities: Capability, lock: Boolean = false): Boolean {
         require(capabilities.isNotEmpty()) { "At least one capability" }
         val names = capabilities.joinToString(", ") { "'${it.name}'" }

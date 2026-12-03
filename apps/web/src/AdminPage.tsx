@@ -148,7 +148,10 @@ export function AdminPage({ section, part, memberId, language, csrfToken, access
         <nav aria-label={p.more}><ul className="chips plain">{parts.map(item => <li key={item}>
           <a className="btn chip" href={routeHash({ page: 'admin', section: 'members', part: item })}>{p[item]}</a></li>)}</ul></nav>
         <MemberAdmin language={language} csrfToken={csrfToken} genderRequiredForPlayers={club.genderRequiredForPlayers}
-          adultAgeYears={club.adultAgeYears} onChanged={onDirectoryChanged} focus={memberId} />
+          adultAgeYears={club.adultAgeYears} onChanged={onDirectoryChanged}
+          // Only an editor's read is not a contact read: a link must not make a coach's browser log one (security review
+          // 2026-12-03). Others see the plain list.
+          focus={access.editor ? memberId : undefined} />
       </>}
       {current === 'members' && task && <>
         <BackLink href={routeHash({ page: 'admin', section: 'members' })} label={p.back} />

@@ -83,7 +83,8 @@ internal class MemberInvitations(
         }
         val (invitationId, secret, expiresAt) = insert(db, actorAccountId, memberId)
         minors.forEach {
-            db.execute("INSERT INTO member_invitation_minors (invitation_id, minor_member_id) VALUES (?, ?)", invitationId, it)
+            db.execute("""INSERT INTO member_invitation_minors (invitation_id, minor_member_id, attested_by_account_id)
+                          VALUES (?, ?, ?)""", invitationId, it, actorAccountId)
         }
         val emailed = options.sendEmail && requireNotNull(mail).queue(db, memberId, secret, minors)
         CreateResult.Created(secret, expiresAt, emailed)
@@ -187,13 +188,17 @@ internal class MemberInvitations(
                 "UPDATE member_invitations SET used_at = now(), accepted_by_account_id = ? WHERE id = ?",
                 accountId, invitation.get("id", UUID::class.java))
             AuditEvents.record(db, AuditEvents.Type.INVITATION_ACCEPTED, accountId, memberId)
-            // 1.45.0: the children the editor named become this member's wards, each while still an active minor with
-            // a free place (at most two guardians); the editor who attested it is the audit actor.
-            val editor = invitation.get("created_by_account_id", UUID::class.java)
+            // 1.45.0: the children an editor named become this member's wards, each while still an active minor with
+            // a free place (at most two guardians). Since the security review of 2026-12-03 only while the editor who
+            // attested that child still holds EDIT_MEMBERS (locked until the end); that editor is the audit actor.
             db.fetch(
-                "SELECT minor_member_id FROM member_invitation_minors WHERE invitation_id = ? ORDER BY minor_member_id",
-                invitation.get("id", UUID::class.java)).map { it.get(0, UUID::class.java) }.forEach { minor ->
-                if (guardianSlotFree(db, minor) && db.execute(
+                """SELECT minor_member_id, attested_by_account_id FROM member_invitation_minors
+                   WHERE invitation_id = ? ORDER BY minor_member_id""",
+                invitation.get("id", UUID::class.java)).forEach { row ->
+                val minor = row.get("minor_member_id", UUID::class.java)
+                val editor = row.get("attested_by_account_id", UUID::class.java)
+                if (editor != null && holdsEditMembers(db, editor) &&
+                    guardianSlotFree(db, minor) && db.execute(
                         """INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)
                            ON CONFLICT DO NOTHING""", minor, memberId) == 1) {
                     AuditEvents.record(db, AuditEvents.Type.GUARDIAN_LINKED, editor, minor, relatedMemberId = memberId)

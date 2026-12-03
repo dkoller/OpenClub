@@ -68,9 +68,8 @@ internal class TeamAssignments(private val database: DSLContext) {
     fun bulk(actorAccountId: UUID, teamId: UUID, memberIds: List<UUID>, fromTeamId: UUID?): Bulk? =
         database.transactionResult { configuration ->
             val db = DSL.using(configuration)
-            fun manages(team: UUID) = db.fetchOne(
-                "SELECT 1 FROM teams team WHERE team.id = ? AND $MANAGE_ONE_TEAM_GATE FOR SHARE OF team",
-                team, actorAccountId, team) != null
+            // The rights stay locked until the writes below are done (security review 2026-12-03).
+            fun manages(team: UUID) = ActorSql.holdsForTeamLocked(db, actorAccountId, team, Capability.MANAGE_TEAMS)
             if (!manages(teamId) || (fromTeamId != null && !manages(fromTeamId))) return@transactionResult null
             val ids = memberIds.distinct()
             val active = db.fetch(

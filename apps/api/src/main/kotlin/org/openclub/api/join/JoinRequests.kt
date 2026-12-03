@@ -117,7 +117,8 @@ internal class JoinRequests(private val database: DSLContext) {
     fun accept(actor: UUID, requestId: UUID, mail: InvitationMail? = null): Accepted = try {
         database.transactionResult { configuration ->
             val db = DSL.using(configuration)
-            if (!ClubCapabilityAccess(db).has(actor, Capability.EDIT_MEMBERS)) return@transactionResult Accepted.Denied
+            // Locked: a guardianship written below stays covered by the editor's right (security review 2026-12-03).
+            if (!ActorSql.holdsClubWide(db, actor, Capability.EDIT_MEMBERS, lock = true)) return@transactionResult Accepted.Denied
             val row = db.fetchOne("SELECT * FROM join_requests WHERE id = ? FOR UPDATE", requestId)
                 ?: return@transactionResult Accepted.NotFound
             val child = row.get("kind", String::class.java) == Kind.CHILD.name
@@ -182,8 +183,9 @@ internal class JoinRequests(private val database: DSLContext) {
                WHERE member_id = ? AND used_at IS NULL AND revoked_at IS NULL AND expires_at > now()""", memberId) as UUID?
         if (open != null) {
             minors.forEach {
-                db.execute("INSERT INTO member_invitation_minors (invitation_id, minor_member_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
-                    open, it)
+                // The accepting editor attests this child, not whoever created the invitation (security review 2026-12-03).
+                db.execute("""INSERT INTO member_invitation_minors (invitation_id, minor_member_id, attested_by_account_id)
+                              VALUES (?, ?, ?) ON CONFLICT DO NOTHING""", open, it, actor)
             }
             return false
         }
