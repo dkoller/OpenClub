@@ -5,13 +5,27 @@
 #
 #   bash dev/deployment/deploy-demo.sh --synthetic-only
 #
+# To move the demo to a new server, restore a backup from backup-demo.sh instead of generating new secrets (the age
+# private key on standard input; the hostnames in the config must be the backup's, with DNS pointing here):
+#
+#   bash dev/deployment/deploy-demo.sh --synthetic-only --restore FILE < key
+#
 # It installs Docker and the host firewall, checks DNS, generates the secrets once, starts Rauthy, stores the
 # client secret Rauthy generated, starts everything and runs the read-only HTTPS probe. Rerunning it is safe:
 # existing secrets are reused, and it updates the running stack to the checked-out code.
 set -euo pipefail
 
-[[ $# -eq 1 && "$1" == --synthetic-only ]] ||
-  { echo "Usage: bash dev/deployment/deploy-demo.sh --synthetic-only   (settings: OPENCLUB_DEMO_CONFIG or /etc/openclub/demo.yaml)" >&2; exit 2; }
+restore=""
+if [[ $# -eq 3 && "$1" == --synthetic-only && "$2" == --restore ]]; then
+  restore="$3"
+  [[ -f "$restore" ]] || { echo "$restore not found" >&2; exit 1; }
+  [[ ! -t 0 ]] || { echo "Pipe the backup's age private key on standard input." >&2; exit 2; }
+  # Read now, so nothing later (apt, Docker) can consume it; it stays in memory only.
+  restore_key="$(cat)"
+else
+  [[ $# -eq 1 && "$1" == --synthetic-only ]] ||
+    { echo "Usage: bash dev/deployment/deploy-demo.sh --synthetic-only [--restore FILE < key]   (settings: OPENCLUB_DEMO_CONFIG or /etc/openclub/demo.yaml)" >&2; exit 2; }
+fi
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 step() { printf '\n==> %s\n' "$*"; }
@@ -24,7 +38,7 @@ step() { printf '\n==> %s\n' "$*"; }
 step "Base packages and automatic security updates"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
-apt-get install -y -q ca-certificates curl git jq openssl python3-yaml ufw unattended-upgrades
+apt-get install -y -q age ca-certificates curl git jq openssl python3-yaml ufw unattended-upgrades
 systemctl enable --now unattended-upgrades
 
 step "Settings"
@@ -65,6 +79,11 @@ for name in "$club_host" "$id_host"; do
   echo "$name -> $resolved"
 done
 
+if [[ -n "$restore" ]]; then
+  step "Restoring $restore (secrets, app database and Rauthy data)"
+  printf '%s\n' "$restore_key" | bash "$here/restore-demo.sh" --synthetic-only --fresh "$restore"
+  unset restore_key
+fi
 if [[ -e "$env_dir" ]]; then
   step "Reusing the existing secrets in $env_dir"
   for pair in "OPENCLUB_DEMO_HOST=$club_host" "OPENCLUB_ID_HOST=$id_host"; do

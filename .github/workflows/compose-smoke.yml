@@ -166,16 +166,20 @@ jobs:
           # network, as Caddy would forward it. TLS and ACME need the real host and are not exercised here.
           "${demo[@]}" up -d --no-deps rauthy
           trap '"${demo[@]}" down -v >/dev/null 2>&1 || true' EXIT
+          discover() {
+            for attempt in {1..60}; do
+              if docker run --rm --network openclub-demo-ci_default curlimages/curl:8.11.1 \
+                --fail --silent --max-time 3 -H "Host: $id_host" -H 'X-Forwarded-For: 203.0.113.9' \
+                -H 'X-Forwarded-Proto: https' http://rauthy:8080/.well-known/openid-configuration \
+                > "$RUNNER_TEMP/demo-discovery.json" 2>/dev/null; then
+                return 0
+              fi
+              sleep 2
+            done
+            return 1
+          }
           ready=false
-          for attempt in {1..60}; do
-            if docker run --rm --network openclub-demo-ci_default curlimages/curl:8.11.1 \
-              --fail --silent --max-time 3 -H "Host: $id_host" -H 'X-Forwarded-For: 203.0.113.9' \
-              -H 'X-Forwarded-Proto: https' http://rauthy:8080/.well-known/openid-configuration \
-              > "$RUNNER_TEMP/demo-discovery.json" 2>/dev/null; then
-              ready=true; break
-            fi
-            sleep 2
-          done
+          discover && ready=true
           if [[ "$ready" != true ]]; then
             # Rauthy may echo rejected values in its errors: redact every quoted or long token.
             "${demo[@]}" logs --no-color rauthy 2>&1 | grep -Ei 'ERROR|panic|invalid|missing' |
@@ -217,7 +221,42 @@ jobs:
             .services.api.environment.OPENCLUB_PUSH_HOSTS == "fcm.googleapis.com,.push.apple.com" and
             .services.api.environment.OPENCLUB_PUSH_SUBJECT == "mailto:admin@example.invalid" and
             .services.api.environment.OPENCLUB_PUSH_PUBLIC_KEY == "ci-public-placeholder"' > /dev/null
-          echo 'Demo kit validated: generated secrets, merged Compose, Caddy routes, production Rauthy issuer, client secret, email overlay and push settings.'
+          # Backups: encrypt, check without touching the demo, refuse a wrong key and an existing demo, then restore
+          # onto a "new server" (no env directory, no volumes) and serve Rauthy from the restored data again.
+          sudo apt-get install -y -q age > /dev/null
+          key="$RUNNER_TEMP/demo-backup.key"
+          age-keygen -o "$key" 2> /dev/null
+          { echo "backup:"; echo "  directory: $RUNNER_TEMP/demo-backups"; echo "  recipient: $(age-keygen -y "$key")"; } >> "$OPENCLUB_DEMO_CONFIG"
+          "${demo[@]}" up -d --no-deps --wait postgres
+          "${demo[@]}" exec -T postgres psql -q -h 127.0.0.1 -U openclub -d openclub \
+            -c 'CREATE TABLE clubs (name text); INSERT INTO clubs VALUES ($$CI Demo Club$$);'
+          bash dev/deployment/backup-demo.sh --synthetic-only
+          backup="$(ls "$RUNNER_TEMP"/demo-backups/openclub-demo-*.tar.age)"
+          [[ "$(stat -c %a "$backup")" == 600 && "$(stat -c %a "$RUNNER_TEMP/demo-backups")" == 700 ]] ||
+            { echo 'Backup is not owner-only' >&2; exit 1; }
+          ! ls -A "$RUNNER_TEMP/demo-backups" | grep -q '^\.work' || { echo 'Backup left its plaintext work directory' >&2; exit 1; }
+          ! grep -qa 'POSTGRES_PASSWORD' "$backup" || { echo 'Backup is not encrypted' >&2; exit 1; }
+          [[ "$("${demo[@]}" ps --status running -q rauthy)" != "" ]] || { echo 'Backup left Rauthy stopped' >&2; exit 1; }
+          checked="$(bash dev/deployment/restore-demo.sh --synthetic-only --check "$backup" < "$key")"
+          echo "$checked"
+          grep -qx '  database clubs=1' <<< "$checked" && grep -q '  rauthy files=[1-9]' <<< "$checked" ||
+            { echo 'Backup check did not find the data' >&2; exit 1; }
+          age-keygen 2> /dev/null > "$RUNNER_TEMP/wrong.key"
+          if bash dev/deployment/restore-demo.sh --synthetic-only --check "$backup" < "$RUNNER_TEMP/wrong.key" 2> /dev/null; then
+            echo 'Backup check accepted a wrong key' >&2; exit 1
+          fi
+          if bash dev/deployment/restore-demo.sh --synthetic-only --fresh "$backup" < "$key" 2> /dev/null; then
+            echo 'Fresh restore overwrote an existing demo' >&2; exit 1
+          fi
+          "${demo[@]}" down -v > /dev/null 2>&1
+          mv "$env_dir" "$env_dir.lost"
+          bash dev/deployment/restore-demo.sh --synthetic-only --fresh "$backup" < "$key" | tee "$RUNNER_TEMP/restored.txt"
+          grep -qx '  database clubs=1' "$RUNNER_TEMP/restored.txt" || { echo 'Restore lost the database' >&2; exit 1; }
+          cmp -s "$env_dir/.env" "$env_dir.lost/.env" && [[ "$(stat -c %a "$env_dir/.env")" == 600 ]] ||
+            { echo 'Restore did not bring back the secrets owner-only' >&2; exit 1; }
+          "${demo[@]}" up -d --no-deps rauthy
+          discover || { echo 'Rauthy did not serve discovery from the restored data' >&2; exit 1; }
+          echo 'Demo kit validated: generated secrets, merged Compose, Caddy routes, production Rauthy issuer, client secret, email overlay, push settings, encrypted backup, check and restore onto a new server.'
       - name: Verify optional Rauthy OIDC discovery with isolated localhost TLS
         shell: bash
         run: |

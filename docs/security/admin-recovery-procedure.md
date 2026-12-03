@@ -49,6 +49,11 @@ Keep only the minimum data needed to demonstrate authorization. The controller m
 
 ## Drill and sign-off before real members
 
+*Tooling note (2026-12-03; does not change the approved procedure):* on the one-host demo, the backup in step 4 is
+`backup-demo.sh` and its verification `restore-demo.sh --check`, which restores it into a throwaway container
+([demo runbook, Backups](../deployment/infomaniak-demo.md#backups-optional)); record the file name and the check's
+output, never the file or the key.
+
 Perform a witnessed **synthetic-only** rehearsal with two independent people and a fresh test identity: test both allowed recovery paths as applicable; save a private case record; verify backup/restore, fresh signed login, 401 for old/stale sessions, 403 for unlinked accounts, unchanged grants, and a real replacement factor. Simulate a disputed request and missing approver to confirm the procedure **stops without mutation**. Record exact software versions, timestamps, expected and actual outcomes, and each reviewer’s sign-off. A passing GitHub test alone does not establish the two-person operational drill.
 
 **Release gate:** [#180](https://github.com/dkoller/OpenClub/issues/180) remains open until accountable club officers are nominated, independent approvals and witnessed drill evidence exist, and the privacy/hosting/backup gates [#12](https://github.com/dkoller/OpenClub/issues/12) and [#27](https://github.com/dkoller/OpenClub/issues/27) are approved. No software change can invent these real-world approvals.

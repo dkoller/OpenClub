@@ -31,3 +31,10 @@ clubName: Demo Club
 #     - updates.push.services.mozilla.com
 #     - .push.apple.com
 #     - .notify.windows.com
+
+# Optional encrypted backups (backup-demo.sh). The recipient is an age PUBLIC key: create the key pair on your own
+# computer (age-keygen -o openclub-demo-backup.key; age-keygen -y prints the public key) and keep the private key
+# off this server. Copy each backup off the server too: a backup on the same disk does not survive losing it.
+# backup:
+#   directory: /var/backups/openclub
+#   recipient: age1…

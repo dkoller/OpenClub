@@ -133,6 +133,10 @@ the administrator.
 - [ ] F3 Resources during a walkthrough step: `COMPOSE_PROJECT_NAME=openclub-demo bash dev/measure-synthetic-compose.sh --synthetic-only`
       and `free -m`, `df -h /`. Note the peak used memory and swap.
 - [ ] F4 The Infomaniak invoice for the month (CHF, with or without VAT, plus the domain).
+- [ ] F5 Optional, toward M2 ([#27](https://github.com/dkoller/OpenClub/issues/27), [#180](https://github.com/dkoller/OpenClub/issues/180)):
+      [back up](infomaniak-demo.md#backups-optional), copy the file to your computer and check it with
+      `restore-demo.sh --check`; note the time it took and the size. A full restore onto a second, temporary VPS
+      (`deploy-demo.sh --restore`, same hostnames with DNS moved there) is the witnessed restore #27 asks for.
 
 ## H. Sign-in, invitations, season and fees (OpenAPI 1.43–1.46)
 
@@ -177,6 +181,7 @@ Added 2026-12-03 for the reviews of 2026-11-29 and 2026-12-02. Uses the seeded d
 | Restart and reboot persistence (F1–F2) | pass / fail |
 | Peak memory / swap / disk (F3) | \_ MB / \_ MB / \_ GB used |
 | Monthly cost (F4) | CHF \_ |
+| Backup and check (F5, optional) | done / skipped, size \_ MB, minutes \_; full restore tried yes / no |
 | Limitations observed | \_ |
 
 M1 is accepted only when this table is filled from the real host; it never authorizes real member data (M2 gates stay
