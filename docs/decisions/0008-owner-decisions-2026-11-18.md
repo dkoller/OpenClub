@@ -460,3 +460,12 @@ The owner approved four contract changes, one after the other, on 2026-11-27. Th
 | # | Topic | Recorded decision |
 | --- | --- | --- |
 | 88 | Generated contract types | Approved on 2026-11-29 (application review item 7): the dev-only tool **openapi-typescript** (MIT, with TypeScript 5.9 for its compiler API) generates types from `docs/contracts/openapi-v1.yaml` in its own locked package `dev/api-types`. The output is not committed (it is about 7,500 lines and changes with every contract version); CI's web job generates it and type-checks `apps/web/src/contract-check.ts`, which asserts that the web app's response and request types match the contract. Nothing ships to browsers and the Docker build does not need it. |
+
+## Addendum 50 — journey review approvals (2026-12-02)
+
+Approved one after the other on 2026-12-02 after the user-journey review of 2026-11-30. Each row is implemented in
+the pull request named in it.
+
+| # | Topic | Recorded decision |
+| --- | --- | --- |
+| 89 | Members create their own sign-in | People register themselves at the sign-in service, which confirms the address by email: Rauthy with `OPEN_USER_REG` wherever Rauthy email is configured, Keycloak with *User registration* and *Verify email*. An account sees nothing of the club until it accepts an invitation, so the operator no longer creates every account. |

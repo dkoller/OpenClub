@@ -6,7 +6,7 @@ process.env.TZ = 'Europe/Zurich';
 
 export default defineConfig({
   testDir: '.',
-  testMatch: ['rauthy-login.spec.js', 'rauthy-otp.spec.js', 'rauthy-passkey.spec.js', 'rauthy-invitation.spec.js'],
+  testMatch: ['rauthy-login.spec.js', 'rauthy-otp.spec.js', 'rauthy-passkey.spec.js', 'rauthy-invitation.spec.js', 'rauthy-registration.spec.js'],
   workers: 1,
   retries: 0,
   timeout: 90000,

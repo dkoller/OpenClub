@@ -18,6 +18,8 @@ services:
       SMTP_PORT: "1025"
       SMTP_TLS_MODE: danger-insecure
       SMTP_FROM: "OpenClub synthetic <rauthy@localhost>"
+      # Self-registration as on a demo with Rauthy email (owner decision 89).
+      OPEN_USER_REG: "true"
       JWK_AUTOROTATE_CRON: "${OPENCLUB_RAUTHY_JWK_ROTATE_CRON:-0 30 3 1 * * *}"
     ports:
       - "127.0.0.1:8443:8443"

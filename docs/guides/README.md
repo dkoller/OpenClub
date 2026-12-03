@@ -43,7 +43,9 @@ club page then opens like an app with its own icon. On an iPhone this is also ne
 
 ## Signing in (everyone)
 
-Choose *Sign in*. You are sent to the club's sign-in service, then back to the club page. If it says *This account is
+Choose *Sign in*. You are sent to the club's sign-in service, then back to the club page. The first time, choose
+*Register* there (if the club offers it): the sign-in service emails you a link to set your password. Then open your
+invitation link again and sign in. If it says *This account is
 not yet a club member*, your account works but no member record is linked to it: ask the club for an invitation, or
 paste one you received into *Accept an invitation*. *Sign out* ends your session on this device.
 
