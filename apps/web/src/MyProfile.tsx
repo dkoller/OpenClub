@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { formatPhone } from './phone'
 import { formatDate } from './dates'
 import type { Language } from './language'
 import { LanguageChoice } from './LanguageChoice'
@@ -31,7 +32,7 @@ export function MyProfile({ language, csrfToken, onLanguage }: { language: Langu
       setProfile(result.profile)
       setVersion(result.version)
       setEmail(result.profile.email ?? '')
-      setPhone(result.profile.phone ?? '')
+      setPhone(formatPhone(result.profile.phone ?? ''))
       return true
     } catch { setNotice('error'); return false }
   }
@@ -78,7 +79,8 @@ export function MyProfile({ language, csrfToken, onLanguage }: { language: Langu
       </dl>
       <form onSubmit={event => { void save(event) }}>
         <label>{t.email}<input type="email" value={email} maxLength={320} autoComplete="email" onChange={event => setEmail(event.target.value)} /></label>
-        <label>{t.phone}<input type="tel" value={phone} maxLength={40} autoComplete="tel" onChange={event => setPhone(event.target.value)} /></label>
+        <label>{t.phone}<input type="tel" value={phone} maxLength={40} autoComplete="tel" onChange={event => setPhone(event.target.value)}
+          onBlur={event => setPhone(formatPhone(event.target.value))} /></label>
         <button type="submit" disabled={busy}>{t.save}</button>
       </form>
       <label><input type="checkbox" checked={profile.listedPublicly} disabled={busy}

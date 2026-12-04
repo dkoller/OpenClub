@@ -132,7 +132,7 @@ test('Rauthy: an administrator invites a member, a second Rauthy user accepts, a
     await tim.getByLabel('Phone').fill('+41000000066');
     await tim.getByRole('button', { name: 'Save contacts' }).click();
     await expect(children.getByText('Contacts saved.')).toBeVisible();
-    expect(fixtureSql("SELECT phone FROM members WHERE first_name = 'Tim' AND last_name = 'Minor'")).toBe('+41000000066');
+    expect(fixtureSql("SELECT phone FROM members WHERE first_name = 'Tim' AND last_name = 'Minor'")).toBe('+41 00 000 00 66');
     expect((await invitee.request.get('/api/v1/members')).status()).toBe(403);
     await expect(second.getByRole('region', { name: 'Guardians' })).toHaveCount(0);
     await expect(second.getByRole('region', { name: 'Invitations and account links' })).toHaveCount(0);

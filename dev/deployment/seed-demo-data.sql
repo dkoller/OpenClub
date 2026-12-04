@@ -22,28 +22,28 @@ CREATE TEMP TABLE seed_members (first_name text, last_name text, birth date, ema
                                 gender text, is_player boolean, team text) ON COMMIT DROP;
 -- Ages are relative to today, so minors stay minors and adults stay adults whenever the seed runs.
 INSERT INTO seed_members VALUES
-    ('Lea',     'Brunner',   current_date - interval '11 years 2 months', NULL, NULL,                       'female', true,  'Juniors U12'),
-    ('Noah',    'Keller',    current_date - interval '10 years 7 months', NULL, NULL,                       'male',   true,  'Juniors U12'),
-    ('Mia',     'Steiner',   current_date - interval '11 years 9 months', NULL, '+41000000101',             'female', true,  'Juniors U12'),
-    ('Luca',    'Frei',      current_date - interval '10 years 1 month',  NULL, NULL,                       'male',   true,  'Juniors U12'),
-    ('Elena',   'Huber',     current_date - interval '16 years 4 months', 'elena.huber@example.invalid', NULL, 'female', true, 'Juniors U17'),
-    ('Jonas',   'Meier',     current_date - interval '15 years 8 months', NULL, '+41000000102',             'male',   true,  'Juniors U17'),
-    ('Sofia',   'Bianchi',   current_date - interval '16 years 11 months', NULL, NULL,                      'female', true,  'Juniors U17'),
-    ('Nico',    'Brunner',   current_date - interval '15 years 3 months', NULL, NULL,                       'male',   true,  'Juniors U17'),
-    ('Anna',    'Schmid',    current_date - interval '27 years 3 months', 'anna.schmid@example.invalid',   '+41000000103', 'female', true, 'Women 1'),
-    ('Chiara',  'Rossi',     current_date - interval '24 years 6 months', 'chiara.rossi@example.invalid',  '+41000000104', 'female', true, 'Women 1'),
-    ('Julie',   'Dubois',    current_date - interval '31 years 1 month',  'julie.dubois@example.invalid',  '+41000000105', 'female', true, 'Women 1'),
-    ('Marco',   'Weber',     current_date - interval '29 years 5 months', 'marco.weber@example.invalid',   '+41000000106', 'male',   true, 'Men 1'),
-    ('Thomas',  'Müller',    current_date - interval '33 years 10 months', 'thomas.mueller@example.invalid', '+41000000107', 'male',  true, 'Men 1'),
-    ('Luc',     'Favre',     current_date - interval '26 years 2 months', 'luc.favre@example.invalid',     '+41000000108', 'male',   true, 'Men 1'),
-    ('Peter',   'Zürcher',   current_date - interval '58 years 7 months', 'peter.zuercher@example.invalid', '+41000000109', NULL,    false, 'Juniors U12'),
-    ('Daniel',  'Roth',      current_date - interval '41 years 2 months', 'daniel.roth@example.invalid',   '+41000000112', NULL,     false, 'Juniors U12'),
-    ('Martina', 'Wyss',      current_date - interval '38 years 8 months', 'martina.wyss@example.invalid',  '+41000000113', NULL,     false, 'Juniors U12'),
-    ('Sandra',  'Gerber',    current_date - interval '44 years 9 months', 'sandra.gerber@example.invalid', '+41000000110', NULL,     false, 'Juniors U17'),
+    ('Lea',     'Brunner',   current_date - interval '11 years 2 months', NULL, NULL,                       'female', true,  'Junioren U12'),
+    ('Noah',    'Keller',    current_date - interval '10 years 7 months', NULL, NULL,                       'male',   true,  'Junioren U12'),
+    ('Mia',     'Steiner',   current_date - interval '11 years 9 months', NULL, '+41000000101',             'female', true,  'Junioren U12'),
+    ('Luca',    'Frei',      current_date - interval '10 years 1 month',  NULL, NULL,                       'male',   true,  'Junioren U12'),
+    ('Elena',   'Huber',     current_date - interval '16 years 4 months', 'elena.huber@example.invalid', NULL, 'female', true, 'Junioren U17'),
+    ('Jonas',   'Meier',     current_date - interval '15 years 8 months', NULL, '+41000000102',             'male',   true,  'Junioren U17'),
+    ('Sofia',   'Bianchi',   current_date - interval '16 years 11 months', NULL, NULL,                      'female', true,  'Junioren U17'),
+    ('Nico',    'Brunner',   current_date - interval '15 years 3 months', NULL, NULL,                       'male',   true,  'Junioren U17'),
+    ('Anna',    'Schmid',    current_date - interval '27 years 3 months', 'anna.schmid@example.invalid',   '+41000000103', 'female', true, 'Damen 1'),
+    ('Chiara',  'Rossi',     current_date - interval '24 years 6 months', 'chiara.rossi@example.invalid',  '+41000000104', 'female', true, 'Damen 1'),
+    ('Julie',   'Dubois',    current_date - interval '31 years 1 month',  'julie.dubois@example.invalid',  '+41000000105', 'female', true, 'Damen 1'),
+    ('Marco',   'Weber',     current_date - interval '29 years 5 months', 'marco.weber@example.invalid',   '+41000000106', 'male',   true, 'Herren 1'),
+    ('Thomas',  'Müller',    current_date - interval '33 years 10 months', 'thomas.mueller@example.invalid', '+41000000107', 'male',  true, 'Herren 1'),
+    ('Luc',     'Favre',     current_date - interval '26 years 2 months', 'luc.favre@example.invalid',     '+41000000108', 'male',   true, 'Herren 1'),
+    ('Peter',   'Zürcher',   current_date - interval '58 years 7 months', 'peter.zuercher@example.invalid', '+41000000109', NULL,    false, 'Junioren U12'),
+    ('Daniel',  'Roth',      current_date - interval '41 years 2 months', 'daniel.roth@example.invalid',   '+41000000112', NULL,     false, 'Junioren U12'),
+    ('Martina', 'Wyss',      current_date - interval '38 years 8 months', 'martina.wyss@example.invalid',  '+41000000113', NULL,     false, 'Junioren U12'),
+    ('Sandra',  'Gerber',    current_date - interval '44 years 9 months', 'sandra.gerber@example.invalid', '+41000000110', NULL,     false, 'Junioren U17'),
     ('Giulia',  'Moretti',   current_date - interval '67 years 4 months', 'giulia.moretti@example.invalid', '+41000000111', NULL,    false, NULL);
 
 INSERT INTO teams (id, name)
-SELECT gen_random_uuid(), name FROM (VALUES ('Juniors U12'), ('Juniors U17'), ('Women 1'), ('Men 1')) AS t(name);
+SELECT gen_random_uuid(), name FROM (VALUES ('Junioren U12'), ('Junioren U17'), ('Damen 1'), ('Herren 1')) AS t(name);
 
 WITH created AS (
     INSERT INTO members (id, first_name, last_name, date_of_birth, email, phone, gender, is_player)
@@ -60,22 +60,22 @@ JOIN teams t ON t.name = s.team;
 CREATE TEMP TABLE seed_events (key text, team text, kind text, title text, day int, at time, minutes int,
                                location text, id uuid DEFAULT gen_random_uuid()) ON COMMIT DROP;
 INSERT INTO seed_events (key, team, kind, title, day, at, minutes, location) VALUES
-    ('u12-t1', 'Juniors U12', 'TRAINING', 'Training',                    2, '17:30', 90,  'Musterfeld sports ground'),
-    ('u12-m',  'Juniors U12', 'MATCH',    'Home match vs FC Beispieldorf', 5, '10:00', 120, 'Musterfeld sports ground'),
-    ('u12-t2', 'Juniors U12', 'TRAINING', 'Training',                    9, '17:30', 90,  'Musterfeld sports ground'),
-    ('u12-t3', 'Juniors U12', 'TRAINING', 'Training',                   16, '17:30', 90,  'Musterfeld sports ground'),
-    ('u17-t1', 'Juniors U17', 'TRAINING', 'Training',                    1, '18:30', 90,  'Musterfeld sports ground'),
-    ('u17-m',  'Juniors U17', 'MATCH',    'Away match at SC Musterhausen', 6, '14:00', 120, 'Musterhausen stadium'),
-    ('u17-t2', 'Juniors U17', 'TRAINING', 'Training',                    8, '18:30', 90,  'Musterfeld sports ground'),
-    ('u17-t3', 'Juniors U17', 'TRAINING', 'Training',                   15, '18:30', 90,  'Musterfeld sports ground'),
-    ('w1-t1',  'Women 1',     'TRAINING', 'Training',                    3, '19:30', 90,  'Musterfeld sports ground'),
-    ('w1-t2',  'Women 1',     'TRAINING', 'Training',                   10, '19:30', 90,  'Musterfeld sports ground'),
-    ('w1-m',   'Women 1',     'MATCH',    'Home match vs FC Exempla',   12, '16:00', 120, 'Musterfeld sports ground'),
-    ('w1-t3',  'Women 1',     'TRAINING', 'Training',                   17, '19:30', 90,  'Musterfeld sports ground'),
-    ('m1-t1',  'Men 1',       'TRAINING', 'Training',                    4, '20:00', 90,  'Musterfeld sports ground'),
-    ('m1-t2',  'Men 1',       'TRAINING', 'Training',                   11, '20:00', 90,  'Musterfeld sports ground'),
-    ('m1-m',   'Men 1',       'MATCH',    'Away match at AC Fittizia',  13, '18:00', 120, 'Fittizia sports park'),
-    ('m1-t3',  'Men 1',       'TRAINING', 'Training',                   18, '20:00', 90,  'Musterfeld sports ground');
+    ('u12-t1', 'Junioren U12', 'TRAINING', 'Training',                    2, '17:30', 90,  'Sportplatz Musterfeld'),
+    ('u12-m',  'Junioren U12', 'MATCH',    'Heimspiel gegen FC Beispieldorf', 5, '10:00', 120, 'Sportplatz Musterfeld'),
+    ('u12-t2', 'Junioren U12', 'TRAINING', 'Training',                    9, '17:30', 90,  'Sportplatz Musterfeld'),
+    ('u12-t3', 'Junioren U12', 'TRAINING', 'Training',                   16, '17:30', 90,  'Sportplatz Musterfeld'),
+    ('u17-t1', 'Junioren U17', 'TRAINING', 'Training',                    1, '18:30', 90,  'Sportplatz Musterfeld'),
+    ('u17-m',  'Junioren U17', 'MATCH',    'Auswärtsspiel gegen SC Musterhausen', 6, '14:00', 120, 'Stadion Musterhausen'),
+    ('u17-t2', 'Junioren U17', 'TRAINING', 'Training',                    8, '18:30', 90,  'Sportplatz Musterfeld'),
+    ('u17-t3', 'Junioren U17', 'TRAINING', 'Training',                   15, '18:30', 90,  'Sportplatz Musterfeld'),
+    ('w1-t1',  'Damen 1',     'TRAINING', 'Training',                    3, '19:30', 90,  'Sportplatz Musterfeld'),
+    ('w1-t2',  'Damen 1',     'TRAINING', 'Training',                   10, '19:30', 90,  'Sportplatz Musterfeld'),
+    ('w1-m',   'Damen 1',     'MATCH',    'Heimspiel gegen FC Exempla',   12, '16:00', 120, 'Sportplatz Musterfeld'),
+    ('w1-t3',  'Damen 1',     'TRAINING', 'Training',                   17, '19:30', 90,  'Sportplatz Musterfeld'),
+    ('m1-t1',  'Herren 1',       'TRAINING', 'Training',                    4, '20:00', 90,  'Sportplatz Musterfeld'),
+    ('m1-t2',  'Herren 1',       'TRAINING', 'Training',                   11, '20:00', 90,  'Sportplatz Musterfeld'),
+    ('m1-m',   'Herren 1',       'MATCH',    'Auswärtsspiel gegen AC Fittizia',  13, '18:00', 120, 'Sportpark Fittizia'),
+    ('m1-t3',  'Herren 1',       'TRAINING', 'Training',                   18, '20:00', 90,  'Sportplatz Musterfeld');
 
 INSERT INTO team_events (id, team_id, kind, title, starts_at, ends_at, location)
 SELECT e.id, t.id, e.kind, e.title, s.starts, s.starts + make_interval(mins => e.minutes), e.location
@@ -116,13 +116,13 @@ WHERE m.name = 'Luca Frei';
 -- Helper shifts at the U12 home match: the kiosk is full, the cake stall has two of three places free.
 CREATE TEMP TABLE seed_shifts (title text, before_start interval, needed int, id uuid DEFAULT gen_random_uuid())
     ON COMMIT DROP;
-INSERT INTO seed_shifts (title, before_start, needed) VALUES ('Kiosk', '30 minutes', 2), ('Cake stall', '60 minutes', 3);
+INSERT INTO seed_shifts (title, before_start, needed) VALUES ('Kiosk', '30 minutes', 2), ('Kuchenstand', '60 minutes', 3);
 INSERT INTO event_shifts (id, event_id, title, starts_at, ends_at, needed)
 SELECT s.id, e.id, s.title, e.starts_at - s.before_start, e.ends_at, s.needed
 FROM seed_shifts s CROSS JOIN team_events e JOIN seed_events k ON k.id = e.id AND k.key = 'u12-m';
 INSERT INTO shift_volunteers (shift_id, member_id)
 SELECT s.id, m.id
-FROM (VALUES ('Kiosk', 'Daniel Roth'), ('Kiosk', 'Martina Wyss'), ('Cake stall', 'Mia Steiner')) AS v(shift, member)
+FROM (VALUES ('Kiosk', 'Daniel Roth'), ('Kiosk', 'Martina Wyss'), ('Kuchenstand', 'Mia Steiner')) AS v(shift, member)
 JOIN seed_shifts s ON s.title = v.shift
 JOIN seed_member_ids m ON m.name = v.member;
 
@@ -131,8 +131,8 @@ JOIN seed_member_ids m ON m.name = v.member;
 CREATE TEMP TABLE seed_rides (driver text, direction text, seats int, meeting_point text, before_start interval,
                               id uuid DEFAULT gen_random_uuid()) ON COMMIT DROP;
 INSERT INTO seed_rides (driver, direction, seats, meeting_point, before_start) VALUES
-    ('Daniel Roth',  'BOTH',  3, 'Musterdorf railway station', '40 minutes'),
-    ('Martina Wyss', 'THERE', 2, 'Musterdorf school car park', '30 minutes');
+    ('Daniel Roth',  'BOTH',  3, 'Bahnhof Musterdorf', '40 minutes'),
+    ('Martina Wyss', 'THERE', 2, 'Parkplatz Schulhaus Musterdorf', '30 minutes');
 INSERT INTO event_rides (id, event_id, driver_member_id, direction, seats, meeting_point, departs_at)
 SELECT r.id, e.id, m.id, r.direction, r.seats, r.meeting_point, e.starts_at - r.before_start
 FROM seed_rides r
@@ -151,8 +151,8 @@ INSERT INTO join_requests (id, kind, first_name, last_name, date_of_birth, email
                            parent_last_name, team_id, message, created_at)
 SELECT gen_random_uuid(), 'CHILD', 'Mila', 'Baumann', current_date - interval '9 years 4 months',
        'patrick.baumann@example.invalid', '+41000000120', 'Patrick', 'Baumann', t.id,
-       'Mila would like to try a training first.', now() - interval '2 days'
-FROM teams t WHERE t.name = 'Juniors U12';
+       'Mila möchte zuerst ein Schnuppertraining besuchen.', now() - interval '2 days'
+FROM teams t WHERE t.name = 'Junioren U12';
 
 SELECT (SELECT COUNT(*) FROM teams) AS teams, (SELECT COUNT(*) FROM members) AS members,
        (SELECT COUNT(*) FROM member_team_assignments) AS assignments, (SELECT COUNT(*) FROM team_events) AS events,

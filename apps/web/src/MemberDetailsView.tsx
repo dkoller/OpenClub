@@ -46,7 +46,7 @@ export function MemberDetailsView({ memberId, language, onClose }: {
     const rows: [string, string][] = []
     if ('dateOfBirth' in state) rows.push([t.dateOfBirth, state.dateOfBirth ? formatDate(state.dateOfBirth) : text(state.dateOfBirth)])
     if ('email' in state) rows.push([t.email, text(state.email)])
-    if ('phone' in state) rows.push([t.phone, text(state.phone)])
+    if ('phone' in state) rows.push([t.phone, state.phone ? formatPhone(state.phone) : text(state.phone)])
     if ('gender' in state) rows.push([t.gender, text(state.gender)])
     if (state.isPlayer !== undefined) rows.push([t.isPlayer, flag(state.isPlayer)])
     if (state.hasLinkedLogin !== undefined) rows.push([t.hasLinkedLogin, flag(state.hasLinkedLogin)])
