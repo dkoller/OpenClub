@@ -23,6 +23,7 @@ import kotlinx.serialization.json.put
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.database.clubZone
 import org.jooq.impl.DSL
 import org.openclub.api.members.ClubCapabilityAccess.Capability
 import org.openclub.api.notifications.Notifier
@@ -98,7 +99,7 @@ internal fun Application.installEventAnswerHttpRoutes(
                     return@readSession call.refuse(HttpStatusCode.Forbidden, "forbidden")
                 }
                 val team = call.uuid("teamId")
-                val dates = call.dateRange()
+                val dates = call.dateRange(database.onDatabaseThread { LocalDate.now(it.clubZone()) })
                 if (team == null || dates == null) return@readSession call.refuse(HttpStatusCode.BadRequest, "invalid")
                 val (from, to) = dates
                 when (val result = database.onDatabaseThread { EventAttendance(it).statistics(actor.accountId, team, from, to) }) {
@@ -381,7 +382,7 @@ private suspend fun ApplicationCall.jsAttendance(
         return@readSession refuse(HttpStatusCode.Forbidden, "forbidden")
     }
     val team = uuid("teamId")
-    val dates = dateRange()
+    val dates = dateRange(database.onDatabaseThread { LocalDate.now(it.clubZone()) })
     if (team == null || dates == null) return@readSession refuse(HttpStatusCode.BadRequest, "invalid")
     val (from, to) = dates
     when (val result = database.onDatabaseThread { EventPresence(it).export(actor.accountId, team, from, to, audit = file) }) {
