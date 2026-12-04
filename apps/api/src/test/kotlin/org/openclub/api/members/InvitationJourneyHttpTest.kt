@@ -141,6 +141,17 @@ class InvitationJourneyHttpTest {
     }
 
     @Test
+    fun aRevokedInvitationsWaitingEmailIsNotSent() = app {
+        // Independent review 2026-12-04: revoking takes the unsent email with it, so a corrected address gets no dead link.
+        val invitee = sql { member(it, "Rhea", "Revoked", "1985-05-05", "rhea@journey.example.invalid") }
+        val path = "/api/v1/members/$invitee/invitation"
+        assertEquals(HttpStatusCode.Created, send(HttpMethod.Post, path, "editor", """{"sendEmail":true}""").status)
+        assertEquals(1, invitationMails(invitee).size)
+        assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Delete, path, "editor").status)
+        assertEquals(emptyList<String>(), invitationMails(invitee), "the revoked invitation's email is gone")
+    }
+
+    @Test
     fun anInvitationGoesOutByEmailAndMakesTheInviteeAGuardian() = app {
         val parent = sql { member(it, "Paula", "Parent", "1984-02-02", "paula@journey.example.invalid") }
         val lea = child("Lea")

@@ -63,6 +63,7 @@ Added 2026-12-03 for finding a decision by number; the addenda below are unchang
 | [51](#addendum-51--invitation-records-and-the-named-parent-2026-12-03) | invitation records and the named parent (2026-12-03) | 98–99 |
 | [52](#addendum-52--fourth-security-review-2026-12-03) | fourth security review (2026-12-03) | 100 |
 | [53](#addendum-53--the-parent-shown-before-accepting-2026-12-03) | the parent shown before accepting (2026-12-03) | 101 |
+| [54](#addendum-54--whom-a-team-coach-may-add-2026-12-04) | whom a team coach may add (2026-12-04) | 102 |
 
 ## Decisions
 
@@ -570,3 +571,12 @@ Asked "What else?", the owner chose this item and approved the contract change o
 | --- | --- | --- |
 | 101 | The parent shown before *Accept* | OpenAPI **1.47.0**: each child's application in the editors' list says how accepting would find the parent: the one active adult member with that email address (name, email, whether they sign in), several such members (none taken), a new member from the form, or none. It uses the same match as accepting. Editors only, not audited like their other reads. |
 
+## Addendum 54 — whom a team coach may add (2026-12-04)
+
+The independent review of 2026-12-04 (#29) found that a holder of `MANAGE_TEAMS` for one team could add any active
+member to that team, read the contacts a team manager sees (decision 93) and remove the member again. Asked how adding
+should work, the owner chose "Limit coaches (Recommended)".
+
+| # | Topic | Recorded decision |
+| --- | --- | --- |
+| 102 | Whom a team coach may add | OpenAPI **1.47.1**: with `MANAGE_TEAMS` for teams only, a member can be added (singly or in bulk) only if they are in no team yet or in a team the coach also manages; anyone else is refused (403, skipped in bulk) and is added by someone with `MANAGE_TEAMS` or `EDIT_MEMBERS` club-wide. Removing is unchanged. |

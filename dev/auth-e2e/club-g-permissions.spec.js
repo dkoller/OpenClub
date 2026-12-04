@@ -30,9 +30,9 @@ test('a permission is granted and revoked, and stale lookups never win', async (
   await canceledGrantSearch;
   await expect(permissionAdmin.getByRole('option', { name: 'Mara Demo' })).toHaveCount(1);
   await page.unroute('**/api/v1/members?**');
-  await expect(permissionAdmin.getByText('No grants.')).toBeVisible();
-  await permissionAdmin.getByLabel('Capability').selectOption('VIEW_TEAMS');
-  await permissionAdmin.getByRole('button', { name: 'Grant' }).click();
+  await expect(permissionAdmin.getByText('No permissions.')).toBeVisible();
+  await permissionAdmin.getByLabel(/^Permission/).selectOption('VIEW_TEAMS');
+  await permissionAdmin.getByRole('button', { name: 'Give permission' }).click();
   await expect(permissionAdmin.getByRole('listitem').filter({ hasText: 'See teams' })).toBeVisible();
   // The overview lists the new permission in plain words, and its Change button opens that member in the editor.
   const whoCan = page.getByRole('region', { name: 'Who can do what' });
@@ -41,7 +41,7 @@ test('a permission is granted and revoked, and stale lookups never win', async (
   await expect(permissionAdmin.getByRole('combobox', { name: 'Member' })).toHaveValue(
     await permissionAdmin.getByRole('option', { name: 'Mara Demo' }).getAttribute('value'));
   await permissionAdmin.getByRole('button', { name: 'Revoke' }).click();
-  await expect(permissionAdmin.getByText('No grants.')).toBeVisible();
+  await expect(permissionAdmin.getByText('No permissions.')).toBeVisible();
   await expect(whoCan.getByRole('listitem').filter({ hasText: 'Mara Demo' })).toHaveCount(0);
   // Switching grant targets must cancel the previous member's pending grant read.
   await permissionAdmin.getByLabel('Find member').fill('a');
@@ -56,7 +56,7 @@ test('a permission is granted and revoked, and stale lookups never win', async (
   const adminId = await adminOption.getAttribute('value');
   if (!adminId) throw new Error('Missing synthetic admin member ID');
   await membersPicker.selectOption({ label: 'Mara Demo' });
-  await expect(permissionAdmin.getByText('No grants.')).toBeVisible();
+  await expect(permissionAdmin.getByText('No permissions.')).toBeVisible();
   let notifyOldGrant;
   const oldGrantStarted = new Promise(resolve => { notifyOldGrant = resolve; });
   await page.route('**/api/v1/grants?**', async route => {
@@ -76,7 +76,7 @@ test('a permission is granted and revoked, and stale lookups never win', async (
   await membersPicker.selectOption({ label: 'Mara Demo' });
   await canceledOldGrant;
   await expect(membersPicker).toHaveValue(maraId);
-  await expect(permissionAdmin.getByText('No grants.')).toBeVisible();
+  await expect(permissionAdmin.getByText('No permissions.')).toBeVisible();
   await expect(permissionAdmin.getByRole('alert')).toHaveCount(0);
   await page.unroute('**/api/v1/grants?**');
 });
@@ -108,7 +108,7 @@ test('a failed permission start recovers, and a denied write hides the editor', 
   await page.route('**/api/v1/grants', route =>
     route.request().method() === 'POST'
       ? route.fulfill({ status: 403, body: 'Forbidden' }) : route.continue());
-  await grantRecovery.getByRole('button', { name: 'Grant' }).click();
+  await grantRecovery.getByRole('button', { name: 'Give permission' }).click();
   await expect(grantRecovery).toHaveCount(0);
   await page.unroute('**/api/v1/grants');
   await page.reload();

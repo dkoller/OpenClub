@@ -72,15 +72,16 @@ bash dev/deployment/deploy-demo.sh --synthetic-only
 
 [`deploy-demo.sh`](../../dev/deployment/deploy-demo.sh) does, in order:
 
-1. validates the settings file, then installs the base packages, automatic security updates (`unattended-upgrades`) and Docker Engine with the Compose
+1. installs the base packages (it needs them to read the settings file), automatic security updates (`unattended-upgrades`), then validates the settings file and installs Docker Engine with the Compose
    plugin from Docker's official repository;
 2. enables the host firewall (`ufw`) for SSH, 80 and 443 only;
 3. checks that both names resolve to this server's public IPv4 address, so Caddy does not burn ACME attempts;
 4. generates the secrets once with [`generate-demo-env.sh`](../../dev/deployment/generate-demo-env.sh) into
    `envDirectory` (owner-only `.env`, nothing printed; an existing directory is reused, never replaced, and must match
    the hostnames in the settings file);
-5. starts Rauthy, which creates its administrator and the `openclub` client with its exact callback on the first
-   start, and stores the client secret Rauthy generated in the env file
+5. starts Rauthy and Caddy first and waits up to three minutes until the identity provider answers over HTTPS (the
+   API checks it there before it starts). On its first start Rauthy creates its administrator and the `openclub`
+   client with its exact callback; the script stores the client secret Rauthy generated in the env file
    ([`fetch-demo-client-secret.sh`](../../dev/deployment/fetch-demo-client-secret.sh), Rauthy's bootstrap accepts no
    preset secret);
 6. builds and starts all five services (`unless-stopped`; only Caddy publishes 80/443), retrying once while the

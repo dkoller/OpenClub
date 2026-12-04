@@ -15,7 +15,7 @@ env_dir="$(cfg envDirectory)" sender="$(cfg emailSender)" app="$(cfg emailApp)"
 [[ -n "$sender" ]] || { echo "Set email.sender in the demo config first" >&2; exit 2; }
 [[ -f "$env_dir/.env" ]] || { echo "$env_dir/.env not found; run deploy-demo.sh first" >&2; exit 1; }
 [[ ! -t 0 ]] || { echo "Pipe the mailbox password on standard input; it is never taken as an argument." >&2; exit 2; }
-IFS= read -r password || [[ -n "$password" ]]
+IFS= read -r password || true
 [[ -n "$password" ]] || { echo "Empty mailbox password" >&2; exit 2; }
 # Compose env files have no escaping for newlines or a leading quote; refuse what cannot round-trip.
 [[ "$password" != *$'\n'* && "$password" != *"'"* ]] || { echo "Mailbox password contains a newline or a single quote; change it in the Infomaniak Manager first." >&2; exit 2; }

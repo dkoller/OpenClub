@@ -26,8 +26,15 @@ postgres="$(demo ps -q postgres)"
 image="$(docker inspect -f '{{.Config.Image}}' "$postgres")"
 
 umask 077
-mkdir -p -- "$directory"
-chmod 0700 "$directory"
+# Only a directory of the backups' own: one this script creates, or one that is already private. Never chmod an
+# existing shared directory such as /var/backups or / (independent review 2026-12-04).
+if [[ -e "$directory" ]]; then
+  [[ -d "$directory" && "$(stat -c '%u %a' "$directory")" == "$(id -u) 700" ]] ||
+    { echo "$directory exists and is not a private backup directory (owner $(id -un), mode 700); use a new one such as /var/backups/openclub" >&2; exit 1; }
+else
+  mkdir -p -- "$directory"
+  chmod 0700 "$directory"
+fi
 work="$(mktemp -d "$directory/.work.XXXXXX")"
 rauthy_stopped=false
 cleanup() {

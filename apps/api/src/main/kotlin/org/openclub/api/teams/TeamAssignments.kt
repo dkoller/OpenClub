@@ -12,6 +12,20 @@ private val MANAGE_TEAMS_GATE = ActorSql.holdsClubCapability(Capability.MANAGE_T
 /** MANAGE_TEAMS club-wide or on one team; binds actor account ID, then team ID. */
 private val MANAGE_ONE_TEAM_GATE = ActorSql.holdsTeamCapability("?", Capability.MANAGE_TEAMS)
 
+/**
+ * Whom the actor may add to a team they run (OpenAPI 1.47.1, decision 102): with MANAGE_TEAMS or EDIT_MEMBERS club-wide
+ * anyone; with MANAGE_TEAMS for teams only a member in no team yet or in a team the actor also runs. Otherwise a coach
+ * could add anyone, read their contacts as a team manager and remove them again (independent review 2026-12-04).
+ * Three binds, each the actor account ID; [member] is the members row alias.
+ */
+private fun mayAdd(member: String) = """(
+    ${ActorSql.holdsClubCapability(Capability.MANAGE_TEAMS)}
+    OR ${ActorSql.holdsClubCapability(Capability.EDIT_MEMBERS)}
+    OR NOT EXISTS (SELECT 1 FROM member_team_assignments other WHERE other.member_id = $member.id)
+    OR EXISTS (SELECT 1 FROM member_team_assignments other WHERE other.member_id = $member.id
+               AND ${ActorSql.holdsTeamCapability("other.team_id", Capability.MANAGE_TEAMS)})
+)"""
+
 /** VIEW_TEAMS or MANAGE_TEAMS club-wide or on the listed `team` row; binds actor account ID. */
 private val VIEW_LISTED_TEAM_GATE =
     ActorSql.holdsTeamCapability("team.id", Capability.VIEW_TEAMS, Capability.MANAGE_TEAMS)
@@ -48,13 +62,19 @@ internal class TeamAssignments(private val database: DSLContext) {
             teamId, actorAccountId,
         ) == 1
 
+    /** False for a member the actor may not add to a team (decision 102); true for an unknown member. */
+    fun mayAdd(actorAccountId: UUID, memberId: UUID): Boolean =
+        database.fetchOne("SELECT ${mayAdd("member")} FROM members member WHERE member.id = ?",
+            actorAccountId, actorAccountId, actorAccountId, memberId)?.get(0, Boolean::class.java) != false
+
     fun assign(actorAccountId: UUID, teamId: UUID, memberId: UUID): Boolean =
         database.execute(
             """INSERT INTO member_team_assignments (team_id, member_id)
                SELECT team.id, member.id FROM teams team
                JOIN members member ON member.id = ? AND member.archived_at IS NULL
-               WHERE team.id = ? AND $MANAGE_ONE_TEAM_GATE FOR UPDATE OF member ON CONFLICT DO NOTHING""",
-            memberId, teamId, actorAccountId, teamId,
+               WHERE team.id = ? AND $MANAGE_ONE_TEAM_GATE AND ${mayAdd("member")}
+               FOR UPDATE OF member ON CONFLICT DO NOTHING""",
+            memberId, teamId, actorAccountId, teamId, actorAccountId, actorAccountId, actorAccountId,
         ) == 1
 
     /** What a bulk assignment did (1.46.0): new in the team, there already, removed from the other team, skipped. */
@@ -63,7 +83,8 @@ internal class TeamAssignments(private val database: DSLContext) {
     /**
      * Assigns up to [MAX_BULK] active members to [teamId] at once and, with [fromTeamId], removes them from that team:
      * the season move of decision 95. Needs MANAGE_TEAMS for the team, and for the other team when moving; null
-     * otherwise (also for an unknown team). Archived or unknown members are skipped. One transaction.
+     * otherwise (also for an unknown team). Archived or unknown members, and members the actor may not add
+     * (decision 102), are skipped. One transaction.
      */
     fun bulk(actorAccountId: UUID, teamId: UUID, memberIds: List<UUID>, fromTeamId: UUID?): Bulk? =
         database.transactionResult { configuration ->
@@ -72,9 +93,12 @@ internal class TeamAssignments(private val database: DSLContext) {
             fun manages(team: UUID) = ActorSql.holdsForTeamLocked(db, actorAccountId, team, Capability.MANAGE_TEAMS)
             if (!manages(teamId) || (fromTeamId != null && !manages(fromTeamId))) return@transactionResult null
             val ids = memberIds.distinct()
+            // Members the actor may not add (decision 102) are skipped like unknown ones.
             val active = db.fetch(
-                "SELECT id FROM members WHERE id = ANY(?::uuid[]) AND archived_at IS NULL ORDER BY id FOR UPDATE",
-                ids.toTypedArray()).map { it.get(0, UUID::class.java) }
+                """SELECT member.id FROM members member
+                   WHERE member.id = ANY(?::uuid[]) AND member.archived_at IS NULL AND ${mayAdd("member")}
+                   ORDER BY member.id FOR UPDATE OF member""",
+                ids.toTypedArray(), actorAccountId, actorAccountId, actorAccountId).map { it.get(0, UUID::class.java) }
             val added = db.execute(
                 """INSERT INTO member_team_assignments (team_id, member_id)
                    SELECT ?, id FROM unnest(?::uuid[]) AS id ON CONFLICT DO NOTHING""",

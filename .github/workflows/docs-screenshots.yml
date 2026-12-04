@@ -56,8 +56,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v6
-      - uses: pnpm/action-setup@v6
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: '10.24.0'
       - uses: actions/setup-node@v7
@@ -115,10 +115,12 @@ jobs:
           exit 1
       - name: Take the screenshots
         working-directory: dev/auth-e2e
+        env:
+          DOCS_LANGUAGE: ${{ inputs.language || 'en' }}
         run: |
           set -euo pipefail
           bash install-chromium.sh
-          OPENCLUB_DOCS_LANGUAGE="${{ inputs.language || 'en' }}" pnpm exec playwright test -c docs-screenshots.config.js --update-snapshots=all
+          OPENCLUB_DOCS_LANGUAGE="$DOCS_LANGUAGE" pnpm exec playwright test -c docs-screenshots.config.js --update-snapshots=all
       # Only the PNG pictures leave the job: no traces, storage states or logs (they can carry sign-in material).
       - uses: actions/upload-artifact@v7
         with:
@@ -166,7 +168,8 @@ jobs:
   propose:
     needs: capture
     # German pictures are for review only and never replace the guides' pictures.
-    if: github.event_name != 'pull_request' && (inputs.language || 'en') == 'en'
+    # Only pictures of main go into the guides: a manual run on another branch never merges its pictures.
+    if: github.event_name != 'pull_request' && (inputs.language || 'en') == 'en' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

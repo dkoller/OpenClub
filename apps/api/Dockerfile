@@ -7,5 +7,9 @@ WORKDIR /app
 # Take the fixed Alpine packages now rather than waiting for a rebuilt base image (image scan).
 RUN apk upgrade --no-cache && apk add --no-cache wget
 COPY --from=build /src/build/install/openclub-api/ ./
+# The internet-facing process holds the database, OIDC, SMTP and push secrets: it runs without root rights. It
+# writes no files (the JVM's temporary files go to /tmp).
+RUN adduser -D -H -u 10001 openclub
+USER openclub
 EXPOSE 8080
 CMD ["./bin/openclub-api"]

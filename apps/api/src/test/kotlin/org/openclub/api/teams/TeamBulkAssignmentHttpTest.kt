@@ -136,9 +136,12 @@ class TeamBulkAssignmentHttpTest {
         assertEquals(listOf(true, true, false, false), listOf(inTeam(older, players[0]), inTeam(older, players[1]),
             inTeam(younger, players[0]), inTeam(younger, players[1])))
         assertEquals(false, inTeam(older, archived))
-        // Adding keeps the other team; those already in are counted.
-        assertEquals("""{"added":1,"alreadyIn":1,"removed":0,"skipped":0}""",
-            bulk("half", older, """{"memberIds":${ids(players[0], players[2])},"fromTeamId":null}""").bodyAsText())
+        // A coach of this team only cannot take a member of a team they do not run (decision 102): skipped.
+        val add = """{"memberIds":${ids(players[0], players[2])},"fromTeamId":null}"""
+        assertEquals("""{"added":0,"alreadyIn":1,"removed":0,"skipped":1}""", bulk("half", older, add).bodyAsText())
+        assertEquals(listOf(false, true), listOf(inTeam(older, players[2]), inTeam(younger, players[2])))
+        // Running both, adding keeps the other team; those already in are counted.
+        assertEquals("""{"added":1,"alreadyIn":1,"removed":0,"skipped":0}""", bulk("coach", older, add).bodyAsText())
         assertEquals(listOf(true, true), listOf(inTeam(older, players[2]), inTeam(younger, players[2])))
     }
 }
