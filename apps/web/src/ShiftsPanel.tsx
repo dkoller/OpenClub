@@ -80,6 +80,8 @@ export function ShiftsPanel({ event, language, csrfToken, self }: {
   if (list === 'denied') return null
   if (list === 'not-found') return <p role="alert">{goneText[language]}</p>
   const open = (shift: Shift) => !event.cancelled && Date.parse(shift.startsAt) > Date.now()
+  // New shifts only for an event still to come; a past one keeps its shifts for the record.
+  const upcoming = !event.cancelled && Date.parse(event.endsAt) > Date.now()
   return (
     <section aria-label={`${t.shifts}: ${event.title}`} className="card pad stack panel">
       <h2>{t.shifts}</h2>
@@ -120,7 +122,7 @@ export function ShiftsPanel({ event, language, csrfToken, self }: {
             </div>
           </>}
         </li>)}</ul>}
-        {list.canManage && <Reveal label={t.newShift}><form aria-label={t.add} onSubmit={form => { void add(form) }}>
+        {list.canManage && upcoming && <Reveal label={t.newShift}><form aria-label={t.add} onSubmit={form => { void add(form) }}>
           {fields(draft, setDraft)}
           <button type="submit" disabled={busy}>{t.add}</button>
         </form></Reveal>}

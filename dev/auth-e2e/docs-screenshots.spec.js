@@ -105,28 +105,28 @@ test('screenshots of the pages the guides describe', async ({ browser }) => {
   // Extra fictional data so every page has something to show (all relative to today, like the seed).
   sql(`
     UPDATE clubs SET join_requests_open = TRUE, helper_quota = 2, season_start_month = 8;
-    INSERT INTO venues (id, name) VALUES (gen_random_uuid(), 'Musterfeld pitch 1'), (gen_random_uuid(), 'Sports hall Musterfeld');
-    UPDATE team_events SET venue_id = (SELECT id FROM venues WHERE name = 'Musterfeld pitch 1')
-      WHERE team_id = (SELECT id FROM teams WHERE name = 'Juniors U12');
-    INSERT INTO announcements (id, title, body, show_until) VALUES (gen_random_uuid(), 'Club assembly on 15 January',
-      'All members are invited to the annual assembly in the clubhouse at 19:30.', current_date + 30);
-    INSERT INTO fee_periods (id, name, due_date, amount_cents) VALUES (gen_random_uuid(), 'Season 2026/27', current_date + 30, 18000);
+    INSERT INTO venues (id, name) VALUES (gen_random_uuid(), 'Rasen 1 Musterfeld'), (gen_random_uuid(), 'Turnhalle Musterfeld');
+    UPDATE team_events SET venue_id = (SELECT id FROM venues WHERE name = 'Rasen 1 Musterfeld')
+      WHERE team_id = (SELECT id FROM teams WHERE name = 'Junioren U12');
+    INSERT INTO announcements (id, title, body, show_until) VALUES (gen_random_uuid(), 'Generalversammlung am 15. Januar',
+      'Alle Mitglieder sind herzlich zur Generalversammlung um 19:30 im Clubhaus eingeladen.', current_date + 30);
+    INSERT INTO fee_periods (id, name, due_date, amount_cents) VALUES (gen_random_uuid(), 'Saison 2026/27', current_date + 30, 18000);
     INSERT INTO member_fees (period_id, member_id, amount_cents, paid_on)
       SELECT p.id, m.id, 18000, CASE WHEN m.last_name IN ('Keller', 'Schmid', 'Weber') THEN current_date - 3 END
       FROM fee_periods p CROSS JOIN members m WHERE m.archived_at IS NULL;
     UPDATE members SET js_person_number = (100000 + (abs(hashtext(first_name || last_name)) % 900000))::text
-      WHERE id IN (SELECT a.member_id FROM member_team_assignments a JOIN teams t ON t.id = a.team_id WHERE t.name = 'Juniors U12');
+      WHERE id IN (SELECT a.member_id FROM member_team_assignments a JOIN teams t ON t.id = a.team_id WHERE t.name = 'Junioren U12');
     INSERT INTO team_events (id, team_id, kind, title, starts_at, ends_at, location)
       SELECT gen_random_uuid(), id, 'TRAINING', 'Training', date_trunc('day', now()) - interval '2 days' + interval '16 hours 30 minutes',
-             date_trunc('day', now()) - interval '2 days' + interval '18 hours', 'Musterfeld sports ground'
-      FROM teams WHERE name = 'Juniors U12';
+             date_trunc('day', now()) - interval '2 days' + interval '18 hours', 'Sportplatz Musterfeld'
+      FROM teams WHERE name = 'Junioren U12';
     INSERT INTO event_attendance (event_id, member_id, response)
       SELECT e.id, a.member_id, 'YES' FROM team_events e JOIN member_team_assignments a ON a.team_id = e.team_id
-      WHERE e.starts_at < now() AND e.team_id = (SELECT id FROM teams WHERE name = 'Juniors U12');
+      WHERE e.starts_at < now() AND e.team_id = (SELECT id FROM teams WHERE name = 'Junioren U12');
     INSERT INTO event_presence (event_id, member_id, role)
       SELECT e.id, a.member_id, 'PARTICIPANT' FROM team_events e JOIN member_team_assignments a ON a.team_id = e.team_id
       JOIN members m ON m.id = a.member_id
-      WHERE e.starts_at < now() AND e.team_id = (SELECT id FROM teams WHERE name = 'Juniors U12') AND m.first_name <> 'Luca';
+      WHERE e.starts_at < now() AND e.team_id = (SELECT id FROM teams WHERE name = 'Junioren U12') AND m.first_name <> 'Luca';
   `);
 
   // Signed out: the start page with the join link.
@@ -151,12 +151,12 @@ test('screenshots of the pages the guides describe', async ({ browser }) => {
        SELECT minor.id, guardian.id FROM members minor, members guardian
        WHERE guardian.last_name = 'Gerber' AND minor.last_name = 'Brunner' AND minor.first_name IN ('Lea', 'Nico')`);
 
-  const u12 = sql("SELECT id FROM teams WHERE name = 'Juniors U12'");
+  const u12 = sql("SELECT id FROM teams WHERE name = 'Junioren U12'");
   const match = sql(`SELECT id FROM team_events WHERE team_id = '${u12}' AND kind = 'MATCH' ORDER BY starts_at LIMIT 1`);
   const past = sql(`SELECT id FROM team_events WHERE team_id = '${u12}' AND starts_at < now() ORDER BY starts_at DESC LIMIT 1`);
   for (const id of [u12, match, past]) if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error('Seed data missing');
   sql(`INSERT INTO event_squads (event_id, meet_at, meeting_point)
-       SELECT id, starts_at - interval '45 minutes', 'Clubhouse car park' FROM team_events WHERE id = '${match}';
+       SELECT id, starts_at - interval '45 minutes', 'Parkplatz Clubhaus' FROM team_events WHERE id = '${match}';
        INSERT INTO squad_members (event_id, member_id)
        SELECT '${match}', a.member_id FROM member_team_assignments a JOIN members m ON m.id = a.member_id
        WHERE a.team_id = '${u12}' AND m.first_name IN ('Lea', 'Noah', 'Mia')`);

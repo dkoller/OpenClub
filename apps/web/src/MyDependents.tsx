@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { formatPhone } from './phone'
 import { formatDate } from './dates'
 import type { Language } from './language'
 import type { Member } from './members'
@@ -39,7 +40,7 @@ export function MyDependents({ language, csrfToken }: { language: Language; csrf
       if (result === 'denied') { setOpen(null); setNotice('gone'); void refresh(); return }
       setOpen(result)
       setEmail(result.email ?? '')
-      setPhone(result.phone ?? '')
+      setPhone(formatPhone(result.phone ?? ''))
     } catch { setNotice('error') }
   }
 
@@ -75,7 +76,8 @@ export function MyDependents({ language, csrfToken }: { language: Language; csrf
           </dl>
           <form className="stack" onSubmit={event => { void save(event) }}>
             <label>{t.email}<input type="email" value={email} maxLength={320} onChange={event => setEmail(event.target.value)} /></label>
-            <label>{t.phone}<input type="tel" value={phone} maxLength={40} onChange={event => setPhone(event.target.value)} /></label>
+            <label>{t.phone}<input type="tel" value={phone} maxLength={40} onChange={event => setPhone(event.target.value)}
+              onBlur={event => setPhone(formatPhone(event.target.value))} /></label>
             <button type="submit" disabled={busy}>{t.save}</button>
           </form>
         </div>}

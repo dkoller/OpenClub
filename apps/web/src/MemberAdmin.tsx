@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { formatPhone } from './phone'
 import type { Language } from './language'
 import { writeJson } from './api'
 import { fetchMemberPage, memberCreateBody, type Member, type MemberDraft } from './members'
@@ -218,7 +219,7 @@ export function MemberAdmin({ language, csrfToken, onChanged, genderRequiredForP
         <label>{t.email}<input type="email" value={email} aria-describedby="member-adult-contacts-help"
           onChange={e => setEmail(e.target.value)} /></label>
         <label>{t.phone}<input type="tel" value={phone} aria-describedby="member-adult-contacts-help"
-          onChange={e => setPhone(e.target.value)} /></label>
+          onChange={e => setPhone(e.target.value)} onBlur={e => setPhone(formatPhone(e.target.value))} /></label>
         <label>{t.player}<input type="checkbox" checked={isPlayer}
           onChange={e => { setIsPlayer(e.target.checked); if (!e.target.checked) setGender('') }} /></label>
         {isPlayer && <label>{t.gender}
