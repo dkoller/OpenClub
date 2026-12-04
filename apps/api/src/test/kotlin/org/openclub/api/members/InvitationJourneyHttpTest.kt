@@ -148,7 +148,7 @@ class InvitationJourneyHttpTest {
         assertEquals(HttpStatusCode.Created, send(HttpMethod.Post, path, "editor", """{"sendEmail":true}""").status)
         assertEquals(1, invitationMails(invitee).size)
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Delete, path, "editor").status)
-        assertEquals(emptyList(), invitationMails(invitee), "the revoked invitation's email is gone")
+        assertEquals(emptyList<String>(), invitationMails(invitee), "the revoked invitation's email is gone")
     }
 
     @Test
