@@ -6,6 +6,16 @@ import { test, expect } from '@playwright/test';
 // Screenshots for the user guides (docs/guides/images). Runs only against the disposable CI stack: it bootstraps
 // the fictional demo club (FC Musterfeld), fills it with dev/deployment/seed-demo-data.sql and photographs the
 // pages the guides describe, in English. Sign-in pages are never photographed. See docs/contributing/documentation.md.
+// For reviewing the German layout, OPENCLUB_DOCS_LANGUAGE=de takes the same pictures in German as de-*.png, with the
+// administration pages also at phone size; those are only uploaded for review, never put into the guides.
+
+const language = process.env.OPENCLUB_DOCS_LANGUAGE || 'en';
+const words = {
+  en: { login: 'Sign in', notMember: 'This account is not yet a club member.', ready: 'Signed in and authorized for this club.' },
+  de: { login: 'Anmelden', notMember: 'Für dieses Konto besteht noch keine Vereinsmitgliedschaft.', ready: 'Angemeldet und für diesen Verein berechtigt.' },
+}[language];
+if (!words) throw new Error('OPENCLUB_DOCS_LANGUAGE must be en or de');
+const prefix = language === 'en' ? '' : language + '-';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const phone = { width: 390, height: 844 };
@@ -21,8 +31,8 @@ function sql(statement, input) {
 
 async function signIn(page, username) {
   await page.goto('/');
-  await page.locator('#language').selectOption('en');
-  await page.getByRole('link', { name: 'Sign in' }).click();
+  await page.locator('#language').selectOption(language);
+  await page.getByRole('link', { name: words.login }).click();
   await page.locator('#username').fill(username);
   await page.locator('#password').fill(process.env.OPENCLUB_E2E_USER_PASSWORD);
   await Promise.all([page.waitForURL(/^http:\/\/localhost:5173\//), page.locator('#kc-login').click()]);
@@ -50,6 +60,7 @@ async function open(page, hash) {
 }
 
 async function shoot(page, hash, name) {
+  name = prefix + name;
   await open(page, hash);
   const viewport = page.viewportSize();
   if (viewport.width > 600) {
@@ -122,7 +133,7 @@ test('screenshots of the pages the guides describe', async ({ browser }) => {
   const visitor = await browser.newContext({ viewport: phone, hasTouch: true, isMobile: true });
   const visitorPage = await visitor.newPage();
   await visitorPage.goto('/');
-  await visitorPage.locator('#language').selectOption('en');
+  await visitorPage.locator('#language').selectOption(language);
   await shoot(visitorPage, '#/', 'public-signed-out');
 
   // A parent: Sandra Gerber, guardian of Lea (U12) and Nico (U17). Signed in but not yet linked, she sees the
@@ -130,7 +141,7 @@ test('screenshots of the pages the guides describe', async ({ browser }) => {
   const parent = await browser.newContext({ viewport: phone, hasTouch: true, isMobile: true });
   const parentPage = await parent.newPage();
   await signIn(parentPage, 'openclub-ci-invitee');
-  await expect(parentPage.getByText('This account is not yet a club member.', { exact: true })).toBeVisible();
+  await expect(parentPage.getByText(words.notMember, { exact: true })).toBeVisible();
   await shoot(parentPage, '#/', 'public-not-member');
   const parentAccount = (await (await parent.request.get('/api/v1/auth/me')).json()).accountId;
   if (!/^[0-9a-f-]{36}$/i.test(parentAccount)) throw new Error('Unexpected account ID');
@@ -152,7 +163,7 @@ test('screenshots of the pages the guides describe', async ({ browser }) => {
 
   // Members and parents, on a phone: every page of Start, Schedule and Family.
   await parentPage.reload();
-  await expect(parentPage.getByText('Signed in and authorized for this club.', { exact: true })).toBeVisible();
+  await expect(parentPage.getByText(words.ready, { exact: true })).toBeVisible();
   await shoot(parentPage, '#/', 'member-start');
   await shoot(parentPage, '#/schedule', 'member-schedule');
   await shoot(parentPage, '#/schedule/' + match, 'member-event');
@@ -166,7 +177,7 @@ test('screenshots of the pages the guides describe', async ({ browser }) => {
   const coach = await browser.newContext({ viewport: phone, hasTouch: true, isMobile: true, storageState: await admin.storageState() });
   const coachPage = await coach.newPage();
   await coachPage.goto('/');
-  await expect(coachPage.getByText('Signed in and authorized for this club.', { exact: true })).toBeVisible();
+  await expect(coachPage.getByText(words.ready, { exact: true })).toBeVisible();
   await shoot(coachPage, '#/team', 'coach-teams');
   await shoot(coachPage, `#/team/${u12}`, 'coach-team');
   for (const section of ['schedule', 'members', 'statistics']) await shoot(coachPage, `#/team/${u12}/${section}`, 'coach-team-' + section);
@@ -175,7 +186,7 @@ test('screenshots of the pages the guides describe', async ({ browser }) => {
 
   // The treasurer and administrators, on a laptop: every page of Administration.
   await adminPage.reload();
-  await expect(adminPage.getByText('Signed in and authorized for this club.', { exact: true })).toBeVisible();
+  await expect(adminPage.getByText(words.ready, { exact: true })).toBeVisible();
   await shoot(adminPage, '#/admin', 'admin-overview');
   await shoot(adminPage, '#/admin/members', 'admin-members');
   for (const part of ['invitations', 'guardians', 'roles', 'transfer', 'archived', 'public']) {
@@ -186,6 +197,13 @@ test('screenshots of the pages the guides describe', async ({ browser }) => {
   await shoot(adminPage, '#/admin/venues', 'admin-venues');
   await shoot(adminPage, '#/admin/permissions', 'admin-permissions');
   await shoot(adminPage, '#/admin/settings', 'admin-settings');
+  if (language !== 'en') {
+    // German review only: Administration on a phone too (volunteers check applications on the way).
+    await adminPage.setViewportSize(phone);
+    for (const part of ['', '/members', '/members/invitations', '/members/guardians', '/members/roles', '/join-requests', '/fees', '/venues', '/permissions', '/settings']) {
+      await shoot(adminPage, '#/admin' + part, 'phone-admin' + part.replaceAll('/', '-'));
+    }
+  }
 
   await Promise.all([admin.close(), parent.close(), coach.close(), visitor.close()]);
 });

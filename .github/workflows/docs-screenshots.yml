@@ -11,6 +11,12 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      language:
+        description: 'en: the guides'' pictures; de: German pictures (also Administration on a phone) for layout review only'
+        type: choice
+        options: [en, de]
+        default: en
   pull_request:
     paths:
       - 'dev/auth-e2e/docs-screenshots.*'
@@ -112,12 +118,12 @@ jobs:
         run: |
           set -euo pipefail
           bash install-chromium.sh
-          pnpm exec playwright test -c docs-screenshots.config.js --update-snapshots=all
+          OPENCLUB_DOCS_LANGUAGE="${{ inputs.language || 'en' }}" pnpm exec playwright test -c docs-screenshots.config.js --update-snapshots=all
       # Only the PNG pictures leave the job: no traces, storage states or logs (they can carry sign-in material).
       - uses: actions/upload-artifact@v7
         with:
           name: docs-screenshots
-          path: docs/guides/images/*.png
+          path: docs/guides/images/${{ inputs.language == 'de' && 'de-' || '' }}*.png
           if-no-files-found: error
           retention-days: 7
       - name: Stop disposable stack
@@ -126,7 +132,8 @@ jobs:
 
   propose:
     needs: capture
-    if: github.event_name != 'pull_request'
+    # German pictures are for review only and never replace the guides' pictures.
+    if: github.event_name != 'pull_request' && (inputs.language || 'en') == 'en'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
