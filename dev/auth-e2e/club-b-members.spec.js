@@ -91,7 +91,7 @@ test('members are created, searched, edited, archived and reactivated', async ({
   const renamed = page.getByRole('region', { name: 'Manage members' }).getByRole('listitem').filter({ hasText: 'Nina Renamed' });
   await expect(renamed).toBeVisible();
   await openMember(renamed);
-  await expect(renamed.getByRole('region', { name: 'Details: Nina Renamed' }).getByText('+41000000077')).toBeVisible();
+  await expect(renamed.getByRole('region', { name: 'Details: Nina Renamed' }).getByText('+41 00 000 00 77')).toBeVisible();
   await renamed.getByRole('button', { name: 'Close' }).click();
   // Turning a minor into an adult without email is refused by the server; nothing changes.
   await openMember(renamed);
