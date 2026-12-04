@@ -14,6 +14,8 @@ on:
       - 'apps/web/pnpm-lock.yaml'
       - 'apps/web/nginx*.conf'
       - 'compose.yaml'
+      - 'compose.https.demo.yaml'
+      - 'compose.rauthy*.yaml'
       - '.github/workflows/image-scan.yml'
   push:
     branches: [main]
@@ -36,7 +38,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [api, web, postgres]
+        # caddy and rauthy face the internet on the demo (independent review 2026-12-04); like postgres they are
+        # upstream images, so a finding there is reported and does not block.
+        image: [api, web, postgres, caddy, rauthy]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -47,8 +51,14 @@ jobs:
           IMAGE: ${{ matrix.image }}
         run: |
           set -euo pipefail
-          if [[ "$IMAGE" == postgres ]]; then
-            ref="$(sed -n 's/^ *image: *\(postgres:[^ ]*\)$/\1/p' compose.yaml | head -1)"
+          upstream() { sed -n "s|^ *image: *\($1[^ ]*\)\$|\1|p" "$2" | head -1; }
+          case "$IMAGE" in
+            postgres) ref="$(upstream 'postgres:' compose.yaml)" ;;
+            caddy) ref="$(upstream 'caddy:' compose.https.demo.yaml)" ;;
+            rauthy) ref="$(upstream 'ghcr.io/sebadob/rauthy:' compose.rauthy.demo.yaml)" ;;
+            *) ref="" ;;
+          esac
+          if [[ -n "$ref" ]]; then
             docker pull "$ref"
             docker tag "$ref" openclub-scan:latest
           else
@@ -59,9 +69,9 @@ jobs:
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6
         with:
           image: openclub-scan:latest
-          # The PostgreSQL image is the upstream one: a finding there is reported, fixed by pulling its next
+          # The PostgreSQL, Caddy and Rauthy images are upstream ones: a finding there is reported, fixed by pulling its next
           # build (or by Dependabot), and does not block pull requests.
-          fail-build: ${{ matrix.image != 'postgres' }}
+          fail-build: ${{ matrix.image == 'api' || matrix.image == 'web' }}
           severity-cutoff: high
           only-fixed: true
           output-format: table

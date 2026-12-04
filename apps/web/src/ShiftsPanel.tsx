@@ -105,7 +105,7 @@ export function ShiftsPanel({ event, language, csrfToken, self }: {
               const who = person.id === self ? t.you : person.firstName
               // A full shift says so instead of offering a button that does nothing.
               if (!signed && shift.volunteers.length >= shift.needed) return null
-              return <button key={person.id} type="button" aria-pressed={signed}
+              return <button key={person.id} type="button"
                 disabled={busy || !open(shift)}
                 onClick={() => { void run(() => volunteer(shift.id, person.id, signed, csrfToken)) }}>
                 {signed ? t.withdraw : t.signUp}: {who}</button>

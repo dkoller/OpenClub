@@ -3,13 +3,14 @@ import type { Language } from './language'
 import { fetchMemberPage, type Member } from './members'
 import { assignInBulk, changeAssignment, readRoster, readTeams, readWholeRoster, type BulkAssignment, type Team } from './teams'
 import { Reveal } from './Reveal'
+import { readTeamEvents } from './events'
 import { MemberDetailsView } from './MemberDetailsView'
 
 const words = {
-  de: { takeOver: 'Aus anderem Team übernehmen', fromTeam: 'Team', choose: 'Team wählen', move: 'Verschieben (sie verlassen das andere Team)', addBoth: 'Hinzufügen (sie bleiben auch im anderen Team)', takeOverButton: '{n} übernehmen', tookOver: '{added} neu im Team, {already} waren schon dabei, {removed} aus dem anderen Team entfernt.', moveDenied: 'Zum Verschieben musst du beide Teams verwalten; «Hinzufügen» geht.', noOther: 'Kein anderes Team sichtbar.', addTitle: 'Mitglied hinzufügen', roster: 'Teammitglieder', search: 'Mitglied suchen', find: 'Suchen', add: 'Zuweisen', remove: 'Aus dem Team entfernen', empty: 'Keine Zuweisungen.', more: 'Weitere Mitglieder', error: 'Teamzuweisung fehlgeschlagen.', retry: 'Erneut versuchen', loading: 'Teammitglieder werden geladen…', denied: 'Die Mitglieder dieses Teams sind für dich nicht sichtbar.' },
-  en: { takeOver: 'Take over from another team', fromTeam: 'Team', choose: 'Choose a team', move: 'Move (they leave the other team)', addBoth: 'Add (they stay in the other team too)', takeOverButton: 'Take over {n}', tookOver: '{added} added, {already} already in the team, {removed} removed from the other team.', moveDenied: 'Moving needs you to manage both teams; “Add” works.', noOther: 'No other team visible.', addTitle: 'Add a member', roster: 'Team members', search: 'Find member', find: 'Search', add: 'Assign', remove: 'Remove from team', empty: 'No assignments.', more: 'More members', error: 'Team assignment failed.', retry: 'Try again', loading: 'Loading team members…', denied: 'You cannot see the members of this team.' },
-  fr: { takeOver: 'Reprendre d’une autre équipe', fromTeam: 'Équipe', choose: 'Choisir une équipe', move: 'Déplacer (ils quittent l’autre équipe)', addBoth: 'Ajouter (ils restent aussi dans l’autre équipe)', takeOverButton: 'Reprendre {n}', tookOver: '{added} ajoutés, {already} déjà dans l’équipe, {removed} retirés de l’autre équipe.', moveDenied: 'Pour déplacer, vous devez gérer les deux équipes ; « Ajouter » fonctionne.', noOther: 'Aucune autre équipe visible.', addTitle: 'Ajouter un membre', roster: 'Membres de l’équipe', search: 'Chercher un membre', find: 'Chercher', add: 'Affecter', remove: 'Retirer de l’équipe', empty: 'Aucune affectation.', more: 'Plus de membres', error: 'Affectation impossible.', retry: 'Réessayer', loading: 'Chargement des membres…', denied: 'Vous ne voyez pas les membres de cette équipe.' },
-  it: { takeOver: 'Riprendi da un’altra squadra', fromTeam: 'Squadra', choose: 'Scegli una squadra', move: 'Spostare (lasciano l’altra squadra)', addBoth: 'Aggiungere (restano anche nell’altra squadra)', takeOverButton: 'Riprendi {n}', tookOver: '{added} aggiunti, {already} già in squadra, {removed} tolti dall’altra squadra.', moveDenied: 'Per spostare dovete gestire entrambe le squadre; «Aggiungere» funziona.', noOther: 'Nessun’altra squadra visibile.', addTitle: 'Aggiungi un membro', roster: 'Membri della squadra', search: 'Cerca membro', find: 'Cerca', add: 'Assegna', remove: 'Rimuovi dalla squadra', empty: 'Nessuna assegnazione.', more: 'Altri membri', error: 'Assegnazione non riuscita.', retry: 'Riprova', loading: 'Caricamento membri…', denied: 'Non puoi vedere i membri di questa squadra.' },
+  de: { notAllowed: 'Nur wer das Team verwaltet, kann Mitglieder hinzufügen oder entfernen.', takeOver: 'Aus anderem Team übernehmen', fromTeam: 'Team', choose: 'Team wählen', move: 'Verschieben (sie verlassen das andere Team)', addBoth: 'Hinzufügen (sie bleiben auch im anderen Team)', takeOverButton: '{n} übernehmen', tookOver: '{added} neu im Team, {already} waren schon dabei, {removed} aus dem anderen Team entfernt.', moveDenied: 'Zum Verschieben musst du beide Teams verwalten; «Hinzufügen» geht.', noOther: 'Kein anderes Team sichtbar.', addTitle: 'Mitglied hinzufügen', roster: 'Teammitglieder', search: 'Mitglied suchen', find: 'Suchen', add: 'Zuweisen', remove: 'Aus dem Team entfernen', empty: 'Keine Zuweisungen.', more: 'Weitere Mitglieder', error: 'Teamzuweisung fehlgeschlagen.', retry: 'Erneut versuchen', loading: 'Teammitglieder werden geladen…', denied: 'Die Mitglieder dieses Teams sind für dich nicht sichtbar.' },
+  en: { notAllowed: 'Only those who run the team can add or remove members.', takeOver: 'Take over from another team', fromTeam: 'Team', choose: 'Choose a team', move: 'Move (they leave the other team)', addBoth: 'Add (they stay in the other team too)', takeOverButton: 'Take over {n}', tookOver: '{added} added, {already} already in the team, {removed} removed from the other team.', moveDenied: 'Moving needs you to manage both teams; “Add” works.', noOther: 'No other team visible.', addTitle: 'Add a member', roster: 'Team members', search: 'Find member', find: 'Search', add: 'Assign', remove: 'Remove from team', empty: 'No assignments.', more: 'More members', error: 'Team assignment failed.', retry: 'Try again', loading: 'Loading team members…', denied: 'You cannot see the members of this team.' },
+  fr: { notAllowed: 'Seules les personnes qui gèrent l’équipe peuvent ajouter ou retirer des membres.', takeOver: 'Reprendre d’une autre équipe', fromTeam: 'Équipe', choose: 'Choisir une équipe', move: 'Déplacer (ils quittent l’autre équipe)', addBoth: 'Ajouter (ils restent aussi dans l’autre équipe)', takeOverButton: 'Reprendre {n}', tookOver: '{added} ajoutés, {already} déjà dans l’équipe, {removed} retirés de l’autre équipe.', moveDenied: 'Pour déplacer, vous devez gérer les deux équipes ; « Ajouter » fonctionne.', noOther: 'Aucune autre équipe visible.', addTitle: 'Ajouter un membre', roster: 'Membres de l’équipe', search: 'Chercher un membre', find: 'Chercher', add: 'Affecter', remove: 'Retirer de l’équipe', empty: 'Aucune affectation.', more: 'Plus de membres', error: 'Affectation impossible.', retry: 'Réessayer', loading: 'Chargement des membres…', denied: 'Vous ne voyez pas les membres de cette équipe.' },
+  it: { notAllowed: 'Solo chi gestisce la squadra può aggiungere o togliere membri.', takeOver: 'Riprendi da un’altra squadra', fromTeam: 'Squadra', choose: 'Scegli una squadra', move: 'Spostare (lasciano l’altra squadra)', addBoth: 'Aggiungere (restano anche nell’altra squadra)', takeOverButton: 'Riprendi {n}', tookOver: '{added} aggiunti, {already} già in squadra, {removed} tolti dall’altra squadra.', moveDenied: 'Per spostare devi gestire entrambe le squadre; «Aggiungere» funziona.', noOther: 'Nessun’altra squadra visibile.', addTitle: 'Aggiungi un membro', roster: 'Membri della squadra', search: 'Cerca membro', find: 'Cerca', add: 'Assegna', remove: 'Rimuovi dalla squadra', empty: 'Nessuna assegnazione.', more: 'Altri membri', error: 'Assegnazione non riuscita.', retry: 'Riprova', loading: 'Caricamento membri…', denied: 'Non puoi vedere i membri di questa squadra.' },
 } satisfies Record<Language, Record<string, string>>
 
 export function TeamMembers({ teamId, language, csrfToken, onChanged }: {
@@ -26,6 +27,10 @@ export function TeamMembers({ teamId, language, csrfToken, onChanged }: {
   const [selected, setSelected] = useState('')
   const [error, setError] = useState(false)
   const [denied, setDenied] = useState(false)
+  // Changing the roster needs MANAGE_TEAMS for this team; reading it only VIEW_TEAMS and the directory. The
+  // team's event list says which (canManage), so the change buttons are only offered to those who can use them.
+  const [canManage, setCanManage] = useState(false)
+  const [refused, setRefused] = useState(false)
   const [busy, setBusy] = useState(false)
   const [showing, setShowing] = useState<string | null>(null)
   const [revision, setRevision] = useState(0)
@@ -58,6 +63,12 @@ export function TeamMembers({ teamId, language, csrfToken, onChanged }: {
     return () => rosterRequest.current?.abort()
   }, [load, revision])
   useEffect(() => () => candidateRequest.current?.abort(), [])
+  useEffect(() => {
+    let live = true
+    readTeamEvents(teamId).then(result => { if (live) setCanManage(result !== 'denied' && result.canManage) },
+      () => { if (live) setCanManage(false) })
+    return () => { live = false }
+  }, [teamId])
 
   async function findMember(event: FormEvent) {
     event.preventDefault()
@@ -84,7 +95,8 @@ export function TeamMembers({ teamId, language, csrfToken, onChanged }: {
     setBusy(true)
     setError(false)
     try {
-      if (await changeAssignment(teamId, memberId, method, csrfToken) === 'denied') { setDenied(true); return }
+      // A refused change is not a refused roster: keep the list and say who may change it.
+      if (await changeAssignment(teamId, memberId, method, csrfToken) === 'denied') { setRefused(true); setCanManage(false); return }
       setMembers(null)
       setRevision(value => value + 1)
       onChanged()
@@ -99,6 +111,7 @@ export function TeamMembers({ teamId, language, csrfToken, onChanged }: {
   if (denied) return <p className="muted">{t.denied}</p>
   return (
     <section aria-label={t.roster} className="stack">
+      {refused && <p role="alert">{t.notAllowed}</p>}
       {error && <><p role="alert">{t.error}</p><button type="button" onClick={() => {
         setError(false); setMembers(null); void load()
       }}>{t.retry}</button></>}
@@ -110,12 +123,13 @@ export function TeamMembers({ teamId, language, csrfToken, onChanged }: {
               onClick={() => setShowing(showing === member.id ? null : member.id)}>{member.firstName} {member.lastName}</button>
             {showing === member.id && <div className="stack">
               <MemberDetailsView memberId={member.id} language={language} onClose={() => setShowing(null)} />
-              <button type="button" className="danger-quiet" disabled={busy} onClick={() => { void change(member.id, 'DELETE') }}>
+              {canManage && <button type="button" className="danger-quiet" disabled={busy} onClick={() => { void change(member.id, 'DELETE') }}>
                 {t.remove}
-              </button>
+              </button>}
             </div>}
           </li>)}</ul>}
       {cursor && <button type="button" disabled={busy} onClick={() => { void load(cursor) }}>{t.more}</button>}
+      {canManage && <>
       <h2>{t.addTitle}</h2>
       <form className="search" onSubmit={event => { void findMember(event) }}>
         <label htmlFor="team-member-search">{t.search}</label>
@@ -136,6 +150,7 @@ export function TeamMembers({ teamId, language, csrfToken, onChanged }: {
         </select>
         <button type="submit" disabled={!selected || busy}>{t.add}</button>
       </form>}
+      </>}
     </section>
   )
 }

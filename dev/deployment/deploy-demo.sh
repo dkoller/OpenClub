@@ -37,8 +37,10 @@ step() { printf '\n==> %s\n' "$*"; }
 
 step "Base packages and automatic security updates"
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -q
-apt-get install -y -q age ca-certificates curl git jq openssl python3-yaml ufw unattended-upgrades
+# A new server's first boot often still runs apt (cloud-init, unattended-upgrades): wait for its lock.
+apt_get() { apt-get -o DPkg::Lock::Timeout=300 "$@"; }
+apt_get update -q
+apt_get install -y -q age ca-certificates curl git jq openssl python3-yaml ufw unattended-upgrades
 systemctl enable --now unattended-upgrades
 
 step "Settings"
@@ -53,8 +55,8 @@ if ! docker compose version >/dev/null 2>&1; then
   chmod a+r /etc/apt/keyrings/docker.asc
   echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu ${VERSION_CODENAME} stable" \
     > /etc/apt/sources.list.d/docker.list
-  apt-get update -q
-  apt-get install -y -q docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  apt_get update -q
+  apt_get install -y -q docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
   systemctl enable --now docker
 fi
 
@@ -68,7 +70,7 @@ echo "Also allow only TCP 22, 80 and 443 in the Infomaniak Manager firewall for 
 step "DNS: both names must point to this server before certificates are requested"
 public_ip="$(curl -4 -fsS --max-time 10 https://api.ipify.org || true)"
 for name in "$club_host" "$id_host"; do
-  resolved="$(getent ahostsv4 "$name" | awk 'NR==1 {print $1}')"
+  resolved="$(getent ahostsv4 "$name" | awk 'NR==1 {print $1}' || true)"
   if [[ -z "$resolved" ]]; then
     echo "$name does not resolve. Create its A record first." >&2; exit 1
   fi
@@ -97,8 +99,19 @@ fi
 demo() { bash "$here/demo-compose.sh" "$@"; }
 demo config --quiet
 
-step "Starting Rauthy"
-demo up -d rauthy
+step "Starting Rauthy and the HTTPS proxy"
+# The API checks the identity provider over public HTTPS through Caddy before it starts, and Compose would start
+# Caddy only after the web app, which waits for a healthy API. So Caddy starts first, on its own, and the rest only
+# once the issuer answers over HTTPS (independent review 2026-12-04: a fresh server never got past this).
+demo up -d --no-deps rauthy demo-https
+issuer_ok=false
+for _ in {1..36}; do
+  if curl -fsS --max-time 5 --resolve "$id_host:443:127.0.0.1" "https://$id_host/.well-known/openid-configuration" >/dev/null 2>&1; then
+    issuer_ok=true; break
+  fi
+  sleep 5
+done
+[[ "$issuer_ok" == true ]] || { echo "https://$id_host does not answer after 3 minutes (certificate still being issued?). Check: bash dev/deployment/demo-compose.sh logs demo-https; then rerun this script." >&2; exit 1; }
 if grep -q '^OPENCLUB_OIDC_CLIENT_SECRET=pending-' "$env_dir/.env"; then
   bash "$here/fetch-demo-client-secret.sh" --synthetic-only
 fi

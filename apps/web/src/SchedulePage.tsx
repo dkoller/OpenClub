@@ -44,10 +44,15 @@ export function SchedulePage({ language, csrfToken, self }: { language: Language
     </div>}
     {/* "Yes to all" (1.44.0): open trainings without an answer, per person and team. */}
     {open.length > 0 && <section className="card pad stack" aria-label={t.allYes}>
-      {open.map(group => <div key={group.person.id + group.teamName} className="todo">
-        <span>{fill(t.open, { name: group.person.id === self ? t.you : group.person.firstName, team: group.teamName, count: String(group.eventIds.length) })}</span>
-        <button type="button" className="btn" disabled={filling || busy} onClick={() => { void yesToAll(group.person.id, group.eventIds) }}>{t.allYes}</button>
-      </div>)}
+      {open.map(group => {
+        const text = fill(t.open, { name: group.person.id === self ? t.you : group.person.firstName, team: group.teamName, count: String(group.eventIds.length) })
+        // Several "Yes to all" buttons must be told apart in a screen reader's list of buttons.
+        return <div key={group.person.id + group.teamName} className="todo">
+          <span>{text}</span>
+          <button type="button" className="btn" aria-label={`${t.allYes}: ${text}`} disabled={filling || busy}
+            onClick={() => { void yesToAll(group.person.id, group.eventIds) }}>{t.allYes}</button>
+        </div>
+      })}
       <p className="muted small">{t.allYesHint}</p>
     </section>}
     {filled && <p role={filled.ok ? 'status' : 'alert'}>{filled.text}</p>}

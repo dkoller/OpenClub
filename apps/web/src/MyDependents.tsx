@@ -18,7 +18,7 @@ const words = {
  */
 export function MyDependents({ language, csrfToken }: { language: Language; csrfToken: string }) {
   const t = words[language]
-  const [dependents, setDependents] = useState<Member[] | null>(null)
+  const [dependents, setDependents] = useState<Member[] | 'error' | null>(null)
   const [open, setOpen] = useState<Dependent | null>(null)
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
@@ -29,7 +29,7 @@ export function MyDependents({ language, csrfToken }: { language: Language; csrf
     try {
       const result = await listDependents()
       setDependents(result === 'denied' ? [] : result)
-    } catch { setDependents([]) }
+    } catch { setDependents('error') }
   }
   useEffect(() => { void refresh() }, [])
 
@@ -58,6 +58,8 @@ export function MyDependents({ language, csrfToken }: { language: Language; csrf
   }
 
   if (dependents === null) return null
+  // An outage is not "no children": say it, so a parent does not ask the club why their children are missing.
+  if (dependents === 'error') return <section aria-label={t.title}><h1>{t.title}</h1><p role="alert">{t.error}</p></section>
   if (dependents.length === 0 && !notice) return <section aria-label={t.title}><h1>{t.title}</h1><p className="muted">{t.none}</p></section>
   return (
     <section aria-label={t.title}>

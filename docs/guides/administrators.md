@@ -104,7 +104,7 @@ one keeps its events, without the place. Coaches then pick a field or hall per e
 
 *Who can do what* lists everyone who holds a permission, with each permission in plain words (a team permission
 names its team). *Change* next to a name opens that member below. To give a permission to someone not yet listed, find
-the member, choose the *Scope* (*Club* or one *Team*) and the *Capability*, then *Grant*; *Revoke* removes one. A
+the member, choose what it *Applies to* (*Club* or one *Team*) and the *Permission*, then *Give permission*; *Revoke* removes one. A
 change applies to the member's next action.
 
 ![Permissions](images/admin-permissions.png)

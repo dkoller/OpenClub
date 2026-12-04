@@ -150,6 +150,8 @@ internal class MemberInvitations(
             """UPDATE member_invitations SET revoked_at = now()
                WHERE member_id = ? AND used_at IS NULL AND revoked_at IS NULL AND expires_at > now()""", memberId)
         if (revoked == 0) return@transactionResult RevokeResult.NOTHING_OPEN
+        // A revoked invitation's email that is still waiting is not sent (independent review 2026-12-04).
+        db.execute("DELETE FROM email_outbox WHERE member_id = ? AND kind = 'INVITATION' AND sent_at IS NULL", memberId)
         AuditEvents.record(db, AuditEvents.Type.INVITATION_REVOKED, actorAccountId, memberId)
         RevokeResult.REVOKED
     }

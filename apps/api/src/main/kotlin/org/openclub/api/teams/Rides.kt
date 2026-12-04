@@ -126,10 +126,9 @@ internal class Rides(private val database: DSLContext) {
                ORDER BY r.departs_at, r.id""", eventId).map { row ->
             val passengers = Json.parseToJsonElement(row.get("passengers", String::class.java)).jsonArray.map { it.jsonObject }
             val isDriver = me != null && row.get("driver_member_id", UUID::class.java) == me
-            val bookedHere = passengers.filter {
-                UUID.fromString(it.getValue("member").jsonPrimitive.content) in own ||
-                    it.getValue("bookedBy").jsonPrimitive.contentOrNull == me?.toString()
-            }
+            // Only the caller and their current minors count: a former guardian who booked the seat no longer gets
+            // the driver's phone (independent review 2026-12-04; the passenger side re-checks the same way).
+            val bookedHere = passengers.filter { UUID.fromString(it.getValue("member").jsonPrimitive.content) in own }
             Ride(
                 row.get("id", UUID::class.java), row.get("driver", String::class.java), isDriver,
                 Direction.valueOf(row.get("direction", String::class.java)), row.get("seats", Int::class.java),

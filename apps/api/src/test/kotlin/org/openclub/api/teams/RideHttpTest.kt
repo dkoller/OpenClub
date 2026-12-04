@@ -279,6 +279,27 @@ class RideHttpTest {
     }
 
     @Test
+    fun aFormerGuardianInTheTeamNoLongerSeesTheDriversPhone() = app {
+        // Independent review 2026-12-04: having booked the seat is not enough once the guardianship has ended.
+        val guardian = memberOf.getValue("guardian")
+        val event = event()
+        val driverRide = offer(event, "driver")
+        sql { it.execute("INSERT INTO member_team_assignments (team_id, member_id) VALUES (?, ?) ON CONFLICT DO NOTHING", team, guardian) }
+        try {
+            assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Put, seat(driverRide, kid), "guardian").status)
+            suspend fun driverPhone() = send(HttpMethod.Get, "/api/v1/events/$event/rides", "guardian").json()
+                .getValue("items").jsonArray.single().jsonObject.getValue("driverPhone").jsonPrimitive.contentOrNull
+            assertEquals("+41000000070", driverPhone(), "while guardian")
+            sql { it.execute("DELETE FROM member_guardianships WHERE minor_member_id = ? AND guardian_member_id = ?", kid, guardian) }
+            assertNull(driverPhone(), "the former guardian, still in the team, no longer sees the driver's phone")
+        } finally {
+            sql { it.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?) ON CONFLICT DO NOTHING", kid, guardian) }
+            sql { it.execute("DELETE FROM member_team_assignments WHERE team_id = ? AND member_id = ?", team, guardian) }
+            sql { it.execute("DELETE FROM team_events WHERE id = ?", event) }
+        }
+    }
+
+    @Test
     fun aFormerGuardiansOldOfferGetsNoRideWantedMessage() = app {
         // Security review 2026-12-03: "ride wanted" goes only to drivers who may still drive for the team.
         val event = event()
