@@ -60,6 +60,12 @@ photographs each page in English. Sign-in pages are never photographed, and only
   bar at the bottom; laptop pictures are 1280 wide and show the whole page.
 - **Every view:** the spec photographs every page of the app (33 pictures, listed in `docs/guides/screens.md`). A new
   page needs a `shoot(...)` line there and an entry in `screens.md`.
+- **German layout review:** German runs about a third longer than English, so check new pages in German too. Run the
+  workflow by hand (*Actions → Documentation screenshots → Run workflow*, language `de`, or
+  `gh workflow run docs-screenshots.yml --ref BRANCH -f language=de`). It takes the same pictures in German as
+  `de-*.png`, with Administration also at phone size (`de-phone-admin-*.png`), and pushes them to the branch
+  `review/screenshots-de`, which holds only those pictures and is never merged; `git fetch origin review/screenshots-de`
+  and look. They never replace the guides' pictures.
 - **New picture:** add a `shoot(page, '#/…', 'name')` line to the spec and reference `images/name.png` from the guide;
   the next run on `main` adds the file. Keep names flat (`a-z`, digits, `-`), as the workflow refuses anything else.
 - **Run locally:** with the Keycloak stack of the browser journey running, from `dev/auth-e2e`:

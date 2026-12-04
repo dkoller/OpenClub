@@ -47,10 +47,10 @@ internal class InvitationMail(private val origin: String) {
         companion object {
             private val all = mapOf(
                 "de" to Words("Einladung zu OpenClub", "Hallo",
-                    "{club} lädt Sie ein, sich in OpenClub anzumelden: Termine, Antworten, Fahrten und Mitteilungen des Vereins.",
-                    "Danach sind Sie als erziehungsberechtigte Person eingetragen für: {children}.",
+                    "{club} lädt dich ein, dich in OpenClub anzumelden: Termine, Antworten, Fahrten und Mitteilungen des Vereins.",
+                    "Danach bist du als erziehungsberechtigte Person eingetragen für: {children}.",
                     "Der Link gilt 7 Tage und nur einmal.",
-                    "Haben Sie noch kein Konto beim Anmeldedienst, wählen Sie dort «Registrieren» und öffnen Sie danach diesen Link noch einmal."),
+                    "Hast du noch kein Konto beim Anmeldedienst, wähle dort «Registrieren» und öffne danach diesen Link noch einmal."),
                 "en" to Words("Invitation to OpenClub", "Hello",
                     "{club} invites you to sign in to OpenClub: the club's events, answers, rides and announcements.",
                     "You will then be recorded as the guardian of: {children}.",

@@ -11,6 +11,12 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      language:
+        description: 'en: the guides'' pictures; de: German pictures (also Administration on a phone) for layout review only'
+        type: choice
+        options: [en, de]
+        default: en
   pull_request:
     paths:
       - 'dev/auth-e2e/docs-screenshots.*'
@@ -112,21 +118,55 @@ jobs:
         run: |
           set -euo pipefail
           bash install-chromium.sh
-          pnpm exec playwright test -c docs-screenshots.config.js --update-snapshots=all
+          OPENCLUB_DOCS_LANGUAGE="${{ inputs.language || 'en' }}" pnpm exec playwright test -c docs-screenshots.config.js --update-snapshots=all
       # Only the PNG pictures leave the job: no traces, storage states or logs (they can carry sign-in material).
       - uses: actions/upload-artifact@v7
         with:
           name: docs-screenshots
-          path: docs/guides/images/*.png
+          path: docs/guides/images/${{ inputs.language == 'de' && 'de-' || '' }}*.png
           if-no-files-found: error
           retention-days: 7
       - name: Stop disposable stack
         if: always()
         run: docker compose -f compose.yaml -f compose.auth.dev.yaml down -v
 
+  review:
+    # German pictures (workflow_dispatch with language de) go to their own branch review/screenshots-de, which holds
+    # only those pictures and never reaches main: a place to look at the German phone layout.
+    needs: capture
+    if: github.event_name == 'workflow_dispatch' && inputs.language == 'de'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: docs-screenshots
+          path: ${{ runner.temp }}/screenshots
+      - name: Push the pictures to review/screenshots-de
+        env:
+          SOURCE: ${{ runner.temp }}/screenshots
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          cd "$SOURCE"
+          for file in *; do
+            [[ "$file" =~ ^de-[a-z0-9-]{1,60}\.png$ ]] && head -c 8 "$file" | cmp -s - <(printf '\x89PNG\r\n\x1a\n') ||
+              { echo "unexpected file: $file" >&2; exit 1; }
+          done
+          git init -q -b review .
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- *.png
+          git commit -q -m "German screenshots for layout review, taken from $SHA [skip ci]" -m "Never merged into main."
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/review/screenshots-de
+
   propose:
     needs: capture
-    if: github.event_name != 'pull_request'
+    # German pictures are for review only and never replace the guides' pictures.
+    if: github.event_name != 'pull_request' && (inputs.language || 'en') == 'en'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

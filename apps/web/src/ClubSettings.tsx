@@ -93,9 +93,9 @@ export function ClubSettings({ language, name, csrfToken, onChanged,
       </form>
       <form className="card pad stack setting" onSubmit={event => { void saveGenderPolicy(event) }}>
         <h2>{t.policyTitle}</h2>
-        <label className="check">{t.required}
+        <label className="check">
           <input type="checkbox" checked={requiresGender} disabled={busy}
-            onChange={event => setRequiresGender(event.target.checked)} />
+            onChange={event => setRequiresGender(event.target.checked)} />{t.required}
         </label>
         <button type="submit" disabled={busy || requiresGender === genderRequiredForPlayers}>
           {t.savePolicy}
