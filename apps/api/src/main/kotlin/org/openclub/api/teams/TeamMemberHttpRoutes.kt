@@ -187,7 +187,9 @@ private suspend fun ApplicationCall.changeAssignment(
             if (!access.hasForTeam(actor.accountId, teamId, ClubCapabilityAccess.Capability.MANAGE_TEAMS)) null
             else {
                 val teams = TeamAssignments(db)
-                if (assign) teams.assign(actor.accountId, teamId, memberId)
+                // A member the actor may not add to this team is refused like a missing right (decision 102).
+                if (assign && !teams.mayAdd(actor.accountId, memberId)) null
+                else if (assign) teams.assign(actor.accountId, teamId, memberId)
                 else teams.unassign(actor.accountId, teamId, memberId)
             }
         }

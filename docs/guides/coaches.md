@@ -88,7 +88,7 @@ player and parent sees only their own status.
 
 The team's *Members* page lists one row per member; tapping a name shows an **active** team member's email and phone.
 For a child, coaches with `MANAGE_TEAMS` also see the guardians with their email and phone, so they can reach the
-parents directly. With `MANAGE_TEAMS`, *Remove from team* sits inside that row, and *Add a member* below the list finds and assigns one. Birth dates stay hidden; each contact read, including each guardian's, is recorded.
+parents directly. With `MANAGE_TEAMS`, *Remove from team* sits inside that row, and *Add a member* below the list finds and assigns one: someone in no team yet or in another team you run. Anyone else is added by the club administration, because a team's coach sees its members' contacts. Birth dates stay hidden; each contact read, including each guardian's, is recorded.
 
 **Season change:** *Take over from another team* (below the list) picks another team, lists its members all ticked,
 and puts the ticked ones into this team at once (up to 200). *Move* takes them out of the other team, which needs
