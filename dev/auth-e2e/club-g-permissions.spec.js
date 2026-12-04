@@ -31,7 +31,7 @@ test('a permission is granted and revoked, and stale lookups never win', async (
   await expect(permissionAdmin.getByRole('option', { name: 'Mara Demo' })).toHaveCount(1);
   await page.unroute('**/api/v1/members?**');
   await expect(permissionAdmin.getByText('No permissions.')).toBeVisible();
-  await permissionAdmin.getByLabel('Permission', { exact: true }).selectOption('VIEW_TEAMS');
+  await permissionAdmin.getByLabel(/^Permission/).selectOption('VIEW_TEAMS');
   await permissionAdmin.getByRole('button', { name: 'Give permission' }).click();
   await expect(permissionAdmin.getByRole('listitem').filter({ hasText: 'See teams' })).toBeVisible();
   // The overview lists the new permission in plain words, and its Change button opens that member in the editor.
