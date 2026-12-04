@@ -155,7 +155,7 @@ internal class EventAttendance(private val database: DSLContext) {
     /**
      * Attendance statistics (OpenAPI 1.18.0, ADR-0008 addendum 22) for holders of `VIEW_TEAMS` or `MANAGE_TEAMS` for
      * the team: for each active team member, by public display name, how they answered the team's events that took
-     * place in [from]..[to] (UTC dates; started, not cancelled). Assignments carry no dates, so a member who joined
+     * place in [from]..[to] (club dates since 1.47.2, as the J+S export; started, not cancelled). Assignments carry no dates, so a member who joined
      * later counts the earlier events as unanswered. Uses only stored answers; not audited.
      */
     fun statistics(actor: UUID, teamId: UUID, from: LocalDate, to: LocalDate): Statistics {
@@ -165,14 +165,14 @@ internal class EventAttendance(private val database: DSLContext) {
         if (access.get(0, Boolean::class.java) != true) return Statistics.Denied
         val held = (database.fetchValue(
             """SELECT count(*) FROM team_events e WHERE e.team_id = ? AND NOT e.cancelled AND e.starts_at <= now()
-                 AND e.starts_at >= (?::date)::timestamp AT TIME ZONE 'UTC'
-                 AND e.starts_at < ((?::date) + 1)::timestamp AT TIME ZONE 'UTC'""",
+                 AND e.starts_at >= (?::date)::timestamp AT TIME ZONE club_time_zone()
+                 AND e.starts_at < ((?::date) + 1)::timestamp AT TIME ZONE club_time_zone()""",
             teamId, from.toString(), to.toString()) as Number).toInt()
         val rows = database.fetch(
             """WITH held AS (
                  SELECT e.id FROM team_events e WHERE e.team_id = ? AND NOT e.cancelled AND e.starts_at <= now()
-                   AND e.starts_at >= (?::date)::timestamp AT TIME ZONE 'UTC'
-                   AND e.starts_at < ((?::date) + 1)::timestamp AT TIME ZONE 'UTC')
+                   AND e.starts_at >= (?::date)::timestamp AT TIME ZONE club_time_zone()
+                   AND e.starts_at < ((?::date) + 1)::timestamp AT TIME ZONE club_time_zone())
                SELECT CASE WHEN ${AgeSql.minor("m")}
                            THEN m.first_name || ' ' || left(m.last_name, 1) || '.'
                            ELSE m.first_name || ' ' || m.last_name END AS display_name,

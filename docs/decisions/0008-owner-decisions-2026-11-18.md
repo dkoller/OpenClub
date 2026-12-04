@@ -64,6 +64,7 @@ Added 2026-12-03 for finding a decision by number; the addenda below are unchang
 | [52](#addendum-52--fourth-security-review-2026-12-03) | fourth security review (2026-12-03) | 100 |
 | [53](#addendum-53--the-parent-shown-before-accepting-2026-12-03) | the parent shown before accepting (2026-12-03) | 101 |
 | [54](#addendum-54--whom-a-team-coach-may-add-2026-12-04) | whom a team coach may add (2026-12-04) | 102 |
+| [55](#addendum-55--attendance-statistics-by-the-clubs-days-2026-12-04) | attendance statistics by the club's days (2026-12-04) | 103 |
 
 ## Decisions
 
@@ -580,3 +581,14 @@ should work, the owner chose "Limit coaches (Recommended)".
 | # | Topic | Recorded decision |
 | --- | --- | --- |
 | 102 | Whom a team coach may add | OpenAPI **1.47.1**: with `MANAGE_TEAMS` for teams only, a member can be added (singly or in bulk) only if they are in no team yet or in a team the coach also manages; anyone else is refused (403, skipped in bulk) and is added by someone with `MANAGE_TEAMS` or `EDIT_MEMBERS` club-wide. Removing is unchanged. |
+
+## Addendum 55 — attendance statistics by the club's days (2026-12-04)
+
+The independent review of 2026-12-04 (#29) noted that attendance statistics took `from` and `to` as UTC days while
+presence, the J+S export, bulk changes and helper duty use the club's time zone, so a training at 00:30 Swiss time on
+1 January counted under 31 December. Told that this was the one item left and needed a contract change, the owner
+answered "Fix whats left!".
+
+| # | Topic | Recorded decision |
+| --- | --- | --- |
+| 103 | Statistics by the club's days | OpenAPI **1.47.2**: attendance statistics count events by the club's calendar days (`OPENCLUB_TIME_ZONE`, default Europe/Zurich), like the J+S export for the same range; `to` of both defaults to the club's today instead of the UTC date. No new fields. |

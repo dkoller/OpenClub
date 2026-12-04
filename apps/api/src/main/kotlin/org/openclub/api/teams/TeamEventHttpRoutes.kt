@@ -39,7 +39,6 @@ import java.time.Duration
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.ResolverStyle
 import java.time.temporal.ChronoUnit
@@ -279,13 +278,14 @@ private fun ApplicationCall.range(): Pair<OffsetDateTime, OffsetDateTime>? = try
 }
 
 /**
- * `from` and `to` as ISO dates (UTC), both optional: `to` defaults to today, `from` to 12 months before `to`.
+ * `from` and `to` as ISO dates in the club's time zone (since 1.47.2), both optional: `to` defaults to [today] (the club's
+ * date), `from` to 12 months before `to`.
  * `from` is not after `to`, the range spans at most 366 days, and both lie between 2000 and 2099.
  */
-internal fun ApplicationCall.dateRange(): Pair<LocalDate, LocalDate>? = try {
+internal fun ApplicationCall.dateRange(today: LocalDate): Pair<LocalDate, LocalDate>? = try {
     val query = request.queryParameters
     require(query.names().all { it == "from" || it == "to" } && query.names().all { query.getAll(it)?.size == 1 })
-    val to = query["to"]?.let(::strictDate) ?: LocalDate.now(ZoneOffset.UTC)
+    val to = query["to"]?.let(::strictDate) ?: today
     val from = query["from"]?.let(::strictDate) ?: to.minusMonths(12)
     require(!from.isAfter(to) && ChronoUnit.DAYS.between(from, to) <= 366)
     require(from.year in 2000..2099 && to.year in 2000..2099)

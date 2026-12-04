@@ -340,11 +340,12 @@ class TeamEventHttpTest {
 
     @Test
     fun viewersAndManagersSeeAttendanceStatisticsForTheirTeamOnly() = app {
-        // OpenAPI 1.18.0. A fixed month in the past, so events of the other tests never fall into the range.
+        // OpenAPI 1.18.0. A fixed month in the past, so events of the other tests never fall into the range. Since 1.47.2
+        // the days are the club's (Europe/Zurich): 00:30 on 1 March counts, 00:30 on 1 April does not, whatever UTC says.
         val path = "/api/v1/teams/$teamA/attendance-statistics?from=2025-03-01&to=2025-03-31"
         val player = memberOf.getValue("player")
         val events = listOf("2025-03-03T17:00:00Z" to false, "2025-03-10T17:00:00Z" to false, "2025-03-17T17:00:00Z" to true,
-            "2025-04-01T17:00:00Z" to false).map { (at, cancelled) ->
+            "2025-04-01T17:00:00Z" to false, "2025-02-28T23:30:00Z" to false, "2025-03-31T22:30:00Z" to false).map { (at, cancelled) ->
             UUID.randomUUID().also { sql { db -> db.execute(
                 """INSERT INTO team_events (id, team_id, kind, title, starts_at, ends_at, cancelled)
                    VALUES (?, ?, 'TRAINING', 'Stats', ?::timestamptz, ?::timestamptz + INTERVAL '1 hour', ?)""",
@@ -358,17 +359,18 @@ class TeamEventHttpTest {
             }
             val body = send(HttpMethod.Get, path, "viewer").json()
             assertEquals(setOf("from", "to", "held", "items", "totals"), body.keys)
-            assertEquals(2, body.getValue("held").jsonPrimitive.int, "cancelled events and events outside the range do not count")
+            assertEquals(3, body.getValue("held").jsonPrimitive.int,
+                "cancelled events and events outside the club's days do not count; 00:30 on 1 March does")
             val row = body.getValue("items").jsonArray.single().jsonObject
             assertEquals(setOf("displayName", "yes", "no", "maybe", "noAnswer"), row.keys)
             assertEquals("player Events", row.getValue("displayName").jsonPrimitive.content)
-            assertEquals(listOf(1, 0, 0, 1), listOf("yes", "no", "maybe", "noAnswer").map { row.getValue(it).jsonPrimitive.int })
+            assertEquals(listOf(1, 0, 0, 2), listOf("yes", "no", "maybe", "noAnswer").map { row.getValue(it).jsonPrimitive.int })
             val totals = body.getValue("totals").jsonObject
-            assertEquals(listOf(1, 0, 0, 1), listOf("yes", "no", "maybe", "noAnswer").map { totals.getValue(it).jsonPrimitive.int })
+            assertEquals(listOf(1, 0, 0, 2), listOf("yes", "no", "maybe", "noAnswer").map { totals.getValue(it).jsonPrimitive.int })
             assertEquals(HttpStatusCode.OK, send(HttpMethod.Get, path, "teamManager").status)
             assertEquals(HttpStatusCode.OK, send(HttpMethod.Get, path, "clubManager").status)
             val defaults = send(HttpMethod.Get, "/api/v1/teams/$teamA/attendance-statistics", "viewer").json()
-            assertEquals(java.time.LocalDate.now(ZoneOffset.UTC).toString(), defaults.getValue("to").jsonPrimitive.content)
+            assertEquals(java.time.LocalDate.now(java.time.ZoneId.of("Europe/Zurich")).toString(), defaults.getValue("to").jsonPrimitive.content)
 
             val check = Check()
             check.expect("no session", send(HttpMethod.Get, path, null), HttpStatusCode.Unauthorized)
