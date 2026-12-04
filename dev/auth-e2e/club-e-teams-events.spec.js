@@ -189,7 +189,7 @@ test('a weekly training, its answers, a shift, rides, reminders and statistics',
   await expect(page.getByRole('heading', { level: 1, name: 'Juniors training' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'No answer yet' })).toContainText('Mara D.');
   // Answer reminders (OpenAPI 1.25.0): this installation sends no email, so the coach is told so.
-  await page.getByRole('button', { name: 'Remind the one without an answer' }).click();
+  await page.getByRole('button', { name: 'Remind Mara D.' }).click();
   await expect(page.getByRole('alert')).toHaveText('This club does not send emails.');
   // A note with an answer (OpenAPI 1.39.0) stands next to the name for the team's coaches.
   const eventId = page.url().split('/').pop();
