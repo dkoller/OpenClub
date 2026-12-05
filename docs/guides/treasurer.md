@@ -7,7 +7,7 @@ collect money or read the bank account. See the [overview](README.md) for findin
 
 ![The fees page in Administration](images/treasurer-fees.png)
 
-- **New fee period:** *Name* (for example "Season 2026/27"), *Due date*, *Amount (CHF)*, then *Create period*. Every active
+- **New fee period:** *Name* (for example "Saison 2026/27"), *Due date*, *Amount (CHF)*, then *Create period*. Every active
   member gets a fee at that amount. Children under the club's adult age and adult players can have their own amount
   (*Children under the adult age*, *Adult players*; empty means the same amount). An amount of 0 means that group pays
   no fee and is left out of the period; you can still *Include* someone by hand. The card then shows the three amounts.

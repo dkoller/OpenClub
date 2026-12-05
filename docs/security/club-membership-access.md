@@ -11,7 +11,7 @@ sections can supersede earlier ones. The rules that hold today, in short:
   every manager read is audited as `CONTACT_READ`. Carpooling shows phones only between a driver and booked passengers.
 - A sign-in is linked to a member only by an invitation secret plus a verified sign-in, never by email or name. Since
   1.45.0 an invitation may be emailed and may name children; since 1.46.0 archiving a member ends their sign-in.
-- The newest changes are described in [OpenAPI 1.42.0 to 1.46.0](#openapi-142-to-146) below; the contract itself is
+- The newest changes are described in [OpenAPI 1.47](#openapi-147) and [OpenAPI 1.42.0 to 1.46.0](#openapi-142-to-146) below; the contract itself is
   [`openapi-v1.yaml`](../contracts/openapi-v1.yaml).
 
 **M1 same-session role authorization regression (2026-11-17):** PostgreSQL-backed role HTTP acceptance explicitly removes and restores an administrator's `MANAGE_PERMISSIONS` grant without replacing the browser session: the revoked manager is denied; restored rights work; then deleting its verified OIDC identity denies both reads and writes even though the grant remains. The role stays unchanged. This tests defense in depth, not full M2 production security acceptance.
@@ -408,6 +408,19 @@ Owner-approved (ADR-0008 addendum 23). Messages are queued inside the transactio
 ## Absences (OpenAPI 1.20.0)
 
 Owner-approved (ADR-0008 addendum 24). Entering, listing and deleting are limited inside the statement to the caller's own member row and their current minors (the `people` pattern of My schedule); a foreign member and a foreign or unknown absence are one 403. Since 1.39.0 (addendum 44) an absence may carry a note of at most 100 characters, which the team's viewers and managers see next to the implied No; the form asks for no health details, and nothing else of the absence (its dates) is shown. The implied No comes from the view `effective_attendance` (V32), which every attendance read now uses; it adds a NO only for events of a team the member is assigned to and only where no explicit answer exists, so nothing an absence does is visible beyond what the member's own No would show. Calendar days use the club time zone set on every database connection from the validated `OPENCLUB_TIME_ZONE`. Retention deletes absences 12 months after the last day; the export lists them; erasure cascades. Tests: `AbsenceHttpTest`, `RetentionCleanupTest`, `PrivateRoutesRevocationTest`, web unit tests and the Keycloak journey.
+
+## OpenAPI 1.47
+
+- **The parent before accepting (1.47.0, decision 101).** `GET /v1/join-requests` (`EDIT_MEMBERS`) shows for a child's
+  application which member accepting would make the guardian: the one active adult with the application's email, with
+  name, email and whether they sign in (data editors already see), or `SEVERAL`, `NEW`, `NONE`. Preview and accept share
+  one SQL fragment (`JoinRequests.parentMatch`), so the preview always says what accepting does.
+- **Whom a team coach may add (1.47.1, decision 102).** From the independent review of 2026-12-04: team-scoped
+  `MANAGE_TEAMS` adds only members in no team yet or in a team the coach also runs (`mayAdd`, in the same statement as
+  the insert; 403 singly, skipped in bulk). Otherwise adding someone would have opened their contacts to the team
+  manager's detail read. The same review also stopped a former guardian who is still in the team from seeing a
+  driver's phone, and deletes a revoked invitation's unsent email.
+- **Statistics by the club's days (1.47.2, decision 103).** No access change.
 
 ## OpenAPI 1.42 to 1.46
 

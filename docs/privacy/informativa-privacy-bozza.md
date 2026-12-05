@@ -1,6 +1,6 @@
 # Informativa sulla protezione dei dati — BOZZA
 
-> **Traduzione italiana della [bozza tedesca](datenschutzerklaerung-entwurf.md) (stato OpenAPI 1.46.0, 03.12.2026),
+> **Traduzione italiana della [bozza tedesca](datenschutzerklaerung-entwurf.md) (stato OpenAPI 1.46.0, 03.12.2026; verificata il 05.12.2026 fino a 1.47.2, nessuna modifica),
 > non è una consulenza legale.** In caso di divergenze vale il testo tedesco finché il club non ha approvato entrambe
 > le versioni. Aperto (#12): se conservare la presenza effettiva meno di 24 mesi. I campi da completare sono tra
 > parentesi quadre. Da usare solo quando il club ha confermato tutte le decisioni.

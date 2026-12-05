@@ -114,7 +114,7 @@ change applies to the member's next action.
 | `VIEW_MEMBER_DIRECTORY` | *See the member list* | Searching members by name |
 | `EDIT_MEMBERS` | *Edit members* | Members, archive, guardians, invitations, import and export, join requests, J+S numbers |
 | `VIEW_TEAMS` | *See teams* | Seeing teams, their members, schedules and statistics (club-wide or one team) |
-| `MANAGE_TEAMS` | *Run teams* | Managing teams, schedules, shifts, squads, attendance, J+S files, coach messages and team announcements, and reading active team members' contacts (club-wide or one team) |
+| `MANAGE_TEAMS` | *Run teams* | Managing teams, schedules, shifts, squads, attendance, J+S files, coach messages and team announcements, and reading active team members' contacts (club-wide or one team; for one team, adding only members in no team yet or in another team they run) |
 | `MANAGE_PERMISSIONS` | *Manage permissions* | Granting and revoking permissions, club roles and settings; with the *Administrator* role also unlinking sign-ins |
 | `MANAGE_FEES` | *Manage fees* | Fees, QR-bill payment details and helper duty (club-wide only) |
 | `POST_ANNOUNCEMENTS` | *Post announcements* | Announcements to the whole club (club-wide only) |

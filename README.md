@@ -2,14 +2,14 @@
 
 An open-source project exploring a free-to-use platform for clubs, starting with sports clubs and a floorball-club use case.
 
-## Current status (2026-12-03)
+## Current status (2026-12-05)
 
 OpenClub is a **pre-production, synthetic-data-only** application. Each installation serves **one club** with its own PostgreSQL database ([ADR-0005](docs/decisions/0005-single-club-installation.md)). **Do not enter real personal data.**
 
 **Works today**, with fictional data, in German, English, French and Italian:
 
 - **Members:** search, create, edit every field, view details, archive with undo (archiving a member who signs in also ends their sign-in), find and reactivate archived members, download everything stored about a member as JSON for access requests, and import or export the member list as a CSV file for Excel, optionally with each new member's team (checked before anything is created; existing members are never changed). Erasing an archived member is an operator command (no button in M1, by owner decision).
-- **Teams and permissions:** teams and assignments, moving or copying up to 200 members from one team to another for a new season, member roles with last-administrator protection, club- or team-scoped permissions. Team managers read the contacts of their own team's active members and, for a child, its guardians' contacts; every such read is logged.
+- **Teams and permissions:** teams and assignments, moving or copying up to 200 members from one team to another for a new season, member roles with last-administrator protection, club- or team-scoped permissions. Team managers read the contacts of their own team's active members and, for a child, its guardians' contacts; every such read is logged. A coach who runs only some teams adds members who are in no team yet or in one of their teams; anyone else is added by the club administration.
 - **Self sign-in:** people register at the club's sign-in service themselves (when it can send email), then accept a one-time invitation: sent by email (one member, or everyone without a sign-in at once) or handed over as a link. An invitation can name the parent's children, who are linked to them on acceptance. Unlinking ends the session at once ([design](docs/security/invitation-linking-design.md)).
 - **My profile:** every member sees their own record (name, birth date, role, teams), keeps their own email and phone up to date, and sees where they are signed in (a rough device name), with sign-out of one or all other devices.
 - **Trainings and events:** team managers plan trainings, matches and other events, also weekly; they cancel or delete single dates. Every member sees their teams' and their children's events on *Start* (what still needs an answer, one tap each) and *Schedule* (by day, filtered per child), and answers Yes, No or Maybe for themselves or their child until the start (or *Yes to all* for the open trainings); the team's coaches see who comes, everyone sees the totals.
@@ -27,7 +27,7 @@ OpenClub is a **pre-production, synthetic-data-only** application. Each installa
 - **Club settings:** name, adult age (13 to 25, default 18) and whether players need a gender. Public member lists show adults' full names and minors' first name plus surname initial, nothing private.
 - **Layout:** one page at a time, organised by task: *Start* (what needs your answer), *Schedule*, *Family*, and *Team* or *Administration* only for people who can use them. Phone first, with the menu at the bottom of the screen and tables as cards; a computer shows the same pages with a sidebar ([guides](docs/guides/README.md#finding-your-way-everyone)). It can be added to a phone's home screen and then opens like an app. The Atkinson Hyperlegible font (SIL Open Font License, `apps/web/src/fonts/OFL.txt`) is served by the app itself, not by a font service.
 - **Security:** login through Keycloak or Rauthy (one per installation, [ADR-0006](docs/decisions/0006-oidc-provider-choice.md)) with server-side sessions. Every protected read or write checks the actor's current verified identity and explicit grant in the same SQL statement, and changes are kept in an identifier-only audit trail. The HTTP API is the frozen [OpenAPI 1.46.0](docs/contracts/openapi-v1.yaml) contract (136 operations), guarded against drift in CI. CI also runs PostgreSQL integration tests and real Keycloak and Rauthy browser journeys.
-- **Deployment:** one command on an Infomaniak VPS, driven by one settings file ([runbook](docs/deployment/infomaniak-demo.md)), with optional email, push and fictional demo data ([operator guide](docs/operations/operator-guide.md)).
+- **Deployment:** one command on an Infomaniak VPS, driven by one settings file ([runbook](docs/deployment/infomaniak-demo.md)), with optional email (for the sign-in service and the app), push, fictional demo data and an encrypted backup that restores onto a new server ([operator guide](docs/operations/operator-guide.md)).
 
 **Not yet accepted:**
 

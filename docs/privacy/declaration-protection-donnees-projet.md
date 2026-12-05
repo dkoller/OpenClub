@@ -1,6 +1,6 @@
 # Déclaration de protection des données — PROJET
 
-> **Traduction française du [projet allemand](datenschutzerklaerung-entwurf.md) (état OpenAPI 1.46.0, 03.12.2026),
+> **Traduction française du [projet allemand](datenschutzerklaerung-entwurf.md) (état OpenAPI 1.46.0, 03.12.2026 ; vérifié le 05.12.2026 jusqu’à 1.47.2, sans changement),
 > pas un conseil juridique.** En cas de divergence, le texte allemand fait foi jusqu'à ce que le club ait validé les
 > deux versions. Ouvert (#12) : conserver la présence effective moins de 24 mois ou non. Les champs à remplir sont
 > entre crochets. À n'utiliser qu'une fois toutes les décisions confirmées par le club.

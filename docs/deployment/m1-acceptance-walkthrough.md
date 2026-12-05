@@ -34,7 +34,7 @@ desktop browser in a private window per person; you need **three** Rauthy users,
 - [ ] B7 *Family* shows one link per part (*My profile*, *Absences*, *Fees*, *Calendar subscription*, *Email
       notifications*; no *My children* for the administrator); each opens its own page with *← Family*. *My profile* shows the administrator's own record and role; change the phone, *Save contacts*, reload: the new
       phone is kept and nothing else changed.
-- [ ] B8 *Administration* → *Fees*: create "Season 2026/27" (due date, CHF 150); its card says how many fees are open
+- [ ] B8 *Administration* → *Fees*: create "Saison 2026/27" (due date, CHF 150); its card says how many fees are open
       and how much is outstanding. *Open* it: every active member is listed; *Mark paid* for one, *Change amount* for
       another, *Exclude* a third; the card's totals change. After a reload *Family* shows how many fees are open and *Family* → *Fees* shows the
       administrator's own fee. Only members with the `MANAGE_FEES` permission see the panel.
@@ -98,7 +98,7 @@ desktop browser in a private window per person; you need **three** Rauthy users,
 Continue as `coach@…` with the `MANAGE_TEAMS` grant for Junioren U12 from C3 (give it again if C5 revoked it), and as
 the administrator.
 
-- [ ] G1 Administrator: *Administration* → *Fields and halls*, add "Musterfeld pitch 1". As the coach, set it on one U12
+- [ ] G1 Administrator: *Administration* → *Fields and halls*, add "Rasen 1 Musterfeld". As the coach, set it on one U12
       training; a second U12 event at an overlapping time on the same pitch is refused and names the first one.
       *Schedule* → *Fields and halls* shows the booking to every member.
 - [ ] G2 Coach: on the U12 home match, tap *Squad*: tick three players, set a meeting time (a time on the match day)
@@ -151,7 +151,7 @@ Added 2026-12-03 for the reviews of 2026-11-29 and 2026-12-02. Uses the seeded d
 - [ ] H3 As `parent@…`: *Schedule* offers *Yes to all* for Lea's open U12 trainings; it answers those without an
       answer and keeps an existing *No*.
 - [ ] H4 As `coach@…`: Junioren U12 → *Members*, open Lea Brunner: the guardians are listed with email and phone.
-- [ ] H5 Administrator: create a team "Juniors U13 test"; on its *Members* page *Take over from another team* →
+- [ ] H5 Administrator: create a team "Junioren U13 Test"; on its *Members* page *Take over from another team* →
       Junioren U12, untick one, *Add (they stay in the other team too)*, *Take over*: the message counts them and they
       are in both teams. Delete the test team afterwards.
 - [ ] H6 Administrator, *Fees*: *New fee period* "Test groups" with CHF 150, *Children under the adult age* 80 and
