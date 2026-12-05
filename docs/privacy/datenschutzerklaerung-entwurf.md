@@ -1,7 +1,7 @@
 # Datenschutzerklärung — ENTWURF
 
 > **Entwurf vom 19.11.2026, Fristen und Ausblenden der öffentlichen Liste am 20.11.2026 vom Verein entschieden,
-> ergänzt am 26.11.2026 bis OpenAPI 1.33.1 und am 03.12.2026 bis OpenAPI 1.46.0, keine Rechtsberatung.** Offen (#12): ob die tatsächliche Anwesenheit kürzer
+> ergänzt am 26.11.2026 bis OpenAPI 1.33.1 und am 03.12.2026 bis OpenAPI 1.46.0, am 05.12.2026 bis 1.47.2 geprüft (keine Änderung), keine Rechtsberatung.** Offen (#12): ob die tatsächliche Anwesenheit kürzer
 > als 24 Monate aufbewahrt wird. Grundlage: [Entscheidungsblatt](controller-decisions.md) und
 > [Bearbeitungsverzeichnis](processing-record.md). Platzhalter stehen in eckigen Klammern. Erst verwenden, wenn der
 > Verein alle Entscheide bestätigt hat. Übersetzungen: [französisch](declaration-protection-donnees-projet.md),

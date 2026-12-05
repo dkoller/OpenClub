@@ -16,7 +16,7 @@ child. See the [overview](README.md) for finding your way and signing in.
   and *Maybe*; once answered it shrinks to one line ("Is Lea coming? ✓ Yes") with *Change*. Tap a card for its page.
   You can answer until the event starts; choosing your answer again clears it. You see the team's totals, never other
   members' answers.
-  When you or a child have two or more trainings of a team without an answer, a box at the top says so ("Lea · Juniors
+  When you or a child have two or more trainings of a team without an answer, a box at the top says so ("Lea · Junioren
   U12: 6 trainings without an answer"); *Yes to all* answers Yes to those. Trainings you already answered and days
   you entered as absent stay as they are.
 
