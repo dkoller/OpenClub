@@ -114,8 +114,8 @@ email and phone, so they can reach you.
 
 ## Joining the club
 
-The signed-out start page shows *Sign in*, the club's public member list behind *Show members*, and the language
-choice. If the club switched it on, it also shows *Join the club*: adults apply for themselves, parents for
+The signed-out start page shows *Sign in* and the club's public member list behind *Who's in the club?*; the
+language choice (DE/FR/IT/EN) is in the header on every page. If the club switched it on, it also shows *Join the club*: adults apply for themselves, parents for
 a child (with your own date of birth). The club's administration then accepts or declines; an application nobody
 handles is deleted after 60 days. Once accepted, you get an invitation by email (if the club sends email): register at
 the sign-in page if you have no sign-in yet, then open the link. For a child's application, accepting the invitation

@@ -4,10 +4,10 @@ import { Reveal } from './Reveal'
 import { readPublicNames, type PublicName } from './publicMembers'
 
 const words = {
-  de: { show: 'Mitglieder anzeigen', heading: 'Mitglieder', loading: 'Mitglieder werden geladen…', empty: 'Noch keine Mitglieder.', error: 'Mitglieder sind momentan nicht verfügbar.', retry: 'Erneut versuchen' },
-  en: { show: 'Show members', heading: 'Members', loading: 'Loading members…', empty: 'No members yet.', error: 'Members are temporarily unavailable.', retry: 'Try again' },
-  fr: { show: 'Afficher les membres', heading: 'Membres', loading: 'Chargement des membres…', empty: 'Aucun membre pour le moment.', error: 'Membres momentanément indisponibles.', retry: 'Réessayer' },
-  it: { show: 'Mostra i membri', heading: 'Membri', loading: 'Caricamento dei membri…', empty: 'Nessun membro per ora.', error: 'Membri temporaneamente non disponibili.', retry: 'Riprova' },
+  de: { show: 'Wer ist im Verein?', heading: 'Mitglieder', loading: 'Mitglieder werden geladen…', empty: 'Noch keine Mitglieder.', error: 'Mitglieder sind momentan nicht verfügbar.', retry: 'Erneut versuchen' },
+  en: { show: 'Who’s in the club?', heading: 'Members', loading: 'Loading members…', empty: 'No members yet.', error: 'Members are temporarily unavailable.', retry: 'Try again' },
+  fr: { show: 'Qui fait partie du club ?', heading: 'Membres', loading: 'Chargement des membres…', empty: 'Aucun membre pour le moment.', error: 'Membres momentanément indisponibles.', retry: 'Réessayer' },
+  it: { show: 'Chi fa parte del club?', heading: 'Membri', loading: 'Caricamento dei membri…', empty: 'Nessun membro per ora.', error: 'Membri temporaneamente non disponibili.', retry: 'Riprova' },
 } satisfies Record<Language, Record<string, string>>
 
 /** [collapsed]: on the signed-out start page the names wait behind a button, so sign-in and joining come first. */

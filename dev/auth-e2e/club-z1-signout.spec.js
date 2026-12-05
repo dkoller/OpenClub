@@ -9,7 +9,7 @@ test('signing out ends the session and leaves only the public list', async ({ pa
   // Other accessible status elements (such as transient team loading) may
   // coexist with the session status while the UI settles after logout.
   await expect(page.getByText('Please sign in.', { exact: true })).toBeVisible();
-  await openForm(page.getByRole('region', { name: 'Members', exact: true }), 'Show members');
+  await openForm(page.getByRole('region', { name: 'Members', exact: true }), 'Who’s in the club?');
   await expect(page.getByRole('region', { name: 'Members', exact: true }).getByRole('listitem').filter({ hasText: 'Synthetic Administrator' })).toBeVisible();
 
   // Logout revokes the real session. Private member/team/grant reads now deny

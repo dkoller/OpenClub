@@ -87,7 +87,7 @@ export function MyProfile({ language, csrfToken, onLanguage }: { language: Langu
         onChange={event => { void switchListing(event.target.checked) }} /> {t.listed}</label>
       <p>{t.listedHint}</p>
       <p>{t.hint}</p>
-      <LanguageChoice language={language} label={t.appLanguage} onChange={onLanguage} />
+      <LanguageChoice language={language} label={t.appLanguage} onChange={onLanguage} id="app-language" />
       <p className="muted">{t.appLanguageHint}</p>
       {notice && <p role={notice === 'error' || notice === 'refused' ? 'alert' : 'status'}>{t[notice]}</p>}
     </section>
