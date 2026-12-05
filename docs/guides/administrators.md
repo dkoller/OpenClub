@@ -137,6 +137,11 @@ One card per setting, each with its own save button that is enabled once you cha
 gender rule* (*Require gender for players*) and *Adult age* (13 to 25, default 18; raising it is refused while members
 who would become adults lack email or phone).
 
+*Colour and logo* makes the app look like your club, for members and on the sign-in page. Pick the *Club colour* (the
+colour of buttons and highlights): a colour on which white text would be hard to read is refused, with a sample
+button to judge it; *Default colour* goes back to the standard colour. *Logo* takes a PNG or JPEG of at most 200 KB (no
+SVG); it shows at the top left beside the club's name. *Remove logo* takes it away.
+
 ![Settings](images/admin-settings.png)
 
 ## What the operator does instead

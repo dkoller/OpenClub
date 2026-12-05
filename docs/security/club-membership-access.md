@@ -421,6 +421,10 @@ Owner-approved (ADR-0008 addendum 24). Entering, listing and deleting are limite
   manager's detail read. The same review also stopped a former guardian who is still in the team from seeing a
   driver's phone, and deletes a revoked invitation's unsent email.
 - **Statistics by the club's days (1.47.2, decision 103).** No access change.
+- **Club colour and logo (1.48.0, decision 104).** Set only by an ADMIN with `MANAGE_PERMISSIONS`, exact Origin and
+  CSRF, the grant checked again in the update. The logo is public like the club's name; an upload must be PNG or JPEG
+  by its first bytes, at most 200 KiB (no SVG, which can carry scripts), and is served with its exact type, `nosniff`
+  and a `sandbox` Content-Security-Policy. The colour must keep white text at 4.5:1.
 
 ## OpenAPI 1.42 to 1.46
 

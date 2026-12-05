@@ -1,6 +1,6 @@
 # Processing record (Verzeichnis der Bearbeitungstätigkeiten) — DRAFT
 
-**Status: DRAFT, 2026-11-19, for the controller's decision ([sign-off sheet](controller-decisions.md)); updated 2026-12-03 to OpenAPI 1.46.0; checked 2026-12-05 against 1.47.0–1.47.2: no new data, recipients or purposes (1.47.1 narrows whom a team manager can add to a team and so whose contacts they can reach).** Kept
+**Status: DRAFT, 2026-11-19, for the controller's decision ([sign-off sheet](controller-decisions.md)); updated 2026-12-03 to OpenAPI 1.46.0; checked 2026-12-05 against 1.47.0–1.47.2: no new data, recipients or purposes (1.47.1 narrows whom a team manager can add to a team and so whose contacts they can reach); 1.48.0 adds the club's colour and logo, no personal data.** Kept
 voluntarily; small clubs with low-risk processing are exempt from the duty (Art. 12 nDSG, Art. 24 DSV). Not legal
 advice. Placeholders are in square brackets.
 

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { ClubLook } from './ClubLook'
+import type { PublicClub } from './publicClub'
 import { BackLink } from './BackLink'
 import type { Language } from './language'
 import type { Access } from './access'
@@ -130,9 +132,10 @@ function Overview({ language, access, csrfToken }: { language: Language; access:
 export type ClubState = { clubName: string; genderRequiredForPlayers: boolean; adultAgeYears: number }
 
 /** Club administration: a sidebar of the sections this person may use, one section at a time. */
-export function AdminPage({ section, part, memberId, language, csrfToken, access, club, onClubChanged, onDirectoryChanged, revision }: {
+export function AdminPage({ section, part, memberId, language, csrfToken, access, club, onClubChanged, onDirectoryChanged, revision, look, onLookChanged }: {
   section: AdminSection; part?: MemberPart; memberId?: string; language: Language; csrfToken: string; access: Access; club: ClubState
   onClubChanged: (change: Partial<ClubState>) => void; onDirectoryChanged: () => void; revision: number
+  look: PublicClub | null; onLookChanged: () => void
 }) {
   const t = words[language]
   const sections = adminSections(access)
@@ -182,7 +185,8 @@ export function AdminPage({ section, part, memberId, language, csrfToken, access
           genderRequiredForPlayers={club.genderRequiredForPlayers} adultAgeYears={club.adultAgeYears}
           onPolicyChanged={required => onClubChanged({ genderRequiredForPlayers: required })}
           onAdultAgeChanged={years => onClubChanged({ adultAgeYears: years })}
-          onChanged={name => onClubChanged({ clubName: name })} /></>}
+          onChanged={name => onClubChanged({ clubName: name })} />
+        <ClubLook language={language} csrfToken={csrfToken} look={look} onChanged={onLookChanged} /></>}
     </div>
   </div>
 }

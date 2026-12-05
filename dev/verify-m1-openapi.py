@@ -19,6 +19,7 @@ ROUTE_SOURCES = {
     "Main.kt": None,
     "club/SingleClubRoutes.kt": "installSingleClubRoutes",
     "club/ClubNameRoutes.kt": "installClubNameRoutes",
+    "club/ClubLookRoutes.kt": "installClubLookRoutes",
     "club/ClubPlayerPolicyRoutes.kt": "installClubPlayerPolicyRoutes",
     "members/MemberHttpRoutes.kt": "installMemberHttpRoutes",
     "members/MemberRoleHttpRoutes.kt": "installMemberRoleHttpRoutes",
@@ -55,8 +56,12 @@ ROUTE_SOURCES = {
 EXPECTED = set("""
 GET /v1/public/members
 GET /v1/public/club
+GET /v1/public/club/logo
 GET /v1/club
 PATCH /v1/club
+PUT /v1/club/brand-color
+PUT /v1/club/logo
+DELETE /v1/club/logo
 PATCH /v1/club/player-gender-policy
 PATCH /v1/club/adult-age-policy
 GET /v1/members
@@ -225,7 +230,7 @@ def implemented_routes():
     return observed
 
 
-FROZEN_VERSION = "1.47.2"
+FROZEN_VERSION = "1.48.0"
 # Empty since 1.6.0: the guardian operations were implemented (ADR-0008 addendum 8).
 M2_PROPOSALS = ()
 OPERATIONS = {"get", "post", "put", "patch", "delete"}
@@ -264,7 +269,7 @@ def verify_contract(spec):
             success = "202"
         if success not in responses or "503" not in responses:
             fail(f"Expected success/unavailable statuses missing: {entry}")
-        if entry in ("GET /v1/public/members", "GET /v1/public/club"):
+        if entry in ("GET /v1/public/members", "GET /v1/public/club", "GET /v1/public/club/logo"):
             if operation.get("security") != []:
                 fail("Public display names must explicitly override session security")
             continue

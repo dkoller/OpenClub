@@ -5,6 +5,7 @@ import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.database.RetentionCleanup
 import org.openclub.api.club.installSingleClubRoutes
 import org.openclub.api.club.installClubNameRoutes
+import org.openclub.api.club.installClubLookRoutes
 import org.openclub.api.club.installClubPlayerPolicyRoutes
 import org.openclub.api.members.PublicMemberNames
 import org.openclub.api.members.installMemberHttpRoutes
@@ -143,20 +144,25 @@ internal fun Application.module(
                     ContentType.Application.Json, HttpStatusCode.ServiceUnavailable)
             }
         }
-        // The club's name for visitors and not-yet-members (OpenAPI 1.35.0): the name only, nothing else.
+        // The club's name for visitors and not-yet-members (OpenAPI 1.35.0), since 1.48.0 with its colour and the version
+        // of its logo (decision 104): nothing else.
         get("/api/v1/public/club") {
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")
             val unavailable = """{"code":"unavailable","message":"Club unavailable"}"""
             try {
                 val found = database?.onDatabaseThread { db ->
-                    listOfNotNull(db.fetchOne("SELECT name FROM clubs LIMIT 1")?.get(0, String::class.java))
+                    listOfNotNull(db.fetchOne(
+                        "SELECT name, brand_color, CASE WHEN logo IS NULL THEN NULL ELSE logo_version END FROM clubs LIMIT 1"))
                 }
                 when {
                     found == null -> call.respondText(unavailable, ContentType.Application.Json, HttpStatusCode.ServiceUnavailable)
                     found.isEmpty() -> call.respondText("""{"code":"not_found","message":"No club yet"}""",
                         ContentType.Application.Json, HttpStatusCode.NotFound)
                     else -> call.respondText(kotlinx.serialization.json.buildJsonObject {
-                        put("name", kotlinx.serialization.json.JsonPrimitive(found.single()))
+                        val club = found.single()
+                        put("name", kotlinx.serialization.json.JsonPrimitive(club.get(0, String::class.java)))
+                        put("brandColor", kotlinx.serialization.json.JsonPrimitive(club.get(1, String::class.java)))
+                        put("logoVersion", kotlinx.serialization.json.JsonPrimitive(club.get(2, Int::class.javaObjectType)))
                     }.toString(), ContentType.Application.Json)
                 }
             } catch (cancelled: CancellationException) {
@@ -197,6 +203,7 @@ internal fun Application.module(
     if (sessions != null && database != null) {
         installSingleClubRoutes(sessions, requireNotNull(cookiePolicy), database)
         installClubNameRoutes(sessions, requireNotNull(cookiePolicy), requireNotNull(publicOrigin), database)
+        installClubLookRoutes(sessions, requireNotNull(cookiePolicy), requireNotNull(publicOrigin), database)
         installClubPlayerPolicyRoutes(sessions, requireNotNull(cookiePolicy), requireNotNull(publicOrigin), database)
         installMemberHttpRoutes(sessions, requireNotNull(cookiePolicy), requireNotNull(publicOrigin), database)
         installTeamHttpRoutes(sessions, requireNotNull(cookiePolicy), database, requireNotNull(publicOrigin))
