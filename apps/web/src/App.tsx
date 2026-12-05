@@ -3,6 +3,7 @@ import { loadClubAccess, signOut, type ClubAccess } from './auth'
 import { forgetPushOnSignOut } from './push'
 import { readPublicClubName } from './publicClub'
 import { LanguageChoice } from './LanguageChoice'
+import { TabIcon } from './TabIcon'
 import { readPreferredLanguage, type Language } from './language'
 import { loadAccess, hasAdmin, noAccess, type Access } from './access'
 import { SIGNED_OUT, UPDATE_AVAILABLE } from './network'
@@ -158,6 +159,7 @@ export function App() {
     <div className={ready ? 'app signed-in' : 'app'}>
       <header className="top">
         {ready ? <a className="club" href={routeHash({ page: 'start' })}>{access.clubName}</a> : <span className="club">{publicName ?? words.heading}</span>}
+        <LanguageChoice language={language} label={words.language} onChange={setLanguage} compact />
         {(access?.state === 'ready' || access?.state === 'not-member') && <button type="button" className="btn" disabled={loggingOut}
           onClick={() => { void logout() }}>{loggingOut ? words.loggingOut : words.logout}</button>}
       </header>
@@ -165,7 +167,7 @@ export function App() {
         <button type="button" className="btn" onClick={() => window.location.reload()}>{words.reload}</button></p>}
       {ready && <nav aria-label={words.main} className="tabs"><ul>
         {tabs.map(tab => <li key={tab}><a href={routeHash(tab === 'admin' ? { page: 'admin', section: 'overview' } : { page: tab } as Route)}
-          aria-current={tabOf(shown) === tab ? 'page' : undefined}>{words[tab]}</a></li>)}
+          aria-current={tabOf(shown) === tab ? 'page' : undefined}><TabIcon tab={tab} />{words[tab]}</a></li>)}
       </ul></nav>}
       <main className="page">
         <ErrorBoundary language={language} resetKey={window.location.hash}>
@@ -180,12 +182,10 @@ export function App() {
           <a className="btn primary big" href="/api/v1/auth/login">{words.login}</a>
           <JoinForm language={language} />
           <PublicMembers language={language} revision={directoryRevision} collapsed />
-          <LanguageChoice language={language} label={words.language} onChange={setLanguage} />
         </>}
         {access?.state === 'not-member' && <AcceptInvitation language={language} csrfToken={access.csrfToken} initial={invite}
           onAccepted={() => { try { window.sessionStorage.removeItem('openclub.invite') } catch { /* storage may be disabled */ } void retryAccess() }} />}
         {access?.state === 'not-member' && !invite && <JoinForm language={language} />}
-        {access?.state === 'not-member' && <LanguageChoice language={language} label={words.language} onChange={setLanguage} />}
         {ready && shown.page === 'start' && <StartPage language={language} csrfToken={access.csrfToken} self={self} />}
         {ready && shown.page === 'schedule' && <SchedulePage language={language} csrfToken={access.csrfToken} self={self} />}
         {ready && shown.page === 'venues' && <VenuesPage language={language} />}

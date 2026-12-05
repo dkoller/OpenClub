@@ -2,13 +2,13 @@
 
 For members who run the club in the app. Each part needs its own permission; the *Administrator* role alone allows
 nothing except protecting the last administrator. Everything is under *Administration* (its areas are buttons on a phone and tabs above the page on a laptop), which
-opens on *Waiting for you*: open join requests, helper shifts of the next 14 days that still need people, fee periods with unpaid fees
+opens on *Overview*, headed *Waiting for you*: open join requests, helper shifts of the next 14 days that still need people, fee periods with unpaid fees
 and (with `EDIT_MEMBERS`) emails that could not be delivered, each with a button to the right section. An undelivered
 email was refused by the mail server for about 16 hours; *Check address* opens that member under *Members*, then
 *Dismiss* the card. The message is not sent again, and the list keeps them for 30 days. The treasurer's tasks are in the [treasurer guide](treasurer.md), the
 coaches' in the [coach guide](coaches.md).
 
-![Administration → Waiting for you](images/admin-overview.png)
+![Administration → Overview](images/admin-overview.png)
 
 ## Members (`EDIT_MEMBERS`)
 

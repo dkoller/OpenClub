@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Language } from './language'
 import { Announcements } from './Announcements'
+import type { Announcement } from './announcements'
 import { formatTime } from './dates'
 import { AnswerButtons, DateBlock, NoticeLine, eventWords, fill, shortWhen } from './EventBits'
 import { missingAnswers, nextSevenDays, rideSuggestion } from './schedule'
@@ -11,10 +12,10 @@ import { routeHash } from './routes'
 import { useMyEvents } from './useMyEvents'
 
 const words = {
-  de: { showAll: 'Alle {n} anzeigen', title: 'Start', todo: 'Für dich zu tun', none: 'Alles beantwortet. Neue Termine erscheinen hier, sobald eine Antwort fehlt.', week: 'Sonst in den nächsten 7 Tagen', weekEmpty: 'In den nächsten 7 Tagen steht nichts an.', all: 'Alle Termine', rideFor: 'Fahrt für {name}: {when}', rideDetail: '{driver} fährt um {time} ab {place}', free: '{n} Platz frei', freeMany: '{n} Plätze frei', book: 'Platz buchen', allRides: 'Alle Fahrten', booked: 'Platz gebucht. Die Telefonnummer der Fahrerin oder des Fahrers steht beim Termin.', rideFailed: 'Platz nicht gebucht. Vielleicht ist er schon weg; bitte beim Termin nachsehen.' },
-  en: { showAll: 'Show all {n}', title: 'Start', todo: 'Things for you to do', none: 'Everything is answered. New events show up here as soon as an answer is missing.', week: 'Also in the next 7 days', weekEmpty: 'Nothing in the next 7 days.', all: 'All events', rideFor: 'Ride for {name}: {when}', rideDetail: '{driver} leaves at {time} from {place}', free: '{n} seat free', freeMany: '{n} seats free', book: 'Book seat', allRides: 'All rides', booked: 'Seat booked. The driver’s phone number is on the event.', rideFailed: 'Seat not booked. It may be gone; please check the event.' },
-  fr: { showAll: 'Afficher les {n}', title: 'Accueil', todo: 'À faire', none: 'Tout est répondu. Les nouveaux événements apparaissent ici dès qu’une réponse manque.', week: 'Aussi dans les 7 prochains jours', weekEmpty: 'Rien dans les 7 prochains jours.', all: 'Tous les événements', rideFor: 'Trajet pour {name} : {when}', rideDetail: '{driver} part à {time} de {place}', free: '{n} place libre', freeMany: '{n} places libres', book: 'Réserver une place', allRides: 'Tous les trajets', booked: 'Place réservée. Le numéro du conducteur figure sur l’événement.', rideFailed: 'Place non réservée. Elle est peut-être déjà prise ; vérifiez l’événement.' },
-  it: { showAll: 'Mostra tutti i {n}', title: 'Inizio', todo: 'Da fare', none: 'Hai risposto a tutto. I nuovi eventi compaiono qui appena manca una risposta.', week: 'Anche nei prossimi 7 giorni', weekEmpty: 'Niente nei prossimi 7 giorni.', all: 'Tutti gli eventi', rideFor: 'Passaggio per {name}: {when}', rideDetail: '{driver} parte alle {time} da {place}', free: '{n} posto libero', freeMany: '{n} posti liberi', book: 'Prenota posto', allRides: 'Tutti i passaggi', booked: 'Posto prenotato. Il telefono dell’autista è nell’evento.', rideFailed: 'Posto non prenotato. Forse è già preso; controlla l’evento.' },
+  de: { newOne: 'Neue Mitteilung: {title}', newMany: '{n} neue Mitteilungen, zuletzt: {title}', showAll: 'Alle {n} anzeigen', title: 'Start', todo: 'Für dich zu tun', none: 'Alles beantwortet. Neue Termine erscheinen hier, sobald eine Antwort fehlt.', week: 'Sonst in den nächsten 7 Tagen', weekEmpty: 'In den nächsten 7 Tagen steht nichts an.', all: 'Alle Termine', rideFor: 'Fahrt für {name}: {when}', rideDetail: '{driver} fährt um {time} ab {place}', free: '{n} Platz frei', freeMany: '{n} Plätze frei', book: 'Platz buchen', allRides: 'Alle Fahrten', booked: 'Platz gebucht. Die Telefonnummer der Fahrerin oder des Fahrers steht beim Termin.', rideFailed: 'Platz nicht gebucht. Vielleicht ist er schon weg; bitte beim Termin nachsehen.' },
+  en: { newOne: 'New announcement: {title}', newMany: '{n} new announcements, latest: {title}', showAll: 'Show all {n}', title: 'Start', todo: 'Things for you to do', none: 'Everything is answered. New events show up here as soon as an answer is missing.', week: 'Also in the next 7 days', weekEmpty: 'Nothing in the next 7 days.', all: 'All events', rideFor: 'Ride for {name}: {when}', rideDetail: '{driver} leaves at {time} from {place}', free: '{n} seat free', freeMany: '{n} seats free', book: 'Book seat', allRides: 'All rides', booked: 'Seat booked. The driver’s phone number is on the event.', rideFailed: 'Seat not booked. It may be gone; please check the event.' },
+  fr: { newOne: 'Nouvelle annonce : {title}', newMany: '{n} nouvelles annonces, dernière : {title}', showAll: 'Afficher les {n}', title: 'Accueil', todo: 'À faire', none: 'Tout est répondu. Les nouveaux événements apparaissent ici dès qu’une réponse manque.', week: 'Aussi dans les 7 prochains jours', weekEmpty: 'Rien dans les 7 prochains jours.', all: 'Tous les événements', rideFor: 'Trajet pour {name} : {when}', rideDetail: '{driver} part à {time} de {place}', free: '{n} place libre', freeMany: '{n} places libres', book: 'Réserver une place', allRides: 'Tous les trajets', booked: 'Place réservée. Le numéro du conducteur figure sur l’événement.', rideFailed: 'Place non réservée. Elle est peut-être déjà prise ; vérifiez l’événement.' },
+  it: { newOne: 'Nuova comunicazione: {title}', newMany: '{n} nuove comunicazioni, l’ultima: {title}', showAll: 'Mostra tutti i {n}', title: 'Inizio', todo: 'Da fare', none: 'Hai risposto a tutto. I nuovi eventi compaiono qui appena manca una risposta.', week: 'Anche nei prossimi 7 giorni', weekEmpty: 'Niente nei prossimi 7 giorni.', all: 'Tutti gli eventi', rideFor: 'Passaggio per {name}: {when}', rideDetail: '{driver} parte alle {time} da {place}', free: '{n} posto libero', freeMany: '{n} posti liberi', book: 'Prenota posto', allRides: 'Tutti i passaggi', booked: 'Posto prenotato. Il telefono dell’autista è nell’evento.', rideFailed: 'Posto non prenotato. Forse è già preso; controlla l’evento.' },
 } satisfies Record<Language, Record<string, string>>
 
 type Suggestion = { event: MyEvent; person: Person; ride: Ride; free: number }
@@ -58,11 +59,22 @@ export function StartPage({ language, csrfToken, self }: { language: Language; c
     } catch { setRideNotice({ ok: false, text: t.rideFailed }) } finally { setBooking(false); reload() }
   }
   const [showAll, setShowAll] = useState(false)
+  // Announcements stay at the bottom, but one posted in the last 7 days is named at the top, so it is not missed
+  // below the events (design critique 2026-12-05). The list loads once; this only reads what it loaded.
+  const [recent, setRecent] = useState<Announcement[]>([])
+  const showAnnouncements = () => {
+    const heading = document.getElementById('announcements')
+    heading?.scrollIntoView({ block: 'start' }); heading?.focus({ preventScroll: true })
+  }
   const todo = events ? missingAnswers(events) : []
   const todoIds = new Set(todo.map(item => item.event.id))
   const week = events ? nextSevenDays(events).filter(event => !todoIds.has(event.id)) : []
   return <>
     <h1>{t.title}</h1>
+    {recent.length > 0 && <p className="news">
+      <button type="button" className="link" onClick={showAnnouncements}>
+        {fill(recent.length === 1 ? t.newOne : t.newMany, { title: recent[0].title, n: recent.length })}
+      </button></p>}
     {state !== 'denied' && <section aria-labelledby="todo" className="stack">
       <h2 id="todo">{t.todo}{todo.length > 0 && <> <span className="open">{todo.length}</span></>}</h2>
       {state === 'loading' && <p role="status">{t.loading}</p>}
@@ -99,12 +111,15 @@ export function StartPage({ language, csrfToken, self }: { language: Language; c
         <a href={routeHash({ page: 'event', eventId: event.id })} className="row">
           <DateBlock instant={event.startsAt} language={language} />
           <span className="event-text"><b>{event.title}</b>
-            <span className="muted">{formatTime(event.startsAt)}{event.location ? ' · ' + event.location : ''} · {event.teamName}</span></span>
-          {event.cancelled ? <span className="open">{t.cancelled}</span>
-            : <span className="muted small">{event.for.map(person => person.response ? `${person.id === self ? t.you : person.firstName}: ${t[person.response]}` : '').filter(Boolean).join(' · ')}</span>}
+            <span className="muted">{formatTime(event.startsAt)}{event.location ? ' · ' + event.location : ''} · {event.teamName}</span>
+            {/* The answers under the title, not squeezed into a narrow column beside it (design critique 2026-12-05). */}
+            {!event.cancelled && event.for.some(person => person.response) && <span className="answered">
+              {event.for.map(person => person.response ? `${person.id === self ? t.you : person.firstName}: ${t[person.response]}` : '').filter(Boolean).join(' · ')}</span>}</span>
+          {event.cancelled && <span className="open">{t.cancelled}</span>}
         </a></li>)}</ul>}
       <p className="pad"><a href={routeHash({ page: 'schedule' })}>{t.all}</a></p>
     </section>}
-    <Announcements language={language} csrfToken={csrfToken} />
+    <Announcements language={language} csrfToken={csrfToken}
+      onItems={items => setRecent(items.filter(item => Date.now() - Date.parse(item.createdAt) < 7 * 24 * 3600 * 1000))} />
   </>
 }

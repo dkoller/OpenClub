@@ -88,12 +88,24 @@ li { margin: 0.25rem 0; }
 /* Shell */
 .top { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; background: var(--card);
   border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 2; }
-.club { font-weight: 700; font-size: 1.125rem; flex-grow: 1; color: var(--ink); text-decoration: none; }
+.club { font-weight: 700; font-size: 1.125rem; flex-grow: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; color: var(--ink); text-decoration: none; }
+/* Answers given, under an event's title in a list (Start → next 7 days). */
+.answered { font-size: 0.875rem; color: var(--club-dark); }
+.answered::before { content: '✓ '; }
+/* A button that reads like a link (e.g. "New announcement: …" at the top of Start). */
+button.link { background: none; border: 0; padding: 0; min-height: 44px; font: inherit; color: var(--club-dark);
+  text-decoration: underline; text-align: left; cursor: pointer; }
+.news { background: var(--attention-soft); border-radius: 8px; padding: 0 0.875rem; margin: 0 0 1rem; }
+.news button.link { color: var(--ink); font-weight: 700; }
+/* The compact language choice in the header: DE/FR/IT/EN, as tall as the Sign-out button. */
+.lang select { width: auto; min-height: 44px; padding: 0 0.5rem; }
 .tabs ul { list-style: none; margin: 0; padding: 0.25rem 0.5rem; display: flex; }
 .tabs li { flex: 1; margin: 0; }
 .tabs a { display: flex; align-items: center; justify-content: center; min-height: 52px; text-decoration: none;
   color: var(--muted); font-size: 0.9375rem; text-align: center; }
 .tabs a[aria-current='page'] { color: var(--club); font-weight: 700; box-shadow: inset 0 3px 0 var(--club); }
+.tabs svg { flex-shrink: 0; }
 .page { max-width: 44rem; margin: 0 auto; padding: 1rem 1rem 6rem; display: flex; flex-direction: column; gap: 1rem; }
 .page > section, .admin-main > section { display: flex; flex-direction: column; gap: 0.75rem; }
 .status { font-size: 1.0625rem; }
@@ -105,7 +117,8 @@ li { margin: 0.25rem 0; }
   .tabs a[aria-current='page'] { box-shadow: inset 0 3px 0 var(--club); }
   /* Five tabs (coaches and administrators) must fit a 360 px phone: «Verwaltung» in bold is the longest label. */
   .tabs ul { padding: 0.25rem 0; }
-  .tabs a { font-size: clamp(0.8125rem, 3.6vw, 0.9375rem); padding: 0 1px; }
+  .tabs a { font-size: clamp(0.8125rem, 3.6vw, 0.9375rem); padding: 0 1px; flex-direction: column; gap: 2px;
+    min-height: 56px; }
   /* Administration's sections and the member tasks: one row that scrolls sideways instead of up to five rows of
    * buttons above the page; the cut-off button at the edge shows there is more. */
   .admin .admin-nav ul, .admin-main .chips.plain { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
@@ -119,7 +132,7 @@ li { margin: 0.25rem 0; }
   .signed-in { display: grid; grid-template-columns: 14rem 1fr; grid-template-rows: auto 1fr; }
   .signed-in .top { grid-column: 1 / -1; }
   .signed-in .tabs ul { flex-direction: column; padding: 1rem 0.75rem; position: sticky; top: 4rem; }
-  .signed-in .tabs a { justify-content: flex-start; padding: 0 0.75rem; border-radius: 10px; color: var(--ink); }
+  .signed-in .tabs a { justify-content: flex-start; gap: 0.625rem; padding: 0 0.75rem; border-radius: 10px; color: var(--ink); }
   .signed-in .tabs a[aria-current='page'] { background: var(--club-soft); color: var(--club); box-shadow: none; }
   .page { padding-bottom: 3rem; max-width: 60rem; margin: 0; }
 }

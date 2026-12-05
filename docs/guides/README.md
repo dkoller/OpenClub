@@ -1,7 +1,7 @@
 # OpenClub guides
 
 One guide for each kind of person who uses a club's OpenClub, and a separate one for the person who runs the server.
-Button and field names are the English ones; the app also speaks German, French and Italian (*Family* → *My profile* → *Language of the app*).
+Button and field names are the English ones; the app also speaks German, French and Italian (the DE/FR/IT/EN choice in the header, or *Family* → *My profile* → *Language of the app*).
 
 > **Fictional data only.** OpenClub is in a synthetic-data test phase. Do not enter real people's names, birth dates,
 > addresses or phone numbers until the club's privacy approval is complete (see the [README](../../README.md)).
@@ -22,8 +22,8 @@ from the running app after every change that passes the browser tests, so they m
 
 ## Finding your way (everyone)
 
-The app shows one page at a time. At the top are the club's name (back to *Start*) and *Sign out*. The language is chosen once under *Family* →
-*My profile* (*Language of the app*, for this device); before signing in, at the bottom of the start page.
+The app shows one page at a time. At the top are the club's name (back to *Start*), the language (DE/FR/IT/EN, for this
+device; also under *Family* → *My profile*) and *Sign out*.
 The main menu sits at the bottom of a phone screen and on the left of a computer screen. Entries you cannot use are
 not shown at all, and the server checks every action again.
 
@@ -33,7 +33,7 @@ not shown at all, and the server checks every action again.
 | *Schedule* | The next eight weeks by day, *Called up* for matches, and *When fields and halls are booked* (the week plan) | Everyone |
 | *Family* | *My profile*, *My children*, *Absences*, *Fees* (with helper shifts), *Calendar subscription*, *Email notifications* (with push) | Everyone; *My children* only for guardians |
 | *Team* | *Next events*, *Helpers missing*, the teams and each team's *Schedule*, *Members* and *Statistics* | Coaches and team managers |
-| *Administration* | *Waiting for you*, *Members*, *Join requests*, *Fees*, *Fields and halls*, *Permissions*, *Settings* | Only the sections a person has a permission for |
+| *Administration* | *Overview* (*Waiting for you*), *Members*, *Join requests*, *Fees*, *Fields and halls*, *Permissions*, *Settings* | Only the sections a person has a permission for |
 
 Every page has its own address, so the browser's back button and bookmarks work. On a phone, wide lists show one card
 per row instead of a table.

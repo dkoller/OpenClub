@@ -30,7 +30,8 @@ function Fields({ draft, setDraft, t }: { draft: Draft; setDraft: (draft: Draft)
 }
 
 /** Announcements for the signed-in member (OpenAPI 1.14.0); the post form only offers the audiences they may use. */
-export function Announcements({ language, csrfToken }: { language: Language; csrfToken: string }) {
+export function Announcements({ language, csrfToken, onItems }:
+  { language: Language; csrfToken: string; onItems?: (items: Announcement[]) => void }) {
   const t = words[language]
   const [items, setItems] = useState<Announcement[] | null>(null)
   const [audiences, setAudiences] = useState<Audience[]>([])
@@ -48,7 +49,7 @@ export function Announcements({ language, csrfToken }: { language: Language; csr
     readAnnouncements().then(result => {
       if (!active) return
       if (result === 'denied') { setState('denied'); return }
-      setItems(result.items); setAudiences(result.audiences); setState('ready')
+      setItems(result.items); setAudiences(result.audiences); setState('ready'); onItems?.(result.items)
     }).catch(() => { if (active) setState('error') })
     return () => { active = false }
   }, [revision])
@@ -73,8 +74,8 @@ export function Announcements({ language, csrfToken }: { language: Language; csr
 
   if (state === 'denied') return null
   return (
-    <section aria-label={t.title}>
-      <h2>{t.title}</h2>
+    <section aria-labelledby="announcements">
+      <h2 id="announcements" tabIndex={-1}>{t.title}</h2>
       {state === 'loading' && <p role="status">…</p>}
       {state === 'error' && <p role="alert">{t.error}</p>}
       {state === 'ready' && items?.length === 0 && <p>{t.empty}</p>}

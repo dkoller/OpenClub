@@ -17,7 +17,7 @@ collect money or read the bank account. See the [overview](README.md) for findin
   *Include*. Archived members keep their fee.
 - *Delete period* (type its name to confirm) removes it with all fees. Periods are deleted 24 months after the due date;
   keep what your bookkeeping needs outside OpenClub.
-- *Waiting for you* on the *Administration* start lists periods with unpaid fees.
+- *Waiting for you* on *Administration* → *Overview* lists periods with unpaid fees.
 
 ## Swiss QR bills
 

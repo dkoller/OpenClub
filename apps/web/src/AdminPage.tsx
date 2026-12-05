@@ -25,10 +25,10 @@ import { formatDate } from './dates'
 import { dismissEmailFailure, readEmailFailures, type EmailFailure } from './emailFailures'
 
 const words = {
-  de: { mail: 'E-Mail', mailTitle: 'E-Mail an {name} nicht zugestellt', mailDetail: '«{subject}», aufgegeben am {date}. Bitte die Adresse prüfen.', fixAddress: 'Adresse prüfen', dismiss: 'Ausblenden', dismissFailed: 'Ausblenden war nicht möglich.', venues: 'Plätze und Hallen', nav: 'Verwaltung', overview: 'Wartet auf dich', members: 'Mitglieder', 'join-requests': 'Aufnahmegesuche', fees: 'Beiträge', permissions: 'Berechtigungen', settings: 'Einstellungen', nothing: 'Im Moment wartet nichts auf dich.', requests: '{n} Aufnahmegesuche', requestsOne: '1 Aufnahmegesuch', since: 'Älteste vom {date}', openFees: '{period}: {n} Beiträge offen', amount: '{amount} von {total} offen, fällig am {date}', view: 'Ansehen', toTeam: 'Zum Team', loading: 'Wird geladen…', error: 'Nicht alles konnte geladen werden.' },
-  en: { mail: 'Email', mailTitle: 'Email to {name} not delivered', mailDetail: '“{subject}”, given up on {date}. Please check the address.', fixAddress: 'Check address', dismiss: 'Dismiss', dismissFailed: 'Could not dismiss it.', venues: 'Fields and halls', nav: 'Administration', overview: 'Waiting for you', members: 'Members', 'join-requests': 'Join requests', fees: 'Fees', permissions: 'Permissions', settings: 'Settings', nothing: 'Nothing is waiting for you right now.', requests: '{n} join requests', requestsOne: '1 join request', since: 'Oldest from {date}', openFees: '{period}: {n} fees open', amount: '{amount} of {total} open, due {date}', view: 'View', toTeam: 'Open team', loading: 'Loading…', error: 'Not everything could be loaded.' },
-  fr: { mail: 'E-mail', mailTitle: 'E-mail à {name} non distribué', mailDetail: '« {subject} », abandonné le {date}. Veuillez vérifier l’adresse.', fixAddress: 'Vérifier l’adresse', dismiss: 'Masquer', dismissFailed: 'Impossible de le masquer.', venues: 'Terrains et salles', nav: 'Administration', overview: 'En attente', members: 'Membres', 'join-requests': 'Demandes d’adhésion', fees: 'Cotisations', permissions: 'Autorisations', settings: 'Réglages', nothing: 'Rien ne vous attend pour le moment.', requests: '{n} demandes d’adhésion', requestsOne: '1 demande d’adhésion', since: 'La plus ancienne du {date}', openFees: '{period} : {n} cotisations ouvertes', amount: '{amount} sur {total} ouverts, échéance le {date}', view: 'Voir', toTeam: 'Vers l’équipe', loading: 'Chargement…', error: 'Tout n’a pas pu être chargé.' },
-  it: { mail: 'Email', mailTitle: 'Email a {name} non recapitata', mailDetail: '«{subject}», abbandonata il {date}. Verifica l’indirizzo.', fixAddress: 'Verifica indirizzo', dismiss: 'Nascondi', dismissFailed: 'Non è stato possibile nasconderla.', venues: 'Campi e palestre', nav: 'Amministrazione', overview: 'In attesa', members: 'Membri', 'join-requests': 'Richieste di adesione', fees: 'Quote', permissions: 'Autorizzazioni', settings: 'Impostazioni', nothing: 'Al momento non c’è niente in attesa.', requests: '{n} richieste di adesione', requestsOne: '1 richiesta di adesione', since: 'La più vecchia del {date}', openFees: '{period}: {n} quote aperte', amount: '{amount} su {total} aperti, scadenza {date}', view: 'Vedi', toTeam: 'Alla squadra', loading: 'Caricamento…', error: 'Non è stato possibile caricare tutto.' },
+  de: { overdue: 'Überfällig', mail: 'E-Mail', mailTitle: 'E-Mail an {name} nicht zugestellt', mailDetail: '«{subject}», aufgegeben am {date}. Bitte die Adresse prüfen.', fixAddress: 'Adresse prüfen', dismiss: 'Ausblenden', dismissFailed: 'Ausblenden war nicht möglich.', venues: 'Plätze und Hallen', nav: 'Verwaltung', overview: 'Überblick', waiting: 'Wartet auf dich', members: 'Mitglieder', 'join-requests': 'Aufnahmegesuche', fees: 'Beiträge', permissions: 'Berechtigungen', settings: 'Einstellungen', nothing: 'Im Moment wartet nichts auf dich.', requests: '{n} Aufnahmegesuche', requestsOne: '1 Aufnahmegesuch', since: 'Älteste vom {date}', openFees: '{period}: {n} Beiträge offen', amount: '{amount} von {total} offen, fällig am {date}', view: 'Ansehen', toTeam: 'Zum Team', loading: 'Wird geladen…', error: 'Nicht alles konnte geladen werden.' },
+  en: { overdue: 'Overdue', mail: 'Email', mailTitle: 'Email to {name} not delivered', mailDetail: '“{subject}”, given up on {date}. Please check the address.', fixAddress: 'Check address', dismiss: 'Dismiss', dismissFailed: 'Could not dismiss it.', venues: 'Fields and halls', nav: 'Administration', overview: 'Overview', waiting: 'Waiting for you', members: 'Members', 'join-requests': 'Join requests', fees: 'Fees', permissions: 'Permissions', settings: 'Settings', nothing: 'Nothing is waiting for you right now.', requests: '{n} join requests', requestsOne: '1 join request', since: 'Oldest from {date}', openFees: '{period}: {n} fees open', amount: '{amount} of {total} open, due {date}', view: 'View', toTeam: 'Open team', loading: 'Loading…', error: 'Not everything could be loaded.' },
+  fr: { overdue: 'En retard', mail: 'E-mail', mailTitle: 'E-mail à {name} non distribué', mailDetail: '« {subject} », abandonné le {date}. Veuillez vérifier l’adresse.', fixAddress: 'Vérifier l’adresse', dismiss: 'Masquer', dismissFailed: 'Impossible de le masquer.', venues: 'Terrains et salles', nav: 'Administration', overview: 'Aperçu', waiting: 'En attente', members: 'Membres', 'join-requests': 'Demandes d’adhésion', fees: 'Cotisations', permissions: 'Autorisations', settings: 'Réglages', nothing: 'Rien ne vous attend pour le moment.', requests: '{n} demandes d’adhésion', requestsOne: '1 demande d’adhésion', since: 'La plus ancienne du {date}', openFees: '{period} : {n} cotisations ouvertes', amount: '{amount} sur {total} ouverts, échéance le {date}', view: 'Voir', toTeam: 'Vers l’équipe', loading: 'Chargement…', error: 'Tout n’a pas pu être chargé.' },
+  it: { overdue: 'Scaduto', mail: 'Email', mailTitle: 'Email a {name} non recapitata', mailDetail: '«{subject}», abbandonata il {date}. Verifica l’indirizzo.', fixAddress: 'Verifica indirizzo', dismiss: 'Nascondi', dismissFailed: 'Non è stato possibile nasconderla.', venues: 'Campi e palestre', nav: 'Amministrazione', overview: 'Panoramica', waiting: 'In attesa', members: 'Membri', 'join-requests': 'Richieste di adesione', fees: 'Quote', permissions: 'Autorizzazioni', settings: 'Impostazioni', nothing: 'Al momento non c’è niente in attesa.', requests: '{n} richieste di adesione', requestsOne: '1 richiesta di adesione', since: 'La più vecchia del {date}', openFees: '{period}: {n} quote aperte', amount: '{amount} su {total} aperti, scadenza {date}', view: 'Vedi', toTeam: 'Alla squadra', loading: 'Caricamento…', error: 'Non è stato possibile caricare tutto.' },
 } satisfies Record<Language, Record<string, string>>
 
 const partWords = {
@@ -93,27 +93,31 @@ function Overview({ language, access, csrfToken }: { language: Language; access:
     if (outcome === 'ok') setFailures(current => current.filter(failure => failure.id !== id))
     else setDismissError(true)
   }
-  const items: { key: string; title: string; detail: string; tag: string; href: string; action: string; dismiss?: () => void }[] = [
+  // A tag only where it adds to the title (helpers missing, an overdue fee period), not a repeat of it (design critique
+  // 2026-12-05).
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Zurich' })
+  const items: { key: string; title: string; detail: string; tag?: string; href: string; action: string; dismiss?: () => void }[] = [
     ...(requests && requests.count > 0 ? [{ key: 'join', title: requests.count === 1 ? t.requestsOne : fill(t.requests, { n: requests.count }),
-      detail: requests.oldest ? fill(t.since, { date: swissDate(requests.oldest) }) : '', tag: t['join-requests'],
+      detail: requests.oldest ? fill(t.since, { date: swissDate(requests.oldest) }) : '',
       href: routeHash({ page: 'admin', section: 'join-requests' }), action: t.view }] : []),
     ...shifts.map(shift => ({ key: shift.id, ...describeShift(shift, language), tag: helperWords[language].title,
       href: routeHash({ page: 'team' }), action: t.toTeam })),
     ...periods.map(period => ({ key: period.id, title: fill(t.openFees, { period: period.name, n: period.members - period.paid }),
       detail: fill(t.amount, { amount: formatFrancs(period.totalCents - period.paidCents, language), total: formatFrancs(period.totalCents, language), date: swissDate(period.dueDate) }),
-      tag: t.fees, href: routeHash({ page: 'admin', section: 'fees' }), action: t.view })),
+      tag: period.dueDate < today ? t.overdue : undefined, href: routeHash({ page: 'admin', section: 'fees' }), action: t.view })),
     // Undelivered emails (1.43.0): the address is fixed in the member list; the message itself is not sent again.
     ...failures.map(failure => ({ key: failure.id, title: fill(t.mailTitle, { name: `${failure.firstName} ${failure.lastName}` }),
-      detail: fill(t.mailDetail, { subject: failure.subject, date: formatDate(failure.failedAt) }), tag: t.mail,
+      detail: fill(t.mailDetail, { subject: failure.subject, date: formatDate(failure.failedAt) }),
       href: routeHash({ page: 'admin', section: 'members', memberId: failure.memberId }), action: t.fixAddress, dismiss: () => { void dismiss(failure.id) } })),
   ]
   return <section aria-labelledby="waiting" className="stack">
-    <h1 id="waiting">{t.overview}</h1>
+    {/* The tab says "Overview", the heading what it holds, so they do not repeat (design critique 2026-12-05). */}
+    <h1 id="waiting">{t.waiting}</h1>
     {state === 'loading' && <p role="status">{t.loading}</p>}
     {state === 'error' && <p role="alert">{t.error}</p>}
     {state === 'ready' && items.length === 0 && <p className="muted">{t.nothing}</p>}
     {items.map(item => <article key={item.key} className="card pad todo" aria-label={item.title}>
-      <div><span className="open">{item.tag}</span><h2>{item.title}</h2><p className="muted">{item.detail}</p></div>
+      <div>{item.tag && <span className="open">{item.tag}</span>}<h2>{item.title}</h2><p className="muted">{item.detail}</p></div>
       <div className="actions">
         <a className="btn primary" href={item.href}>{item.action}</a>
         {item.dismiss && <button type="button" className="btn" onClick={item.dismiss}>{t.dismiss}</button>}
