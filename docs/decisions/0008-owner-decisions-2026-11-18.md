@@ -65,6 +65,7 @@ Added 2026-12-03 for finding a decision by number; the addenda below are unchang
 | [53](#addendum-53--the-parent-shown-before-accepting-2026-12-03) | the parent shown before accepting (2026-12-03) | 101 |
 | [54](#addendum-54--whom-a-team-coach-may-add-2026-12-04) | whom a team coach may add (2026-12-04) | 102 |
 | [55](#addendum-55--attendance-statistics-by-the-clubs-days-2026-12-04) | attendance statistics by the club's days (2026-12-04) | 103 |
+| [56](#addendum-56--club-colour-and-logo-2026-12-05) | club colour and logo (2026-12-05) | 104 |
 
 ## Decisions
 
@@ -592,3 +593,12 @@ answered "Fix whats left!".
 | # | Topic | Recorded decision |
 | --- | --- | --- |
 | 103 | Statistics by the club's days | OpenAPI **1.47.2**: attendance statistics count events by the club's calendar days (`OPENCLUB_TIME_ZONE`, default Europe/Zurich), like the J+S export for the same range; `to` of both defaults to the club's today instead of the UTC date. No new fields. |
+
+## Addendum 56 — club colour and logo (2026-12-05)
+
+The design critique of 2026-12-05 found that every club looked the same, with only its name as text. Asked how a
+club colour and logo should work, the owner chose "Colour and logo (Recommended)".
+
+| # | Topic | Recorded decision |
+| --- | --- | --- |
+| 104 | Club colour and logo | OpenAPI **1.48.0**: an ADMIN with `MANAGE_PERMISSIONS` sets the club's main colour (#rrggbb on which white text reaches 4.5:1, or the default) and uploads a PNG or JPEG logo of at most 200 KiB (no SVG), kept in the database and so in every backup; both show in the header and on the sign-in page, and the public club read carries the colour and the logo's version. |

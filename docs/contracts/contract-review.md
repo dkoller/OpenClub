@@ -1,6 +1,6 @@
 # R04 — OpenAPI contract review and approval gate
 
-## Current contract status — 2026-12-04 (frozen 1.47.2)
+## Current contract status — 2026-12-05 (frozen 1.48.0)
 
 **Schema clarification, 2026-11-29 (no behaviour change, still 1.44.0):** `getMyNotificationSettings` repeats the four switches it already lists as required, so type generators also see them as always present (ADR-0008 decision 88).
 
@@ -66,6 +66,7 @@
 | 1.45.0 | Adds invitations by email: `sendEmail` and `guardianOf` when creating one (`emailed` in the answer), `POST /v1/invitations/bulk` for everyone without a sign-in, the parent's `parentDateOfBirth` in a child's join request and `parentMemberId` / `invitationEmailed` when accepting it | ADR-0008 addendum 50 |
 | 1.46.0 | Adds `guardians` (names, email, phone) to a team manager's detail read of a minor; archiving a member who signs in (the sign-in ends); `POST /v1/teams/{teamId}/bulk-assignments` and a *Team* column in the member import; fee periods with `childAmountCents` / `playerAmountCents`; `POST /v1/fee-periods/{periodId}/payments` for references read from a bank file | ADR-0008 addendum 50 |
 | 1.47.0 | Adds `parent` to each child's join request in `GET /v1/join-requests`: which member accepting would make the guardian (`MEMBER` with name, email and whether they sign in; `SEVERAL`, `NEW`, `NONE`) | ADR-0008 addendum 53 |
+| 1.48.0 | Club colour and logo: `PUT /v1/club/brand-color`, `PUT`/`DELETE /v1/club/logo` (ADMIN with `MANAGE_PERMISSIONS`), public `GET /v1/public/club/logo`; `GET /v1/public/club` adds `brandColor` and `logoVersion` | ADR-0008 addendum 56 |
 | 1.47.2 | Attendance statistics count the club's calendar days (`OPENCLUB_TIME_ZONE`) instead of UTC days, and `to` of the statistics and the J+S export defaults to the club's today. No new fields | ADR-0008 addendum 55 |
 | 1.47.1 | Narrows adding members to a team (single and bulk) for holders of `MANAGE_TEAMS` for teams only: a member in no team yet or in a team they also manage; others 403 or skipped. No new fields | ADR-0008 addendum 54 |
 

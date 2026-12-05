@@ -98,6 +98,12 @@ button.link { background: none; border: 0; padding: 0; min-height: 44px; font: i
   text-decoration: underline; text-align: left; cursor: pointer; }
 .news { background: var(--attention-soft); border-radius: 8px; padding: 0 0.875rem; margin: 0 0 1rem; }
 .news button.link { color: var(--ink); font-weight: 700; }
+/* The club's logo before its name in the header (1.48.0); decorative, the name says who it is. */
+.top .logo { height: 32px; width: auto; max-width: 96px; object-fit: contain; flex-shrink: 0; }
+.logo-preview { max-height: 64px; max-width: 192px; object-fit: contain; }
+/* The colour preview in Settings looks like a button but is none. */
+.btn.sample { cursor: default; pointer-events: none; }
+input[type='color'] { width: 56px; min-height: 44px; padding: 2px; }
 /* The compact language choice in the header: DE/FR/IT/EN, as tall as the Sign-out button. */
 .lang select { width: auto; min-height: 44px; padding: 0 0.5rem; }
 .tabs ul { list-style: none; margin: 0; padding: 0.25rem 0.5rem; display: flex; }

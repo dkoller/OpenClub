@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { loadClubAccess, signOut, type ClubAccess } from './auth'
 import { forgetPushOnSignOut } from './push'
-import { readPublicClubName } from './publicClub'
+import { logoUrl, readPublicClub, type PublicClub } from './publicClub'
+import { applyColour } from './clubLook'
 import { LanguageChoice } from './LanguageChoice'
 import { TabIcon } from './TabIcon'
 import { readPreferredLanguage, type Language } from './language'
@@ -113,13 +114,18 @@ export function App() {
     }
   }, [language])
 
-  // Before sign-in (and for not-yet-members) the header shows the club's public name (OpenAPI 1.35.0).
+  // The club's public name (OpenAPI 1.35.0; the header before sign-in) and, for everyone, its colour and logo (1.48.0).
+  // Read once, and again after an administrator changes the colour or logo.
+  const [look, setLook] = useState<PublicClub | null>(null)
+  const [lookRevision, setLookRevision] = useState(0)
   useEffect(() => {
-    if (!access || access.state === 'ready' || publicName !== null) return
     let active = true
-    readPublicClubName().then(name => { if (active) setPublicName(name) }).catch(() => {})
+    readPublicClub().then(club => {
+      if (!active) return
+      setLook(club); setPublicName(club?.name ?? null); applyColour(club?.brandColor ?? null)
+    }).catch(() => {})
     return () => { active = false }
-  }, [access, publicName])
+  }, [lookRevision])
 
   useEffect(() => {
     const club = access?.state === 'ready' ? access.clubName : publicName ?? words.heading
@@ -158,6 +164,7 @@ export function App() {
   return (
     <div className={ready ? 'app signed-in' : 'app'}>
       <header className="top">
+        {look?.logoVersion && <img className="logo" src={logoUrl(look.logoVersion)} alt="" />}
         {ready ? <a className="club" href={routeHash({ page: 'start' })}>{access.clubName}</a> : <span className="club">{publicName ?? words.heading}</span>}
         <LanguageChoice language={language} label={words.language} onChange={setLanguage} compact />
         {(access?.state === 'ready' || access?.state === 'not-member') && <button type="button" className="btn" disabled={loggingOut}
@@ -200,6 +207,7 @@ export function App() {
           language={language} csrfToken={access.csrfToken} self={self} />}
         {ready && !waiting && shown.page === 'admin' && <AdminPage key={shown.memberId ?? ''} section={shown.section} part={shown.part} memberId={shown.memberId} language={language} csrfToken={access.csrfToken}
           access={can} club={access} onClubChanged={updateClub} revision={directoryRevision}
+          look={look} onLookChanged={() => setLookRevision(value => value + 1)}
           onDirectoryChanged={() => setDirectoryRevision(value => value + 1)} />}
         </Suspense>
         </ErrorBoundary>

@@ -1,0 +1,46 @@
+import { describe, expect, it, vi } from 'vitest'
+import { contrastWithWhite, palette, readable, removeLogo, setColour, uploadLogo } from './clubLook'
+
+const res = (status: number) => ({ ok: status >= 200 && status < 300, status }) as Response
+
+describe('club colour rules', () => {
+  it('measures white text on the colour as WCAG does', () => {
+    expect(contrastWithWhite('#000000')).toBeCloseTo(21, 1)
+    expect(contrastWithWhite('#ffffff')).toBeCloseTo(1, 1)
+    expect(readable('#0e5c63')).toBe(true)
+    expect(readable('#ffcc00')).toBe(false)
+    expect(readable('#0E5C63')).toBe(false)
+  })
+
+  it('derives a darker and a light shade', () => {
+    const colours = palette('#0e5c63')
+    expect(colours.club).toBe('#0e5c63')
+    expect(contrastWithWhite(colours.clubDark)).toBeGreaterThan(contrastWithWhite('#0e5c63'))
+    expect(contrastWithWhite(colours.clubSoft)).toBeLessThan(1.3)
+  })
+})
+
+describe('club colour and logo writes', () => {
+  it('sends the colour as JSON with the CSRF token', async () => {
+    const request = vi.fn().mockResolvedValue(res(204))
+    expect(await setColour('#8b0000', 'token', request)).toBe('ok')
+    expect(request).toHaveBeenCalledWith('/api/v1/club/brand-color', expect.objectContaining({
+      method: 'PUT', body: '{"brandColor":"#8b0000"}', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'token' } }))
+  })
+
+  it('sends the picture itself with its type, and removes it', async () => {
+    const request = vi.fn().mockResolvedValue(res(204))
+    const picture = new Blob([new Uint8Array([0x89, 0x50])], { type: 'image/png' })
+    expect(await uploadLogo(picture, 'token', request)).toBe('ok')
+    expect(request.mock.calls[0][1]).toMatchObject({ method: 'PUT', body: picture, headers: { 'Content-Type': 'image/png', 'X-CSRF-Token': 'token' } })
+    expect(await removeLogo('token', request)).toBe('ok')
+    expect(request.mock.calls[1][1]).toMatchObject({ method: 'DELETE' })
+  })
+
+  it('maps refusals the same way as everywhere', async () => {
+    for (const [status, outcome] of [[400, 'invalid'], [401, 'denied'], [403, 'denied'], [503, 'failed']] as const) {
+      expect(await setColour(null, 'token', vi.fn().mockResolvedValue(res(status)))).toBe(outcome)
+    }
+  })
+})
