@@ -162,7 +162,7 @@ internal fun Application.module(
                         val club = found.single()
                         put("name", kotlinx.serialization.json.JsonPrimitive(club.get(0, String::class.java)))
                         put("brandColor", kotlinx.serialization.json.JsonPrimitive(club.get(1, String::class.java)))
-                        put("logoVersion", kotlinx.serialization.json.JsonPrimitive(club.get(2, Int::class.java)))
+                        put("logoVersion", kotlinx.serialization.json.JsonPrimitive(club.get(2, Int::class.javaObjectType)))
                     }.toString(), ContentType.Application.Json)
                 }
             } catch (cancelled: CancellationException) {
