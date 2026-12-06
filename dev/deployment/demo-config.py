@@ -5,7 +5,8 @@
   python3 dev/deployment/demo-config.py get KEY      print one value: clubHost, idHost, adminEmail,
                                                      envDirectory, clubName, emailSender (empty if unset)
                                                      emailApp ("true" when the app sends email too),
-                                                     backupDirectory or backupRecipient (empty if unset)
+                                                     backupDirectory or backupRecipient (empty if unset),
+                                                     lookColour, lookLogo or lookLogoType (empty if unset)
 
 The file is OPENCLUB_DEMO_CONFIG, or /etc/openclub/demo.yaml. Unknown keys and invalid values are errors, so a
 typo cannot silently fall back to a default.
@@ -18,7 +19,9 @@ DEFAULT_PATH = "/etc/openclub/demo.yaml"
 HOST = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$")
 EMAIL = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
 PATH = re.compile(r"^/[A-Za-z0-9._/-]+$")
-KEYS = {"clubHost", "idHost", "adminEmail", "envDirectory", "clubName", "email", "push", "backup"}
+KEYS = {"clubHost", "idHost", "adminEmail", "envDirectory", "clubName", "email", "push", "backup", "look"}
+COLOUR = re.compile(r"^#[0-9a-f]{6}$")
+MAX_LOGO_BYTES = 200 * 1024
 # An age public key (age-keygen -y); the private key never comes near the server.
 AGE_RECIPIENT = re.compile(r"^age1[02-9ac-hj-np-z]{58}$")
 
@@ -76,6 +79,9 @@ def load(path):
         "pushHosts": "",
         "backupDirectory": "",
         "backupRecipient": "",
+        "lookColour": "",
+        "lookLogo": "",
+        "lookLogoType": "",
     }
     for key in ("clubHost", "idHost"):
         if not HOST.match(config[key]):
@@ -122,7 +128,38 @@ def load(path):
         if not AGE_RECIPIENT.match(recipient):
             fail("backup.recipient must be an age public key (age1…, from age-keygen -y)")
         config["backupDirectory"], config["backupRecipient"] = directory, recipient
+    look = data.get("look")
+    if look is not None:
+        # The club's colour and logo for a demo (apply-demo-look.sh), checked as the app checks them (OpenAPI 1.48.0).
+        if not isinstance(look, dict) or not set(map(str, look)) or not set(map(str, look)) <= {"colour", "logo"}:
+            fail("look must contain colour, logo or both")
+        if "colour" in look:
+            colour = str(look["colour"]).strip().lower()
+            if not COLOUR.match(colour) or contrast_with_white(colour) < 4.5:
+                fail("look.colour must be #rrggbb on which white text is readable (contrast 4.5:1)")
+            config["lookColour"] = colour
+        if "logo" in look:
+            logo = str(look["logo"]).strip()
+            if not PATH.match(logo) or "/../" in logo + "/" or not os.path.isfile(logo):
+                fail("look.logo must be the absolute path of an existing file")
+            with open(logo, "rb") as handle:
+                head = handle.read(8)
+            size = os.path.getsize(logo)
+            kind = ("image/png" if head == b"\x89PNG\r\n\x1a\n" else
+                    "image/jpeg" if head[:3] == b"\xff\xd8\xff" else "")
+            if not kind or not 0 < size <= MAX_LOGO_BYTES:
+                fail("look.logo must be a PNG or JPEG of at most 200 KB")
+            config["lookLogo"], config["lookLogoType"] = logo, kind
     return config
+
+
+def contrast_with_white(hex_colour):
+    """WCAG contrast of white text on #rrggbb, as the app computes it."""
+    def channel(index):
+        value = int(hex_colour[index:index + 2], 16) / 255
+        return value / 12.92 if value <= 0.03928 else ((value + 0.055) / 1.055) ** 2.4
+    luminance = 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5)
+    return 1.05 / (luminance + 0.05)
 
 
 def main(argv):
@@ -133,7 +170,8 @@ def main(argv):
               f"secrets in {config['envDirectory']}, club \"{config['clubName']}\", "
               f"email {'via ' + config['emailSender'] + (' for Rauthy and the app' if config['emailApp'] else ' for Rauthy') if config['emailSender'] else 'off'}, "
               f"push {'to ' + config['pushHosts'] if config['pushHosts'] else 'off'}, "
-              f"backups {'to ' + config['backupDirectory'] if config['backupDirectory'] else 'off'}")
+              f"backups {'to ' + config['backupDirectory'] if config['backupDirectory'] else 'off'}, "
+              f"look {'set' if config['lookColour'] or config['lookLogo'] else 'default'}")
     elif len(argv) == 2 and argv[0] == "get":
         config = load(path)
         if argv[1] not in config:
