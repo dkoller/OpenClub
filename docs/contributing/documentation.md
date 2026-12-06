@@ -42,6 +42,9 @@ The pictures in `docs/guides/images` are not taken by hand. `dev/auth-e2e/docs-s
 empty club, fills it with the fictional demo data (`dev/deployment/seed-demo-data.sql`), signs in as a parent
 (phone size) and as the administrator (phone size for the coach pages, laptop size for administration) and
 photographs each page in English. Sign-in pages are never photographed, and only the PNG files leave the CI job.
+The club wears the look of the acceptance demo (colours `#13559d` and `#ffcd00`, and its crest); the test reads the crest
+from the demo's public logo address (`OPENCLUB_DOCS_LOGO_URL` to use another) when it runs, so the crest file is not in
+this repository, and the job fails if the logo cannot be fetched.
 
 - **When:** the workflow `.github/workflows/docs-screenshots.yml` runs after the Keycloak browser journey has passed
   on `main` and takes every picture again. If the app (`apps/web`, `apps/api/src/main`), the demo data or the

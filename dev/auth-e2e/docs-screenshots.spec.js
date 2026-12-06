@@ -29,6 +29,19 @@ function sql(statement, input) {
     { cwd: root, stdio: 'pipe', input })).trim();
 }
 
+async function fetchWithRetry(url) {
+  let failure;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+      if (response.ok) return response;
+      failure = new Error(`${url} answered ${response.status}`);
+    } catch (error) { failure = error; }
+    await new Promise(resolve => setTimeout(resolve, 2000));
+  }
+  throw failure;
+}
+
 async function signIn(page, username) {
   await page.goto('/');
   await page.locator('#language').selectOption(language);
@@ -101,6 +114,18 @@ test('screenshots of the pages the guides describe', async ({ browser }) => {
     },
   });
   sql(null, readFileSync(new URL('../deployment/seed-demo-data.sql', import.meta.url)));
+
+  // The pictures show the club in the look of the acceptance demo (Kloten Dietlikon Jets): its two colours and its
+  // crest, read from the demo's public logo address when the pictures are taken, so the crest file itself is not in
+  // this repository. The job fails rather than silently taking pictures without the logo.
+  const logoResponse = await fetchWithRetry(process.env.OPENCLUB_DOCS_LOGO_URL || 'https://openclub.danielkoller82.ch/api/v1/public/club/logo');
+  const logoType = (logoResponse.headers.get('content-type') || '').split(';')[0];
+  const logo = Buffer.from(await logoResponse.arrayBuffer());
+  if (!['image/png', 'image/jpeg'].includes(logoType) || logo.length === 0 || logo.length > 200 * 1024) {
+    throw new Error(`The demo logo is not a PNG or JPEG of at most 200 KB (${logoType}, ${logo.length} bytes)`);
+  }
+  sql(null, `UPDATE clubs SET brand_color = '#13559d', accent_color = '#ffcd00', logo = decode('${logo.toString('base64')}', 'base64'),
+    logo_type = '${logoType}', logo_version = logo_version + 1;`);
 
   // Extra fictional data so every page has something to show (all relative to today, like the seed).
   sql(`
