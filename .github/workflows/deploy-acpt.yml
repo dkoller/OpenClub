@@ -1,0 +1,45 @@
+name: Deploy to acceptance VPS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-acpt
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.ACPT_VPS_HOST }}
+          username: ubuntu
+          key: ${{ secrets.ACPT_VPS_SSH_KEY }}
+          command_timeout: 25m
+          script: |
+            set -euo pipefail
+
+            # Clone or pull
+            if [ -d /opt/openclub ]; then
+              cd /opt/openclub && sudo git fetch origin main && sudo git reset --hard origin/main
+            else
+              sudo git clone https://github.com/dkoller/OpenClub.git /opt/openclub
+              cd /opt/openclub
+            fi
+
+            # Create config on first run
+            if [ ! -f /etc/openclub/demo.yaml ]; then
+              sudo install -d -m 0755 /etc/openclub
+              sudo tee /etc/openclub/demo.yaml > /dev/null << 'YAML'
+            clubHost: openclub.danielkoller82.ch
+            idHost: auth.danielkoller82.ch
+            adminEmail: danielkoller82@gmail.com
+            YAML
+            fi
+
+            sudo bash dev/deployment/deploy-demo.sh --synthetic-only
