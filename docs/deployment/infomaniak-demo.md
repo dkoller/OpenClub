@@ -203,6 +203,8 @@ apply it (after section 6, and again after every change):
 look:
   colour: "#13559d"            # main colour; white text on it must reach 4.5:1
   accent: "#fbd314"            # optional accent (header stripe, current tab, badges); any colour; without it the club colour
+  heading: slab                # optional: standard (default) or slab (Zilla Slab headings)
+  buttons: pill                # optional: standard (default) or pill (fully rounded buttons)
   logo: /etc/openclub/club-logo.png   # PNG or JPEG, at most 200 KB, copied to this server
 ```
 
@@ -210,10 +212,10 @@ look:
 bash dev/deployment/apply-demo-look.sh --synthetic-only
 ```
 
-It does what an administrator can do under *Administration* → *Settings* → *Colours and logo*, with the same checks
+It does what an administrator can do under *Administration* → *Settings* → *Colours, style and logo*, with the same checks
 (no SVG; an unreadable club colour is refused; the accent may be any colour). The logo shows publicly, also on the sign-in page: use a real club's crest
 only with its consent and only for the demo, and never commit it to this repository. Remove the `look:` section and
-rerun the script to go back to the default colours and no logo.
+rerun the script to go back to the default colours, style and no logo.
 
 ## 8. Verify and record evidence
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { accentPalette, applyColour, contrastWithWhite, palette, readable, removeLogo, setColour, uploadLogo } from './clubLook'
+import { accentPalette, applyColour, applyStyle, contrastWithWhite, palette, readable, removeLogo, setLook, uploadLogo } from './clubLook'
 
 const res = (status: number) => ({ ok: status >= 200 && status < 300, status }) as Response
 
@@ -29,11 +29,11 @@ describe('club colour rules', () => {
 })
 
 describe('club colour and logo writes', () => {
-  it('sends both colours as JSON with the CSRF token', async () => {
+  it('sends colours and style as JSON with the CSRF token', async () => {
     const request = vi.fn().mockResolvedValue(res(204))
-    expect(await setColour('#8b0000', '#fbd314', 'token', request)).toBe('ok')
+    expect(await setLook({ brandColor: '#8b0000', accentColor: '#fbd314', headingStyle: 'slab', buttonShape: 'pill' }, 'token', request)).toBe('ok')
     expect(request).toHaveBeenCalledWith('/api/v1/club/brand-color', expect.objectContaining({
-      method: 'PUT', body: '{"brandColor":"#8b0000","accentColor":"#fbd314"}', credentials: 'same-origin',
+      method: 'PUT', body: '{"brandColor":"#8b0000","accentColor":"#fbd314","headingStyle":"slab","buttonShape":"pill"}', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'token' } }))
   })
 
@@ -48,7 +48,7 @@ describe('club colour and logo writes', () => {
 
   it('maps refusals the same way as everywhere', async () => {
     for (const [status, outcome] of [[400, 'invalid'], [401, 'denied'], [403, 'denied'], [503, 'failed']] as const) {
-      expect(await setColour(null, null, 'token', vi.fn().mockResolvedValue(res(status)))).toBe(outcome)
+      expect(await setLook({ brandColor: null, accentColor: null, headingStyle: 'standard', buttonShape: 'standard' }, 'token', vi.fn().mockResolvedValue(res(status)))).toBe(outcome)
     }
   })
 })
@@ -84,5 +84,19 @@ describe('applyColour', () => {
     applyColour('#ffcc00', '#fbd314', root)
     expect(values.has('--club')).toBe(false)
     expect(values.get('--accent')).toBe('#fbd314')
+  })
+})
+
+describe('applyStyle', () => {
+  const page = () => ({ dataset: {} as Record<string, string> }) as unknown as HTMLElement & { dataset: Record<string, string> }
+
+  it('sets the style for the stylesheet and removes it for standard', () => {
+    const root = page()
+    applyStyle('slab', 'pill', root)
+    expect(root.dataset).toEqual({ heading: 'slab', button: 'pill' })
+    applyStyle('standard', 'pill', root)
+    expect(root.dataset).toEqual({ button: 'pill' })
+    applyStyle('standard', 'standard', root)
+    expect(root.dataset).toEqual({})
   })
 })

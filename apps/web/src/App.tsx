@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { loadClubAccess, signOut, type ClubAccess } from './auth'
 import { forgetPushOnSignOut } from './push'
 import { logoUrl, readPublicClub, type PublicClub } from './publicClub'
-import { applyColour } from './clubLook'
+import { applyColour, applyStyle } from './clubLook'
 import { LanguageChoice } from './LanguageChoice'
 import { TabIcon } from './TabIcon'
 import { readPreferredLanguage, type Language } from './language'
@@ -123,6 +123,7 @@ export function App() {
     readPublicClub().then(club => {
       if (!active) return
       setLook(club); setPublicName(club?.name ?? null); applyColour(club?.brandColor ?? null, club?.accentColor ?? null)
+      applyStyle(club?.headingStyle ?? 'standard', club?.buttonShape ?? 'standard')
     }).catch(() => {})
     return () => { active = false }
   }, [lookRevision])

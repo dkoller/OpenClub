@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.openclub.api.auth.ActiveSession
@@ -32,6 +33,9 @@ import org.openclub.api.auth.LogoutResult
 import org.openclub.api.checkContract
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.module
+import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.dataformat.yaml.YAMLFactory
+import java.io.File
 import java.util.UUID
 
 /**
@@ -86,6 +90,13 @@ class ClubLookHttpTest {
         }
     }
 
+    /** The tests share one club: each starts with today's style, whatever an earlier test did or failed to undo. */
+    @BeforeEach
+    fun standardStyle() {
+        val db = database ?: return
+        runBlocking { db.onDatabaseThread { it.execute("UPDATE clubs SET heading_style = 'standard', button_shape = 'standard' WHERE id = ?", club) } }
+    }
+
     @AfterAll
     fun dropFixture() {
         val db = database ?: return
@@ -105,13 +116,13 @@ class ClubLookHttpTest {
         block()
     }
 
-    private suspend fun ApplicationTestBuilder.colour(value: String, accent: String? = "null", who: String = "admin", withCsrf: Boolean = true): HttpResponse =
+    private suspend fun ApplicationTestBuilder.colour(value: String, accent: String? = "null", who: String = "admin", withCsrf: Boolean = true, style: String = ""): HttpResponse =
         client.put("/api/v1/club/brand-color") {
             header(HttpHeaders.Cookie, "${cookies.sessionName}=$who")
             header(HttpHeaders.Origin, origin)
             if (withCsrf) header("X-CSRF-Token", csrf)
             header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
-            setBody(if (accent == null) """{"brandColor":$value}""" else """{"brandColor":$value,"accentColor":$accent}""")
+            setBody(if (accent == null) """{"brandColor":$value$style}""" else """{"brandColor":$value,"accentColor":$accent$style}""")
         }
 
     private suspend fun ApplicationTestBuilder.logo(bytes: ByteArray, type: String, who: String = "admin", from: String = origin): HttpResponse =
@@ -123,11 +134,13 @@ class ClubLookHttpTest {
             setBody(bytes)
         }
 
-    private data class Stored(val brandColor: String?, val accentColor: String?, val logoType: String?, val logoVersion: Int)
+    private data class Stored(val brandColor: String?, val accentColor: String?, val logoType: String?, val logoVersion: Int,
+        val headingStyle: String, val buttonShape: String)
     private fun stored(): Stored = runBlocking {
         requireNotNull(database).onDatabaseThread { tx ->
-            val row = requireNotNull(tx.fetchOne("SELECT brand_color, accent_color, logo_type, logo_version FROM clubs WHERE id = ?", club))
-            Stored(row.get(0, String::class.java), row.get(1, String::class.java), row.get(2, String::class.java), row.get(3, Int::class.java))
+            val row = requireNotNull(tx.fetchOne("SELECT brand_color, accent_color, logo_type, logo_version, heading_style, button_shape FROM clubs WHERE id = ?", club))
+            Stored(row.get(0, String::class.java), row.get(1, String::class.java), row.get(2, String::class.java), row.get(3, Int::class.java),
+                row.get(4, String::class.java), row.get(5, String::class.java))
         }
     }
 
@@ -143,7 +156,7 @@ class ClubLookHttpTest {
         assertEquals(HttpStatusCode.NoContent, colour("\"#8B0000\"", accent = "\"#FBD314\"").status)
         assertEquals("#8b0000", stored().brandColor, "stored lowercase")
         assertEquals("#fbd314", stored().accentColor, "accent stored lowercase")
-        assertEquals("""{"name":"Look club","brandColor":"#8b0000","accentColor":"#fbd314","logoVersion":null}""",
+        assertEquals("""{"name":"Look club","brandColor":"#8b0000","accentColor":"#fbd314","headingStyle":"standard","buttonShape":"standard","logoVersion":null}""",
             client.get("/api/v1/public/club").bodyAsText())
         assertEquals(HttpStatusCode.NoContent, colour("null").status)
         assertNull(stored().brandColor, "back to the default")
@@ -163,6 +176,47 @@ class ClubLookHttpTest {
         assertNull(stored().accentColor, "null means no accent of its own")
         assertEquals(HttpStatusCode.NoContent, colour("null").status, "leave the shared club as found")
         assertNull(stored().brandColor)
+    }
+
+    @Test
+    fun headingStyleAndButtonShapeAreOneOfTheTwoKnownValuesAndStayWhenLeftOut() = app {
+        assertEquals("standard" to "standard", stored().headingStyle to stored().buttonShape, "today's look is the default")
+        assertEquals(HttpStatusCode.Forbidden, colour("null", who = "editor", style = ""","headingStyle":"slab"""").status)
+        assertEquals("standard", stored().headingStyle, "nothing stored by the refusal")
+        for (bad in listOf("null", "\"Slab\"", "\"serif\"", "\"\"", "7", "[]")) {
+            assertEquals(HttpStatusCode.BadRequest, colour("null", style = ""","headingStyle":$bad""").status, "$bad is no heading style")
+            assertEquals(HttpStatusCode.BadRequest, colour("null", style = ""","buttonShape":$bad""").status, "$bad is no button shape")
+        }
+        assertEquals(HttpStatusCode.BadRequest, colour("null", style = ""","buttonShape":"slab"""").status, "a heading style is no button shape")
+        assertEquals("standard" to "standard", stored().headingStyle to stored().buttonShape, "nothing stored by the refusals")
+
+        assertEquals(HttpStatusCode.NoContent, colour("null", style = ""","headingStyle":"slab","buttonShape":"pill"""").status)
+        assertEquals("slab" to "pill", stored().headingStyle to stored().buttonShape)
+        assertEquals("""{"name":"Look club","brandColor":null,"accentColor":null,"headingStyle":"slab","buttonShape":"pill","logoVersion":null}""",
+            client.get("/api/v1/public/club").bodyAsText())
+        assertEquals(HttpStatusCode.NoContent, colour("null").status, "an older page sends neither style")
+        assertEquals("slab" to "pill", stored().headingStyle to stored().buttonShape, "leaving them out keeps them")
+        assertEquals(HttpStatusCode.NoContent, colour("null", style = ""","buttonShape":"standard"""").status)
+        assertEquals("slab" to "standard", stored().headingStyle to stored().buttonShape, "each style changes alone")
+    }
+
+    /** The same values live in the contract, in the code and in the database's CHECK; all three must agree. */
+    @Test
+    fun theAllowedStylesAreTheContractsAndTheDatabasesToo() = app {
+        fun contractValues(property: String): Set<String> = ObjectMapper(YAMLFactory())
+            .readTree(File(requireNotNull(System.getProperty("openclub.contract"))))
+            .at("/paths/~1v1~1club~1brand-color/put/requestBody/content/application~1json/schema/properties/$property/enum")
+            .map { it.asText() }.toSet()
+        assertEquals(contractValues("headingStyle"), HEADING_STYLES, "heading styles: contract and code")
+        assertEquals(contractValues("buttonShape"), BUTTON_SHAPES, "button shapes: contract and code")
+        for (style in HEADING_STYLES) {
+            assertEquals(HttpStatusCode.NoContent, colour("null", style = ""","headingStyle":"$style"""").status, "$style is accepted and stored")
+            assertEquals(style, stored().headingStyle)
+        }
+        for (shape in BUTTON_SHAPES) {
+            assertEquals(HttpStatusCode.NoContent, colour("null", style = ""","buttonShape":"$shape"""").status, "$shape is accepted and stored")
+            assertEquals(shape, stored().buttonShape)
+        }
     }
 
     @Test

@@ -48,12 +48,15 @@ desktop browser in a private window per person; you need **three** Rauthy users,
       administrator; tick it again. *Family* → *Email notifications* says the club sends no emails (the demo has no SMTP server).
 - [ ] B12 *Family* → *Calendar subscription*: *Create link*, add it to a phone or desktop calendar ("subscribe" /
       "from URL"); the U14 dates from C4 appear after the next refresh. *Revoke link*: the calendar stops updating.
-- [ ] B13 *Administration* → *Settings* → *Colours and logo* (OpenAPI 1.48–1.49): pick a *Club colour* on which white text is
-      hard to read (e.g. yellow): refused. Pick a dark one and an *Accent colour*, *Save colours*: after a reload the buttons
+- [ ] B13 *Administration* → *Settings* → *Colours, style and logo* (OpenAPI 1.48–1.50): pick a *Club colour* on which white text is
+      hard to read (e.g. yellow): refused. Pick a dark one and an *Accent colour*, *Save look*: after a reload the buttons
       have the club colour, the header has a stripe in the accent colour and the current tab is marked in it, on a phone and a
-      laptop and in all four languages. *Same as club colour* then *Save colours*: the stripe takes the club colour.
+      laptop and in all four languages. *Same as club colour* then *Save look*: the stripe takes the club colour.
+      Set *Headings* to *Slab serif (Zilla Slab)* and *Buttons* to *Fully rounded*, *Save look*: the headings of every page
+      (and the club name at the top) are in the slab serif and all buttons are pills, also after a reload and signed out;
+      the text stays Atkinson Hyperlegible and nothing is cut off on a phone.
       *Upload logo* (PNG or JPEG, at most 200 KB; an SVG is refused): the logo shows in the header, also signed out.
-      *Default colours* and *Remove logo* go back to the standard look.
+      *Default look* and *Remove logo* go back to the standard look.
 
 ## C. Teams and permissions
 

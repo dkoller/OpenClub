@@ -225,7 +225,7 @@ class MemberHttpRoutesTest {
                 // The club's name for visitors: the name only, never cached (1.35.0).
                 val club = client.get("/api/v1/public/club")
                 assertEquals(HttpStatusCode.OK, club.status)
-                assertEquals("""{"name":"Synthetic","brandColor":null,"accentColor":null,"logoVersion":null}""", club.bodyAsText())
+                assertEquals("""{"name":"Synthetic","brandColor":null,"accentColor":null,"headingStyle":"standard","buttonShape":"standard","logoVersion":null}""", club.bodyAsText())
                 assertEquals("no-store", club.headers[HttpHeaders.CacheControl])
 
                 val archive = client.post("/api/v1/members/$id/archive") {

@@ -137,11 +137,11 @@ One card per setting, each with its own save button that is enabled once you cha
 gender rule* (*Require gender for players*) and *Adult age* (13 to 25, default 18; raising it is refused while members
 who would become adults lack email or phone).
 
-*Colours and logo* makes the app look like your club, for members and on the sign-in page. Pick the *Club colour* (the
+*Colours, style and logo* makes the app look like your club, for members and on the sign-in page. Pick the *Club colour* (the
 colour of buttons and links): a colour on which white text would be hard to read is refused, with a sample button to
 judge it. The *Accent colour* is for the stripe under the header, the current tab, and highlights such as today's plan, active filters, badges and progress bars; without
 one of its own it is the club colour (*Same as club colour* takes it back). Any
-colour works, and the text on it turns black or white as needed. *Default colours* goes back to the standard look. *Logo* takes a PNG or JPEG of at most 200 KB (no
+colour works, and the text on it turns black or white as needed. *Headings* can be the standard font or a slab serif (Zilla Slab), and *Buttons* slightly or fully rounded; the samples show it before you save. *Save look* saves colours and style together, *Default look* goes back to the standard look. *Logo* takes a PNG or JPEG of at most 200 KB (no
 SVG); it shows at the top left beside the club's name. *Remove logo* takes it away.
 
 ![Settings](images/admin-settings.png)

@@ -256,19 +256,25 @@ test('an undelivered email waits on the overview until it is dismissed', async (
 });
 
 test('the administrator gives the app the club colour and logo, and everyone sees them', async ({ page }) => {
-  // Club colour and logo (OpenAPI 1.48.0, decision 104).
+  // Club colour, style and logo (OpenAPI 1.48.0, decision 104; style 1.50.0, decision 106).
   await show(page, '#/admin/settings');
-  const look = page.getByRole('region', { name: 'Colours and logo' });
+  const look = page.getByRole('region', { name: 'Colours, style and logo' });
   const clubColour = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--club'));
   await look.getByLabel('Club colour').fill('#ffcc00');
   await expect(look.getByRole('alert')).toHaveText('White text is hard to read on this colour. Choose a darker one.');
-  await expect(look.getByRole('button', { name: 'Save colours' })).toBeDisabled();
+  await expect(look.getByRole('button', { name: 'Save look' })).toBeDisabled();
   await look.getByLabel('Club colour').fill('#8b0000');
   await look.getByLabel('Accent colour').fill('#fbd314');
-  await look.getByRole('button', { name: 'Save colours' }).click();
+  await look.getByLabel('Headings').selectOption('slab');
+  await look.getByLabel('Buttons').selectOption('pill');
+  await look.getByRole('button', { name: 'Save look' }).click();
   await expect(look.getByRole('status')).toHaveText('Saved.');
   await expect.poll(clubColour).toBe('#8b0000');
   await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--accent'))).toBe('#fbd314');
+  // The whole page takes the style: slab headings (Zilla Slab) and fully rounded buttons.
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.heading + '/' + document.documentElement.dataset.button)).toBe('slab/pill');
+  await expect(page.locator('h1, h2').first()).toHaveCSS('font-family', /Zilla Slab/);
+  await expect(look.getByRole('button', { name: 'Save look' })).toHaveCSS('border-radius', '999px');
 
   // A 1×1 PNG, synthetic.
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
@@ -282,6 +288,7 @@ test('the administrator gives the app the club colour and logo, and everyone see
   const club = await (await visitor.get('/api/v1/public/club')).json();
   expect(club.brandColor).toBe('#8b0000');
   expect(club.accentColor).toBe('#fbd314');
+  expect([club.headingStyle, club.buttonShape]).toEqual(['slab', 'pill']);
   expect(club.logoVersion).toBeGreaterThan(0);
   const logo = await visitor.get(`/api/v1/public/club/logo?v=${club.logoVersion}`);
   expect(logo.headers()['content-type']).toBe('image/png');
@@ -291,6 +298,7 @@ test('the administrator gives the app the club colour and logo, and everyone see
   // Back to the standard look, so later tests and the guides' pictures are unaffected.
   await look.getByRole('button', { name: 'Remove logo' }).click();
   await expect(page.locator('header.top img.logo')).toHaveCount(0);
-  await look.getByRole('button', { name: 'Default colours' }).click();
+  await look.getByRole('button', { name: 'Default look' }).click();
   await expect.poll(clubColour).toBe('');
+  await expect.poll(() => page.evaluate(() => String(document.documentElement.dataset.heading) + String(document.documentElement.dataset.button))).toBe('undefinedundefined');
 });

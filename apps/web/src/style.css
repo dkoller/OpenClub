@@ -14,6 +14,10 @@
   src: url('./fonts/atkinson-hyperlegible-latin-400-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Atkinson Hyperlegible'; font-style: normal; font-weight: 700; font-display: swap;
   src: url('./fonts/atkinson-hyperlegible-latin-700-normal.woff2') format('woff2'); }
+/* Zilla Slab Medium (Mozilla, SIL OFL 1.1, fonts/OFL-Zilla-Slab.txt): only for clubs whose heading style is "slab"
+ * (OpenAPI 1.50.0); the browser fetches it only when a page shows such a heading. Served from the app itself. */
+@font-face { font-family: 'Zilla Slab'; font-style: normal; font-weight: 500; font-display: swap;
+  src: url('./fonts/zilla-slab-latin-500-normal.woff2') format('woff2'); }
 :root {
   --ink: #1b2420;
   --muted: #4f5b55;
@@ -87,6 +91,10 @@ li { margin: 0.25rem 0; }
 .btn.primary { background: var(--club); border-color: var(--club); color: #fff; font-weight: 700; }
 .btn.on { background: var(--accent); border-color: var(--ink); color: var(--accent-text); font-weight: 700; }
 .btn.big { min-height: 52px; font-size: 1.125rem; }
+/* The club's style (1.50.0): the page carries data-heading="slab" and data-button="pill"; the classes are the same look for
+ * the previews in Settings. Digits stay Inter (Club Digits), as everywhere. */
+:root[data-heading='slab'] :is(h1, h2, h3, .club), .is-slab { font-family: 'Club Digits', 'Zilla Slab', Georgia, serif; font-weight: 500; }
+:root[data-button='pill'] :is(button, .btn), .is-pill { border-radius: 999px; }
 .open { display: inline-block; background: var(--attention-soft); color: var(--attention); border-radius: 6px;
   padding: 0 0.5rem; font-size: 0.875rem; font-weight: 700; }
 

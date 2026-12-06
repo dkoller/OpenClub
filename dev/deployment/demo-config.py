@@ -6,7 +6,8 @@
                                                      envDirectory, clubName, emailSender (empty if unset)
                                                      emailApp ("true" when the app sends email too),
                                                      backupDirectory or backupRecipient (empty if unset),
-                                                     lookColour, lookAccent, lookLogo or lookLogoType (empty if unset)
+                                                     lookColour, lookAccent, lookLogo or lookLogoType (empty if unset),
+                                                     lookHeading ("standard" or "slab"), lookButtons ("standard" or "pill")
 
 The file is OPENCLUB_DEMO_CONFIG, or /etc/openclub/demo.yaml. Unknown keys and invalid values are errors, so a
 typo cannot silently fall back to a default.
@@ -81,6 +82,8 @@ def load(path):
         "backupRecipient": "",
         "lookColour": "",
         "lookAccent": "",
+        "lookHeading": "standard",
+        "lookButtons": "standard",
         "lookLogo": "",
         "lookLogoType": "",
     }
@@ -131,9 +134,9 @@ def load(path):
         config["backupDirectory"], config["backupRecipient"] = directory, recipient
     look = data.get("look")
     if look is not None:
-        # The club's colour and logo for a demo (apply-demo-look.sh), checked as the app checks them (OpenAPI 1.48.0).
-        if not isinstance(look, dict) or not set(map(str, look)) or not set(map(str, look)) <= {"colour", "accent", "logo"}:
-            fail("look must contain colour, accent, logo or any of them")
+        # The club's colours, style and logo for a demo (apply-demo-look.sh), checked as the app checks them (OpenAPI 1.48.0-1.50.0).
+        if not isinstance(look, dict) or not set(map(str, look)) or not set(map(str, look)) <= {"colour", "accent", "heading", "buttons", "logo"}:
+            fail("look must contain colour, accent, heading, buttons, logo or any of them")
         if "colour" in look:
             colour = str(look["colour"]).strip().lower()
             if not COLOUR.match(colour) or contrast_with_white(colour) < 4.5:
@@ -144,6 +147,12 @@ def load(path):
             if not COLOUR.match(accent):
                 fail("look.accent must be #rrggbb")
             config["lookAccent"] = accent
+        for key, field, allowed in (("heading", "lookHeading", ("standard", "slab")), ("buttons", "lookButtons", ("standard", "pill"))):
+            if key in look:
+                value = str(look[key]).strip()
+                if value not in allowed:
+                    fail(f"look.{key} must be one of: {', '.join(allowed)}")
+                config[field] = value
         if "logo" in look:
             logo = str(look["logo"]).strip()
             if not PATH.match(logo) or "/../" in logo + "/" or not os.path.isfile(logo):
@@ -177,7 +186,7 @@ def main(argv):
               f"email {'via ' + config['emailSender'] + (' for Rauthy and the app' if config['emailApp'] else ' for Rauthy') if config['emailSender'] else 'off'}, "
               f"push {'to ' + config['pushHosts'] if config['pushHosts'] else 'off'}, "
               f"backups {'to ' + config['backupDirectory'] if config['backupDirectory'] else 'off'}, "
-              f"look {'set' if config['lookColour'] or config['lookAccent'] or config['lookLogo'] else 'default'}")
+              f"look {'set' if config['lookColour'] or config['lookAccent'] or config['lookLogo'] or config['lookHeading'] != 'standard' or config['lookButtons'] != 'standard' else 'default'}")
     elif len(argv) == 2 and argv[0] == "get":
         config = load(path)
         if argv[1] not in config:
