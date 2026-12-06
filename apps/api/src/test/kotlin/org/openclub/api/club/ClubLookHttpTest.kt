@@ -161,6 +161,8 @@ class ClubLookHttpTest {
         assertEquals("#ffcc00", stored().accentColor, "leaving the accent out keeps it")
         assertEquals(HttpStatusCode.NoContent, colour("\"#0e5c63\"", accent = "null").status)
         assertNull(stored().accentColor, "null means no accent of its own")
+        assertEquals(HttpStatusCode.NoContent, colour("null").status, "leave the shared club as found")
+        assertNull(stored().brandColor)
     }
 
     @Test
