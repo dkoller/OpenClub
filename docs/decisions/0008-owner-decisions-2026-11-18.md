@@ -65,7 +65,7 @@ Added 2026-12-03 for finding a decision by number; the addenda below are unchang
 | [53](#addendum-53--the-parent-shown-before-accepting-2026-12-03) | the parent shown before accepting (2026-12-03) | 101 |
 | [54](#addendum-54--whom-a-team-coach-may-add-2026-12-04) | whom a team coach may add (2026-12-04) | 102 |
 | [55](#addendum-55--attendance-statistics-by-the-clubs-days-2026-12-04) | attendance statistics by the club's days (2026-12-04) | 103 |
-| [56](#addendum-56--club-colour-and-logo-2026-12-05) | club colour and logo (2026-12-05) | 104 |
+| [56](#addendum-56--club-colour-and-logo-2026-12-05) | club colour and logo (2026-12-05) | 104, 105 |
 
 ## Decisions
 
