@@ -64,7 +64,7 @@ Every document by area: [docs/README.md](docs/README.md). The most used:
 - [Hosted demo on Infomaniak (runbook)](docs/deployment/infomaniak-demo.md) and the [M1 acceptance walkthrough](docs/deployment/m1-acceptance-walkthrough.md)
 - [Guides for members and parents, coaches, the treasurer and administrators](docs/guides/README.md)
 - [Operator guide](docs/operations/operator-guide.md): configuration, email and push, operator commands, housekeeping, backups and upgrades
-- [HTTP API contract (OpenAPI 1.48.0)](docs/contracts/openapi-v1.yaml) and its [test coverage](docs/contracts/m1-route-test-coverage.md)
+- [HTTP API contract (OpenAPI 1.49.0)](docs/contracts/openapi-v1.yaml) and its [test coverage](docs/contracts/m1-route-test-coverage.md)
 - [Original milestone concept](docs/concepts/ai/first-milestone.md)
 - [AI-assisted development concept](docs/concepts/ai/ai-agent-development.md)
 - [Agent contribution rules](AGENTS.md)

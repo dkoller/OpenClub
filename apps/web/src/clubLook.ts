@@ -1,8 +1,10 @@
 import { refusal } from './api'
 
 /**
- * Club colour and logo (OpenAPI 1.48.0, decision 104). The colour is the main colour of buttons and highlights, which
- * carry white text, so white on it must reach 4.5:1 (WCAG AA) — the server checks the same.
+ * Club colour and logo (OpenAPI 1.48.0, decision 104; accent since 1.49.0). The primary colour is for buttons and
+ * navigation, which carry white text, so white on it must reach 4.5:1 (WCAG AA) — the server checks the same.
+ * The accent colour is for highlights, active states and badges; it has no white-text constraint because the app
+ * auto-detects whether to use black or white text on it.
  */
 export const DEFAULT_COLOUR = '#0e5c63'
 export const MAX_LOGO_BYTES = 200 * 1024
@@ -30,21 +32,36 @@ function mix(hex: string, amount: number) {
   return `#${part(1)}${part(3)}${part(5)}`
 }
 
-/** The three colours the stylesheet uses, from the club's main colour. */
+/** The three shades the stylesheet uses for the primary club colour. */
 export function palette(hex: string) {
   return { club: hex, clubDark: mix(hex, -0.28), clubSoft: mix(hex, 0.88) }
 }
 
+/** The four accent values: the colour itself, a darker and lighter shade, and black or white text on it. */
+export function accentPalette(hex: string) {
+  return { accent: hex, accentDark: mix(hex, -0.28), accentSoft: mix(hex, 0.88),
+    accentText: contrastWithWhite(hex) >= 4.5 ? '#ffffff' : '#000000' }
+}
+
 /** Sets the club's colours on the page, or back to the stylesheet's default with null. */
-export function applyColour(hex: string | null, root: HTMLElement = document.documentElement) {
-  if (!hex || !readable(hex)) {
+export function applyColour(brand: string | null, accent: string | null = null, root: HTMLElement = document.documentElement) {
+  if (!brand || !readable(brand)) {
     for (const name of ['--club', '--club-dark', '--club-soft']) root.style.removeProperty(name)
-    return
+  } else {
+    const colours = palette(brand)
+    root.style.setProperty('--club', colours.club)
+    root.style.setProperty('--club-dark', colours.clubDark)
+    root.style.setProperty('--club-soft', colours.clubSoft)
   }
-  const colours = palette(hex)
-  root.style.setProperty('--club', colours.club)
-  root.style.setProperty('--club-dark', colours.clubDark)
-  root.style.setProperty('--club-soft', colours.clubSoft)
+  if (!accent || !/^#[0-9a-f]{6}$/.test(accent)) {
+    for (const name of ['--accent', '--accent-dark', '--accent-soft', '--accent-text']) root.style.removeProperty(name)
+  } else {
+    const colours = accentPalette(accent)
+    root.style.setProperty('--accent', colours.accent)
+    root.style.setProperty('--accent-dark', colours.accentDark)
+    root.style.setProperty('--accent-soft', colours.accentSoft)
+    root.style.setProperty('--accent-text', colours.accentText)
+  }
 }
 
 export type LookOutcome = 'ok' | 'invalid' | 'denied' | 'failed'
@@ -57,11 +74,11 @@ async function send(path: string, init: RequestInit, csrfToken: string, request:
   return refusal(response.status) === 'denied' ? 'denied' : 'failed'
 }
 
-export type ColourInput = { brandColor: string | null }
+export type ColourInput = { brandColor: string | null; accentColor: string | null }
 
-export const setColour = (hex: string | null, csrfToken: string, request: typeof fetch = fetch) =>
+export const setColour = (brand: string | null, accent: string | null, csrfToken: string, request: typeof fetch = fetch) =>
   send('/api/v1/club/brand-color', { method: 'PUT', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ brandColor: hex } satisfies ColourInput) }, csrfToken, request)
+    body: JSON.stringify({ brandColor: brand, accentColor: accent } satisfies ColourInput) }, csrfToken, request)
 
 /** The picture itself as the body, with its own type (PNG or JPEG, checked by the server too). */
 export const uploadLogo = (file: Blob, csrfToken: string, request: typeof fetch = fetch) =>

@@ -6,7 +6,7 @@
                                                      envDirectory, clubName, emailSender (empty if unset)
                                                      emailApp ("true" when the app sends email too),
                                                      backupDirectory or backupRecipient (empty if unset),
-                                                     lookColour, lookLogo or lookLogoType (empty if unset)
+                                                     lookColour, lookAccent, lookLogo or lookLogoType (empty if unset)
 
 The file is OPENCLUB_DEMO_CONFIG, or /etc/openclub/demo.yaml. Unknown keys and invalid values are errors, so a
 typo cannot silently fall back to a default.
@@ -80,6 +80,7 @@ def load(path):
         "backupDirectory": "",
         "backupRecipient": "",
         "lookColour": "",
+        "lookAccent": "",
         "lookLogo": "",
         "lookLogoType": "",
     }
@@ -131,13 +132,18 @@ def load(path):
     look = data.get("look")
     if look is not None:
         # The club's colour and logo for a demo (apply-demo-look.sh), checked as the app checks them (OpenAPI 1.48.0).
-        if not isinstance(look, dict) or not set(map(str, look)) or not set(map(str, look)) <= {"colour", "logo"}:
-            fail("look must contain colour, logo or both")
+        if not isinstance(look, dict) or not set(map(str, look)) or not set(map(str, look)) <= {"colour", "accent", "logo"}:
+            fail("look must contain colour, accent, logo or any of them")
         if "colour" in look:
             colour = str(look["colour"]).strip().lower()
             if not COLOUR.match(colour) or contrast_with_white(colour) < 4.5:
                 fail("look.colour must be #rrggbb on which white text is readable (contrast 4.5:1)")
             config["lookColour"] = colour
+        if "accent" in look:
+            accent = str(look["accent"]).strip().lower()
+            if not COLOUR.match(accent):
+                fail("look.accent must be #rrggbb")
+            config["lookAccent"] = accent
         if "logo" in look:
             logo = str(look["logo"]).strip()
             if not PATH.match(logo) or "/../" in logo + "/" or not os.path.isfile(logo):
@@ -171,7 +177,7 @@ def main(argv):
               f"email {'via ' + config['emailSender'] + (' for Rauthy and the app' if config['emailApp'] else ' for Rauthy') if config['emailSender'] else 'off'}, "
               f"push {'to ' + config['pushHosts'] if config['pushHosts'] else 'off'}, "
               f"backups {'to ' + config['backupDirectory'] if config['backupDirectory'] else 'off'}, "
-              f"look {'set' if config['lookColour'] or config['lookLogo'] else 'default'}")
+              f"look {'set' if config['lookColour'] or config['lookAccent'] or config['lookLogo'] else 'default'}")
     elif len(argv) == 2 and argv[0] == "get":
         config = load(path)
         if argv[1] not in config:

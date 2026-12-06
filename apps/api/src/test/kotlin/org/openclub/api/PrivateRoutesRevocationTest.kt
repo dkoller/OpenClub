@@ -125,7 +125,7 @@ class PrivateRoutesRevocationTest {
     private fun routes(): List<Route> = listOf(
         Route(HttpMethod.Get, "/api/v1/club"),
         Route(HttpMethod.Patch, "/api/v1/club", """{"name":"Revocation matrix club"}"""),
-        Route(HttpMethod.Put, "/api/v1/club/brand-color", """{"brandColor":null}"""),
+        Route(HttpMethod.Put, "/api/v1/club/brand-color", """{"brandColor":null,"accentColor":null}"""),
         Route(HttpMethod.Delete, "/api/v1/club/logo"),
         Route(HttpMethod.Patch, "/api/v1/club/player-gender-policy", """{"genderRequiredForPlayers":false}"""),
         Route(HttpMethod.Patch, "/api/v1/club/adult-age-policy", """{"adultAgeYears":18}"""),
