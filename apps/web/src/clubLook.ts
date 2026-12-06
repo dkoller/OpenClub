@@ -1,7 +1,7 @@
 import { refusal } from './api'
 
 /**
- * Club colour and logo (OpenAPI 1.48.0, decision 104; accent since 1.49.0). The primary colour is for buttons and
+ * Club colour and logo (OpenAPI 1.48.0, decision 104; accent since 1.49.0; heading style and button shape since 1.50.0). The primary colour is for buttons and
  * navigation, which carry white text, so white on it must reach 4.5:1 (WCAG AA) — the server checks the same.
  * The accent colour is for highlights, active states and badges; it has no white-text constraint because the app
  * auto-detects whether to use black or white text on it.
@@ -64,6 +64,18 @@ export function applyColour(brand: string | null, accent: string | null = null, 
   }
 }
 
+/** How headings and buttons look (OpenAPI 1.50.0, decision 106): the app's own, or slab-serif headings and fully rounded buttons. */
+export type HeadingStyle = 'standard' | 'slab'
+export type ButtonShape = 'standard' | 'pill'
+export const HEADING_STYLES: readonly HeadingStyle[] = ['standard', 'slab']
+export const BUTTON_SHAPES: readonly ButtonShape[] = ['standard', 'pill']
+
+/** Sets the club's style on the page for the stylesheet to read; "standard" removes it. */
+export function applyStyle(heading: HeadingStyle, button: ButtonShape, root: HTMLElement = document.documentElement) {
+  if (heading === 'standard') delete root.dataset.heading; else root.dataset.heading = heading
+  if (button === 'standard') delete root.dataset.button; else root.dataset.button = button
+}
+
 export type LookOutcome = 'ok' | 'invalid' | 'denied' | 'failed'
 
 async function send(path: string, init: RequestInit, csrfToken: string, request: typeof fetch = fetch): Promise<LookOutcome> {
@@ -74,11 +86,12 @@ async function send(path: string, init: RequestInit, csrfToken: string, request:
   return refusal(response.status) === 'denied' ? 'denied' : 'failed'
 }
 
-export type ColourInput = { brandColor: string | null; accentColor: string | null }
+export type LookInput = { brandColor: string | null; accentColor: string | null; headingStyle: HeadingStyle; buttonShape: ButtonShape }
 
-export const setColour = (brand: string | null, accent: string | null, csrfToken: string, request: typeof fetch = fetch) =>
+/** Colours and style in one write (the server keeps what is left out; this page always sends all four). */
+export const setLook = (look: LookInput, csrfToken: string, request: typeof fetch = fetch) =>
   send('/api/v1/club/brand-color', { method: 'PUT', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ brandColor: brand, accentColor: accent } satisfies ColourInput) }, csrfToken, request)
+    body: JSON.stringify(look) }, csrfToken, request)
 
 /** The picture itself as the body, with its own type (PNG or JPEG, checked by the server too). */
 export const uploadLogo = (file: Blob, csrfToken: string, request: typeof fetch = fetch) =>

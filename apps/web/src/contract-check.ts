@@ -28,7 +28,7 @@ import type { NotificationStatus } from './notifications'
 import type { JsCheck, Presence } from './presence'
 import type { PublicName } from './publicMembers'
 import type { PublicClub } from './publicClub'
-import type { ColourInput } from './clubLook'
+import type { LookInput } from './clubLook'
 import type { PushStatus } from './push'
 import type { RideInput, RideList } from './rides'
 import type { RoleHolder } from './roles'
@@ -54,7 +54,7 @@ export type ContractCheck = [
   // Member side
   Expect<Reads<'listMyEvents', { items: MyEvent[]; truncated: boolean }>>,
   Expect<Reads<'readPublicClubName', PublicClub>>,
-  Expect<Sends<'setClubColour', ColourInput>>,
+  Expect<Sends<'setClubColour', LookInput>>,
   Expect<Reads<'readMyEvent', MyEvent>>,
   Expect<Reads<'listMyAbsences', { items: Absence[] }>>,
   Expect<Reads<'listMyAnnouncements', { items: Announcement[] }>>,

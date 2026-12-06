@@ -124,7 +124,7 @@ test('screenshots of the pages the guides describe', async ({ browser }) => {
   if (!['image/png', 'image/jpeg'].includes(logoType) || logo.length === 0 || logo.length > 200 * 1024) {
     throw new Error(`The demo logo is not a PNG or JPEG of at most 200 KB (${logoType}, ${logo.length} bytes)`);
   }
-  sql(null, `UPDATE clubs SET brand_color = '#13559d', accent_color = '#ffcd00', logo = decode('${logo.toString('base64')}', 'base64'),
+  sql(null, `UPDATE clubs SET brand_color = '#13559d', accent_color = '#ffcd00', heading_style = 'slab', button_shape = 'pill', logo = decode('${logo.toString('base64')}', 'base64'),
     logo_type = '${logoType}', logo_version = logo_version + 1;`);
 
   // Extra fictional data so every page has something to show (all relative to today, like the seed).

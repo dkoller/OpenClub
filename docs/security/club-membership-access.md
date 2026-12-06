@@ -424,7 +424,7 @@ Owner-approved (ADR-0008 addendum 24). Entering, listing and deleting are limite
 - **Club colour and logo (1.48.0, decision 104).** Set only by an ADMIN with `MANAGE_PERMISSIONS`, exact Origin and
   CSRF, the grant checked again in the update. The logo is public like the club's name; an upload must be PNG or JPEG
   by its first bytes, at most 200 KiB (no SVG, which can carry scripts), and is served with its exact type, `nosniff`
-  and a `sandbox` Content-Security-Policy. The colour must keep white text at 4.5:1. Since 1.49.0 (decision 105) the same write also sets an optional accent colour, any #rrggbb, checked only for its format because the app chooses black or white text on it.
+  and a `sandbox` Content-Security-Policy. The colour must keep white text at 4.5:1. Since 1.49.0 (decision 105) the same write also sets an optional accent colour, any #rrggbb, checked only for its format because the app chooses black or white text on it. Since 1.50.0 (decision 106) it also sets a heading style and a button shape, each one of two fixed words checked against that list; nothing the club types is ever put into the page's style.
 
 ## OpenAPI 1.42 to 1.46
 

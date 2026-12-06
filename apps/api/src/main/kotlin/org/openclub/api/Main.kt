@@ -145,14 +145,14 @@ internal fun Application.module(
             }
         }
         // The club's name for visitors and not-yet-members (OpenAPI 1.35.0), since 1.48.0 with its colour and the version
-        // of its logo (decision 104): nothing else.
+        // of its logo (decision 104), since 1.50.0 with its heading style and button shape (decision 106): nothing else.
         get("/api/v1/public/club") {
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")
             val unavailable = """{"code":"unavailable","message":"Club unavailable"}"""
             try {
                 val found = database?.onDatabaseThread { db ->
                     listOfNotNull(db.fetchOne(
-                        "SELECT name, brand_color, accent_color, CASE WHEN logo IS NULL THEN NULL ELSE logo_version END FROM clubs LIMIT 1"))
+                        "SELECT name, brand_color, accent_color, heading_style, button_shape, CASE WHEN logo IS NULL THEN NULL ELSE logo_version END FROM clubs LIMIT 1"))
                 }
                 when {
                     found == null -> call.respondText(unavailable, ContentType.Application.Json, HttpStatusCode.ServiceUnavailable)
@@ -163,7 +163,9 @@ internal fun Application.module(
                         put("name", kotlinx.serialization.json.JsonPrimitive(club.get(0, String::class.java)))
                         put("brandColor", kotlinx.serialization.json.JsonPrimitive(club.get(1, String::class.java)))
                         put("accentColor", kotlinx.serialization.json.JsonPrimitive(club.get(2, String::class.java)))
-                        put("logoVersion", kotlinx.serialization.json.JsonPrimitive(club.get(3, Int::class.javaObjectType)))
+                        put("headingStyle", kotlinx.serialization.json.JsonPrimitive(club.get(3, String::class.java)))
+                        put("buttonShape", kotlinx.serialization.json.JsonPrimitive(club.get(4, String::class.java)))
+                        put("logoVersion", kotlinx.serialization.json.JsonPrimitive(club.get(5, Int::class.javaObjectType)))
                     }.toString(), ContentType.Application.Json)
                 }
             } catch (cancelled: CancellationException) {

@@ -32,6 +32,13 @@ internal const val MAX_LOGO_BYTES = 200 * 1024
 
 private val HEX_COLOUR = Regex("^#[0-9a-f]{6}$")
 
+/** The club's heading styles and button shapes (OpenAPI 1.50.0); "standard" is today's look. */
+private val HEADING_STYLES = setOf("standard", "slab")
+private val BUTTON_SHAPES = setOf("standard", "pill")
+
+/** A parsed colour request; a null style or an accent not [accentGiven] means "leave the stored value". */
+private class ClubLook(val colour: String?, val accentGiven: Boolean, val accent: String?, val headingStyle: String?, val buttonShape: String?)
+
 /** WCAG contrast ratio of white text on [hex] (#rrggbb): buttons in the club colour carry white text. */
 internal fun contrastWithWhite(hex: String): Double {
     fun channel(index: Int): Double {
@@ -58,7 +65,8 @@ internal fun logoType(declared: String?, bytes: ByteArray): String? {
 }
 
 /**
- * Club colour and logo (OpenAPI 1.48.0, decision 104). Changing them needs what changing the club's name needs: a live,
+ * Club colour, style and logo (OpenAPI 1.48.0, decision 104; accent 1.49.0; heading style and button shape 1.50.0,
+ * decision 106). Changing them needs what changing the club's name needs: a live,
  * identity-bound ADMIN with MANAGE_PERMISSIONS, exact Origin and the session's CSRF token; the grant is checked again
  * in the same statement as the update. The logo is public, like the club's name, because the sign-in page shows it.
  */
@@ -94,9 +102,10 @@ internal fun Application.installClubLookRoutes(
         put("/api/v1/club/brand-color") {
             call.guard {
                 val account = allowed() ?: return@guard
-                // accentColor may be left out (an older web page): the stored accent then stays as it is.
-                val (colour, accentGiven, accent) = try {
-                    val body = receiveJsonObject(setOf("brandColor"), setOf("accentColor"))
+                // accentColor, headingStyle and buttonShape may be left out (an older web page): the stored value then
+                // stays as it is. The two styles are never null: "standard" is the default.
+                val look = try {
+                    val body = receiveJsonObject(setOf("brandColor"), setOf("accentColor", "headingStyle", "buttonShape"))
                     val brand = when (val value = body["brandColor"]) {
                         is JsonNull -> null
                         is JsonPrimitive -> requireNotNull(value.contentOrNull).lowercase().also { require(acceptableColour(it)) }
@@ -107,13 +116,20 @@ internal fun Application.installClubLookRoutes(
                         is JsonPrimitive -> requireNotNull(value.contentOrNull).lowercase().also { require(HEX_COLOUR.matches(it)) }
                         else -> throw IllegalArgumentException("accentColor")
                     }
-                    Triple(brand, "accentColor" in body, acc)
+                    fun choice(key: String, allowed: Set<String>): String? = when (val value = body[key]) {
+                        null -> null
+                        is JsonPrimitive -> requireNotNull(value.contentOrNull).also { require(it in allowed) }
+                        else -> throw IllegalArgumentException(key)
+                    }
+                    ClubLook(brand, "accentColor" in body, acc, choice("headingStyle", HEADING_STYLES), choice("buttonShape", BUTTON_SHAPES))
                 } catch (_: IllegalArgumentException) {
                     refuse(HttpStatusCode.BadRequest, "invalid"); return@guard
                 }
                 val changed = database.onDatabaseThread {
-                    it.execute("UPDATE clubs SET brand_color = ?, accent_color = CASE WHEN ? THEN ?::text ELSE accent_color END WHERE $adminGate",
-                        colour, accentGiven, accent, account) == 1
+                    it.execute("""UPDATE clubs SET brand_color = ?, accent_color = CASE WHEN ? THEN ?::text ELSE accent_color END,
+                                      heading_style = COALESCE(?::text, heading_style), button_shape = COALESCE(?::text, button_shape)
+                                  WHERE $adminGate""",
+                        look.colour, look.accentGiven, look.accent, look.headingStyle, look.buttonShape, account) == 1
                 }
                 if (changed) respond(HttpStatusCode.NoContent) else refuse(HttpStatusCode.Forbidden, "forbidden")
             }

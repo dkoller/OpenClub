@@ -19,7 +19,7 @@ What is where. Current documents first; `history/` keeps superseded ones with a 
 - [R04 — OpenAPI contract review and approval gate](contracts/contract-review.md)
 - [M1 operation-to-test coverage (synthetic; supports R04/#13 review)](contracts/m1-route-test-coverage.md)
 - [openapi-m2-draft.yaml](contracts/openapi-m2-draft.yaml) (proposed operations, approved as a draft only)
-- [openapi-v1.yaml](contracts/openapi-v1.yaml) (the frozen contract the API implements, currently 1.49.0)
+- [openapi-v1.yaml](contracts/openapi-v1.yaml) (the frozen contract the API implements, currently 1.50.0)
 
 ## Security and privacy design
 

@@ -39,7 +39,7 @@ clubName: Demo Club
 #   directory: /var/backups/openclub
 #   recipient: age1…
 
-# Optional club colours and logo for a demo (apply-demo-look.sh). The colour must keep white text readable; the accent
+# Optional club colours, style and logo for a demo (apply-demo-look.sh). The colour must keep white text readable; the accent
 # (highlights, active states, badges) may be any #rrggbb and gets black or white text automatically; without it the
 # colour is used there; the logo
 # is a PNG or JPEG of at most 200 KB that you copied to this server. Only use a real club's logo with its consent;
@@ -47,4 +47,6 @@ clubName: Demo Club
 # look:
 #   colour: "#13559d"
 #   accent: "#fbd314"
+#   heading: slab        # standard (the default) or slab: slab-serif headings (Zilla Slab)
+#   buttons: pill        # standard (the default) or pill: fully rounded buttons
 #   logo: /etc/openclub/club-logo.png
