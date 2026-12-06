@@ -173,19 +173,19 @@ text from the app. Outbound HTTPS to those hosts must be allowed by the server's
 bash dev/deployment/seed-demo-data.sh --synthetic-only
 ```
 
-Adds four teams (Junioren U12, Junioren U17, Damen 1, Herren 1) and 19 invented members across age groups (minors with
+Adds, as a unihockey club, four teams (Junioren U14, Junioren U18, Damen 1, Herren 1) and 19 invented members across age groups (minors with
 and without contacts, adult players, adult non-players in two teams, a member in no team), all with `example.invalid` addresses and
 `+41 000` placeholder numbers, ages relative to today. It also adds, relative to the day it runs (club time zone):
 
 - three weekly trainings and one match per team in the next three weeks (16 dates; the weekdays depend on the seed
   day), with some Yes / No / Maybe answers and the rest open;
-- one absence (Luca Frei, Junioren U12) on the day of the second U12 training;
-- at the U12 home match five days ahead: a full *Kiosk* shift, a *Kuchenstand* shift with 2 of 3 places free, and two
-  rides by adult U12 members (Daniel Roth, 2 of 3 seats free; Martina Wyss, full). Lea Brunner has said Yes;
-- one open join request (Patrick Baumann for his child Mila, Junioren U12), so *Waiting for you* is not empty.
+- one absence (Luca Frei, Junioren U14) on the day of the second U14 training;
+- at the U14 home match five days ahead: a full *Kiosk* shift, a *Kuchenstand* shift with 2 of 3 places free, and two
+  rides by adult U14 members (Daniel Roth, 2 of 3 seats free; Martina Wyss, full). Lea Brunner has said Yes;
+- one open join request (Patrick Baumann for his child Mila, Junioren U14), so *Waiting for you* is not empty.
 
 A guardianship needs a guardian with a login, so the seed cannot create one: the walkthrough (D1, D2) invites Sandra
-Gerber as `parent@…` and makes her guardian of Lea Brunner (U12) and Nico Brunner (U17); the Start and Schedule
+Gerber as `parent@…` and makes her guardian of Lea Brunner (U14) and Nico Brunner (U18); the Start and Schedule
 pages for that parent then show both children, missing answers and the ride offer.
 
 It runs in one transaction and refuses any database that is not
@@ -193,6 +193,26 @@ a freshly bootstrapped club, so a second run stops with an error and changes not
 installation in use. Seed rows are not in the audit
 trail. Grants are left to the walkthrough: give permissions in the UI, then invite members (with Rauthy email they
 register themselves on Rauthy's sign-in page; without it, create their accounts in the Rauthy admin UI first).
+
+### Club colour and logo for a demo (optional)
+
+To show a club what OpenClub would look like as its own app, add a `look:` section to `/etc/openclub/demo.yaml` and
+apply it (after section 6, and again after every change):
+
+```yaml
+look:
+  colour: "#13559d"            # main colour; white text on it must reach 4.5:1
+  logo: /etc/openclub/club-logo.png   # PNG or JPEG, at most 200 KB, copied to this server
+```
+
+```sh
+bash dev/deployment/apply-demo-look.sh --synthetic-only
+```
+
+It does what an administrator can do under *Administration* → *Settings* → *Colour and logo*, with the same checks
+(no SVG; an unreadable colour is refused). The logo shows publicly, also on the sign-in page: use a real club's crest
+only with its consent and only for the demo, and never commit it to this repository. Remove the `look:` section and
+rerun the script to go back to the default colour and no logo.
 
 ## 8. Verify and record evidence
 

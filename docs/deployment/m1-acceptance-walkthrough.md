@@ -42,30 +42,30 @@ desktop browser in a private window per person; you need **three** Rauthy users,
       correctly). Add two new rows and one copy of an existing member, *Save As* → *CSV UTF-8*, *Check file*: 2 will be
       imported, 1 already exists; *Import 2 members*: both appear in *Manage members*.
 - [ ] B10 *Announcements* on *Start*: *New announcement*, post one to the whole club with two lines of text; it shows with *Whole club* and both lines.
-      As `coach@…` in C3 post one for Junioren U12 only; `parent@…` in D3 sees both, a member of another team only the
+      As `coach@…` in C3 post one for Junioren U14 only; `parent@…` in D3 sees both, a member of another team only the
       club-wide one.
 - [ ] B11 *Family* → *My profile*: untick *Show my name on the public member list*; the anonymous list (B6) no longer shows the
       administrator; tick it again. *Family* → *Email notifications* says the club sends no emails (the demo has no SMTP server).
 - [ ] B12 *Family* → *Calendar subscription*: *Create link*, add it to a phone or desktop calendar ("subscribe" /
-      "from URL"); the U12 dates from C4 appear after the next refresh. *Revoke link*: the calendar stops updating.
+      "from URL"); the U14 dates from C4 appear after the next refresh. *Revoke link*: the calendar stops updating.
 
 ## C. Teams and permissions
 
-- [ ] C1 *Team* → *Teams*: each team is one row with its number of members. Open Junioren U12: its page shows the
+- [ ] C1 *Team* → *Teams*: each team is one row with its number of members. Open Junioren U14: its page shows the
       name, *Schedule*, *Members* (with the member count), *Statistics* and *Manage team* (*Rename*, *Delete team* below it). *Members* lists its members; assign
       and remove a member. *Rename* a test team and back; on a phone (390 px) nothing scrolls sideways.
 - [ ] C2 *Members* → *Invitations and accounts*: create an invitation for Peter Zürcher (adult); open the link in a second private window, sign in
       as `coach@…` and accept. The coach sees *Start*, *Schedule* and *Family*, but no *Team* or *Administration* in the menu.
-- [ ] C3 As administrator, give Peter a **team** grant `MANAGE_TEAMS` for Junioren U12 only. As `coach@…` (reload): *Team* appears in the
-      menu and only Junioren U12 is listed under *Teams*; on its *Members* page *Contact details* of a U12 member works; another
+- [ ] C3 As administrator, give Peter a **team** grant `MANAGE_TEAMS` for Junioren U14 only. As `coach@…` (reload): *Team* appears in the
+      menu and only Junioren U14 is listed under *Teams*; on its *Members* page *Contact details* of a U14 member works; another
       team's page (pasted address `#/team/<id>`) says the team does not exist or is not visible, and its members are not reachable.
-      As administrator, *Administration* → *Permissions* lists Peter under *Who can do what* with "Run teams: Junioren U12".
-      On Junioren U12's page, *Rename* under *Manage team* is refused (it needs a club-wide grant): the buttons give way
+      As administrator, *Administration* → *Permissions* lists Peter under *Who can do what* with "Run teams: Junioren U14".
+      On Junioren U14's page, *Rename* under *Manage team* is refused (it needs a club-wide grant): the buttons give way
       to *No permission to change this team.*
-- [ ] C4 Still as `coach@…`: Junioren U12 → *Schedule*, *New event*, a training with *Repeat weekly until* three weeks later, *Add event*:
+- [ ] C4 Still as `coach@…`: Junioren U14 → *Schedule*, *New event*, a training with *Repeat weekly until* three weeks later, *Add event*:
       four dates appear. Open one; under *Change, cancel or delete the event* at the bottom, *Cancel event* (marked
       *Cancelled*); on another, *Delete* and *Confirm delete*. *Start*
-      (reload) lists the remaining U12 dates under *Things for you to do*, because Peter is in that team; answer *Yes*
+      (reload) lists the remaining U14 dates under *Things for you to do*, because Peter is in that team; answer *Yes*
       for one with one tap: it leaves the list. On *Team*,
       *Next events* shows the training with its open answers; opening it lists Peter Zürcher under *Yes* and the minors
       as first name plus initial under *No answer yet*.
@@ -73,7 +73,7 @@ desktop browser in a private window per person; you need **three** Rauthy users,
       "Bar" with 1 person; *Sign up: Me* fills it; the button for anyone else is disabled (full). Before that, the
       coach's *Team* page listed it under *Helpers missing*. The team's *Statistics* page shows *Events held: 0* and one row per member
       (dates lie ahead).
-      The seeded U12 dates are there too: the first training shows Yes, No and open answers from other members; on the
+      The seeded U14 dates are there too: the first training shows Yes, No and open answers from other members; on the
       second one Luca F. counts as *No* because of an absence; the home match five days ahead has a full *Kiosk* shift
       and a *Kuchenstand* with 2 of 3 places free (also under *Helpers missing*), and two rides (one full, one with
       2 seats free).
@@ -82,12 +82,12 @@ desktop browser in a private window per person; you need **three** Rauthy users,
 ## D. Guardians
 
 - [ ] D1 Invite Sandra Gerber (adult) and accept as `parent@…`.
-- [ ] D2 As administrator, *Members* → *Guardians*: find Lea Brunner (Junioren U12), add Sandra (the attestation text is shown); do the
-      same for Nico Brunner (Junioren U17). A third guardian is refused after a second one.
+- [ ] D2 As administrator, *Members* → *Guardians*: find Lea Brunner (Junioren U14), add Sandra (the attestation text is shown); do the
+      same for Nico Brunner (Junioren U18). A third guardian is refused after a second one.
 - [ ] D3 As `parent@…` (reload): *Family* → *My children* lists Lea and Nico; *Open* shows birth date, player flag and team; change Lea's email;
-      it is saved. *Start* asks *Is Lea coming?* for the seeded U12 training and the trainings from C4, and *Is Nico
-      coming?* for the U17 away match; answer *No* for Lea on one, open the
-      event and see the totals change, but no other member's answer. *Start* also shows *Ride for Lea* for the U12
+      it is saved. *Start* asks *Is Lea coming?* for the seeded U14 training and the trainings from C4, and *Is Nico
+      coming?* for the U18 away match; answer *No* for Lea on one, open the
+      event and see the totals change, but no other member's answer. *Start* also shows *Ride for Lea* for the U14
       home match (Lea said Yes; Daniel Roth's ride, 2 seats free; Martina Wyss's full ride is not offered). *Schedule*
       has *Lea* and *Nico* buttons; *Lea* shows only her events. Nothing else about other members is visible. The
       event's page offers *Sign up: Lea* for the shift.
@@ -95,18 +95,18 @@ desktop browser in a private window per person; you need **three** Rauthy users,
 
 ## G. Match day, planning and helper duty (OpenAPI 1.27–1.33)
 
-Continue as `coach@…` with the `MANAGE_TEAMS` grant for Junioren U12 from C3 (give it again if C5 revoked it), and as
+Continue as `coach@…` with the `MANAGE_TEAMS` grant for Junioren U14 from C3 (give it again if C5 revoked it), and as
 the administrator.
 
-- [ ] G1 Administrator: *Administration* → *Fields and halls*, add "Rasen 1 Musterfeld". As the coach, set it on one U12
-      training; a second U12 event at an overlapping time on the same pitch is refused and names the first one.
+- [ ] G1 Administrator: *Administration* → *Fields and halls*, add "Halle A Musterfeld". As the coach, set it on one U14
+      training; a second U14 event at an overlapping time on the same pitch is refused and names the first one.
       *Schedule* → *Fields and halls* shows the booking to every member.
-- [ ] G2 Coach: on the U12 home match, tap *Squad*: tick three players, set a meeting time (a time on the match day)
+- [ ] G2 Coach: on the U14 home match, tap *Squad*: tick three players, set a meeting time (a time on the match day)
       and point, *Save squad*; the title shows "3 called up". As
       `parent@…` (guardian of Lea, D2) *Schedule* shows whether Lea is called up, never the whole list.
-- [ ] G3 Coach: on the U12 page, *Change several events*: cancel the U12 trainings of one week with *Check* first
+- [ ] G3 Coach: on the U14 page, *Change several events*: cancel the U14 trainings of one week with *Check* first
       (the count is shown), then apply; *Reinstate* them the same way.
-- [ ] G4 Coach: on a U12 event, *Message to the team* → *Send* answers "This club does not send emails." (the demo
+- [ ] G4 Coach: on a U14 event, *Message to the team* → *Send* answers "This club does not send emails." (the demo
       has no SMTP server).
       With SMTP configured: send to *No answer yet*; only those members (guardians for minors) get it.
 - [ ] G5 Administrator: give Lea Brunner a J+S person number (*Details*). Coach: on a training that has started, *Who
@@ -148,11 +148,11 @@ Added 2026-12-03 for the reviews of 2026-11-29 and 2026-12-02. Uses the seeded d
       *Accept an invitation* (and *Join the club* while the form is on).
 - [ ] H2 *Family* → *My profile* → *Where you are signed in* lists this device first with a rough name. Sign in on a
       second device, then *Sign out everywhere else*: the second device is signed out at its next action.
-- [ ] H3 As `parent@…`: *Schedule* offers *Yes to all* for Lea's open U12 trainings; it answers those without an
+- [ ] H3 As `parent@…`: *Schedule* offers *Yes to all* for Lea's open U14 trainings; it answers those without an
       answer and keeps an existing *No*.
-- [ ] H4 As `coach@…`: Junioren U12 → *Members*, open Lea Brunner: the guardians are listed with email and phone.
-- [ ] H5 Administrator: create a team "Junioren U13 Test"; on its *Members* page *Take over from another team* →
-      Junioren U12, untick one, *Add (they stay in the other team too)*, *Take over*: the message counts them and they
+- [ ] H4 As `coach@…`: Junioren U14 → *Members*, open Lea Brunner: the guardians are listed with email and phone.
+- [ ] H5 Administrator: create a team "Junioren U16 Test"; on its *Members* page *Take over from another team* →
+      Junioren U14, untick one, *Add (they stay in the other team too)*, *Take over*: the message counts them and they
       are in both teams. Delete the test team afterwards.
 - [ ] H6 Administrator, *Fees*: *New fee period* "Test groups" with CHF 150, *Children under the adult age* 80 and
       *Adult players* 0: the card shows the three amounts, Lea's fee is CHF 80.00 and adult players are under

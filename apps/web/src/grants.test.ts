@@ -60,7 +60,7 @@ describe('permissions overview', () => {
       for (const capability of capabilities) expect(capabilityLabel(capability, language)).not.toBe(capability)
     }
     expect(capabilityLabel('FUTURE_THING', 'en')).toBe('FUTURE_THING')
-    expect(grantLabel({ capability: 'MANAGE_TEAMS', scope: 'TEAM', teamId: 't1' }, 'de', 'Junioren U12')).toBe('Teams leiten: Junioren U12')
+    expect(grantLabel({ capability: 'MANAGE_TEAMS', scope: 'TEAM', teamId: 't1' }, 'de', 'Junioren U14')).toBe('Teams leiten: Junioren U14')
     expect(grantLabel({ capability: 'MANAGE_FEES', scope: 'CLUB' }, 'en')).toBe('Manage fees')
   })
 })

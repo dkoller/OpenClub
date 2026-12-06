@@ -18,7 +18,7 @@ Phone size.
 
 ## Members and parents
 
-Phone size, as Sandra Gerber, guardian of Lea (U12) and Nico (U17). See the [guide](members-and-parents.md).
+Phone size, as Sandra Gerber, guardian of Lea (U14) and Nico (U18). See the [guide](members-and-parents.md).
 
 **Start: things to answer and the next seven days**
 
