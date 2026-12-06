@@ -48,6 +48,12 @@ desktop browser in a private window per person; you need **three** Rauthy users,
       administrator; tick it again. *Family* → *Email notifications* says the club sends no emails (the demo has no SMTP server).
 - [ ] B12 *Family* → *Calendar subscription*: *Create link*, add it to a phone or desktop calendar ("subscribe" /
       "from URL"); the U14 dates from C4 appear after the next refresh. *Revoke link*: the calendar stops updating.
+- [ ] B13 *Administration* → *Settings* → *Colours and logo* (OpenAPI 1.48–1.49): pick a *Club colour* on which white text is
+      hard to read (e.g. yellow): refused. Pick a dark one and an *Accent colour*, *Save colours*: after a reload the buttons
+      have the club colour, the header has a stripe in the accent colour and the current tab is marked in it, on a phone and a
+      laptop and in all four languages. *Same as club colour* then *Save colours*: the stripe takes the club colour.
+      *Upload logo* (PNG or JPEG, at most 200 KB; an SVG is refused): the logo shows in the header, also signed out.
+      *Default colours* and *Remove logo* go back to the standard look.
 
 ## C. Teams and permissions
 
@@ -172,7 +178,7 @@ Added 2026-12-03 for the reviews of 2026-11-29 and 2026-12-02. Uses the seeded d
 | --- | --- |
 | Operator and host | Owner; Infomaniak VPS Lite \_ vCPU / \_ GB; Ubuntu \_ ; date \_ |
 | HTTPS probe (A1), identity provider | pass / fail, Rauthy, date \_ |
-| Members, languages, own profile, fees, Excel, announcements, public list and calendar (B1–B12) | pass / fail, notes \_ |
+| Members, languages, own profile, fees, Excel, announcements, public list and calendar (B1–B13) | pass / fail, notes \_ |
 | Teams, invitations, scoped permissions, schedule (C1–C5) | pass / fail, notes \_ |
 | Guardians (D1–D4) | pass / fail, notes \_ |
 | Match day, planning, helper duty, push (G1–G7) | pass / fail, NDS import tried yes / no, notes \_ |
