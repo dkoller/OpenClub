@@ -110,7 +110,7 @@ paths:
   /v1/club/brand-color:
     put:
       tags: [Club]
-      operationId: setClubColour
+      operationId: setClubLook
       summary: Set or reset the club's colours and style (since 1.48.0)
       description: >
         A verified, active, identity-bound ADMIN with a current MANAGE_PERMISSIONS club grant (as for the club's name),
@@ -119,7 +119,7 @@ paths:
         `accentColor` (since 1.49.0, optional) is any #rrggbb; the app picks black or white text on it. null means no accent
         of its own: the club colour is used. Leaving it out keeps the stored accent (so an older web page that sends only
         `brandColor` does not erase it). The default is null. Owner-approved 2026-12-05 (ADR-0008 addendum 56); accent
-        colour owner-approved 2026-12-06 (decision 105). `headingStyle` and `buttonShape` (since 1.50.0, optional, never null) are `standard` (the app's own look) or `slab` (slab-serif headings) and `pill` (fully rounded buttons); leaving one out keeps the stored value. Owner-approved 2026-12-06 (decision 106).
+        colour owner-approved 2026-12-06 (decision 105). `headingStyle` and `buttonShape` (since 1.50.0, optional, never null) are `standard` (the app's own look) or `slab` (slab-serif headings) and `pill` (fully rounded buttons); leaving one out keeps the stored value. Owner-approved 2026-12-06 (decision 106). The path keeps its 1.48.0 name, `brand-color`, so that existing clients keep working although the operation now sets the club's whole look.
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
       requestBody:

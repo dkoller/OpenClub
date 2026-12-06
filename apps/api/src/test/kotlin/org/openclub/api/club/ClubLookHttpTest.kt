@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.openclub.api.auth.ActiveSession
@@ -32,6 +33,9 @@ import org.openclub.api.auth.LogoutResult
 import org.openclub.api.checkContract
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.module
+import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.dataformat.yaml.YAMLFactory
+import java.io.File
 import java.util.UUID
 
 /**
@@ -84,6 +88,13 @@ class ClubLookHttpTest {
                 tx.execute("INSERT INTO club_capability_grants VALUES (?, 'EDIT_MEMBERS')", editor)
             }
         }
+    }
+
+    /** The tests share one club: each starts with today's style, whatever an earlier test did or failed to undo. */
+    @BeforeEach
+    fun standardStyle() {
+        val db = database ?: return
+        runBlocking { db.onDatabaseThread { it.execute("UPDATE clubs SET heading_style = 'standard', button_shape = 'standard' WHERE id = ?", club) } }
     }
 
     @AfterAll
@@ -187,8 +198,25 @@ class ClubLookHttpTest {
         assertEquals("slab" to "pill", stored().headingStyle to stored().buttonShape, "leaving them out keeps them")
         assertEquals(HttpStatusCode.NoContent, colour("null", style = ""","buttonShape":"standard"""").status)
         assertEquals("slab" to "standard", stored().headingStyle to stored().buttonShape, "each style changes alone")
-        assertEquals(HttpStatusCode.NoContent, colour("null", style = ""","headingStyle":"standard","buttonShape":"standard"""").status)
-        assertEquals("standard" to "standard", stored().headingStyle to stored().buttonShape, "leave the shared club as found")
+    }
+
+    /** The same values live in the contract, in the code and in the database's CHECK; all three must agree. */
+    @Test
+    fun theAllowedStylesAreTheContractsAndTheDatabasesToo() = app {
+        fun contractValues(property: String): Set<String> = ObjectMapper(YAMLFactory())
+            .readTree(File(requireNotNull(System.getProperty("openclub.contract"))))
+            .at("/paths/~1v1~1club~1brand-color/put/requestBody/content/application~1json/schema/properties/$property/enum")
+            .map { it.asText() }.toSet()
+        assertEquals(contractValues("headingStyle"), HEADING_STYLES, "heading styles: contract and code")
+        assertEquals(contractValues("buttonShape"), BUTTON_SHAPES, "button shapes: contract and code")
+        for (style in HEADING_STYLES) {
+            assertEquals(HttpStatusCode.NoContent, colour("null", style = ""","headingStyle":"$style"""").status, "$style is accepted and stored")
+            assertEquals(style, stored().headingStyle)
+        }
+        for (shape in BUTTON_SHAPES) {
+            assertEquals(HttpStatusCode.NoContent, colour("null", style = ""","buttonShape":"$shape"""").status, "$shape is accepted and stored")
+            assertEquals(shape, stored().buttonShape)
+        }
     }
 
     @Test

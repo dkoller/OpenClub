@@ -54,7 +54,7 @@ export type ContractCheck = [
   // Member side
   Expect<Reads<'listMyEvents', { items: MyEvent[]; truncated: boolean }>>,
   Expect<Reads<'readPublicClubName', PublicClub>>,
-  Expect<Sends<'setClubColour', LookInput>>,
+  Expect<Sends<'setClubLook', LookInput>>,
   Expect<Reads<'readMyEvent', MyEvent>>,
   Expect<Reads<'listMyAbsences', { items: Absence[] }>>,
   Expect<Reads<'listMyAnnouncements', { items: Announcement[] }>>,
