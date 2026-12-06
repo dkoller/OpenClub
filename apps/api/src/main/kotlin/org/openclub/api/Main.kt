@@ -152,7 +152,7 @@ internal fun Application.module(
             try {
                 val found = database?.onDatabaseThread { db ->
                     listOfNotNull(db.fetchOne(
-                        "SELECT name, brand_color, CASE WHEN logo IS NULL THEN NULL ELSE logo_version END FROM clubs LIMIT 1"))
+                        "SELECT name, brand_color, accent_color, CASE WHEN logo IS NULL THEN NULL ELSE logo_version END FROM clubs LIMIT 1"))
                 }
                 when {
                     found == null -> call.respondText(unavailable, ContentType.Application.Json, HttpStatusCode.ServiceUnavailable)
@@ -162,7 +162,8 @@ internal fun Application.module(
                         val club = found.single()
                         put("name", kotlinx.serialization.json.JsonPrimitive(club.get(0, String::class.java)))
                         put("brandColor", kotlinx.serialization.json.JsonPrimitive(club.get(1, String::class.java)))
-                        put("logoVersion", kotlinx.serialization.json.JsonPrimitive(club.get(2, Int::class.javaObjectType)))
+                        put("accentColor", kotlinx.serialization.json.JsonPrimitive(club.get(2, String::class.java)))
+                        put("logoVersion", kotlinx.serialization.json.JsonPrimitive(club.get(3, Int::class.javaObjectType)))
                     }.toString(), ContentType.Application.Json)
                 }
             } catch (cancelled: CancellationException) {

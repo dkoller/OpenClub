@@ -556,7 +556,7 @@ jobs:
             { echo 'Seed check expects the disposable CI database without a club' >&2; exit 1; }
           # The demo look (apply-demo-look.sh): a synthetic PNG and a readable colour from a demo config.
           printf '\x89PNG\r\n\x1a\nsynthetic-ci-logo' > "$RUNNER_TEMP/demo-logo.png"
-          printf 'clubHost: club.example.invalid\nidHost: id.example.invalid\nadminEmail: a@example.invalid\nlook:\n  colour: "#13559D"\n  logo: %s\n' \
+          printf 'clubHost: club.example.invalid\nidHost: id.example.invalid\nadminEmail: a@example.invalid\nlook:\n  colour: "#13559D"\n  accent: "#FBD314"\n  logo: %s\n' \
             "$RUNNER_TEMP/demo-logo.png" > "$RUNNER_TEMP/look.yaml"
           sed 's/#13559D/#fbd314/' "$RUNNER_TEMP/look.yaml" > "$RUNNER_TEMP/look-yellow.yaml"
           refusal="$(OPENCLUB_DEMO_CONFIG="$RUNNER_TEMP/look-yellow.yaml" bash dev/deployment/apply-demo-look.sh --synthetic-only --sql 2>&1 >/dev/null || true)"
@@ -568,7 +568,7 @@ jobs:
             echo "INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role) VALUES (gen_random_uuid(), '00000000-0000-0000-0000-00000000c1a1', 'Seed', 'Admin', DATE '1990-01-01', 'a@example.invalid', '+41000000000', 'ADMIN');"
             cat dev/deployment/seed-demo-data.sql
             OPENCLUB_DEMO_CONFIG="$RUNNER_TEMP/look.yaml" bash dev/deployment/apply-demo-look.sh --synthetic-only --sql
-            echo "DO \$\$ BEGIN IF (SELECT brand_color FROM clubs) <> '#13559d' OR (SELECT logo_type FROM clubs) <> 'image/png' OR (SELECT logo_version FROM clubs) <> 1 OR (SELECT octet_length(logo) FROM clubs) <> 25 THEN RAISE EXCEPTION 'Unexpected demo look'; END IF; END \$\$;"
+            echo "DO \$\$ BEGIN IF (SELECT brand_color FROM clubs) <> '#13559d' OR (SELECT accent_color FROM clubs) <> '#fbd314' OR (SELECT logo_type FROM clubs) <> 'image/png' OR (SELECT logo_version FROM clubs) <> 1 OR (SELECT octet_length(logo) FROM clubs) <> 25 THEN RAISE EXCEPTION 'Unexpected demo look'; END IF; END \$\$;"
             echo "DO \$\$ BEGIN IF (SELECT COUNT(*) FROM teams) <> 4 OR (SELECT COUNT(*) FROM members) <> 20 OR (SELECT COUNT(*) FROM member_team_assignments) <> 18 OR (SELECT COUNT(*) FROM team_events) <> 16 OR (SELECT COUNT(*) FROM event_shifts) <> 2 OR (SELECT COUNT(*) FROM event_rides) <> 2 OR (SELECT COUNT(*) FROM member_absences) <> 1 OR (SELECT COUNT(*) FROM join_requests) <> 1 THEN RAISE EXCEPTION 'Unexpected seed result'; END IF; END \$\$;"
           } > "$RUNNER_TEMP/seed-check.sql"
           docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -q -U openclub -d openclub < <(cat "$RUNNER_TEMP/seed-check.sql"; echo "ROLLBACK;")

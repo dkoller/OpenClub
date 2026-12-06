@@ -105,13 +105,13 @@ class ClubLookHttpTest {
         block()
     }
 
-    private suspend fun ApplicationTestBuilder.colour(value: String, who: String = "admin", withCsrf: Boolean = true): HttpResponse =
+    private suspend fun ApplicationTestBuilder.colour(value: String, accent: String? = "null", who: String = "admin", withCsrf: Boolean = true): HttpResponse =
         client.put("/api/v1/club/brand-color") {
             header(HttpHeaders.Cookie, "${cookies.sessionName}=$who")
             header(HttpHeaders.Origin, origin)
             if (withCsrf) header("X-CSRF-Token", csrf)
             header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
-            setBody("""{"brandColor":$value}""")
+            setBody(if (accent == null) """{"brandColor":$value}""" else """{"brandColor":$value,"accentColor":$accent}""")
         }
 
     private suspend fun ApplicationTestBuilder.logo(bytes: ByteArray, type: String, who: String = "admin", from: String = origin): HttpResponse =
@@ -123,10 +123,11 @@ class ClubLookHttpTest {
             setBody(bytes)
         }
 
-    private fun stored(): Triple<String?, String?, Int> = runBlocking {
+    private data class Stored(val brandColor: String?, val accentColor: String?, val logoType: String?, val logoVersion: Int)
+    private fun stored(): Stored = runBlocking {
         requireNotNull(database).onDatabaseThread { tx ->
-            val row = requireNotNull(tx.fetchOne("SELECT brand_color, logo_type, logo_version FROM clubs WHERE id = ?", club))
-            Triple(row.get(0, String::class.java), row.get(1, String::class.java), row.get(2, Int::class.java))
+            val row = requireNotNull(tx.fetchOne("SELECT brand_color, accent_color, logo_type, logo_version FROM clubs WHERE id = ?", club))
+            Stored(row.get(0, String::class.java), row.get(1, String::class.java), row.get(2, String::class.java), row.get(3, Int::class.java))
         }
     }
 
@@ -135,16 +136,33 @@ class ClubLookHttpTest {
         assertEquals(HttpStatusCode.Unauthorized, colour("\"#0e5c63\"", who = "nobody").status)
         assertEquals(HttpStatusCode.Forbidden, colour("\"#0e5c63\"", who = "editor").status, "member editing is not enough")
         assertEquals(HttpStatusCode.Forbidden, colour("\"#0e5c63\"", withCsrf = false).status)
-        assertNull(stored().first)
+        assertNull(stored().brandColor)
         for (bad in listOf("\"#ffff00\"", "\"#fff\"", "\"red\"", "\"#12345g\"", "7", "\"\"")) {
             assertEquals(HttpStatusCode.BadRequest, colour(bad).status, "$bad is refused (unreadable white text or not #rrggbb)")
         }
-        assertEquals(HttpStatusCode.NoContent, colour("\"#8B0000\"").status)
-        assertEquals("#8b0000", stored().first, "stored lowercase")
-        assertEquals("""{"name":"Look club","brandColor":"#8b0000","logoVersion":null}""",
+        assertEquals(HttpStatusCode.NoContent, colour("\"#8B0000\"", accent = "\"#FBD314\"").status)
+        assertEquals("#8b0000", stored().brandColor, "stored lowercase")
+        assertEquals("#fbd314", stored().accentColor, "accent stored lowercase")
+        assertEquals("""{"name":"Look club","brandColor":"#8b0000","accentColor":"#fbd314","logoVersion":null}""",
             client.get("/api/v1/public/club").bodyAsText())
         assertEquals(HttpStatusCode.NoContent, colour("null").status)
-        assertNull(stored().first, "back to the default")
+        assertNull(stored().brandColor, "back to the default")
+        assertNull(stored().accentColor, "accent also cleared")
+    }
+
+    @Test
+    fun theAccentAcceptsAnyHexButRejectsInvalid() = app {
+        for (bad in listOf("\"#fff\"", "\"red\"", "\"#12345g\"", "7", "\"\"")) {
+            assertEquals(HttpStatusCode.BadRequest, colour("\"#0e5c63\"", accent = bad).status, "$bad is refused as accent")
+        }
+        assertEquals(HttpStatusCode.NoContent, colour("\"#0e5c63\"", accent = "\"#FFCC00\"").status, "yellow accent is fine")
+        assertEquals("#ffcc00", stored().accentColor)
+        assertEquals(HttpStatusCode.NoContent, colour("\"#0e5c63\"", accent = null).status, "an older page sends only brandColor")
+        assertEquals("#ffcc00", stored().accentColor, "leaving the accent out keeps it")
+        assertEquals(HttpStatusCode.NoContent, colour("\"#0e5c63\"", accent = "null").status)
+        assertNull(stored().accentColor, "null means no accent of its own")
+        assertEquals(HttpStatusCode.NoContent, colour("null").status, "leave the shared club as found")
+        assertNull(stored().brandColor)
     }
 
     @Test
@@ -158,10 +176,10 @@ class ClubLookHttpTest {
         assertEquals(HttpStatusCode.BadRequest, logo(jpeg, "image/png").status)
         assertEquals(HttpStatusCode.BadRequest, logo(png + ByteArray(MAX_LOGO_BYTES), "image/png").status, "over 200 KiB")
         assertEquals(HttpStatusCode.BadRequest, logo(ByteArray(0), "image/png").status)
-        assertEquals(null, stored().second, "nothing stored by the refusals")
+        assertEquals(null, stored().logoType, "nothing stored by the refusals")
 
         assertEquals(HttpStatusCode.NoContent, logo(png, "image/png").status)
-        val first = stored().third
+        val first = stored().logoVersion
         assertTrue(client.get("/api/v1/public/club").bodyAsText().contains("\"logoVersion\":$first"))
         val served = client.get("/api/v1/public/club/logo")
         assertEquals(HttpStatusCode.OK, served.status)
@@ -173,8 +191,8 @@ class ClubLookHttpTest {
         assertEquals(HttpStatusCode.NotModified, client.get("/api/v1/public/club/logo") { header(HttpHeaders.IfNoneMatch, etag) }.status)
 
         assertEquals(HttpStatusCode.NoContent, logo(jpeg, "image/jpeg").status)
-        assertEquals("image/jpeg", stored().second)
-        assertTrue(stored().third > first, "a new logo gets a new version")
+        assertEquals("image/jpeg", stored().logoType)
+        assertTrue(stored().logoVersion > first, "a new logo gets a new version")
         assertFalse(client.get("/api/v1/public/club/logo") { header(HttpHeaders.IfNoneMatch, etag) }.status == HttpStatusCode.NotModified)
 
         val remove = client.delete("/api/v1/club/logo") {

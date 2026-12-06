@@ -122,7 +122,7 @@ export function App() {
     let active = true
     readPublicClub().then(club => {
       if (!active) return
-      setLook(club); setPublicName(club?.name ?? null); applyColour(club?.brandColor ?? null)
+      setLook(club); setPublicName(club?.name ?? null); applyColour(club?.brandColor ?? null, club?.accentColor ?? null)
     }).catch(() => {})
     return () => { active = false }
   }, [lookRevision])

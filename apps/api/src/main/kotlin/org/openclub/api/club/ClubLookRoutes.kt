@@ -94,17 +94,26 @@ internal fun Application.installClubLookRoutes(
         put("/api/v1/club/brand-color") {
             call.guard {
                 val account = allowed() ?: return@guard
-                val colour = try {
-                    when (val value = receiveJsonObject(setOf("brandColor"))["brandColor"]) {
+                // accentColor may be left out (an older web page): the stored accent then stays as it is.
+                val (colour, accentGiven, accent) = try {
+                    val body = receiveJsonObject(setOf("brandColor"), setOf("accentColor"))
+                    val brand = when (val value = body["brandColor"]) {
                         is JsonNull -> null
                         is JsonPrimitive -> requireNotNull(value.contentOrNull).lowercase().also { require(acceptableColour(it)) }
                         else -> throw IllegalArgumentException("brandColor")
                     }
+                    val acc = when (val value = body["accentColor"]) {
+                        null, is JsonNull -> null
+                        is JsonPrimitive -> requireNotNull(value.contentOrNull).lowercase().also { require(HEX_COLOUR.matches(it)) }
+                        else -> throw IllegalArgumentException("accentColor")
+                    }
+                    Triple(brand, "accentColor" in body, acc)
                 } catch (_: IllegalArgumentException) {
                     refuse(HttpStatusCode.BadRequest, "invalid"); return@guard
                 }
                 val changed = database.onDatabaseThread {
-                    it.execute("UPDATE clubs SET brand_color = ? WHERE $adminGate", colour, account) == 1
+                    it.execute("UPDATE clubs SET brand_color = ?, accent_color = CASE WHEN ? THEN ?::text ELSE accent_color END WHERE $adminGate",
+                        colour, accentGiven, accent, account) == 1
                 }
                 if (changed) respond(HttpStatusCode.NoContent) else refuse(HttpStatusCode.Forbidden, "forbidden")
             }

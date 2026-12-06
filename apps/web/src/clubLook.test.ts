@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { contrastWithWhite, palette, readable, removeLogo, setColour, uploadLogo } from './clubLook'
+import { accentPalette, applyColour, contrastWithWhite, palette, readable, removeLogo, setColour, uploadLogo } from './clubLook'
 
 const res = (status: number) => ({ ok: status >= 200 && status < 300, status }) as Response
 
@@ -18,14 +18,22 @@ describe('club colour rules', () => {
     expect(contrastWithWhite(colours.clubDark)).toBeGreaterThan(contrastWithWhite('#0e5c63'))
     expect(contrastWithWhite(colours.clubSoft)).toBeLessThan(1.3)
   })
+
+  it('derives accent palette with auto text colour', () => {
+    const dark = accentPalette('#13559d')
+    expect(dark.accentText).toBe('#ffffff')
+    const light = accentPalette('#fbd314')
+    expect(light.accentText).toBe('#000000')
+    expect(light.accent).toBe('#fbd314')
+  })
 })
 
 describe('club colour and logo writes', () => {
-  it('sends the colour as JSON with the CSRF token', async () => {
+  it('sends both colours as JSON with the CSRF token', async () => {
     const request = vi.fn().mockResolvedValue(res(204))
-    expect(await setColour('#8b0000', 'token', request)).toBe('ok')
+    expect(await setColour('#8b0000', '#fbd314', 'token', request)).toBe('ok')
     expect(request).toHaveBeenCalledWith('/api/v1/club/brand-color', expect.objectContaining({
-      method: 'PUT', body: '{"brandColor":"#8b0000"}', credentials: 'same-origin',
+      method: 'PUT', body: '{"brandColor":"#8b0000","accentColor":"#fbd314"}', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'token' } }))
   })
 
@@ -40,7 +48,41 @@ describe('club colour and logo writes', () => {
 
   it('maps refusals the same way as everywhere', async () => {
     for (const [status, outcome] of [[400, 'invalid'], [401, 'denied'], [403, 'denied'], [503, 'failed']] as const) {
-      expect(await setColour(null, 'token', vi.fn().mockResolvedValue(res(status)))).toBe(outcome)
+      expect(await setColour(null, null, 'token', vi.fn().mockResolvedValue(res(status)))).toBe(outcome)
     }
+  })
+})
+
+describe('applyColour', () => {
+  const page = () => {
+    const values = new Map<string, string>()
+    const root = { style: { setProperty: (name: string, value: string) => values.set(name, value),
+      removeProperty: (name: string) => values.delete(name) } } as unknown as HTMLElement
+    return { values, root }
+  }
+
+  it('sets the club colour and the accent independently', () => {
+    const { values, root } = page()
+    applyColour('#8b0000', '#fbd314', root)
+    expect(values.get('--club')).toBe('#8b0000')
+    expect(values.get('--accent')).toBe('#fbd314')
+    expect(values.get('--accent-text')).toBe('#000000')
+  })
+
+  it('leaves the accent to the stylesheet (the club colour) without one', () => {
+    const { values, root } = page()
+    applyColour('#8b0000', null, root)
+    expect(values.get('--club')).toBe('#8b0000')
+    expect([...values.keys()].filter(name => name.startsWith('--accent'))).toEqual([])
+  })
+
+  it('clears what was set, and refuses an unreadable club colour', () => {
+    const { values, root } = page()
+    applyColour('#8b0000', '#fbd314', root)
+    applyColour(null, null, root)
+    expect(values.size).toBe(0)
+    applyColour('#ffcc00', '#fbd314', root)
+    expect(values.has('--club')).toBe(false)
+    expect(values.get('--accent')).toBe('#fbd314')
   })
 })
