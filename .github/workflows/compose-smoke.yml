@@ -524,7 +524,8 @@ jobs:
         run: |
           set -euo pipefail
           base=http://localhost:5173
-          headers() { curl --fail --silent --max-time 10 -o /dev/null -D - -H 'Accept-Encoding: gzip' "$base$1" | tr -d '\r'; }
+          # An optional second argument is one more request header (the hosted demo reaches nginx through Caddy: Via).
+          headers() { curl --fail --silent --max-time 10 -o /dev/null -D - -H 'Accept-Encoding: gzip' -H "${2:-X-Ci: direct}" "$base$1" | tr -d '\r'; }
           # The page is revalidated on every load and keeps its security headers.
           page="$(headers /)"
           grep -iq '^cache-control: no-cache' <<<"$page" || { echo "The page may be cached"; exit 1; }
@@ -540,7 +541,17 @@ jobs:
           # API answers stay uncompressed (they carry the CSRF token; BREACH).
           api="$(headers /api/health)"
           ! grep -iq '^content-encoding:' <<<"$api" || { echo "The API is compressed"; exit 1; }
-          echo "Verified page and asset caching, compression of the app files and none for the API."
+          # No font is inlined as a data: URL: the page's CSP (font-src 'self') blocks it and the digits fall back.
+          stylesheet="$(curl --fail --silent --max-time 10 "$base/" | grep -o '/assets/[^"]*\.css' | head -n 1)"
+          [[ -n "$stylesheet" ]] || { echo "No stylesheet in the page"; exit 1; }
+          ! curl --fail --silent --max-time 10 "$base$stylesheet" | grep -q 'data:font' || { echo "A font is inlined as a data: URL"; exit 1; }
+          # The same behind a reverse proxy such as the demo's Caddy, which adds a Via header: nginx must still compress
+          # the app's files (it did not, so the demo served about 400 kB of JavaScript uncompressed) and not the API.
+          proxied="$(headers "$script" 'Via: 1.1 Caddy')"
+          grep -iq '^content-encoding: gzip' <<<"$proxied" || { echo "Assets behind a proxy are not compressed"; exit 1; }
+          proxied_api="$(headers /api/health 'Via: 1.1 Caddy')"
+          ! grep -iq '^content-encoding:' <<<"$proxied_api" || { echo "The API is compressed behind a proxy"; exit 1; }
+          echo "Verified page and asset caching, compression of the app files (also behind a proxy) and none for the API."
       - name: Prove synthetic Flyway club persistence across service restart
         shell: bash
         env:

@@ -16,6 +16,11 @@ const versionFile: Plugin = {
 export default defineConfig(({ command }) => ({
   plugins: [react(), versionFile],
   define: { __BUILD_ID__: JSON.stringify(command === 'build' ? build : 'dev') },
+  build: {
+    // Fonts stay files: Vite would inline the two small digit fonts as data: URLs, which the page's CSP (font-src 'self')
+    // blocks, so the digits fell back to Atkinson's slashed zero on the live site. undefined keeps Vite's default.
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
+  },
   server: {
     proxy: {
       '/api': {
