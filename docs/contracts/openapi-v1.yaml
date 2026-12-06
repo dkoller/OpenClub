@@ -114,8 +114,10 @@ paths:
         A verified, active, identity-bound ADMIN with a current MANAGE_PERMISSIONS club grant (as for the club's name),
         exact Origin and session CSRF token. `brandColor` is #rrggbb (stored lowercase) on which white text reaches a
         contrast of at least 4.5:1, because buttons in the club colour carry white text; null returns to the default.
-        `accentColor` (since 1.49.0) is any #rrggbb; the app auto-detects the text colour on it. null returns to the
-        default. Owner-approved 2026-12-05 (ADR-0008 addendum 56); accent colour owner-approved 2026-12-06.
+        `accentColor` (since 1.49.0, optional) is any #rrggbb; the app picks black or white text on it. null means no accent
+        of its own: the club colour is used. Leaving it out keeps the stored accent (so an older web page that sends only
+        `brandColor` does not erase it). The default is null. Owner-approved 2026-12-05 (ADR-0008 addendum 56); accent
+        colour owner-approved 2026-12-06 (decision 105).
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
       requestBody:
@@ -125,7 +127,7 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [brandColor, accentColor]
+              required: [brandColor]
               properties:
                 brandColor: { type: [string, 'null'], pattern: '^#[0-9a-fA-F]{6}$' }
                 accentColor: { type: [string, 'null'], pattern: '^#[0-9a-fA-F]{6}$' }

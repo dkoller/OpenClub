@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { accentPalette, contrastWithWhite, palette, readable, removeLogo, setColour, uploadLogo } from './clubLook'
+import { accentPalette, applyColour, contrastWithWhite, palette, readable, removeLogo, setColour, uploadLogo } from './clubLook'
 
 const res = (status: number) => ({ ok: status >= 200 && status < 300, status }) as Response
 
@@ -50,5 +50,39 @@ describe('club colour and logo writes', () => {
     for (const [status, outcome] of [[400, 'invalid'], [401, 'denied'], [403, 'denied'], [503, 'failed']] as const) {
       expect(await setColour(null, null, 'token', vi.fn().mockResolvedValue(res(status)))).toBe(outcome)
     }
+  })
+})
+
+describe('applyColour', () => {
+  const page = () => {
+    const values = new Map<string, string>()
+    const root = { style: { setProperty: (name: string, value: string) => values.set(name, value),
+      removeProperty: (name: string) => values.delete(name) } } as unknown as HTMLElement
+    return { values, root }
+  }
+
+  it('sets the club colour and the accent independently', () => {
+    const { values, root } = page()
+    applyColour('#8b0000', '#fbd314', root)
+    expect(values.get('--club')).toBe('#8b0000')
+    expect(values.get('--accent')).toBe('#fbd314')
+    expect(values.get('--accent-text')).toBe('#000000')
+  })
+
+  it('leaves the accent to the stylesheet (the club colour) without one', () => {
+    const { values, root } = page()
+    applyColour('#8b0000', null, root)
+    expect(values.get('--club')).toBe('#8b0000')
+    expect([...values.keys()].filter(name => name.startsWith('--accent'))).toEqual([])
+  })
+
+  it('clears what was set, and refuses an unreadable club colour', () => {
+    const { values, root } = page()
+    applyColour('#8b0000', '#fbd314', root)
+    applyColour(null, null, root)
+    expect(values.size).toBe(0)
+    applyColour('#ffcc00', '#fbd314', root)
+    expect(values.has('--club')).toBe(false)
+    expect(values.get('--accent')).toBe('#fbd314')
   })
 })

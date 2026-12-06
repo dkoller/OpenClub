@@ -45,9 +45,6 @@ internal fun contrastWithWhite(hex: String): Double {
 /** A club colour is lowercase #rrggbb with white text on it readable (at least 4.5:1). */
 internal fun acceptableColour(hex: String): Boolean = HEX_COLOUR.matches(hex) && contrastWithWhite(hex) >= 4.5
 
-/** An accent colour is any lowercase #rrggbb; the app auto-detects whether to use black or white text on it. */
-internal fun acceptableAccent(hex: String): Boolean = HEX_COLOUR.matches(hex)
-
 /** The image type of a logo upload: the declared PNG or JPEG only when its first bytes say the same; null otherwise. */
 internal fun logoType(declared: String?, bytes: ByteArray): String? {
     val type = runCatching { ContentType.parse(declared ?: return null).withoutParameters().toString() }.getOrNull()
@@ -97,24 +94,26 @@ internal fun Application.installClubLookRoutes(
         put("/api/v1/club/brand-color") {
             call.guard {
                 val account = allowed() ?: return@guard
-                val (colour, accent) = try {
-                    val body = receiveJsonObject(setOf("brandColor", "accentColor"))
+                // accentColor may be left out (an older web page): the stored accent then stays as it is.
+                val (colour, accentGiven, accent) = try {
+                    val body = receiveJsonObject(setOf("brandColor"), setOf("accentColor"))
                     val brand = when (val value = body["brandColor"]) {
                         is JsonNull -> null
                         is JsonPrimitive -> requireNotNull(value.contentOrNull).lowercase().also { require(acceptableColour(it)) }
                         else -> throw IllegalArgumentException("brandColor")
                     }
                     val acc = when (val value = body["accentColor"]) {
-                        is JsonNull -> null
-                        is JsonPrimitive -> requireNotNull(value.contentOrNull).lowercase().also { require(acceptableAccent(it)) }
+                        null, is JsonNull -> null
+                        is JsonPrimitive -> requireNotNull(value.contentOrNull).lowercase().also { require(HEX_COLOUR.matches(it)) }
                         else -> throw IllegalArgumentException("accentColor")
                     }
-                    brand to acc
+                    Triple(brand, "accentColor" in body, acc)
                 } catch (_: IllegalArgumentException) {
                     refuse(HttpStatusCode.BadRequest, "invalid"); return@guard
                 }
                 val changed = database.onDatabaseThread {
-                    it.execute("UPDATE clubs SET brand_color = ?, accent_color = ? WHERE $adminGate", colour, accent, account) == 1
+                    it.execute("UPDATE clubs SET brand_color = ?, accent_color = CASE WHEN ? THEN ?::text ELSE accent_color END WHERE $adminGate",
+                        colour, accentGiven, accent, account) == 1
                 }
                 if (changed) respond(HttpStatusCode.NoContent) else refuse(HttpStatusCode.Forbidden, "forbidden")
             }

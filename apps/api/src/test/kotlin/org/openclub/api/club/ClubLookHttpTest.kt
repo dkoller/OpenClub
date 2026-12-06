@@ -105,13 +105,13 @@ class ClubLookHttpTest {
         block()
     }
 
-    private suspend fun ApplicationTestBuilder.colour(value: String, accent: String = "null", who: String = "admin", withCsrf: Boolean = true): HttpResponse =
+    private suspend fun ApplicationTestBuilder.colour(value: String, accent: String? = "null", who: String = "admin", withCsrf: Boolean = true): HttpResponse =
         client.put("/api/v1/club/brand-color") {
             header(HttpHeaders.Cookie, "${cookies.sessionName}=$who")
             header(HttpHeaders.Origin, origin)
             if (withCsrf) header("X-CSRF-Token", csrf)
             header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
-            setBody("""{"brandColor":$value,"accentColor":$accent}""")
+            setBody(if (accent == null) """{"brandColor":$value}""" else """{"brandColor":$value,"accentColor":$accent}""")
         }
 
     private suspend fun ApplicationTestBuilder.logo(bytes: ByteArray, type: String, who: String = "admin", from: String = origin): HttpResponse =
@@ -157,8 +157,10 @@ class ClubLookHttpTest {
         }
         assertEquals(HttpStatusCode.NoContent, colour("\"#0e5c63\"", accent = "\"#FFCC00\"").status, "yellow accent is fine")
         assertEquals("#ffcc00", stored().accentColor)
+        assertEquals(HttpStatusCode.NoContent, colour("\"#0e5c63\"", accent = null).status, "an older page sends only brandColor")
+        assertEquals("#ffcc00", stored().accentColor, "leaving the accent out keeps it")
         assertEquals(HttpStatusCode.NoContent, colour("\"#0e5c63\"", accent = "null").status)
-        assertNull(stored().accentColor)
+        assertNull(stored().accentColor, "null means no accent of its own")
     }
 
     @Test
@@ -206,9 +208,6 @@ class ClubLookHttpTest {
         assertTrue(acceptableColour("#0e5c63"), "the default teal")
         assertFalse(acceptableColour("#ffcc00"), "yellow with white text is unreadable")
         assertFalse(acceptableColour("#0E5C63"), "only lowercase is stored")
-        assertTrue(acceptableAccent("#ffcc00"), "an accent needs no white-text contrast")
-        assertFalse(acceptableAccent("#FFCC00"), "only lowercase is stored")
-        assertFalse(acceptableAccent("#fff"))
         assertEquals("image/png", logoType("image/png; charset=binary", png))
         assertNull(logoType(null, png))
     }
