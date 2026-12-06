@@ -10,7 +10,7 @@
 
 ## Documentation impact (required)
 
-- [ ] I reviewed the documentation affected by this PR and updated it **in this PR** (README, runbooks, setup commands, examples, OpenAPI contract, ADRs, roadmap, and/or relevant `AGENTS.md`).
+- [ ] I reviewed the documentation affected by this PR and updated it **in this PR** (README, `docs/features.md`, runbooks, setup commands, examples, OpenAPI contract, ADRs, roadmap, and/or relevant `AGENTS.md`).
 - [ ] If no documentation changes were needed, I explain why below; I have not knowingly left stale instructions behind.
 
 <!-- List updated docs and any commands/links checked, OR write "Documentation: no changes needed" with a reason. Historical ADRs/notes should be annotated, not silently rewritten. -->

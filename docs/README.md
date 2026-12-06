@@ -2,6 +2,11 @@
 
 What is where. Current documents first; `history/` keeps superseded ones with a note on what replaced them.
 
+## What it does
+
+- [What OpenClub does today](features.md) (status, features, pilot scope)
+- [OpenClub delivery roadmap](roadmap.md)
+
 ## Decisions (ADRs)
 
 - [ADR-0001: Application stack selection](decisions/0001-stack-selection.md)
