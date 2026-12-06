@@ -194,7 +194,7 @@ installation in use. Seed rows are not in the audit
 trail. Grants are left to the walkthrough: give permissions in the UI, then invite members (with Rauthy email they
 register themselves on Rauthy's sign-in page; without it, create their accounts in the Rauthy admin UI first).
 
-### Club colour and logo for a demo (optional)
+### Club colours and logo for a demo (optional)
 
 To show a club what OpenClub would look like as its own app, add a `look:` section to `/etc/openclub/demo.yaml` and
 apply it (after section 6, and again after every change):
@@ -202,7 +202,7 @@ apply it (after section 6, and again after every change):
 ```yaml
 look:
   colour: "#13559d"            # main colour; white text on it must reach 4.5:1
-  accent: "#fbd314"            # optional accent for highlights and badges; any colour
+  accent: "#fbd314"            # optional accent (header stripe, current tab, badges); any colour; without it the club colour
   logo: /etc/openclub/club-logo.png   # PNG or JPEG, at most 200 KB, copied to this server
 ```
 
