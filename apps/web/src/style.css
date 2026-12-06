@@ -72,7 +72,7 @@ button:disabled { cursor: default; opacity: 0.6; }
 /* One rule for emphasis: the action that completes a form is filled, every other button is outlined. */
 button[type='submit']:not(.quiet):not(.danger-quiet) { background: var(--club); border-color: var(--club); color: #fff; font-weight: 700; }
 .search button[type='submit'] { background: var(--card); border-color: var(--control); color: var(--ink); font-weight: 400; }
-button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 700; }
+button[aria-pressed='true'] { background: var(--accent); border-color: var(--ink); color: var(--accent-text); font-weight: 700; }
 ul { padding-left: 1.25rem; }
 li { margin: 0.25rem 0; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -85,7 +85,7 @@ li { margin: 0.25rem 0; }
   box-sizing: border-box; padding: 0 0.875rem; border-radius: 10px; border: 1px solid var(--control);
   background: var(--card); color: var(--ink); text-decoration: none; margin: 0; }
 .btn.primary { background: var(--club); border-color: var(--club); color: #fff; font-weight: 700; }
-.btn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 700; }
+.btn.on { background: var(--accent); border-color: var(--ink); color: var(--accent-text); font-weight: 700; }
 .btn.big { min-height: 52px; font-size: 1.125rem; }
 .open { display: inline-block; background: var(--attention-soft); color: var(--attention); border-radius: 6px;
   padding: 0 0.5rem; font-size: 0.875rem; font-weight: 700; }
