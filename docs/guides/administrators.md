@@ -142,7 +142,7 @@ colour of buttons and links): a colour on which white text would be hard to read
 judge it. The *Accent colour* is for the stripe under the header, the current tab, and highlights such as today's plan, active filters, badges and progress bars; without
 one of its own it is the club colour (*Same as club colour* takes it back). Any
 colour works, and the text on it turns black or white as needed. *Headings* can be the standard font or a slab serif (Zilla Slab), and *Buttons* slightly or fully rounded; the samples show it before you save. *Save look* saves colours and style together, *Default look* goes back to the standard look. *Logo* takes a PNG or JPEG of at most 200 KB (no
-SVG); it shows at the top left beside the club's name. *Remove logo* takes it away.
+SVG); it shows at the top left beside the club's name. *Remove logo* takes it away. The logo is loaded by every visitor on every first visit, so keep the file small (a few tens of KB is plenty for a 32 px high header; the limit is 200 KB).
 
 ![Settings](images/admin-settings.png)
 

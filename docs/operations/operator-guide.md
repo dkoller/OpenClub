@@ -112,7 +112,11 @@ a backup.
   rebuilding the same code does not ask anyone to reload; without it, the build time is used.
 - **Compression:** nginx compresses the app's own files (the JavaScript from about 540 kB to about 160 kB). API answers
   are not compressed on purpose: they carry the CSRF token, and compressing secrets next to text an attacker can choose
-  is what BREACH-style attacks need.
+  is what BREACH-style attacks need (`gzip off` for /api/). This also holds behind a reverse proxy: Caddy adds a `Via`
+  header, and nginx compresses such requests only with `gzip_proxied any` (until 2026-12-06 the hosted demo sent its
+  JavaScript uncompressed because of that; the Compose smoke test now checks it with a `Via` header). Do not add
+  `encode` to a Caddyfile in front: it would also compress the API. Fonts are files, never `data:` URLs (the CSP
+  forbids them).
 
 ## Logs and privacy
 
