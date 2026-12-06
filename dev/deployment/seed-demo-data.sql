@@ -1,8 +1,9 @@
 -- Fictional demo data for the hosted SYNTHETIC M1 demo (docs/deployment/infomaniak-demo.md), as a unihockey club. Every name is
 -- invented, every email uses example.invalid and every phone number is a +41 000 placeholder. Run once, in one
 -- transaction, right after the first-club bootstrap: it refuses any database that is not a freshly
--- bootstrapped club (exactly one club, exactly one member who is the linked administrator, no teams, no join
--- requests), so a second run stops with an error and changes nothing.
+-- bootstrapped club (exactly one club, only administrators as members and exactly one of them who signs in, no teams,
+-- no join requests), so a second run stops with an error and changes nothing. Other administrators who cannot sign
+-- in (an operator's test entry, say) do not stop it: administrators cannot be archived or erased in the app.
 -- Rows are written directly, so the audit trail shows no events for them; that is intended for seed data.
 -- Besides teams and members it adds trainings and a match per team for the next three weeks, some answers, one
 -- absence, helper shifts and two rides for the U14 match five days ahead, and one open join request. Guardianships
@@ -10,11 +11,11 @@
 DO $$
 BEGIN
     IF (SELECT COUNT(*) FROM clubs) <> 1
-       OR (SELECT COUNT(*) FROM members) <> 1
-       OR (SELECT COUNT(*) FROM members WHERE role = 'ADMIN' AND account_id IS NOT NULL) <> 1
+       OR (SELECT COUNT(*) FROM members WHERE role IS DISTINCT FROM 'ADMIN') <> 0
+       OR (SELECT COUNT(*) FROM members WHERE account_id IS NOT NULL) <> 1
        OR (SELECT COUNT(*) FROM teams) <> 0
        OR (SELECT COUNT(*) FROM join_requests) <> 0 THEN
-        RAISE EXCEPTION 'Refusing to seed: expected a freshly bootstrapped club (one club, only its administrator, no teams)';
+        RAISE EXCEPTION 'Refusing to seed: expected a freshly bootstrapped club (one club, only administrators with exactly one who signs in, no teams)';
     END IF;
 END $$;
 

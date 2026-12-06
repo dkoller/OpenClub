@@ -566,15 +566,27 @@ jobs:
             echo "INSERT INTO clubs (id, name, slug) VALUES (gen_random_uuid(), 'Seed CI', 'seed-ci');"
             echo "INSERT INTO accounts (id) VALUES ('00000000-0000-0000-0000-00000000c1a1');"
             echo "INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role) VALUES (gen_random_uuid(), '00000000-0000-0000-0000-00000000c1a1', 'Seed', 'Admin', DATE '1990-01-01', 'a@example.invalid', '+41000000000', 'ADMIN');"
+            # An operator's extra administrator who cannot sign in does not stop the seed (administrators cannot be archived).
+            echo "INSERT INTO members (id, first_name, last_name, date_of_birth, email, phone, role) VALUES (gen_random_uuid(), 'Extra', 'Admin', DATE '1990-01-01', 'x@example.invalid', '+41000000001', 'ADMIN');"
             cat dev/deployment/seed-demo-data.sql
             OPENCLUB_DEMO_CONFIG="$RUNNER_TEMP/look.yaml" bash dev/deployment/apply-demo-look.sh --synthetic-only --sql
             echo "DO \$\$ BEGIN IF (SELECT brand_color FROM clubs) <> '#13559d' OR (SELECT accent_color FROM clubs) <> '#fbd314' OR (SELECT heading_style FROM clubs) <> 'slab' OR (SELECT button_shape FROM clubs) <> 'pill' OR (SELECT logo_type FROM clubs) <> 'image/png' OR (SELECT logo_version FROM clubs) <> 1 OR (SELECT octet_length(logo) FROM clubs) <> 25 THEN RAISE EXCEPTION 'Unexpected demo look'; END IF; END \$\$;"
-            echo "DO \$\$ BEGIN IF (SELECT COUNT(*) FROM teams) <> 4 OR (SELECT COUNT(*) FROM members) <> 20 OR (SELECT COUNT(*) FROM member_team_assignments) <> 18 OR (SELECT COUNT(*) FROM team_events) <> 16 OR (SELECT COUNT(*) FROM event_shifts) <> 2 OR (SELECT COUNT(*) FROM event_rides) <> 2 OR (SELECT COUNT(*) FROM member_absences) <> 1 OR (SELECT COUNT(*) FROM join_requests) <> 1 THEN RAISE EXCEPTION 'Unexpected seed result'; END IF; END \$\$;"
+            echo "DO \$\$ BEGIN IF (SELECT COUNT(*) FROM teams) <> 4 OR (SELECT COUNT(*) FROM members) <> 21 OR (SELECT COUNT(*) FROM member_team_assignments) <> 18 OR (SELECT COUNT(*) FROM team_events) <> 16 OR (SELECT COUNT(*) FROM event_shifts) <> 2 OR (SELECT COUNT(*) FROM event_rides) <> 2 OR (SELECT COUNT(*) FROM member_absences) <> 1 OR (SELECT COUNT(*) FROM join_requests) <> 1 THEN RAISE EXCEPTION 'Unexpected seed result'; END IF; END \$\$;"
           } > "$RUNNER_TEMP/seed-check.sql"
           docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -q -U openclub -d openclub < <(cat "$RUNNER_TEMP/seed-check.sql"; echo "ROLLBACK;")
           if docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -q -U openclub -d openclub \
                < <(cat "$RUNNER_TEMP/seed-check.sql" dev/deployment/seed-demo-data.sql; echo "ROLLBACK;") >/dev/null 2>&1; then
             echo 'A second seed run was not refused' >&2; exit 1
+          fi
+          # A regular member in the club is not a fresh club: the seed refuses.
+          if docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -q -U openclub -d openclub < <(
+               echo "BEGIN;"
+               echo "INSERT INTO clubs (id, name, slug) VALUES (gen_random_uuid(), 'Seed CI', 'seed-ci');"
+               echo "INSERT INTO accounts (id) VALUES ('00000000-0000-0000-0000-00000000c1a2');"
+               echo "INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role) VALUES (gen_random_uuid(), '00000000-0000-0000-0000-00000000c1a2', 'Seed', 'Admin', DATE '1990-01-01', 'a@example.invalid', '+41000000000', 'ADMIN');"
+               echo "INSERT INTO members (id, first_name, last_name, date_of_birth, email, phone, role) VALUES (gen_random_uuid(), 'Some', 'Member', DATE '1990-01-01', 'm@example.invalid', '+41000000002', 'MEMBER');"
+               cat dev/deployment/seed-demo-data.sql; echo "ROLLBACK;") >/dev/null 2>&1; then
+            echo 'A seed run with a regular member present was not refused' >&2; exit 1
           fi
           [[ "$(docker compose exec -T postgres psql -t -A -U openclub -d openclub -c 'SELECT COUNT(*) FROM clubs')" == 0 ]]
           shellcheck dev/deployment/*.sh

@@ -189,8 +189,9 @@ Gerber as `parent@…` and makes her guardian of Lea Brunner (U14) and Nico Brun
 pages for that parent then show both children, missing answers and the ride offer.
 
 It runs in one transaction and refuses any database that is not
-a freshly bootstrapped club, so a second run stops with an error and changes nothing, and it cannot touch an
-installation in use. Seed rows are not in the audit
+a freshly bootstrapped club (members: administrators only, exactly one of whom signs in; an extra administrator
+who cannot sign in is fine, because the app cannot archive or erase administrators), so a second run stops with an
+error and changes nothing, and it cannot touch an installation in use. Seed rows are not in the audit
 trail. Grants are left to the walkthrough: give permissions in the UI, then invite members (with Rauthy email they
 register themselves on Rauthy's sign-in page; without it, create their accounts in the Rauthy admin UI first).
 
