@@ -21,13 +21,13 @@ import org.openclub.api.logWarning
 
 /**
  * Sends the email outbox (OpenAPI 1.19.0, ADR-0008 addendum 23) once a minute: queues due shift reminders, helper calls and answer reminders, sends up
- * to [BATCH] messages and deletes old rows. Rows are locked with `SKIP LOCKED`, so two API instances never send the
+ * to [BATCH] messages ([PARALLEL] at a time) and deletes old rows. Rows are locked with `SKIP LOCKED`, so two API instances never send the
  * same message. The address is read when sending; a member who is no longer active and verified, or has no
  * address, gets nothing. A sent message keeps only its subject; its text is cleared. A failed message is tried again with growing waits for about 16 hours ([MAX_ATTEMPTS] attempts); email is sent without holding a database connection. Sent rows
  * are deleted after 7 days and unsent ones after 2 days. Failures are logged without addresses or content.
  */
 internal object MailWorker {
-    const val BATCH = 20
+    const val BATCH = 60
     const val PARALLEL = 8
     const val MAX_FAILURES = 10
 
@@ -128,10 +128,18 @@ internal object MailWorker {
     /** One run: claim, send off the database threads, record each result as soon as it is known. */
     suspend fun sendDue(database: DatabaseRuntime, mailer: Mailer, limit: Int = BATCH): Outcome {
         val due = database.onDatabaseThread { claim(it, limit) }
-        val results = due.map { message ->
-            val result = withContext(Dispatchers.IO) { deliver(mailer, message) }
-            database.onDatabaseThread { settle(it, message, result) }
-            result
+        // At most PARALLEL sends at a time, so one slow mail server does not hold up the rest of the batch.
+        val results = coroutineScope {
+            val slots = Semaphore(PARALLEL)
+            due.map { message ->
+                async {
+                    slots.withPermit {
+                        val result = withContext(Dispatchers.IO) { deliver(mailer, message) }
+                        database.onDatabaseThread { settle(it, message, result) }
+                        result
+                    }
+                }
+            }.awaitAll()
         }
         return report(due, results)
     }

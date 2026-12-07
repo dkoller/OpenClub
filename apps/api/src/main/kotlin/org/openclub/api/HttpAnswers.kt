@@ -53,6 +53,8 @@ private val failures = LoggerFactory.getLogger("org.openclub.api.failures")
 internal fun ApplicationCall.logFailure(failure: Throwable) =
     logFailure("${request.httpMethod.value} ${routeShape(request.path())}", failure)
 
+private val word = Regex("^[a-z][a-z-]*$")
+private val version = Regex("^v[0-9]+$")
 private val uuid = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
 /**
@@ -62,7 +64,7 @@ private val uuid = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA
 internal fun routeShape(path: String): String = path.split('/').joinToString("/") { segment ->
     when {
         uuid.matches(segment) -> "{id}"
-        segment.isEmpty() || Regex("^[a-z][a-z-]*$").matches(segment) || Regex("^v[0-9]+$").matches(segment) -> segment
+        segment.isEmpty() || word.matches(segment) || version.matches(segment) -> segment
         else -> "{secret}"
     }
 }
