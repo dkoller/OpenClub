@@ -395,6 +395,24 @@ class NotificationsTest {
     }
 
     @Test
+    fun sendDueSendsInParallelButNeverMoreThanTheLimitAndSettlesEveryMessage() {
+        val player = memberOf.getValue("player")
+        sql { db -> repeat(20) { db.execute("INSERT INTO email_outbox (id, member_id, kind, subject, body) VALUES (gen_random_uuid(), ?, 'ANNOUNCEMENT', 'Parallel', 'Body')", player) } }
+        val running = java.util.concurrent.atomic.AtomicInteger()
+        val peak = java.util.concurrent.atomic.AtomicInteger()
+        val outcome = runBlocking {
+            MailWorker.sendDue(requireNotNull(database), Mailer { _, _, _ ->
+                peak.accumulateAndGet(running.incrementAndGet(), ::maxOf)
+                Thread.sleep(50)
+                running.decrementAndGet()
+            }, limit = 1000)
+        }
+        assertTrue(outcome.sent >= 20)
+        assertTrue(peak.get() in 2..MailWorker.PARALLEL, "peak ${peak.get()}")
+        assertEquals(0, sql { it.fetchValue("SELECT count(*) FROM email_outbox WHERE subject = 'Parallel' AND sent_at IS NULL") as Long }.toInt())
+    }
+
+    @Test
     fun theOutboxSendsRetriesSkipsAndCleansUp() {
         val sent = mutableListOf<Pair<String, String>>()
         val player = memberOf.getValue("player")
