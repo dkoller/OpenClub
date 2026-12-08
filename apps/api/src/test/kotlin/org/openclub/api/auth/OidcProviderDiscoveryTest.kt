@@ -81,8 +81,8 @@ class OidcProviderDiscoveryTest {
             requests.add(uri)
             if (uri == URI(jwksUrl)) keys else metadata()
         }.load()
-        // A statement, not the lambda's last expression: Kotlin 2.5 warns when a lambda coerced to Unit drops a value.
-        fun reload() { requireNotNull(provider.reloadKeys).invoke() }
+        // Uses the value and returns Unit: Kotlin 2.5 warns about a dropped return value, also in a lambda coerced to Unit.
+        fun reload() = check(requireNotNull(provider.reloadKeys).invoke().keys.isNotEmpty())
         keys = JWKSet(replacement.toPublicJWK()).toString()
         assertEquals("replacement", requireNotNull(provider.reloadKeys).invoke().keys.single().keyID)
         keys = JWKSet(replacement).toString(false)
