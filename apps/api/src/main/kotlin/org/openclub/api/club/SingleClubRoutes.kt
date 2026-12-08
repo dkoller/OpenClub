@@ -13,7 +13,6 @@ import kotlinx.serialization.json.put
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.members.MemberAccess
 import org.openclub.api.logFailure
 
 /** One installation has at most one club. Never accept an arbitrary tenant ID. */
@@ -32,18 +31,7 @@ internal fun Application.installSingleClubRoutes(
                         ContentType.Application.Json, HttpStatusCode.Unauthorized)
                     return@get
                 }
-                val club = database.onDatabaseThread { db ->
-                    val id = MemberAccess(db).authorizedClubId(session.accountId)
-                    id?.let {
-                        db.fetchOne("SELECT name, slug, gender_required_for_players, adult_age_years FROM clubs WHERE id = ?", it)?.let { row ->
-                            ClubProfile(it,
-                                requireNotNull(row.get("name", String::class.java)),
-                                requireNotNull(row.get("slug", String::class.java)),
-                                requireNotNull(row.get("gender_required_for_players", Boolean::class.java)),
-                                requireNotNull(row.get("adult_age_years", Int::class.java)))
-                        }
-                    }
-                }
+                val club = database.onDatabaseThread { ClubSettings(it).profile(session.accountId) }
                 if (club == null) {
                     call.respondText("""{"code":"forbidden","message":"Club membership required"}""",
                         ContentType.Application.Json, HttpStatusCode.Forbidden)
@@ -66,11 +54,3 @@ internal fun Application.installSingleClubRoutes(
         }
     }
 }
-
-private data class ClubProfile(
-    val id: java.util.UUID,
-    val name: String,
-    val slug: String,
-    val genderRequiredForPlayers: Boolean,
-    val adultAgeYears: Int,
-)

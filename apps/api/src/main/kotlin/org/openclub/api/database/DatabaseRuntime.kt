@@ -26,6 +26,16 @@ internal class DatabaseRuntime private constructor(
     suspend fun <T> onDatabaseThread(block: (DSLContext) -> T): T =
         withContext(worker) { block(sql) }
 
+    /** True when a trivial query succeeds; a failure is logged (no data) and counts as not ready. */
+    suspend fun isReady(): Boolean = try {
+        onDatabaseThread { it.fetchValue("SELECT 1") == 1 }
+    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        org.openclub.api.logFailure("Readiness check", failure)
+        false
+    }
+
     override fun close() {
         worker.close()
         source.close()

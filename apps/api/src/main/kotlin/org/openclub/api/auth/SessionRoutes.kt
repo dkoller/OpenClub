@@ -17,19 +17,6 @@ import io.ktor.server.routing.routing
 import kotlinx.coroutines.CancellationException
 import org.openclub.api.logFailure
 
-internal interface BrowserSessionOperations {
-    suspend fun read(handle: String?): ActiveSession?
-    suspend fun logout(handle: String?, csrfToken: String?): LogoutResult
-}
-
-internal class PostgresBrowserSessions(private val database: DatabaseRuntime) : BrowserSessionOperations {
-    override suspend fun read(handle: String?): ActiveSession? =
-        database.onDatabaseThread { AuthSessions(it).find(handle) }
-
-    override suspend fun logout(handle: String?, csrfToken: String?): LogoutResult =
-        database.onDatabaseThread { AuthSessions(it).logout(handle, csrfToken) }
-}
-
 internal fun Application.installSessionRoutes(
     operations: BrowserSessionOperations,
     cookies: AuthCookiePolicy,
