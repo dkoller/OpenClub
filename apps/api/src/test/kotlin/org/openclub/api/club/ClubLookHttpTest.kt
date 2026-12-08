@@ -1,5 +1,7 @@
 package org.openclub.api.club
 
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.testApp
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -12,7 +14,6 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
-import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.runBlocking
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
@@ -30,9 +31,7 @@ import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.auth.LogoutResult
-import org.openclub.api.checkContract
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.module
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory
 import java.io.File
@@ -54,13 +53,12 @@ class ClubLookHttpTest {
     private val origin = "http://localhost:5173"
     private val csrf = "y".repeat(43)
     private val cookies = AuthCookiePolicy.localDevelopment()
-    private val sessions = object : BrowserSessionOperations {
-        override suspend fun read(handle: String?): ActiveSession? = when (handle) {
-            "admin" -> ActiveSession(adminAccount, csrf)
-            "editor" -> ActiveSession(editorAccount, csrf)
+    private val sessions = FakeSessions(csrf) { handle ->
+        when (handle) {
+            "admin" -> adminAccount
+            "editor" -> editorAccount
             else -> null
         }
-        override suspend fun logout(handle: String?, csrfToken: String?) = LogoutResult.UNAUTHENTICATED
     }
     private val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52)
     private val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 0, 16, 0x4A, 0x46, 0x49, 0x46)
@@ -111,10 +109,7 @@ class ClubLookHttpTest {
         database = null
     }
 
-    private fun app(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
-        application { checkContract(); module(sessions = sessions, cookiePolicy = cookies, publicOrigin = origin, database = requireNotNull(database)) }
-        block()
-    }
+    private fun app(block: suspend ApplicationTestBuilder.() -> Unit) = testApp(sessions, cookies, origin, database, block)
 
     private suspend fun ApplicationTestBuilder.colour(value: String, accent: String? = "null", who: String = "admin", withCsrf: Boolean = true, style: String = ""): HttpResponse =
         client.put("/api/v1/club/brand-color") {

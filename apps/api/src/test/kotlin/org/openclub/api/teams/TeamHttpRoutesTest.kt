@@ -1,5 +1,6 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.FakeSessions
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.delete
@@ -42,15 +43,13 @@ class TeamHttpRoutesTest {
         val secret = UUID.randomUUID()
         var created: UUID? = null
         val cookiePolicy = AuthCookiePolicy.localDevelopment()
-        val sessions = object : BrowserSessionOperations {
-            override suspend fun read(handle: String?): ActiveSession? = when (handle) {
-                "viewer" -> ActiveSession(viewerAccount, "x".repeat(43))
-                "outsider" -> ActiveSession(outsiderAccount, "x".repeat(43))
-                else -> null
-            }
-            override suspend fun logout(handle: String?, csrfToken: String?) =
-                LogoutResult.UNAUTHENTICATED
+        val sessions = FakeSessions("x".repeat(43)) { handle ->
+        when (handle) {
+            "viewer" -> viewerAccount
+            "outsider" -> outsiderAccount
+            else -> null
         }
+    }
         try {
             runBlocking {
                 database.onDatabaseThread { db ->

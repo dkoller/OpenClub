@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.FakeSessions
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -48,14 +49,13 @@ class RoleHttpInputAndEscalationTest {
     private val origin = "http://localhost:5173"
     private val csrf = "x".repeat(43)
     private val cookies = AuthCookiePolicy.localDevelopment()
-    private val sessions = object : BrowserSessionOperations {
-        override suspend fun read(handle: String?): ActiveSession? = when (handle) {
-            "manager" -> ActiveSession(managerAccount, csrf)
-            "coach" -> ActiveSession(coachAccount, csrf)
-            "adminnogrant" -> ActiveSession(adminNoGrantAccount, csrf)
+    private val sessions = FakeSessions(csrf) { handle ->
+        when (handle) {
+            "manager" -> managerAccount
+            "coach" -> coachAccount
+            "adminnogrant" -> adminNoGrantAccount
             else -> null
         }
-        override suspend fun logout(handle: String?, csrfToken: String?) = LogoutResult.UNAUTHENTICATED
     }
 
     @BeforeAll

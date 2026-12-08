@@ -1,5 +1,9 @@
 package org.openclub.api.notifications
 
+import org.openclub.api.support.testApp
+import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.sql
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -17,15 +21,11 @@ import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.*
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.auth.LogoutResult
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.module
 import org.openclub.api.teams.TeamEvents
@@ -53,19 +53,14 @@ class NotificationsTest {
     private val notifier = Notifier(requireNotNull(MailConfig.fromEnvironment(mapOf(
         "OPENCLUB_SMTP_HOST" to "mail.example.invalid", "OPENCLUB_SMTP_USERNAME" to "u", "OPENCLUB_SMTP_PASSWORD" to "p",
         "OPENCLUB_SMTP_FROM" to "club@example.invalid"))), origin)
-    private val sessions = object : BrowserSessionOperations {
-        override suspend fun read(handle: String?): ActiveSession? = accounts[handle]?.let { ActiveSession(it, csrf) }
-        override suspend fun logout(handle: String?, csrfToken: String?) = LogoutResult.UNAUTHENTICATED
-    }
+    private val sessions = FakeSessions(accounts, csrf)
 
-    private fun <T> sql(block: (DSLContext) -> T): T = runBlocking { requireNotNull(database).onDatabaseThread(block) }
+    private fun <T> sql(block: (DSLContext) -> T): T = database.sql(block)
     private fun <T> tx(block: (DSLContext) -> T): T = sql { db -> db.transactionResult { c -> block(DSL.using(c)) } }
 
     @BeforeAll
     fun fixture() {
-        val env = System.getenv()
-        assumeTrue(!env["DB_URL"].isNullOrBlank(), "Requires PostgreSQL")
-        database = requireNotNull(DatabaseRuntime.openIfConfigured(env))
+        database = openTestDatabase()
         sql { db ->
             db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Notify Club', ?)", club, "notify-$club")
             db.execute("INSERT INTO teams (id, name) VALUES (?, ?), (?, ?)",
@@ -465,10 +460,7 @@ class NotificationsTest {
         assertEquals(emptyList<String>(), outbox().filter { it[0] == "player" }.map { it[2] }, "old rows are deleted")
     }
 
-    private fun app(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
-        application { checkContract(); module(sessions = sessions, cookiePolicy = cookies, publicOrigin = origin, database = requireNotNull(database), notifier = notifier) }
-        block()
-    }
+    private fun app(block: suspend ApplicationTestBuilder.() -> Unit) = testApp(sessions, cookies, origin, database, block, notifier)
 
     private suspend fun ApplicationTestBuilder.send(method: HttpMethod, handle: String?, body: String? = null, withCsrf: String? = csrf): HttpResponse =
         client.request("/api/v1/me/notifications") {
