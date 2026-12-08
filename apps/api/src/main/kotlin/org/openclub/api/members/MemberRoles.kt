@@ -14,6 +14,38 @@ internal class MemberRoles(private val database: DSLContext) {
     enum class Role { ADMIN, MEMBER }
     enum class Change { UPDATED, UNCHANGED, DENIED }
 
+    data class Holder(val memberId: UUID, val firstName: String, val lastName: String, val role: String)
+
+    sealed interface Read {
+        data object Denied : Read
+        data object Invalid : Read
+        data class Found(val role: String) : Read
+    }
+
+    /** Everyone with a role above member, by name; null when the actor does not hold MANAGE_PERMISSIONS. */
+    fun holders(actorAccountId: UUID): List<Holder>? {
+        if (!ClubCapabilityAccess(database).has(actorAccountId, ClubCapabilityAccess.Capability.MANAGE_PERMISSIONS)) return null
+        return database.fetch(
+            """SELECT id, first_name, last_name, role FROM members
+               WHERE archived_at IS NULL AND role <> 'MEMBER' ORDER BY last_name, first_name, id""",
+        ).map { Holder(it.get(0, UUID::class.java), it.get(1, String::class.java), it.get(2, String::class.java), it.get(3, String::class.java)) }
+    }
+
+    /**
+     * The role of an active member. Authorization is decided before the input is checked ([Read.Denied] before
+     * [Read.Invalid]); an unknown or archived member is [Read.Denied] too, so nothing is revealed about them.
+     */
+    fun read(actorAccountId: UUID, memberId: UUID?): Read = when {
+        !ClubCapabilityAccess(database).has(actorAccountId, ClubCapabilityAccess.Capability.MANAGE_PERMISSIONS) -> Read.Denied
+        memberId == null -> Read.Invalid
+        else -> database.fetchOne("SELECT role FROM members WHERE id = ? AND archived_at IS NULL", memberId)
+            ?.get("role", String::class.java)?.let { Read.Found(it) } ?: Read.Denied
+    }
+
+    /** True when the actor holds MANAGE_PERMISSIONS: the advisory up-front check of [change], which repeats it atomically. */
+    fun mayChange(actorAccountId: UUID): Boolean =
+        ClubCapabilityAccess(database).has(actorAccountId, ClubCapabilityAccess.Capability.MANAGE_PERMISSIONS)
+
     fun change(actorAccountId: UUID, targetMemberId: UUID, role: Role): Change =
         database.transactionResult { transaction ->
             val db = DSL.using(transaction)

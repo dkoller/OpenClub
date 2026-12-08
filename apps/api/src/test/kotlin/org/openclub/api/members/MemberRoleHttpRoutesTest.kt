@@ -1,5 +1,10 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertAccount
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.patch
@@ -44,17 +49,10 @@ class MemberRoleHttpRoutesTest {
         try {
             runBlocking {
                 database.onDatabaseThread { db ->
-                    db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                        club, "roles-http-" + club)
-                    db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                    db.execute("""INSERT INTO members (id, account_id, first_name, last_name,
-                        date_of_birth, email, phone, role)
-                        VALUES (?, ?, 'Admin', 'Synthetic', DATE '1990-01-01',
-                        'admin@example.invalid', '+41000000000', 'ADMIN')""", admin, account)
-                    db.execute("""INSERT INTO members (id, first_name, last_name,
-                        date_of_birth, email, phone)
-                        VALUES (?, 'Target', 'Synthetic', DATE '2000-01-01',
-                        'target@example.invalid', '+41000000000')""", regular)
+                    db.insertClub(club, "Synthetic", "roles-http-" + club)
+                    db.insertAccount(account)
+                    db.insertMember(admin, "Admin", "Synthetic", "DATE '1990-01-01'", accountId = account, email = "admin@example.invalid", phone = "+41000000000", role = "ADMIN")
+                    db.insertMember(regular, "Target", "Synthetic", "DATE '2000-01-01'", email = "target@example.invalid", phone = "+41000000000")
                     db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
                         VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
                         identity, account, "roles-" + account)
@@ -157,8 +155,8 @@ class MemberRoleHttpRoutesTest {
                 database.onDatabaseThread { db ->
                     db.execute("DELETE FROM club_capability_grants WHERE member_id = ?", admin)
                     db.execute("DELETE FROM members WHERE id IN (?, ?)", admin, regular)
-                    db.execute("DELETE FROM accounts WHERE id = ?", account)
-                    db.execute("DELETE FROM clubs WHERE id = ?", club)
+                    db.deleteAccounts(account)
+                    db.deleteClub(club)
                 }
             }
             database.close()

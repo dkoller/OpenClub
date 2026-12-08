@@ -1,5 +1,18 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.CHILD_BORN
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.testApp
+import org.openclub.api.support.sql
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -9,10 +22,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
-import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -20,18 +31,12 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.*
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.auth.LogoutResult
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.module
 import java.util.UUID
-import org.openclub.api.checkContract
 
 /** My profile (OpenAPI 1.9.0): a member reads their own record and changes only their own email and phone. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -44,31 +49,24 @@ class MyProfileHttpTest {
     private val accounts = mutableMapOf<String, UUID>()
     private val memberOf = mutableMapOf<String, UUID>()
     private val team = UUID.randomUUID()
-    private val sessions = object : BrowserSessionOperations {
-        override suspend fun read(handle: String?): ActiveSession? = accounts[handle]?.let { ActiveSession(it, csrf) }
-        override suspend fun logout(handle: String?, csrfToken: String?) = LogoutResult.UNAUTHENTICATED
-    }
+    private val sessions = FakeSessions(accounts, csrf)
 
-    private fun <T> sql(block: (DSLContext) -> T): T = runBlocking { requireNotNull(database).onDatabaseThread(block) }
+    private fun <T> sql(block: (DSLContext) -> T): T = database.sql(block)
     private fun count(query: String, vararg args: Any): Int = sql { (it.fetchValue(query, *args) as Number).toInt() }
     private fun version(handle: String): String =
         "\"" + (sql { it.fetchValue("SELECT row_version FROM members WHERE id = ?", memberOf.getValue(handle)) } as Number) + "\""
 
     @BeforeAll
     fun fixture() {
-        val env = System.getenv()
-        assumeTrue(!env["DB_URL"].isNullOrBlank(), "Requires PostgreSQL")
-        database = requireNotNull(DatabaseRuntime.openIfConfigured(env))
+        database = openTestDatabase()
         sql { tx ->
-            tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Profile HTTP Club', ?)", club, "profile-http-$club")
+            tx.insertClub(club, "Profile HTTP Club", "profile-http-$club")
             // "me" and "other" are verified members; "stranger" has a verified login but no member record;
             // "unverified" is a member whose login lost its identity.
             for (handle in listOf("me", "other", "stranger", "unverified")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                if (handle != "unverified") tx.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "profile-$account")
+                tx.insertAccount(account)
+                if (handle != "unverified") tx.insertIdentity(account, "profile-$account")
                 if (handle == "stranger") continue
                 memberOf[handle] = UUID.randomUUID().also {
                     tx.execute(
@@ -88,20 +86,17 @@ class MyProfileHttpTest {
         runBlocking {
             db.onDatabaseThread { tx ->
                 tx.execute("DELETE FROM audit_events WHERE target_member_id = ANY(?::uuid[])", memberOf.values.toTypedArray())
-                tx.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", memberOf.values.toTypedArray())
-                tx.execute("DELETE FROM teams WHERE id = ?", team)
-                tx.execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", accounts.values.toTypedArray())
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteMembers(memberOf.values)
+                tx.deleteTeams(team)
+                tx.deleteAccounts(accounts.values)
+                tx.deleteClub(club)
             }
         }
         db.close()
         database = null
     }
 
-    private fun app(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
-        application { checkContract(); module(sessions = sessions, cookiePolicy = cookies, publicOrigin = origin, database = requireNotNull(database)) }
-        block()
-    }
+    private fun app(block: suspend ApplicationTestBuilder.() -> Unit) = testApp(sessions, cookies, origin, database, block)
 
     private suspend fun ApplicationTestBuilder.read(handle: String?): HttpResponse = client.request("/api/v1/me/profile") {
         method = HttpMethod.Get
@@ -217,8 +212,7 @@ class MyProfileHttpTest {
         // who cannot sign in. Never "me", whose audit trail another test expects to be empty.
         val other = memberOf.getValue("other")
         val minor = UUID.randomUUID().also { memberOf["listing-minor"] = it }
-        sql { it.execute("""INSERT INTO members (id, first_name, last_name, date_of_birth)
-                            VALUES (?, 'Listingminor', 'Child', CURRENT_DATE - 3650)""", minor) }
+        sql { it.insertMember(minor, "Listingminor", "Child", CHILD_BORN) }
         val self = "/api/v1/me/profile/public-listing"
         val forMinor = "/api/v1/members/$minor/public-listing"
         val hide = """{"listedPublicly":false}"""

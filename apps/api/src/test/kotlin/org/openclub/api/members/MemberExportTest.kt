@@ -1,11 +1,18 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -50,17 +57,14 @@ class MemberExportTest {
         })
         Flyway.configure().dataSource(source).load().migrate()
         db = DSL.using(source, SQLDialect.POSTGRES)
-        db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Export Club', ?)", club, "export-$club")
-        db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-        db.execute(
-            """INSERT INTO account_identities (id, account_id, issuer, subject)
-               VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, subject)
+        db.insertClub(club, "Export Club", "export-$club")
+        db.insertAccount(account)
+        db.insertIdentity(account, subject)
         db.execute(
             """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, gender, is_player, role)
                VALUES (?, ?, 'Exporta', 'Person', DATE '1991-04-05', 'exporta@example.invalid', '+41000000011', 'f', TRUE, 'ADMIN')""",
             member, account)
-        db.execute(
-            """INSERT INTO members (id, first_name, last_name, date_of_birth) VALUES (?, 'Other', 'Member', DATE '2013-02-02')""", other)
+        db.insertMember(other, "Other", "Member", "DATE '2013-02-02'")
         db.execute("INSERT INTO teams (id, name) VALUES (?, 'Zebras'), (?, 'Aardvarks')", teamA, teamB)
         db.execute("INSERT INTO member_team_assignments VALUES (?, ?), (?, ?)", teamA, member, teamB, member)
         db.execute("INSERT INTO member_team_assignments VALUES (?, ?)", teamA, other)
@@ -83,9 +87,9 @@ class MemberExportTest {
         if (source == null) return
         db.execute("DELETE FROM audit_events WHERE target_member_id IN (?, ?)", member, other)
         db.execute("DELETE FROM members WHERE id IN (?, ?)", member, other)
-        db.execute("DELETE FROM teams WHERE id IN (?, ?)", teamA, teamB)
-        db.execute("DELETE FROM accounts WHERE id = ?", account)
-        db.execute("DELETE FROM clubs WHERE id = ?", club)
+        db.deleteTeams(teamA, teamB)
+        db.deleteAccounts(account)
+        db.deleteClub(club)
         source?.close()
         source = null
     }
@@ -148,9 +152,7 @@ class MemberExportTest {
     @Test
     fun anArchivedMemberCanBeExportedBeforeErasure() {
         val archived = UUID.randomUUID()
-        db.execute(
-            """INSERT INTO members (id, first_name, last_name, date_of_birth, archived_at)
-               VALUES (?, 'Arch', 'Ived', DATE '2012-01-01', TIMESTAMPTZ '2026-01-02 03:04:05+00')""", archived)
+        db.insertMember(archived, "Arch", "Ived", "DATE '2012-01-01'", archivedAt = "TIMESTAMPTZ '2026-01-02 03:04:05+00'")
         try {
             val m = requireNotNull(MemberExport(db).exportAsOperator(archived))["member"]!!.jsonObject
             assertEquals("2026-01-02T03:04:05Z", m["archivedAt"]!!.jsonPrimitive.content)
@@ -158,7 +160,7 @@ class MemberExportTest {
             assertEquals(JsonArray(emptyList()), requireNotNull(MemberExport(db).exportAsOperator(archived))["teams"])
         } finally {
             db.execute("DELETE FROM audit_events WHERE target_member_id = ?", archived)
-            db.execute("DELETE FROM members WHERE id = ?", archived)
+            db.deleteMembers(archived)
         }
     }
 

@@ -104,14 +104,34 @@ step "Starting Rauthy and the HTTPS proxy"
 # Caddy only after the web app, which waits for a healthy API. So Caddy starts first, on its own, and the rest only
 # once the issuer answers over HTTPS (independent review 2026-12-04: a fresh server never got past this).
 demo up -d --no-deps rauthy demo-https
+issuer_url="https://$id_host/.well-known/openid-configuration"
+# Asked through this host's own port 443 first, then by the public name (a host that cannot reach its own loopback
+# port can still reach itself by its public address, and vice versa). The deploy waits for either.
+issuer_answers() {
+  curl -fsS --max-time 5 --resolve "$id_host:443:127.0.0.1" "$issuer_url" >/dev/null 2>&1 ||
+    curl -fsS --max-time 5 "$issuer_url" >/dev/null 2>&1
+}
 issuer_ok=false
 for _ in {1..36}; do
-  if curl -fsS --max-time 5 --resolve "$id_host:443:127.0.0.1" "https://$id_host/.well-known/openid-configuration" >/dev/null 2>&1; then
-    issuer_ok=true; break
-  fi
+  if issuer_answers; then issuer_ok=true; break; fi
   sleep 5
 done
-[[ "$issuer_ok" == true ]] || { echo "https://$id_host does not answer after 3 minutes (certificate still being issued?). Check: bash dev/deployment/demo-compose.sh logs demo-https; then rerun this script." >&2; exit 1; }
+if [[ "$issuer_ok" != true ]]; then
+  # Say why, so the failed run explains itself instead of needing a login on the server.
+  echo "https://$id_host does not answer after 3 minutes (certificate still being issued?). Diagnostics:" >&2
+  echo "--- curl through this host's port 443" >&2
+  curl -sS -v --max-time 8 --resolve "$id_host:443:127.0.0.1" "$issuer_url" 2>&1 | tail -n 20 >&2 || true
+  echo "--- curl by the public name" >&2
+  curl -sS -v --max-time 8 "$issuer_url" 2>&1 | tail -n 20 >&2 || true
+  echo "--- listeners on 443" >&2
+  ss -ltn 'sport = :443' >&2 || true
+  echo "--- containers" >&2
+  demo ps >&2 || true
+  echo "--- proxy log" >&2
+  demo logs --tail 40 demo-https >&2 || true
+  echo "Then rerun this script." >&2
+  exit 1
+fi
 if grep -q '^OPENCLUB_OIDC_CLIENT_SECRET=pending-' "$env_dir/.env"; then
   bash "$here/fetch-demo-client-secret.sh" --synthetic-only
 fi

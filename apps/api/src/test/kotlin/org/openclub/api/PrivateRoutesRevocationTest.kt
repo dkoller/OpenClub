@@ -1,5 +1,10 @@
 package org.openclub.api
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertAccount
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -63,16 +68,10 @@ class PrivateRoutesRevocationTest {
                 db.onDatabaseThread { tx ->
                     fun member(id: UUID, account: UUID?, role: String) {
                         if (account != null) {
-                            tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                            tx.execute(
-                                """INSERT INTO account_identities (id, account_id, issuer, subject)
-                                   VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                                UUID.randomUUID(), account, UUID.randomUUID().toString())
+                            tx.insertAccount(account)
+                            tx.insertIdentity(account, UUID.randomUUID().toString())
                         }
-                        tx.execute(
-                            """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth,
-                               email, phone, role) VALUES (?, ?, 'Synthetic', 'Person', DATE '1990-01-01',
-                               'person@example.invalid', '+41000000000', ?)""", id, account, role)
+                        tx.insertMember(id, "Synthetic", "Person", "DATE '1990-01-01'", accountId = account, email = "person@example.invalid", phone = "+41000000000", role = role)
                     }
                     tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, ?, ?)",
                         club, "Revocation matrix club", "revocation-matrix-$club")
@@ -110,8 +109,8 @@ class PrivateRoutesRevocationTest {
                 tx.execute("DELETE FROM members WHERE first_name = 'Denied' AND last_name = 'Person'")
                 tx.execute("DELETE FROM audit_events WHERE target_member_id = ?", erasable)
                 tx.execute("DELETE FROM members WHERE id IN (?, ?, ?)", holder, target, erasable)
-                tx.execute("DELETE FROM accounts WHERE id = ?", holderAccount)
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteAccounts(holderAccount)
+                tx.deleteClub(club)
             }
         }
         db.close()

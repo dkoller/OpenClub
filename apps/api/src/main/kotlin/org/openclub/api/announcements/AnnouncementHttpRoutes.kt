@@ -16,7 +16,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import org.jooq.impl.DSL
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.notifications.Notifier
 import org.openclub.api.auth.BrowserSessionOperations
@@ -85,10 +84,9 @@ internal fun Application.installAnnouncementHttpRoutes(
                     return@changing call.refuse(HttpStatusCode.BadRequest, "invalid")
                 }
                 // The email notification (OpenAPI 1.19.0) is queued in the same transaction as the announcement.
-                when (val result = database.onDatabaseThread { db -> db.transactionResult { c ->
-                    val tx = DSL.using(c)
-                    Announcements(tx).create(actor, team, content.title, content.body, content.showUntil)
-                        .also { if (it is Announcements.Created.Done) notifier.announcementPosted(tx, it.id) } } }) {
+                when (val result = database.onDatabaseThread {
+                    Announcements(it).createNotifying(actor, team, content.title, content.body, content.showUntil, notifier)
+                }) {
                     is Announcements.Created.Done -> call.respondText(buildJsonObject { put("id", result.id.toString()) }.toString(),
                         ContentType.Application.Json, HttpStatusCode.Created)
                     Announcements.Created.NotFound -> call.refuse(HttpStatusCode.NotFound, "not_found")

@@ -1,5 +1,16 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.testApp
+import org.openclub.api.support.sql
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -9,29 +20,21 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
-import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.*
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.auth.LogoutResult
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.module
 import java.util.UUID
-import org.openclub.api.checkContract
 
 /** Member list export and import (OpenAPI 1.13.0): editors only, audited, preview before commit, duplicates skipped. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -45,37 +48,25 @@ class MemberListHttpTest {
     private val memberOf = mutableMapOf<String, UUID>()
     private val archived = UUID.randomUUID()
     private val tag = "Csv" + UUID.randomUUID().toString().take(6)
-    private val sessions = object : BrowserSessionOperations {
-        override suspend fun read(handle: String?): ActiveSession? = accounts[handle]?.let { ActiveSession(it, csrf) }
-        override suspend fun logout(handle: String?, csrfToken: String?) = LogoutResult.UNAUTHENTICATED
-    }
+    private val sessions = FakeSessions(accounts, csrf)
 
-    private fun <T> sql(block: (DSLContext) -> T): T = runBlocking { requireNotNull(database).onDatabaseThread(block) }
+    private fun <T> sql(block: (DSLContext) -> T): T = database.sql(block)
     private fun count(query: String, vararg args: Any): Int = sql { (it.fetchValue(query, *args) as Number).toInt() }
 
     @BeforeAll
     fun fixture() {
-        val env = System.getenv()
-        assumeTrue(!env["DB_URL"].isNullOrBlank(), "Requires PostgreSQL")
-        database = requireNotNull(DatabaseRuntime.openIfConfigured(env))
+        database = openTestDatabase()
         sql { tx ->
-            tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'List HTTP Club', ?)", club, "list-http-$club")
+            tx.insertClub(club, "List HTTP Club", "list-http-$club")
             for (handle in listOf("editor", "plain")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                tx.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "list-$account")
+                tx.insertAccount(account, "list-$account")
                 memberOf[handle] = UUID.randomUUID().also {
-                    tx.execute(
-                        """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                           VALUES (?, ?, ?, ?, DATE '1980-01-01', 'l@example.invalid', '+41000000040')""", it, account, handle, tag)
+                    tx.insertMember(it, handle, tag, ADULT_BORN, accountId = account, email = "l@example.invalid", phone = "+41000000040")
                 }
             }
             tx.execute("INSERT INTO club_capability_grants (member_id, capability) VALUES (?, 'EDIT_MEMBERS')", memberOf.getValue("editor"))
-            tx.execute(
-                """INSERT INTO members (id, first_name, last_name, date_of_birth, email, phone, archived_at)
-                   VALUES (?, 'Archived', ?, DATE '1975-01-01', 'a@example.invalid', '+41000000041', now())""", archived, tag)
+            tx.insertMember(archived, "Archived", tag, "DATE '1975-01-01'", email = "a@example.invalid", phone = "+41000000041", archivedAt = "now()")
         }
     }
 
@@ -86,18 +77,15 @@ class MemberListHttpTest {
             db.onDatabaseThread { tx ->
                 tx.execute("DELETE FROM audit_events WHERE target_member_id IN (SELECT id FROM members WHERE last_name = ?)", tag)
                 tx.execute("DELETE FROM members WHERE last_name = ?", tag)
-                tx.execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", accounts.values.toTypedArray())
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteAccounts(accounts.values)
+                tx.deleteClub(club)
             }
         }
         db.close()
         database = null
     }
 
-    private fun app(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
-        application { checkContract(); module(sessions = sessions, cookiePolicy = cookies, publicOrigin = origin, database = requireNotNull(database)) }
-        block()
-    }
+    private fun app(block: suspend ApplicationTestBuilder.() -> Unit) = testApp(sessions, cookies, origin, database, block)
 
     private suspend fun ApplicationTestBuilder.export(handle: String?, query: String = "?lang=de", site: String? = null) =
         client.request("/api/v1/members/export.csv$query") {
@@ -133,7 +121,7 @@ class MemberListHttpTest {
             it.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "$tag U12 | Girls; B")
             it.execute("INSERT INTO member_team_assignments VALUES (?, ?)", team, memberOf.getValue("editor"))
         }
-        val response = try { export("editor") } finally { sql { it.execute("DELETE FROM teams WHERE id = ?", team) } }
+        val response = try { export("editor") } finally { sql { it.deleteTeams(team) } }
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals("no-store", response.headers[HttpHeaders.CacheControl])
         assertEquals("nosniff", response.headers["X-Content-Type-Options"])
@@ -221,7 +209,7 @@ class MemberListHttpTest {
             assertEquals(0, count("""SELECT COUNT(*) FROM member_team_assignments a JOIN members m ON m.id = a.member_id
                                      WHERE m.first_name = 'Free' AND m.last_name = ?""", tag))
         } finally {
-            sql { it.execute("DELETE FROM teams WHERE id = ?", team) }
+            sql { it.deleteTeams(team) }
         }
     }
 }

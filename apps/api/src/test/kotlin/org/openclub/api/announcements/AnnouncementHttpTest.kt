@@ -1,5 +1,16 @@
 package org.openclub.api.announcements
 
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.testApp
+import org.openclub.api.support.sql
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -9,7 +20,6 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
-import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -20,18 +30,12 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.*
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.auth.LogoutResult
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.module
 import java.util.UUID
-import org.openclub.api.checkContract
 
 /** Announcements (OpenAPI 1.14.0): who posts where, and who sees what. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -47,38 +51,28 @@ class AnnouncementHttpTest {
     private val teamB = UUID.randomUUID()
     private val kid = UUID.randomUUID()
     private val tag = "Ann" + UUID.randomUUID().toString().take(6)
-    private val sessions = object : BrowserSessionOperations {
-        override suspend fun read(handle: String?): ActiveSession? = accounts[handle]?.let { ActiveSession(it, csrf) }
-        override suspend fun logout(handle: String?, csrfToken: String?) = LogoutResult.UNAUTHENTICATED
-    }
+    private val sessions = FakeSessions(accounts, csrf)
 
-    private fun <T> sql(block: (DSLContext) -> T): T = runBlocking { requireNotNull(database).onDatabaseThread(block) }
+    private fun <T> sql(block: (DSLContext) -> T): T = database.sql(block)
 
     @BeforeAll
     fun fixture() {
-        val env = System.getenv()
-        assumeTrue(!env["DB_URL"].isNullOrBlank(), "Requires PostgreSQL")
-        database = requireNotNull(DatabaseRuntime.openIfConfigured(env))
+        database = openTestDatabase()
         sql { tx ->
-            tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Announcement HTTP Club', ?)", club, "announcement-http-$club")
+            tx.insertClub(club, "Announcement HTTP Club", "announcement-http-$club")
             tx.execute("INSERT INTO teams (id, name) VALUES (?, ?), (?, ?)", teamA, "$tag A", teamB, "$tag B")
             for (handle in listOf("board", "coach", "player", "guardian", "plain", "stranger")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                tx.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "ann-$account")
+                tx.insertAccount(account, "ann-$account")
                 if (handle == "stranger") continue
                 memberOf[handle] = UUID.randomUUID().also {
-                    tx.execute(
-                        """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                           VALUES (?, ?, ?, ?, DATE '1980-01-01', 'n@example.invalid', '+41000000050')""", it, account, handle, tag)
+                    tx.insertMember(it, handle, tag, ADULT_BORN, accountId = account, email = "n@example.invalid", phone = "+41000000050")
                 }
             }
             tx.execute("INSERT INTO club_capability_grants (member_id, capability) VALUES (?, 'POST_ANNOUNCEMENTS')", memberOf.getValue("board"))
             tx.execute("INSERT INTO team_capability_grants (team_id, member_id, capability) VALUES (?, ?, 'MANAGE_TEAMS')", teamA, memberOf.getValue("coach"))
             tx.execute("INSERT INTO member_team_assignments VALUES (?, ?)", teamA, memberOf.getValue("player"))
-            tx.execute("INSERT INTO members (id, first_name, last_name, date_of_birth) VALUES (?, 'Kiddo', ?, DATE '2016-02-03')", kid, tag)
+            tx.insertMember(kid, "Kiddo", tag, "DATE '2016-02-03'")
             tx.execute("INSERT INTO member_team_assignments VALUES (?, ?)", teamB, kid)
             tx.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)", kid, memberOf.getValue("guardian"))
         }
@@ -90,20 +84,17 @@ class AnnouncementHttpTest {
         runBlocking {
             db.onDatabaseThread { tx ->
                 tx.execute("DELETE FROM announcements WHERE title LIKE ?", "$tag%")
-                tx.execute("DELETE FROM teams WHERE id IN (?, ?)", teamA, teamB)
+                tx.deleteTeams(teamA, teamB)
                 tx.execute("DELETE FROM members WHERE last_name = ?", tag)
-                tx.execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", accounts.values.toTypedArray())
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteAccounts(accounts.values)
+                tx.deleteClub(club)
             }
         }
         db.close()
         database = null
     }
 
-    private fun app(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
-        application { checkContract(); module(sessions = sessions, cookiePolicy = cookies, publicOrigin = origin, database = requireNotNull(database)) }
-        block()
-    }
+    private fun app(block: suspend ApplicationTestBuilder.() -> Unit) = testApp(sessions, cookies, origin, database, block)
 
     private suspend fun ApplicationTestBuilder.send(
         method: HttpMethod, path: String, handle: String?, body: String? = null,

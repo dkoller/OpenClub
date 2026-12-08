@@ -22,7 +22,6 @@ import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.members.ActorSql
 import org.openclub.api.members.ClubCapabilityAccess
 import org.openclub.api.members.ClubCapabilityAccess.Capability
 import org.openclub.api.members.MemberDirectory
@@ -114,10 +113,7 @@ internal fun Application.installTeamMemberHttpRoutes(
             try {
                 val actor = call.actor(sessions, cookies) ?: return@post
                 if (!call.isSameOriginWrite(actor, origin)) return@post call.rejected(HttpStatusCode.Forbidden, "forbidden")
-                val mayManageSomeTeam = database.onDatabaseThread { db ->
-                    db.fetchOne("SELECT ${ActorSql.holdsTeamCapability(null, Capability.MANAGE_TEAMS)}", actor.accountId)
-                        ?.get(0, Boolean::class.java) == true
-                }
+                val mayManageSomeTeam = database.onDatabaseThread { TeamAssignments(it).mayManageSome(actor.accountId) }
                 if (!mayManageSomeTeam) return@post call.rejected(HttpStatusCode.Forbidden, "forbidden")
                 val (teamId, members, from) = try {
                     val team = UUID.fromString(call.parameters["teamId"])
@@ -167,11 +163,7 @@ private suspend fun ApplicationCall.changeAssignment(
         }
         // Holding MANAGE_TEAMS on at least one team (or club-wide) is required for any assignment,
         // so callers without it get 403 before their path parameters are validated.
-        val mayManageSomeTeam = database.onDatabaseThread { db ->
-            db.fetchOne(
-                "SELECT ${ActorSql.holdsTeamCapability(null, Capability.MANAGE_TEAMS)}", actor.accountId,
-            )?.get(0, Boolean::class.java) == true
-        }
+        val mayManageSomeTeam = database.onDatabaseThread { TeamAssignments(it).mayManageSome(actor.accountId) }
         if (!mayManageSomeTeam) {
             rejected(HttpStatusCode.Forbidden, "forbidden")
             return
@@ -182,17 +174,7 @@ private suspend fun ApplicationCall.changeAssignment(
             rejected(HttpStatusCode.BadRequest, "invalid")
             return
         }
-        val changed = database.onDatabaseThread { db ->
-            val access = ClubCapabilityAccess(db)
-            if (!access.hasForTeam(actor.accountId, teamId, ClubCapabilityAccess.Capability.MANAGE_TEAMS)) null
-            else {
-                val teams = TeamAssignments(db)
-                // A member the actor may not add to this team is refused like a missing right (decision 102).
-                if (assign && !teams.mayAdd(actor.accountId, memberId)) null
-                else if (assign) teams.assign(actor.accountId, teamId, memberId)
-                else teams.unassign(actor.accountId, teamId, memberId)
-            }
-        }
+        val changed = database.onDatabaseThread { TeamAssignments(it).change(actor.accountId, teamId, memberId, assign) }
         when (changed) {
             null -> rejected(HttpStatusCode.Forbidden, "forbidden")
             false -> rejected(if (assign) HttpStatusCode.Conflict else HttpStatusCode.NotFound,

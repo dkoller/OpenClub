@@ -1,5 +1,8 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.FakeSessions
 import io.ktor.client.request.delete
 import io.ktor.client.request.header
 import io.ktor.client.request.patch
@@ -18,10 +21,7 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.auth.LogoutResult
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.module
 import java.util.UUID
@@ -43,11 +43,7 @@ class ConcurrentLastManagerHttpTest {
     private val origin = "http://localhost:5173"
     private val csrf = "x".repeat(43)
     private val cookies = AuthCookiePolicy.localDevelopment()
-    private val sessions = object : BrowserSessionOperations {
-        override suspend fun read(handle: String?): ActiveSession? =
-            accounts[handle]?.let { ActiveSession(it, csrf) }
-        override suspend fun logout(handle: String?, csrfToken: String?) = LogoutResult.UNAUTHENTICATED
-    }
+    private val sessions = FakeSessions(accounts, csrf)
 
     @BeforeAll
     fun createFixture() {
@@ -66,11 +62,7 @@ class ConcurrentLastManagerHttpTest {
                             """INSERT INTO account_identities (id, account_id, issuer, subject)
                                VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
                             UUID.randomUUID(), accounts.getValue(handle), UUID.randomUUID().toString())
-                        tx.execute(
-                            """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth,
-                               email, phone, role) VALUES (?, ?, 'Synthetic', 'Person', DATE '1990-01-01',
-                               'person@example.invalid', '+41000000000', 'MEMBER')""",
-                            members.getValue(handle), accounts.getValue(handle))
+                        tx.insertMember(members.getValue(handle), "Synthetic", "Person", "DATE '1990-01-01'", accountId = accounts.getValue(handle), email = "person@example.invalid", phone = "+41000000000", role = "MEMBER")
                     }
                 }
             }
@@ -87,7 +79,7 @@ class ConcurrentLastManagerHttpTest {
             db.onDatabaseThread { tx ->
                 for (handle in handles) tx.execute("DELETE FROM members WHERE id = ?", members.getValue(handle))
                 for (handle in handles) tx.execute("DELETE FROM accounts WHERE id = ?", accounts.getValue(handle))
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteClub(club)
             }
         }
         db.close()

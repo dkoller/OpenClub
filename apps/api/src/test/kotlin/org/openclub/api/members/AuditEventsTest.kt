@@ -1,5 +1,13 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -47,15 +55,11 @@ class AuditEventsTest {
         Flyway.configure().dataSource(source).load().migrate()
         db = DSL.using(source, SQLDialect.POSTGRES)
         try {
-            db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Audit Club', ?)", club, "audit-$club")
-            db.execute("INSERT INTO accounts (id) VALUES (?), (?)", managerAccount, outsiderAccount)
-            db.execute(
-                """INSERT INTO account_identities (id, account_id, issuer, subject)
-                   VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), managerAccount, "audit-$managerAccount")
-            db.execute(
-                """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                   VALUES (?, ?, 'Audit', 'Manager', DATE '1990-01-01', 'm@example.invalid', '+41000000000', 'ADMIN')""",
-                manager, managerAccount)
+            db.insertClub(club, "Audit Club", "audit-$club")
+            db.insertAccount(managerAccount)
+            db.insertAccount(outsiderAccount)
+            db.insertIdentity(managerAccount, "audit-$managerAccount")
+            db.insertMember(manager, "Audit", "Manager", "DATE '1990-01-01'", accountId = managerAccount, email = "m@example.invalid", phone = "+41000000000", role = "ADMIN")
             db.execute("INSERT INTO club_capability_grants VALUES (?, 'EDIT_MEMBERS')", manager)
             db.execute("INSERT INTO club_capability_grants VALUES (?, 'MANAGE_PERMISSIONS')", manager)
             db.execute(
@@ -74,10 +78,10 @@ class AuditEventsTest {
         val ids = created + manager + target
         db.execute("DELETE FROM audit_events WHERE target_member_id = ANY(?::uuid[]) OR actor_account_id IN (?, ?)",
             ids.toTypedArray(), managerAccount, outsiderAccount)
-        db.execute("DELETE FROM teams WHERE id = ?", team)
-        db.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", ids.toTypedArray())
-        db.execute("DELETE FROM accounts WHERE id IN (?, ?)", managerAccount, outsiderAccount)
-        db.execute("DELETE FROM clubs WHERE id = ?", club)
+        db.deleteTeams(team)
+        db.deleteMembers(ids)
+        db.deleteAccounts(managerAccount, outsiderAccount)
+        db.deleteClub(club)
         source?.close()
         source = null
     }

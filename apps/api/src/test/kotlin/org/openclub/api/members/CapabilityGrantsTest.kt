@@ -1,5 +1,12 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertAccount
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -41,27 +48,15 @@ class CapabilityGrantsTest {
             val manageTeams = ClubCapabilityAccess.Capability.MANAGE_TEAMS
             val directory = ClubCapabilityAccess.Capability.VIEW_MEMBER_DIRECTORY
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "grants-" + club)
-                db.execute("INSERT INTO accounts (id) VALUES (?), (?)", account, outsider)
+                db.insertClub(club, "Synthetic", "grants-" + club)
+                db.insertAccount(account)
+                db.insertAccount(outsider)
                 for (linkedAccount in listOf(account, outsider)) {
-                    db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                        VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                        UUID.randomUUID(), linkedAccount, UUID.randomUUID().toString())
+                    db.insertIdentity(linkedAccount, UUID.randomUUID().toString())
                 }
-                db.execute("""INSERT INTO members
-                    (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                    VALUES (?, ?, 'First', 'Admin', DATE '1990-01-01',
-                            'first@example.invalid', '+41000000000', 'ADMIN')""",
-                    manager, account)
-                db.execute("""INSERT INTO members
-                    (id, first_name, last_name, date_of_birth, email, phone, role)
-                    VALUES (?, 'Second', 'Admin', DATE '1990-01-01',
-                            'second@example.invalid', '+41000000000', 'ADMIN')""", secondAdmin)
-                db.execute("""INSERT INTO members
-                    (id, first_name, last_name, date_of_birth, email, phone)
-                    VALUES (?, 'Regular', 'Member', DATE '1990-01-01',
-                            'member@example.invalid', '+41000000000')""", member)
+                db.insertMember(manager, "First", "Admin", "DATE '1990-01-01'", accountId = account, email = "first@example.invalid", phone = "+41000000000", role = "ADMIN")
+                db.insertMember(secondAdmin, "Second", "Admin", "DATE '1990-01-01'", email = "second@example.invalid", phone = "+41000000000", role = "ADMIN")
+                db.insertMember(member, "Regular", "Member", "DATE '1990-01-01'", email = "member@example.invalid", phone = "+41000000000")
                 db.execute("INSERT INTO teams (id, name) VALUES (?, 'Juniors'), (?, 'Adults')",
                     juniors, adults)
                 assertEquals(CapabilityGrants.Change.DENIED,
@@ -114,10 +109,10 @@ class CapabilityGrantsTest {
                 assertEquals(CapabilityGrants.Change.DENIED,
                     grants.grant(account, member, directory, clubScope))
             } finally {
-                db.execute("DELETE FROM teams WHERE id IN (?, ?)", juniors, adults)
+                db.deleteTeams(juniors, adults)
                 db.execute("DELETE FROM members WHERE id IN (?, ?, ?)", manager, secondAdmin, member)
-                db.execute("DELETE FROM accounts WHERE id IN (?, ?)", account, outsider)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteAccounts(account, outsider)
+                db.deleteClub(club)
             }
         }
     }
@@ -139,12 +134,9 @@ class CapabilityGrantsTest {
             val actor = UUID.randomUUID()
             val target = UUID.randomUUID()
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "race-grants-" + club)
-                db.execute("INSERT INTO accounts (id) VALUES (?)", actorAccount)
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                    VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), actorAccount, UUID.randomUUID().toString())
+                db.insertClub(club, "Synthetic", "race-grants-" + club)
+                db.insertAccount(actorAccount)
+                db.insertIdentity(actorAccount, UUID.randomUUID().toString())
                 for ((id, isAdmin) in listOf(actor to true, target to false)) {
                     db.execute("""INSERT INTO members
                         (id, account_id, first_name, last_name, date_of_birth,
@@ -185,8 +177,8 @@ class CapabilityGrantsTest {
                 }
             } finally {
                 db.execute("DELETE FROM members WHERE id IN (?, ?)", actor, target)
-                db.execute("DELETE FROM accounts WHERE id = ?", actorAccount)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteAccounts(actorAccount)
+                db.deleteClub(club)
             }
         }
     }
@@ -208,20 +200,14 @@ class CapabilityGrantsTest {
             val memberA = UUID.randomUUID()
             val memberB = UUID.randomUUID()
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "mutual-" + club)
-                db.execute("INSERT INTO accounts (id) VALUES (?), (?)", a, b)
+                db.insertClub(club, "Synthetic", "mutual-" + club)
+                db.insertAccount(a)
+                db.insertAccount(b)
                 for (linkedAccount in listOf(a, b)) {
-                    db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                        VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                        UUID.randomUUID(), linkedAccount, UUID.randomUUID().toString())
+                    db.insertIdentity(linkedAccount, UUID.randomUUID().toString())
                 }
                 for ((member, account) in listOf(memberA to a, memberB to b)) {
-                    db.execute("""INSERT INTO members
-                        (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                        VALUES (?, ?, 'Synthetic', 'Admin', DATE '1990-01-01',
-                                'synthetic@example.invalid', '+41000000000', 'ADMIN')""",
-                        member, account)
+                    db.insertMember(member, "Synthetic", "Admin", "DATE '1990-01-01'", accountId = account, email = "synthetic@example.invalid", phone = "+41000000000", role = "ADMIN")
                     db.execute("INSERT INTO club_capability_grants VALUES (?, 'MANAGE_PERMISSIONS')",
                         member)
                 }
@@ -253,8 +239,8 @@ class CapabilityGrantsTest {
                 }
             } finally {
                 db.execute("DELETE FROM members WHERE id IN (?, ?)", memberA, memberB)
-                db.execute("DELETE FROM accounts WHERE id IN (?, ?)", a, b)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteAccounts(a, b)
+                db.deleteClub(club)
             }
         }
     }

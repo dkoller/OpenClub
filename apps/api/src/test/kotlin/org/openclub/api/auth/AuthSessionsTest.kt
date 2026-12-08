@@ -1,5 +1,7 @@
 package org.openclub.api.auth
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.insertIdentity
 import org.openclub.api.database.*
 import org.openclub.api.members.*
 import org.openclub.api.*
@@ -38,14 +40,12 @@ class AuthSessionsTest {
                 "INSERT INTO accounts (id, display_name) VALUES (?, ?)",
                 accountId, "Synthetic session test person",
             )
-            db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                UUID.randomUUID(), accountId, "session-test-" + accountId)
+            db.insertIdentity(accountId, "session-test-" + accountId)
             try {
                 test(AuthSessions(db), db, accountId)
             } finally {
                 // FK ON DELETE CASCADE cleans up ONLY this test person's sessions.
-                db.execute("DELETE FROM accounts WHERE id = ?", accountId)
+                db.deleteAccounts(accountId)
             }
         }
     }
@@ -170,7 +170,7 @@ class AuthSessionsTest {
         assertNull(sessions.find(one.handle))
         assertNotNull(sessions.find(two.handle))
         val third = sessions.create(person)
-        db.execute("DELETE FROM accounts WHERE id = ?", person)
+        db.deleteAccounts(person)
         assertNull(sessions.find(third.handle))
         assertEquals(0L, db.fetchValue("SELECT COUNT(*) FROM auth_sessions WHERE account_id = ?", person))
     }

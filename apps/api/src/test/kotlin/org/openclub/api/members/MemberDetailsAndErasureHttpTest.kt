@@ -1,5 +1,15 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.testApp
+import org.openclub.api.support.sql
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -9,7 +19,6 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
-import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -22,18 +31,12 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.*
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.auth.LogoutResult
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.module
 import java.util.UUID
-import org.openclub.api.checkContract
 
 /**
  * Member detail read and erasure routes (OpenAPI 1.3.0): order of answers, which fields each caller sees,
@@ -50,35 +53,24 @@ class MemberDetailsAndErasureHttpTest {
     private val members = mutableListOf<UUID>()
     private val teams = mutableListOf<UUID>()
     private val handles = listOf("editor", "teamManager", "clubManager", "viewer", "directory", "plain")
-    private val sessions = object : BrowserSessionOperations {
-        override suspend fun read(handle: String?): ActiveSession? = accounts[handle]?.let { ActiveSession(it, csrf) }
-        override suspend fun logout(handle: String?, csrfToken: String?) = LogoutResult.UNAUTHENTICATED
-    }
+    private val sessions = FakeSessions(accounts, csrf)
     private lateinit var ownTeam: UUID
     private lateinit var otherTeam: UUID
 
-    private fun <T> sql(block: (DSLContext) -> T): T = runBlocking { requireNotNull(database).onDatabaseThread(block) }
+    private fun <T> sql(block: (DSLContext) -> T): T = database.sql(block)
 
     @BeforeAll
     fun fixture() {
-        val env = System.getenv()
-        assumeTrue(!env["DB_URL"].isNullOrBlank(), "Requires PostgreSQL")
-        database = requireNotNull(DatabaseRuntime.openIfConfigured(env))
+        database = openTestDatabase()
         sql { tx ->
-            tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Details HTTP Club', ?)", club, "details-http-$club")
+            tx.insertClub(club, "Details HTTP Club", "details-http-$club")
             val linked = mutableMapOf<String, UUID>()
             for (handle in handles) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                tx.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "details-$account")
+                tx.insertAccount(account, "details-$account")
                 linked[handle] = UUID.randomUUID().also {
                     members += it
-                    tx.execute(
-                        """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                           VALUES (?, ?, 'Http', 'Actor', DATE '1985-01-01', 'a@example.invalid', '+41000000000', ?)""",
-                        it, account, if (handle == "editor") "ADMIN" else "MEMBER")
+                    tx.insertMember(it, "Http", "Actor", "DATE '1985-01-01'", accountId = account, email = "a@example.invalid", phone = "+41000000000", role = if (handle == "editor") "ADMIN" else "MEMBER")
                 }
             }
             ownTeam = UUID.randomUUID().also { teams += it }
@@ -101,10 +93,10 @@ class MemberDetailsAndErasureHttpTest {
         runBlocking {
             db.onDatabaseThread { tx ->
                 tx.execute("DELETE FROM audit_events WHERE target_member_id = ANY(?::uuid[])", members.toTypedArray())
-                tx.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", members.toTypedArray())
+                tx.deleteMembers(members)
                 tx.execute("DELETE FROM teams WHERE id = ANY(?::uuid[])", teams.toTypedArray())
-                tx.execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", accounts.values.toTypedArray())
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteAccounts(accounts.values)
+                tx.deleteClub(club)
             }
         }
         db.close()
@@ -129,10 +121,7 @@ class MemberDetailsAndErasureHttpTest {
             AND target_member_id = ? AND actor_account_id = ?""", member, accounts.getValue(actor)) as Number).toInt()
     }
 
-    private fun app(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
-        application { checkContract(); module(sessions = sessions, cookiePolicy = cookies, publicOrigin = origin, database = requireNotNull(database)) }
-        block()
-    }
+    private fun app(block: suspend ApplicationTestBuilder.() -> Unit) = testApp(sessions, cookies, origin, database, block)
 
     private suspend fun ApplicationTestBuilder.send(
         method: HttpMethod, path: String, handle: String?, body: String? = null,
@@ -279,12 +268,9 @@ class MemberDetailsAndErasureHttpTest {
         val parent = UUID.randomUUID().also { members += it }
         val parentAccount = UUID.randomUUID().also { accounts["parent"] = it }
         sql { tx ->
-            tx.execute("INSERT INTO accounts (id) VALUES (?)", parentAccount)
-            tx.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                          VALUES (?, ?, 'Paula', 'Parent', DATE '1984-04-04', 'paula@example.invalid', '+41790000004')""",
-                parent, parentAccount)
-            tx.execute("""INSERT INTO members (id, first_name, last_name, date_of_birth)
-                          VALUES (?, 'Kim', 'Kid', CURRENT_DATE - INTERVAL '9 years')""", child)
+            tx.insertAccount(parentAccount)
+            tx.insertMember(parent, "Paula", "Parent", "DATE '1984-04-04'", accountId = parentAccount, email = "paula@example.invalid", phone = "+41790000004")
+            tx.insertMember(child, "Kim", "Kid", "CURRENT_DATE - INTERVAL '9 years'")
             tx.execute("INSERT INTO member_team_assignments VALUES (?, ?)", ownTeam, child)
             tx.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)", child, parent)
         }

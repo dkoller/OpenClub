@@ -2,6 +2,8 @@ package org.openclub.api.announcements
 
 import org.jooq.DSLContext
 import org.jooq.exception.DataAccessException
+import org.jooq.impl.DSL
+import org.openclub.api.notifications.Notifier
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.AgeSql
 import org.openclub.api.members.ClubCapabilityAccess.Capability
@@ -91,6 +93,14 @@ internal class Announcements(private val database: DSLContext) {
 
     /** Club-wide holders may learn that a team or announcement does not exist; team-scoped ones get 403 instead. */
     private fun clubWide(actor: UUID): Boolean = ActorSql.holdsClubWide(database, actor, Capability.MANAGE_TEAMS, Capability.POST_ANNOUNCEMENTS)
+
+    /** [create], with the email notification (OpenAPI 1.19.0) queued in the same transaction. */
+    fun createNotifying(actor: UUID, teamId: UUID?, title: String, body: String, showUntil: LocalDate, notifier: Notifier): Created =
+        database.transactionResult { configuration ->
+            val tx = DSL.using(configuration)
+            Announcements(tx).create(actor, teamId, title, body, showUntil)
+                .also { if (it is Created.Done) notifier.announcementPosted(tx, it.id) }
+        }
 
     fun create(actor: UUID, teamId: UUID?, title: String, body: String, showUntil: LocalDate): Created {
         if (teamId != null && database.fetchOne("SELECT 1 FROM teams WHERE id = ?", teamId) == null) {

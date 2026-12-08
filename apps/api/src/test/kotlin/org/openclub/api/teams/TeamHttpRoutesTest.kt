@@ -1,5 +1,12 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.FakeSessions
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.delete
@@ -19,10 +26,7 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.openclub.api.module
-import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.auth.LogoutResult
 import org.openclub.api.database.DatabaseRuntime
 import java.util.UUID
 import org.openclub.api.checkContract
@@ -42,21 +46,19 @@ class TeamHttpRoutesTest {
         val secret = UUID.randomUUID()
         var created: UUID? = null
         val cookiePolicy = AuthCookiePolicy.localDevelopment()
-        val sessions = object : BrowserSessionOperations {
-            override suspend fun read(handle: String?): ActiveSession? = when (handle) {
-                "viewer" -> ActiveSession(viewerAccount, "x".repeat(43))
-                "outsider" -> ActiveSession(outsiderAccount, "x".repeat(43))
-                else -> null
-            }
-            override suspend fun logout(handle: String?, csrfToken: String?) =
-                LogoutResult.UNAUTHENTICATED
+        val sessions = FakeSessions("x".repeat(43)) { handle ->
+        when (handle) {
+            "viewer" -> viewerAccount
+            "outsider" -> outsiderAccount
+            else -> null
         }
+    }
         try {
             runBlocking {
                 database.onDatabaseThread { db ->
-                    db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                        club, "teams-http-" + club)
-                    db.execute("INSERT INTO accounts (id) VALUES (?), (?)", viewerAccount, outsiderAccount)
+                    db.insertClub(club, "Synthetic", "teams-http-" + club)
+                    db.insertAccount(viewerAccount)
+                    db.insertAccount(outsiderAccount)
                     db.execute(
                         """INSERT INTO members (id, account_id, first_name, last_name,
                            date_of_birth, email, phone) VALUES
@@ -66,9 +68,7 @@ class TeamHttpRoutesTest {
                              'outsider@example.invalid', '+41000000000')""",
                         viewer, viewerAccount, outsider, outsiderAccount,
                     )
-                    db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                        VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                        UUID.randomUUID(), viewerAccount, "teams-http-" + viewerAccount)
+                    db.insertIdentity(viewerAccount, "teams-http-" + viewerAccount)
                     db.execute("INSERT INTO teams (id, name) VALUES (?, 'Scoped Team'), (?, 'Hidden Team')",
                         visible, secret)
                     db.execute("""INSERT INTO team_capability_grants (member_id, team_id, capability)
@@ -200,9 +200,7 @@ class TeamHttpRoutesTest {
                 assertEquals(HttpStatusCode.Forbidden, rename("viewer", visible, "Revoked").status)
                 runBlocking {
                     database.onDatabaseThread { db ->
-                        db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                            VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                            UUID.randomUUID(), viewerAccount, "teams-restored-" + viewerAccount)
+                        db.insertIdentity(viewerAccount, "teams-restored-" + viewerAccount)
                     }
                 }
                 // Deletion removes the team and its assignments, never a member.
@@ -262,11 +260,11 @@ class TeamHttpRoutesTest {
         } finally {
             runBlocking {
                 database.onDatabaseThread { db ->
-                    created?.let { db.execute("DELETE FROM teams WHERE id = ?", it) }
-                    db.execute("DELETE FROM teams WHERE id IN (?, ?)", visible, secret)
+                    created?.let { db.deleteTeams(it) }
+                    db.deleteTeams(visible, secret)
                     db.execute("DELETE FROM members WHERE id IN (?, ?)", viewer, outsider)
-                    db.execute("DELETE FROM accounts WHERE id IN (?, ?)", viewerAccount, outsiderAccount)
-                    db.execute("DELETE FROM clubs WHERE id = ?", club)
+                    db.deleteAccounts(viewerAccount, outsiderAccount)
+                    db.deleteClub(club)
                 }
             }
             database.close()

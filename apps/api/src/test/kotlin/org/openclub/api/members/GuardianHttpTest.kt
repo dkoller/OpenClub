@@ -1,5 +1,16 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.testApp
+import org.openclub.api.support.sql
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -9,7 +20,6 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
-import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -19,18 +29,12 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.*
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.auth.LogoutResult
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.module
 import java.util.UUID
-import org.openclub.api.checkContract
 
 /** Guardian routes (OpenAPI 1.6.0): editors manage guardianships, guardians reach only their own minors. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -44,33 +48,22 @@ class GuardianHttpTest {
     private val memberOf = mutableMapOf<String, UUID>()
     private val members = mutableListOf<UUID>()
     private val handles = listOf("editor", "g1", "g2", "g3", "g4", "plain")
-    private val sessions = object : BrowserSessionOperations {
-        override suspend fun read(handle: String?): ActiveSession? = accounts[handle]?.let { ActiveSession(it, csrf) }
-        override suspend fun logout(handle: String?, csrfToken: String?) = LogoutResult.UNAUTHENTICATED
-    }
+    private val sessions = FakeSessions(accounts, csrf)
 
-    private fun <T> sql(block: (DSLContext) -> T): T = runBlocking { requireNotNull(database).onDatabaseThread(block) }
+    private fun <T> sql(block: (DSLContext) -> T): T = database.sql(block)
     private fun count(query: String, vararg args: Any): Int = sql { (it.fetchValue(query, *args) as Number).toInt() }
 
     @BeforeAll
     fun fixture() {
-        val env = System.getenv()
-        assumeTrue(!env["DB_URL"].isNullOrBlank(), "Requires PostgreSQL")
-        database = requireNotNull(DatabaseRuntime.openIfConfigured(env))
+        database = openTestDatabase()
         sql { tx ->
-            tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Guardian HTTP Club', ?)", club, "guardian-http-$club")
+            tx.insertClub(club, "Guardian HTTP Club", "guardian-http-$club")
             for (handle in handles) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                tx.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "guardian-$account")
+                tx.insertAccount(account, "guardian-$account")
                 memberOf[handle] = UUID.randomUUID().also {
                     members += it
-                    tx.execute(
-                        """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                           VALUES (?, ?, ?, 'Adult', DATE '1980-01-01', 'a@example.invalid', '+41000000000', ?)""",
-                        it, account, handle, if (handle == "editor") "ADMIN" else "MEMBER")
+                    tx.insertMember(it, handle, "Adult", ADULT_BORN, accountId = account, email = "a@example.invalid", phone = "+41000000000", role = if (handle == "editor") "ADMIN" else "MEMBER")
                 }
             }
             tx.execute("INSERT INTO club_capability_grants VALUES (?, 'EDIT_MEMBERS')", memberOf.getValue("editor"))
@@ -83,10 +76,10 @@ class GuardianHttpTest {
         runBlocking {
             db.onDatabaseThread { tx ->
                 tx.execute("DELETE FROM audit_events WHERE target_member_id = ANY(?::uuid[])", members.toTypedArray())
-                tx.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", members.toTypedArray())
+                tx.deleteMembers(members)
                 tx.execute("DELETE FROM teams WHERE name LIKE 'Guardian test %'")
-                tx.execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", accounts.values.toTypedArray())
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteAccounts(accounts.values)
+                tx.deleteClub(club)
             }
         }
         db.close()
@@ -102,10 +95,7 @@ class GuardianHttpTest {
         it.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)", minor, memberOf.getValue(guardian))
     }
 
-    private fun app(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
-        application { checkContract(); module(sessions = sessions, cookiePolicy = cookies, publicOrigin = origin, database = requireNotNull(database)) }
-        block()
-    }
+    private fun app(block: suspend ApplicationTestBuilder.() -> Unit) = testApp(sessions, cookies, origin, database, block)
 
     private suspend fun ApplicationTestBuilder.send(
         method: HttpMethod, path: String, handle: String?, body: String? = null,
@@ -178,8 +168,7 @@ class GuardianHttpTest {
 
         assertEquals(HttpStatusCode.Conflict, add(kid, "g1").status, "already a guardian")
         val unlinkedAdult = UUID.randomUUID().also { members += it }
-        sql { it.execute("""INSERT INTO members (id, first_name, last_name, date_of_birth, email, phone)
-            VALUES (?, 'Unlinked', 'Adult', DATE '1980-01-01', 'u@example.invalid', '+41000000001')""", unlinkedAdult) }
+        sql { it.insertMember(unlinkedAdult, "Unlinked", "Adult", ADULT_BORN, email = "u@example.invalid", phone = "+41000000001") }
         val otherKid = minor("Other")
         for ((label, guardian) in listOf("unlinked adult" to unlinkedAdult, "a minor" to otherKid, "the minor itself" to kid)) {
             assertEquals(HttpStatusCode.Conflict, send(HttpMethod.Post, guardians(kid), "editor",
@@ -296,12 +285,8 @@ class GuardianHttpTest {
         val youngAccount = UUID.randomUUID().also { accounts["young"] = it }
         val young = UUID.randomUUID().also { members += it; memberOf["young"] = it }
         sql { tx ->
-            tx.execute("INSERT INTO accounts (id) VALUES (?)", youngAccount)
-            tx.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                          VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), youngAccount, "guardian-$youngAccount")
-            tx.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                          VALUES (?, ?, 'Young', 'Adult', CURRENT_DATE - INTERVAL '19 years', 'y@example.invalid', '+41000000004')""",
-                young, youngAccount)
+            tx.insertAccount(youngAccount, "guardian-$youngAccount")
+            tx.insertMember(young, "Young", "Adult", "CURRENT_DATE - INTERVAL '19 years'", accountId = youngAccount, email = "y@example.invalid", phone = "+41000000004")
         }
         val sibling = minor("Sibling")
         link(sibling, "young")

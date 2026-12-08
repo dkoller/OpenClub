@@ -16,11 +16,11 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import org.jooq.exception.DataAccessException
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.database.rejectedTheData
+import org.openclub.api.database.DataRefusedException
+import org.openclub.api.database.onDatabaseThreadRefusingBadData
 import org.openclub.api.members.ClubCapabilityAccess.Capability
 import org.openclub.api.readBounded
 import java.time.LocalDate
@@ -79,12 +79,11 @@ internal fun Application.installMemberListHttpRoutes(
                     return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
                 }
                 val result = try {
-                    database.onDatabaseThread { MemberListTransfer(it).importRows(actor.accountId, table, commit) }
+                    database.onDatabaseThreadRefusingBadData { MemberListTransfer(it).importRows(actor.accountId, table, commit) }
                 } catch (_: IllegalArgumentException) {
                     return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
-                } catch (failure: DataAccessException) {
-                    if (failure.rejectedTheData()) return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
-                    throw failure
+                } catch (_: DataRefusedException) {
+                    return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
                 } ?: return@guarded call.refuse(HttpStatusCode.Forbidden, "forbidden")
                 call.respondJson(buildJsonObject {
                     put("rows", buildJsonArray {
