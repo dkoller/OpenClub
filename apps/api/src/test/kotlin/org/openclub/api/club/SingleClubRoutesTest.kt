@@ -1,5 +1,7 @@
 package org.openclub.api.club
 
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertAccount
 import io.ktor.client.request.get
 import io.ktor.client.request.patch
 import io.ktor.client.request.setBody
@@ -187,9 +189,8 @@ class SingleClubRoutesTest {
         try {
             runBlocking {
                 database.onDatabaseThread { db ->
-                    db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Original', ?)",
-                        club, "profile-" + club)
-                    db.execute("INSERT INTO accounts (id) VALUES (?)", account)
+                    db.insertClub(club, "Original", "profile-" + club)
+                    db.insertAccount(account)
                     db.execute("""INSERT INTO members (id, account_id, first_name, last_name,
                         date_of_birth, email, phone, role) VALUES
                         (?, ?, 'Synthetic', 'Administrator', DATE '1990-01-01',

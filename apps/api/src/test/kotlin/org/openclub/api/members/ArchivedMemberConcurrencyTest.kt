@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -30,8 +31,7 @@ class ArchivedMemberConcurrencyTest {
             val db = DSL.using(source, SQLDialect.POSTGRES)
             val club = UUID.randomUUID()
             val member = UUID.randomUUID()
-            db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                club, "archival-race-" + club)
+            db.insertClub(club, "Synthetic", "archival-race-" + club)
             try {
                 db.execute(
                     """INSERT INTO members (id, first_name, last_name, date_of_birth, email, phone)

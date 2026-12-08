@@ -1,5 +1,7 @@
 package org.openclub.api.club
 
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertAccount
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -9,7 +11,6 @@ import org.jooq.impl.DSL
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
@@ -37,7 +38,8 @@ class FirstClubBootstrapTest {
                 LocalDate.of(1990, 1, 1), "sample@example.invalid", "+41000000000",
             )
             try {
-                db.execute("INSERT INTO accounts (id) VALUES (?), (?)", account, other)
+                db.insertAccount(account)
+                db.insertAccount(other)
                 val bootstrap = FirstClubBootstrap(db)
                 assertThrows(IllegalStateException::class.java) { bootstrap.create(input) }
                 assertEquals(0, db.fetchCount(DSL.table("clubs")))
@@ -63,10 +65,7 @@ class FirstClubBootstrapTest {
                 assertEquals("CLUB_BOOTSTRAPPED", events[0].get(0))
                 assertNull(events[0].get(1), "an operator command has no browser-session actor")
                 assertThrows(DataAccessException::class.java) {
-                    db.execute(
-                        "INSERT INTO clubs (id, name, slug) VALUES (?, 'Second', ?)",
-                        UUID.randomUUID(), "second-" + UUID.randomUUID(),
-                    )
+                    db.insertClub(UUID.randomUUID(), "Second", "second-" + UUID.randomUUID())
                 }
                 assertEquals(1, db.fetchCount(DSL.table("members")))
                 assertEquals(8, db.fetchCount(DSL.table("club_capability_grants")))
@@ -112,7 +111,7 @@ class FirstClubBootstrapTest {
                 "test@example.invalid", "+41000000000",
             )
             try {
-                db.execute("INSERT INTO accounts (id) VALUES (?)", account)
+                db.insertAccount(account)
                 db.execute(
                     "INSERT INTO account_identities (id, account_id, issuer, subject) VALUES (?, ?, ?, ?)",
                     identity, account, "https://issuer.example.invalid", "subject-" + account,

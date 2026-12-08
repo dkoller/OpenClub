@@ -1,5 +1,8 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -49,10 +52,10 @@ class MemberInvitationsTest {
         })
         Flyway.configure().dataSource(source).load().migrate()
         db = DSL.using(source, SQLDialect.POSTGRES)
-        db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Invitation Club', ?)", club, "invite-$club")
+        db.insertClub(club, "Invitation Club", "invite-$club")
         for ((account, member, role) in listOf(Triple(editorAccount, editor, "ADMIN"), Triple(managerAccount, manager, "ADMIN"),
             Triple(outsiderAccount, outsider, "MEMBER"))) {
-            db.execute("INSERT INTO accounts (id) VALUES (?)", account)
+            db.insertAccount(account)
             identity(account)
             db.execute(
                 """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
@@ -74,13 +77,11 @@ class MemberInvitationsTest {
         source = null
     }
 
-    private fun identity(account: UUID) = db.execute(
-        """INSERT INTO account_identities (id, account_id, issuer, subject)
-           VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "inv-$account")
+    private fun identity(account: UUID) = db.insertIdentity(account, "inv-$account")
 
     private fun newAccount(verified: Boolean = true): UUID = UUID.randomUUID().also {
         accounts += it
-        db.execute("INSERT INTO accounts (id) VALUES (?)", it)
+        db.insertAccount(it)
         if (verified) identity(it)
     }
 

@@ -1,5 +1,6 @@
 package org.openclub.api.auth
 
+import org.openclub.api.support.insertIdentity
 import org.openclub.api.database.*
 import org.openclub.api.members.*
 import org.openclub.api.*
@@ -38,9 +39,7 @@ class AuthSessionsTest {
                 "INSERT INTO accounts (id, display_name) VALUES (?, ?)",
                 accountId, "Synthetic session test person",
             )
-            db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                UUID.randomUUID(), accountId, "session-test-" + accountId)
+            db.insertIdentity(accountId, "session-test-" + accountId)
             try {
                 test(AuthSessions(db), db, accountId)
             } finally {

@@ -1,5 +1,7 @@
 package org.openclub.api.notifications
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.FakeSessions
 import org.openclub.api.support.sql
@@ -69,12 +71,10 @@ class PushHttpTest {
     fun fixture() {
         database = openTestDatabase()
         sql { db ->
-            db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Push Club', ?)", club, "push-$club")
+            db.insertClub(club, "Push Club", "push-$club")
             for (handle in listOf("phone", "other")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                              VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "push-$account")
+                db.insertAccount(account, "push-$account")
                 memberOf[handle] = UUID.randomUUID().also {
                     // A minor needs no email; push alone must be enough to receive notifications.
                     db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth)

@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -28,8 +29,7 @@ class ClubPolicyChangeTest {
             val teen = UUID.randomUUID()
             val player = UUID.randomUUID()
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "policy-" + club)
+                db.insertClub(club, "Synthetic", "policy-" + club)
                 val today = requireNotNull(db.fetchOne("SELECT CURRENT_DATE AS today")
                     ?.get("today", LocalDate::class.java))
                 db.execute("""INSERT INTO members (id, first_name, last_name, date_of_birth)
@@ -88,8 +88,7 @@ class ClubPolicyChangeTest {
             val club = UUID.randomUUID()
             val member = UUID.randomUUID()
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "policy-race-" + club)
+                db.insertClub(club, "Synthetic", "policy-race-" + club)
                 val today = requireNotNull(db.fetchOne("SELECT CURRENT_DATE AS today")
                     ?.get("today", LocalDate::class.java))
                 source.connection.use { inserting ->

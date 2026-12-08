@@ -1,5 +1,8 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.FakeSessions
 import org.openclub.api.support.sql
@@ -49,14 +52,12 @@ class MemberInvitationHttpTest {
     fun fixture() {
         database = openTestDatabase()
         sql { tx ->
-            tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Invitation HTTP Club', ?)", club, "invite-http-$club")
+            tx.insertClub(club, "Invitation HTTP Club", "invite-http-$club")
             for (handle in handles) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
+                tx.insertAccount(account)
                 // "stranger" has no verified identity at all.
-                if (handle != "stranger") tx.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "http-$account")
+                if (handle != "stranger") tx.insertIdentity(account, "http-$account")
             }
             fun linked(handle: String, role: String) = UUID.randomUUID().also {
                 members += it

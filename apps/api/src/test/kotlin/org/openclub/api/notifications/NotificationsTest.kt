@@ -1,5 +1,7 @@
 package org.openclub.api.notifications
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.testApp
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.FakeSessions
@@ -62,7 +64,7 @@ class NotificationsTest {
     fun fixture() {
         database = openTestDatabase()
         sql { db ->
-            db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Notify Club', ?)", club, "notify-$club")
+            db.insertClub(club, "Notify Club", "notify-$club")
             db.execute("INSERT INTO teams (id, name) VALUES (?, ?), (?, ?)",
                 team, "Notify A ${team.toString().take(8)}", otherTeam, "Notify B ${otherTeam.toString().take(8)}")
             // player: in the team, signed in. guardian: the kid's guardian, English. quiet: in the team, every
@@ -70,9 +72,7 @@ class NotificationsTest {
             for (handle in listOf("player", "guardian", "quiet", "unlinked", "outsider", "manager", "stranger")) {
                 val account = if (handle == "unlinked") null else UUID.randomUUID().also { accounts[handle] = it }
                 if (account != null) {
-                    db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                    db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                                  VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "notify-$account")
+                    db.insertAccount(account, "notify-$account")
                 }
                 if (handle == "stranger") continue
                 memberOf[handle] = UUID.randomUUID().also {

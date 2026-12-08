@@ -1,5 +1,8 @@
 package org.openclub.api.club
 
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertAccount
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -65,15 +68,12 @@ class AdminRecoveryTest {
             val sessionHash = "a".repeat(64)
             val input = AdminRecovery.Input(club, admin, old, replacement)
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "synthetic-" + club)
+                db.insertClub(club, "Synthetic", "synthetic-" + club)
                 for (account in listOf(old, replacement, unverified, occupied)) {
-                    db.execute("INSERT INTO accounts (id) VALUES (?)", account)
+                    db.insertAccount(account)
                 }
                 for (account in listOf(old, replacement, occupied)) {
-                    db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                        VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                        UUID.randomUUID(), account, "subject-" + account)
+                    db.insertIdentity(account, "subject-" + account)
                 }
                 db.execute("""INSERT INTO members
                     (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
@@ -168,13 +168,10 @@ class AdminRecoveryTest {
             val old = UUID.randomUUID()
             val replacements = listOf(UUID.randomUUID(), UUID.randomUUID())
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "synthetic-" + club)
+                db.insertClub(club, "Synthetic", "synthetic-" + club)
                 for (account in listOf(old) + replacements) {
-                    db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                    db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                        VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                        UUID.randomUUID(), account, "subject-" + account)
+                    db.insertAccount(account)
+                    db.insertIdentity(account, "subject-" + account)
                 }
                 db.execute("""INSERT INTO members
                     (id, account_id, first_name, last_name, date_of_birth, email, phone, role)

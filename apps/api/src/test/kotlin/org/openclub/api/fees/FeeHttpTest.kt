@@ -1,5 +1,7 @@
 package org.openclub.api.fees
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.FakeSessions
 import org.openclub.api.support.testApp
@@ -54,13 +56,10 @@ class FeeHttpTest {
     fun fixture() {
         database = openTestDatabase()
         sql { tx ->
-            tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Fee HTTP Club', ?)", club, "fee-http-$club")
+            tx.insertClub(club, "Fee HTTP Club", "fee-http-$club")
             for (handle in listOf("treasurer", "editor", "guardian", "plain", "stranger")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                tx.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "fee-$account")
+                tx.insertAccount(account, "fee-$account")
                 if (handle == "stranger") continue
                 memberOf[handle] = UUID.randomUUID().also {
                     tx.execute(

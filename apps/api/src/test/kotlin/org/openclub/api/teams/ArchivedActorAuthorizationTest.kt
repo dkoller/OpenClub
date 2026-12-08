@@ -1,5 +1,8 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertAccount
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -31,12 +34,9 @@ class ArchivedActorAuthorizationTest {
             val recipient = UUID.randomUUID()
             val team = UUID.randomUUID()
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "archived-actor-" + club)
-                db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                              VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), account, UUID.randomUUID().toString())
+                db.insertClub(club, "Synthetic", "archived-actor-" + club)
+                db.insertAccount(account)
+                db.insertIdentity(account, UUID.randomUUID().toString())
                 db.execute("""INSERT INTO members (id, account_id, first_name, last_name,
                     date_of_birth, email, phone, role)
                     VALUES (?, ?, 'Actor', 'Synthetic', DATE '1990-01-01',

@@ -1,5 +1,7 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.FakeSessions
 import org.openclub.api.support.testApp
@@ -61,17 +63,14 @@ class EventShiftHttpTest {
     fun fixture() {
         database = openTestDatabase()
         sql { tx ->
-            tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Shift HTTP Club', ?)", club, "shift-http-$club")
+            tx.insertClub(club, "Shift HTTP Club", "shift-http-$club")
             tx.execute("INSERT INTO teams (id, name) VALUES (?, ?), (?, ?)",
                 teamA, "Shift test A ${teamA.toString().take(8)}", teamB, "Shift test B ${teamB.toString().take(8)}")
             // teamManager manages A; viewer views A; player and second play in A; guardian's kid plays in A;
             // outsider plays in B only; plain is a member without a team; stranger has no member record.
             for (handle in listOf("clubManager", "teamManager", "viewer", "player", "second", "guardian", "outsider", "plain", "stranger")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                tx.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "shift-$account")
+                tx.insertAccount(account, "shift-$account")
                 if (handle == "stranger") continue
                 memberOf[handle] = UUID.randomUUID().also {
                     tx.execute(

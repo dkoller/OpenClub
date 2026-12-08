@@ -1,5 +1,7 @@
 package org.openclub.api.venues
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.FakeSessions
 import org.openclub.api.support.testApp
 import org.openclub.api.support.sql
@@ -67,14 +69,12 @@ class VenueHttpTest {
         assumeTrue(!env["DB_URL"].isNullOrBlank(), "Requires PostgreSQL")
         database = requireNotNull(DatabaseRuntime.openIfConfigured(env))
         sql { db ->
-            db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Venue Club', ?)", club, "venue-$club")
+            db.insertClub(club, "Venue Club", "venue-$club")
             db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "Venue A ${team.toString().take(8)}")
             db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", otherTeam, "Venue B ${otherTeam.toString().take(8)}")
             for (handle in listOf("keeper", "coach", "rival", "member")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                              VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "venue-$account")
+                db.insertAccount(account, "venue-$account")
                 memberOf[handle] = UUID.randomUUID().also {
                     db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
                                   VALUES (?, ?, ?, 'Venue', DATE '1980-01-01', 'v@example.invalid', '+41000000100')""", it, account, handle)

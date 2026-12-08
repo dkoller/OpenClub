@@ -1,5 +1,7 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.testApp
 import org.openclub.api.support.sql
@@ -55,13 +57,10 @@ class ArchivedMemberSearchHttpTest {
     fun fixture() {
         database = openTestDatabase()
         sql { tx ->
-            tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Archived HTTP Club', ?)", club, "archived-http-$club")
+            tx.insertClub(club, "Archived HTTP Club", "archived-http-$club")
             for (handle in handles) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                tx.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "archived-$account")
+                tx.insertAccount(account, "archived-$account")
                 val member = UUID.randomUUID().also { members += it }
                 tx.execute(
                     """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)

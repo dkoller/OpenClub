@@ -1,5 +1,8 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -40,12 +43,11 @@ class MemberErasureTest {
         })
         Flyway.configure().dataSource(source).load().migrate()
         db = DSL.using(source, SQLDialect.POSTGRES)
-        db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Erasure Club', ?)", club, "erasure-$club")
-        db.execute("INSERT INTO accounts (id) VALUES (?), (?)", editorAccount, plainAccount)
+        db.insertClub(club, "Erasure Club", "erasure-$club")
+        db.insertAccount(editorAccount)
+        db.insertAccount(plainAccount)
         for ((account, member) in listOf(editorAccount to editor, plainAccount to plain)) {
-            db.execute(
-                """INSERT INTO account_identities (id, account_id, issuer, subject)
-                   VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "erase-$account")
+            db.insertIdentity(account, "erase-$account")
             db.execute(
                 """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
                    VALUES (?, ?, 'Erasure', 'Actor', DATE '1990-01-01', 'a@example.invalid', '+41000000000')""", member, account)
@@ -128,9 +130,7 @@ class MemberErasureTest {
         try {
             assertEquals(MemberErasure.Result.DENIED, erasure.erase(editorAccount, archived, "Hans Beispiel"))
         } finally {
-            db.execute(
-                """INSERT INTO account_identities (id, account_id, issuer, subject)
-                   VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), editorAccount, "erase-again-$editorAccount")
+            db.insertIdentity(editorAccount, "erase-again-$editorAccount")
         }
         assertTrue(present(archived))
     }

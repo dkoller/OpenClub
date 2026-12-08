@@ -1,5 +1,8 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -31,14 +34,10 @@ class TeamMemberDirectoryTest {
             val firstTeam = UUID.randomUUID()
             val otherTeam = UUID.randomUUID()
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "roster-" + club)
-                db.execute("INSERT INTO accounts (id) VALUES (?), (?)", account, outsider)
-                db.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), account, "roster-" + account,
-                )
+                db.insertClub(club, "Synthetic", "roster-" + club)
+                db.insertAccount(account)
+                db.insertAccount(outsider)
+                db.insertIdentity(account, "roster-" + account)
                 db.execute(
                     """INSERT INTO members (id, account_id, first_name, last_name,
                          date_of_birth, email, phone)
@@ -111,11 +110,7 @@ class TeamMemberDirectoryTest {
                 // not only the separate route-level capability checks.
                 db.execute("DELETE FROM account_identities WHERE account_id = ?", account)
                 assertTrue(roster.list(account, otherTeam).members.isEmpty())
-                db.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), account, "roster-" + account,
-                )
+                db.insertIdentity(account, "roster-" + account)
                 assertEquals(listOf(targetB), roster.list(account, otherTeam)
                     .members.map { it.id })
                 db.execute("UPDATE members SET account_id = NULL WHERE id = ?", viewer)

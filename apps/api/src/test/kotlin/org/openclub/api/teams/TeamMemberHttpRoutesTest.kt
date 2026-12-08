@@ -1,5 +1,8 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertAccount
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -45,9 +48,8 @@ class TeamMemberHttpRoutesTest {
         try {
             runBlocking {
                 database.onDatabaseThread { db ->
-                    db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                        club, "team-members-" + club)
-                    db.execute("INSERT INTO accounts (id) VALUES (?)", account)
+                    db.insertClub(club, "Synthetic", "team-members-" + club)
+                    db.insertAccount(account)
                     db.execute(
                         """INSERT INTO members (id, account_id, first_name, last_name,
                            date_of_birth, email, phone) VALUES
@@ -58,9 +60,7 @@ class TeamMemberHttpRoutesTest {
                            date_of_birth, email, phone) VALUES
                            (?, 'Target', 'Synthetic', DATE '2000-01-01',
                             'target@example.invalid', '+41000000000')""", target)
-                    db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                        VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                        UUID.randomUUID(), account, "team-roster-" + account)
+                    db.insertIdentity(account, "team-roster-" + account)
                     db.execute("INSERT INTO teams (id, name) VALUES (?, 'Visible'), (?, 'Hidden')",
                         team, otherTeam)
                     db.execute("""INSERT INTO team_capability_grants (member_id, team_id, capability)
@@ -154,9 +154,7 @@ class TeamMemberHttpRoutesTest {
                 }.status)
                 runBlocking {
                     database.onDatabaseThread { db ->
-                        db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                            VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                            UUID.randomUUID(), account, "team-roster-restored-" + account)
+                        db.insertIdentity(account, "team-roster-restored-" + account)
                     }
                 }
                 runBlocking {

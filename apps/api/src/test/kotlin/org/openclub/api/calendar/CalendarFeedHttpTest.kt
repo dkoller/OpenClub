@@ -1,5 +1,7 @@
 package org.openclub.api.calendar
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.FakeSessions
 import org.openclub.api.support.testApp
@@ -49,16 +51,13 @@ class CalendarFeedHttpTest {
     fun fixture() {
         database = openTestDatabase()
         sql { tx ->
-            tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Calendar HTTP Club', ?)", club, "calendar-http-$club")
+            tx.insertClub(club, "Calendar HTTP Club", "calendar-http-$club")
             tx.execute("INSERT INTO teams (id, name) VALUES (?, ?), (?, ?)",
                 team, "Calendar A ${team.toString().take(8)}", otherTeam, "Calendar B ${otherTeam.toString().take(8)}")
             // "player" plays in A; "guardian" has a child in B; "other" has no team; "stranger" has no member record.
             for (handle in listOf("player", "guardian", "other", "stranger")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                tx.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "calendar-$account")
+                tx.insertAccount(account, "calendar-$account")
                 if (handle == "stranger") continue
                 memberOf[handle] = UUID.randomUUID().also {
                     tx.execute(

@@ -1,5 +1,8 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.patch
@@ -56,9 +59,9 @@ class MemberHttpRoutesTest {
         try {
             runBlocking {
                 database.onDatabaseThread { db ->
-                    db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                        club, "admin-" + club)
-                    db.execute("INSERT INTO accounts (id) VALUES (?), (?)", account, otherAccount)
+                    db.insertClub(club, "Synthetic", "admin-" + club)
+                    db.insertAccount(account)
+                    db.insertAccount(otherAccount)
                     db.execute(
                         """INSERT INTO members (id, account_id, first_name, last_name,
                            date_of_birth, email, phone, role) VALUES
@@ -68,9 +71,7 @@ class MemberHttpRoutesTest {
                            'outsider@example.invalid', '+41000000000', 'MEMBER')""",
                         admin, account, outsider, otherAccount,
                     )
-                    db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                        VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                        UUID.randomUUID(), account, "member-http-" + account)
+                    db.insertIdentity(account, "member-http-" + account)
                     db.execute(
                         """INSERT INTO club_capability_grants (member_id, capability) VALUES
                            (?, 'VIEW_MEMBER_DIRECTORY'), (?, 'EDIT_MEMBERS')""",

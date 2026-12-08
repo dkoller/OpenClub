@@ -1,5 +1,8 @@
 package org.openclub.api.club
 
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.FakeSessions
 import org.openclub.api.support.testApp
 import io.ktor.client.request.delete
@@ -27,10 +30,7 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.auth.LogoutResult
 import org.openclub.api.database.DatabaseRuntime
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory
@@ -70,16 +70,15 @@ class ClubLookHttpTest {
         val db = requireNotNull(DatabaseRuntime.openIfConfigured(env))
         database = db
         fun member(tx: DSLContext, id: UUID, account: UUID, role: String) {
-            tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-            tx.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, UUID.randomUUID().toString())
+            tx.insertAccount(account)
+            tx.insertIdentity(account, UUID.randomUUID().toString())
             tx.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
                 VALUES (?, ?, 'Synthetic', 'Person', DATE '1990-01-01', 'look@example.invalid', '+41000000000', ?)""",
                 id, account, role)
         }
         runBlocking {
             db.onDatabaseThread { tx ->
-                tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Look club', ?)", club, "look-$club")
+                tx.insertClub(club, "Look club", "look-$club")
                 member(tx, admin, adminAccount, "ADMIN")
                 member(tx, editor, editorAccount, "MEMBER")
                 tx.execute("INSERT INTO club_capability_grants VALUES (?, 'MANAGE_PERMISSIONS')", admin)

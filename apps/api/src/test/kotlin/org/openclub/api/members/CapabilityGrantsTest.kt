@@ -1,5 +1,8 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertAccount
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -41,13 +44,11 @@ class CapabilityGrantsTest {
             val manageTeams = ClubCapabilityAccess.Capability.MANAGE_TEAMS
             val directory = ClubCapabilityAccess.Capability.VIEW_MEMBER_DIRECTORY
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "grants-" + club)
-                db.execute("INSERT INTO accounts (id) VALUES (?), (?)", account, outsider)
+                db.insertClub(club, "Synthetic", "grants-" + club)
+                db.insertAccount(account)
+                db.insertAccount(outsider)
                 for (linkedAccount in listOf(account, outsider)) {
-                    db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                        VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                        UUID.randomUUID(), linkedAccount, UUID.randomUUID().toString())
+                    db.insertIdentity(linkedAccount, UUID.randomUUID().toString())
                 }
                 db.execute("""INSERT INTO members
                     (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
@@ -139,12 +140,9 @@ class CapabilityGrantsTest {
             val actor = UUID.randomUUID()
             val target = UUID.randomUUID()
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "race-grants-" + club)
-                db.execute("INSERT INTO accounts (id) VALUES (?)", actorAccount)
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                    VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), actorAccount, UUID.randomUUID().toString())
+                db.insertClub(club, "Synthetic", "race-grants-" + club)
+                db.insertAccount(actorAccount)
+                db.insertIdentity(actorAccount, UUID.randomUUID().toString())
                 for ((id, isAdmin) in listOf(actor to true, target to false)) {
                     db.execute("""INSERT INTO members
                         (id, account_id, first_name, last_name, date_of_birth,
@@ -208,13 +206,11 @@ class CapabilityGrantsTest {
             val memberA = UUID.randomUUID()
             val memberB = UUID.randomUUID()
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "mutual-" + club)
-                db.execute("INSERT INTO accounts (id) VALUES (?), (?)", a, b)
+                db.insertClub(club, "Synthetic", "mutual-" + club)
+                db.insertAccount(a)
+                db.insertAccount(b)
                 for (linkedAccount in listOf(a, b)) {
-                    db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                        VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                        UUID.randomUUID(), linkedAccount, UUID.randomUUID().toString())
+                    db.insertIdentity(linkedAccount, UUID.randomUUID().toString())
                 }
                 for ((member, account) in listOf(memberA to a, memberB to b)) {
                     db.execute("""INSERT INTO members

@@ -1,5 +1,7 @@
 package org.openclub.api.notifications
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.FakeSessions
 import org.openclub.api.support.testApp
@@ -47,12 +49,10 @@ class EmailFailureHttpTest {
     fun fixture() {
         database = openTestDatabase()
         sql { db ->
-            db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Mail Failure Club', ?)", club, "mail-failure-$club")
+            db.insertClub(club, "Mail Failure Club", "mail-failure-$club")
             for (handle in listOf("editor", "member")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                              VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "mail-failure-$account")
+                db.insertAccount(account, "mail-failure-$account")
                 memberOf[handle] = UUID.randomUUID().also {
                     db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
                                   VALUES (?, ?, ?, 'Mailer', DATE '1980-01-01', 'a@example.invalid', '+41000000000', ?)""",

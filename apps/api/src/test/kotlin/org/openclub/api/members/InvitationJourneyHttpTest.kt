@@ -1,5 +1,7 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.FakeSessions
 import org.openclub.api.support.sql
@@ -64,7 +66,7 @@ class InvitationJourneyHttpTest {
     fun fixture() {
         database = openTestDatabase()
         sql { tx ->
-            tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Journey Club', ?)", club, "journey-$club")
+            tx.insertClub(club, "Journey Club", "journey-$club")
             for (handle in listOf("editor", "plain", "parent", "linked-parent")) account(tx, handle)
             val editor = member(tx, "Edi", "Tor", "1980-01-01", "editor@journey.example.invalid", accounts.getValue("editor"), "ADMIN")
             member(tx, "Plain", "Member", "1981-01-01", "plain@journey.example.invalid", accounts.getValue("plain"))
@@ -94,9 +96,7 @@ class InvitationJourneyHttpTest {
 
     private fun account(tx: DSLContext, handle: String) = UUID.randomUUID().also { account ->
         accounts[handle] = account
-        tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-        tx.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                      VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "journey-$account")
+        tx.insertAccount(account, "journey-$account")
     }
 
     private fun member(

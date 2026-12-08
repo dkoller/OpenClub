@@ -1,5 +1,8 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -37,9 +40,9 @@ class MemberDirectoryTest {
             val teamA = UUID.randomUUID()
             val teamB = UUID.randomUUID()
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "directory-" + club)
-                db.execute("INSERT INTO accounts (id) VALUES (?), (?)", linked, outsider)
+                db.insertClub(club, "Synthetic", "directory-" + club)
+                db.insertAccount(linked)
+                db.insertAccount(outsider)
                 fixtures.forEachIndexed { index, (id, first, last) ->
                     db.execute(
                         """INSERT INTO members
@@ -57,9 +60,7 @@ class MemberDirectoryTest {
                     VALUES (?, 'VIEW_MEMBER_DIRECTORY')""", fixtures.first().first)
                 assertTrue(directory.search(linked).members.isEmpty(),
                     "A stored grant without verified OIDC identity must not reveal names")
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                    VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), linked, "directory-" + linked)
+                db.insertIdentity(linked, "directory-" + linked)
                 val first = directory.search(linked, limit = 2)
                 assertEquals(listOf("Amy", "Ben"), first.members.map { it.firstName })
                 assertNotNull(first.next)

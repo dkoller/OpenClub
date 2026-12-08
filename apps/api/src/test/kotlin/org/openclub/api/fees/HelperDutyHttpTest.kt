@@ -1,5 +1,6 @@
 package org.openclub.api.fees
 
+import org.openclub.api.support.insertAccount
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.FakeSessions
 import org.openclub.api.support.testApp
@@ -72,9 +73,7 @@ class HelperDutyHttpTest {
             db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "Duty ${team.toString().take(8)}")
             for (handle in listOf("treasurer", "player", "guardian", "outsider")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                              VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "duty-$account")
+                db.insertAccount(account, "duty-$account")
                 memberOf[handle] = UUID.randomUUID().also {
                     db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
                                   VALUES (?, ?, ?, 'Duty', DATE '1980-01-01', 'd@example.invalid', '+41000000120')""",

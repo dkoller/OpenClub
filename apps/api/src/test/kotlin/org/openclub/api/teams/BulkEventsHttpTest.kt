@@ -1,5 +1,7 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.testApp
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.FakeSessions
@@ -13,7 +15,6 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
-import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
@@ -31,14 +32,12 @@ import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.TestMethodOrder
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.module
 import org.openclub.api.notifications.MailConfig
 import org.openclub.api.notifications.Notifier
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.UUID
-import org.openclub.api.checkContract
 
 /** Changing several events at once (OpenAPI 1.29.0): rights for every team, the selection, the summary email. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -70,14 +69,12 @@ class BulkEventsHttpTest {
     fun fixture() {
         database = openTestDatabase()
         sql { db ->
-            db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Bulk Club', ?)", club, "bulk-$club")
+            db.insertClub(club, "Bulk Club", "bulk-$club")
             db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "Bulk ${team.toString().take(8)}")
             db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", otherTeam, "Elsewhere ${otherTeam.toString().take(8)}")
             for (handle in listOf("coach", "player", "viewer")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                              VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "bulk-$account")
+                db.insertAccount(account, "bulk-$account")
                 memberOf[handle] = UUID.randomUUID().also {
                     db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
                                   VALUES (?, ?, ?, 'Bulk', DATE '1980-01-01', 'b@example.invalid', '+41000000090')""", it, account, handle)

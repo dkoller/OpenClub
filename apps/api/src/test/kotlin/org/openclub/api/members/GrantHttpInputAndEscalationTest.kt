@@ -1,5 +1,8 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertAccount
 import org.openclub.api.support.FakeSessions
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.delete
@@ -23,10 +26,7 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.openclub.api.module
-import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.auth.LogoutResult
 import org.openclub.api.database.DatabaseRuntime
 import java.util.UUID
 import org.openclub.api.checkContract
@@ -68,11 +68,8 @@ class GrantHttpInputAndEscalationTest {
         database = db
         fun member(tx: DSLContext, id: UUID, account: UUID?, role: String, verified: Boolean) {
             if (account != null) {
-                tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                if (verified) tx.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), account, UUID.randomUUID().toString())
+                tx.insertAccount(account)
+                if (verified) tx.insertIdentity(account, UUID.randomUUID().toString())
             }
             tx.execute(
                 """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth,
@@ -82,8 +79,7 @@ class GrantHttpInputAndEscalationTest {
         try {
             runBlocking {
                 db.onDatabaseThread { tx ->
-                    tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                        club, "grant-input-$club")
+                    tx.insertClub(club, "Synthetic", "grant-input-$club")
                     member(tx, manager, managerAccount, "ADMIN", true)
                     member(tx, coach, coachAccount, "MEMBER", true)
                     member(tx, adminNoGrant, adminNoGrantAccount, "ADMIN", true)

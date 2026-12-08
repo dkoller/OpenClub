@@ -1,5 +1,7 @@
 package org.openclub.api.join
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.FakeSessions
 import org.openclub.api.support.testApp
@@ -56,13 +58,11 @@ class JoinRequestHttpTest {
     fun fixture() {
         database = openTestDatabase()
         sql { db ->
-            db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Join Club', ?)", club, "join-$club")
+            db.insertClub(club, "Join Club", "join-$club")
             db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "Join ${team.toString().take(8)}")
             for (handle in listOf("editor", "plain")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                              VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "join-$account")
+                db.insertAccount(account, "join-$account")
                 memberOf[handle] = UUID.randomUUID().also {
                     db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
                                   VALUES (?, ?, ?, 'Join', DATE '1980-01-01', 'j@example.invalid', '+41000000080')""", it, account, handle)

@@ -1,5 +1,7 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.testApp
 import org.openclub.api.support.FakeSessions
 import org.openclub.api.support.sql
@@ -12,7 +14,6 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
-import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -37,13 +38,11 @@ import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.TestMethodOrder
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.module
 import org.openclub.api.notifications.MailConfig
 import org.openclub.api.notifications.Notifier
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.UUID
-import org.openclub.api.checkContract
 import org.openclub.api.rfc3339
 
 /** Match squads (OpenAPI 1.28.0): who may call up, who is emailed, and what members see of it. */
@@ -76,13 +75,11 @@ class EventSquadHttpTest {
         assumeTrue(!env["DB_URL"].isNullOrBlank(), "Requires PostgreSQL")
         database = requireNotNull(DatabaseRuntime.openIfConfigured(env))
         sql { db ->
-            db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Squad Club', ?)", club, "squad-$club")
+            db.insertClub(club, "Squad Club", "squad-$club")
             db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "Squad ${team.toString().take(8)}")
             for (handle in listOf("coach", "viewer", "player", "guardian", "outsider")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                              VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "squad-$account")
+                db.insertAccount(account, "squad-$account")
                 memberOf[handle] = UUID.randomUUID().also {
                     db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
                                   VALUES (?, ?, ?, 'Squad', DATE '1980-01-01', 's@example.invalid', '+41000000080')""",
