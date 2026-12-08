@@ -81,12 +81,14 @@ class OidcProviderDiscoveryTest {
             requests.add(uri)
             if (uri == URI(jwksUrl)) keys else metadata()
         }.load()
+        // A statement, not the lambda's last expression: Kotlin 2.5 warns when a lambda coerced to Unit drops a value.
+        fun reload() { requireNotNull(provider.reloadKeys).invoke() }
         keys = JWKSet(replacement.toPublicJWK()).toString()
         assertEquals("replacement", requireNotNull(provider.reloadKeys).invoke().keys.single().keyID)
         keys = JWKSet(replacement).toString(false)
-        assertThrows(Exception::class.java) { requireNotNull(provider.reloadKeys).invoke() }
+        assertThrows(Exception::class.java) { reload() }
         keys = JWKSet(listOf(key.toPublicJWK(), key.toPublicJWK())).toString()
-        assertThrows(Exception::class.java) { requireNotNull(provider.reloadKeys).invoke() }
+        assertThrows(Exception::class.java) { reload() }
         assertEquals(listOf(URI("$issuer/.well-known/openid-configuration")) +
             List(4) { URI(jwksUrl) }, requests)
     }
