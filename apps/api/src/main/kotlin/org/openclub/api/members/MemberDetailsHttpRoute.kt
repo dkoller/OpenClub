@@ -7,12 +7,11 @@ import io.ktor.server.application.Application
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
-import kotlinx.coroutines.CancellationException
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.refuse
-import org.openclub.api.logFailure
+import org.openclub.api.unavailableOnFailure
 
 /**
  * `GET /api/v1/members/{memberId}/details` (OpenAPI 1.3.0; owner-approved 2026-11-18). Authorization is decided
@@ -33,7 +32,7 @@ internal fun Application.installMemberDetailsHttpRoute(
     routing {
         get("/api/v1/members/{memberId}/details") {
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-            try {
+            call.unavailableOnFailure {
                 val actor = sessions.read(call.request.cookies[cookies.sessionName])
                     ?: return@get call.refuse(HttpStatusCode.Unauthorized, "unauthenticated")
                 if (call.isCrossSiteRequest()) return@get call.refuse(HttpStatusCode.Forbidden, "forbidden")
@@ -52,16 +51,11 @@ internal fun Application.installMemberDetailsHttpRoute(
                     MemberDetailsRead.Result.Denied -> call.refuse(HttpStatusCode.Forbidden, "forbidden")
                     MemberDetailsRead.Result.NotFound -> call.refuse(HttpStatusCode.NotFound, "not_found")
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                call.logFailure(failure)
-                call.refuse(HttpStatusCode.ServiceUnavailable, "unavailable")
             }
         }
         get("/api/v1/members/{memberId}/export") {
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-            try {
+            call.unavailableOnFailure {
                 val actor = sessions.read(call.request.cookies[cookies.sessionName])
                     ?: return@get call.refuse(HttpStatusCode.Unauthorized, "unauthenticated")
                 if (call.isCrossSiteRequest()) return@get call.refuse(HttpStatusCode.Forbidden, "forbidden")
@@ -80,11 +74,6 @@ internal fun Application.installMemberDetailsHttpRoute(
                     MemberExport.EditorExport.NotFound -> call.refuse(HttpStatusCode.NotFound, "not_found")
                     MemberExport.EditorExport.Denied -> call.refuse(HttpStatusCode.Forbidden, "forbidden")
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                call.logFailure(failure)
-                call.refuse(HttpStatusCode.ServiceUnavailable, "unavailable")
             }
         }
     }

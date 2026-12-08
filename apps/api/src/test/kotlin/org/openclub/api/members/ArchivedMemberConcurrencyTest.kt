@@ -1,5 +1,9 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -30,15 +34,9 @@ class ArchivedMemberConcurrencyTest {
             val db = DSL.using(source, SQLDialect.POSTGRES)
             val club = UUID.randomUUID()
             val member = UUID.randomUUID()
-            db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                club, "archival-race-" + club)
+            db.insertClub(club, "Synthetic", "archival-race-" + club)
             try {
-                db.execute(
-                    """INSERT INTO members (id, first_name, last_name, date_of_birth, email, phone)
-                       VALUES (?, 'Synthetic', 'Member', DATE '1990-01-01',
-                               'member@example.invalid', '+41000000000')""",
-                    member,
-                )
+                db.insertMember(member, "Synthetic", "Member", "DATE '1990-01-01'", email = "member@example.invalid", phone = "+41000000000")
                 val rowLocked = CountDownLatch(1)
                 val release = CountDownLatch(1)
                 val contenderReady = CountDownLatch(1)
@@ -108,8 +106,8 @@ class ArchivedMemberConcurrencyTest {
                     member,
                 )?.toString()?.toInt())
             } finally {
-                db.execute("DELETE FROM members WHERE id = ?", member)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteMembers(member)
+                db.deleteClub(club)
             }
         }
     }

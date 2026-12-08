@@ -24,7 +24,6 @@ import org.openclub.api.refuse
 import org.openclub.api.respondJson
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.requiredString
-import org.jooq.impl.DSL
 import org.openclub.api.notifications.Notifier
 import java.time.DateTimeException
 import java.time.OffsetDateTime
@@ -201,15 +200,7 @@ private suspend fun ApplicationCall.rideRequest(
     } catch (_: IllegalArgumentException) {
         return@guarded refuse(HttpStatusCode.BadRequest, "invalid")
     }
-    val result = database.onDatabaseThread { db ->
-        if (direction == null) Rides(db).withdrawRequest(actor.accountId, event, member)
-        else db.transactionResult { c ->
-            val tx = DSL.using(c)
-            val requested = Rides(tx).request(actor.accountId, event, member, direction)
-            if (requested.first) notifier.rideRequested(tx, event, member)
-            requested.change
-        }
-    }
+    val result = database.onDatabaseThread { Rides(it).requestOrWithdraw(actor.accountId, event, member, direction, notifier) }
     when (result) {
         Rides.Booking.DONE -> respondText("", status = HttpStatusCode.NoContent)
         Rides.Booking.CLOSED -> refuse(HttpStatusCode.Conflict, "closed")

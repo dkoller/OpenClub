@@ -1,5 +1,6 @@
 package org.openclub.api.auth
 
+import org.openclub.api.support.deleteAccounts
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -74,7 +75,7 @@ class SessionIdentityHttpTest {
                 })
             }
         } finally {
-            runBlocking { db.onDatabaseThread { it.execute("DELETE FROM accounts WHERE id = ?", account) } }
+            runBlocking { db.onDatabaseThread { it.deleteAccounts(account) } }
             db.close()
         }
     }

@@ -1,5 +1,12 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -49,14 +56,12 @@ class MemberInvitationsTest {
         })
         Flyway.configure().dataSource(source).load().migrate()
         db = DSL.using(source, SQLDialect.POSTGRES)
-        db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Invitation Club', ?)", club, "invite-$club")
+        db.insertClub(club, "Invitation Club", "invite-$club")
         for ((account, member, role) in listOf(Triple(editorAccount, editor, "ADMIN"), Triple(managerAccount, manager, "ADMIN"),
             Triple(outsiderAccount, outsider, "MEMBER"))) {
-            db.execute("INSERT INTO accounts (id) VALUES (?)", account)
+            db.insertAccount(account)
             identity(account)
-            db.execute(
-                """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                   VALUES (?, ?, 'Invite', 'Actor', DATE '1985-01-01', 'a@example.invalid', '+41000000000', ?)""", member, account, role)
+            db.insertMember(member, "Invite", "Actor", "DATE '1985-01-01'", accountId = account, email = "a@example.invalid", phone = "+41000000000", role = role)
         }
         db.execute("INSERT INTO club_capability_grants VALUES (?, 'EDIT_MEMBERS')", editor)
         db.execute("INSERT INTO club_capability_grants VALUES (?, 'MANAGE_PERMISSIONS')", manager)
@@ -68,19 +73,17 @@ class MemberInvitationsTest {
         val ids = members.toTypedArray()
         db.execute("DELETE FROM audit_events WHERE target_member_id = ANY(?::uuid[])", ids)
         db.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", ids)
-        db.execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", accounts.toTypedArray())
-        db.execute("DELETE FROM clubs WHERE id = ?", club)
+        db.deleteAccounts(accounts)
+        db.deleteClub(club)
         source?.close()
         source = null
     }
 
-    private fun identity(account: UUID) = db.execute(
-        """INSERT INTO account_identities (id, account_id, issuer, subject)
-           VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "inv-$account")
+    private fun identity(account: UUID) = db.insertIdentity(account, "inv-$account")
 
     private fun newAccount(verified: Boolean = true): UUID = UUID.randomUUID().also {
         accounts += it
-        db.execute("INSERT INTO accounts (id) VALUES (?)", it)
+        db.insertAccount(it)
         if (verified) identity(it)
     }
 
@@ -302,7 +305,7 @@ class MemberInvitationsTest {
         val member = newMember()
         secretOf(member)
         db.execute("UPDATE members SET archived_at = now() WHERE id = ?", member)
-        assertEquals(1, db.execute("DELETE FROM members WHERE id = ?", member))
+        assertEquals(1, db.deleteMembers(member))
         assertEquals(0, db.fetchCount(DSL.table("member_invitations"), DSL.field("member_id").eq(member)), "erasure leaves no invitation")
     }
 }

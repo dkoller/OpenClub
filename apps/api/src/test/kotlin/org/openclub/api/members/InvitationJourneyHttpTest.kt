@@ -1,5 +1,13 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.sql
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -25,14 +33,10 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.auth.LogoutResult
 import org.openclub.api.checkContract
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.module
@@ -57,20 +61,15 @@ class InvitationJourneyHttpTest {
     private val notifier = Notifier(requireNotNull(MailConfig.fromEnvironment(mapOf(
         "OPENCLUB_SMTP_HOST" to "mail.example.invalid", "OPENCLUB_SMTP_USERNAME" to "u", "OPENCLUB_SMTP_PASSWORD" to "p",
         "OPENCLUB_SMTP_FROM" to "club@example.invalid"))), origin)
-    private val sessions = object : BrowserSessionOperations {
-        override suspend fun read(handle: String?): ActiveSession? = accounts[handle]?.let { ActiveSession(it, csrf) }
-        override suspend fun logout(handle: String?, csrfToken: String?) = LogoutResult.UNAUTHENTICATED
-    }
+    private val sessions = FakeSessions(accounts, csrf)
 
-    private fun <T> sql(block: (DSLContext) -> T): T = runBlocking { requireNotNull(database).onDatabaseThread(block) }
+    private fun <T> sql(block: (DSLContext) -> T): T = database.sql(block)
 
     @BeforeAll
     fun fixture() {
-        val env = System.getenv()
-        assumeTrue(!env["DB_URL"].isNullOrBlank(), "Requires PostgreSQL")
-        database = requireNotNull(DatabaseRuntime.openIfConfigured(env))
+        database = openTestDatabase()
         sql { tx ->
-            tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Journey Club', ?)", club, "journey-$club")
+            tx.insertClub(club, "Journey Club", "journey-$club")
             for (handle in listOf("editor", "plain", "parent", "linked-parent")) account(tx, handle)
             val editor = member(tx, "Edi", "Tor", "1980-01-01", "editor@journey.example.invalid", accounts.getValue("editor"), "ADMIN")
             member(tx, "Plain", "Member", "1981-01-01", "plain@journey.example.invalid", accounts.getValue("plain"))
@@ -89,9 +88,9 @@ class InvitationJourneyHttpTest {
                 tx.execute("DELETE FROM join_requests WHERE email LIKE '%@journey.example.invalid'")
                 tx.execute("DELETE FROM email_outbox WHERE member_id = ANY(?::uuid[])", ids.toTypedArray())
                 tx.execute("DELETE FROM audit_events WHERE target_member_id = ANY(?::uuid[])", ids.toTypedArray())
-                tx.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", ids.toTypedArray())
-                tx.execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", accounts.values.toTypedArray())
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteMembers(ids)
+                tx.deleteAccounts(accounts.values)
+                tx.deleteClub(club)
             }
         }
         db.close()
@@ -100,9 +99,7 @@ class InvitationJourneyHttpTest {
 
     private fun account(tx: DSLContext, handle: String) = UUID.randomUUID().also { account ->
         accounts[handle] = account
-        tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-        tx.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                      VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "journey-$account")
+        tx.insertAccount(account, "journey-$account")
     }
 
     private fun member(

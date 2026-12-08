@@ -14,6 +14,19 @@ import java.util.UUID
  * Operator/legal retention approval remains necessary before real use.
  */
 internal class MemberArchive(private val database: DSLContext) {
+    enum class Result { ARCHIVED, NOT_FOUND, CONFLICT, DENIED }
+
+    /**
+     * [archive] with the answers a route needs: [Result.DENIED] without EDIT_MEMBERS, [Result.NOT_FOUND] for an unknown
+     * or already archived member, [Result.CONFLICT] when it is refused (an administrator or the editor themself).
+     */
+    fun archiveActive(actorAccountId: UUID, targetMemberId: UUID): Result = when {
+        !ClubCapabilityAccess(database).has(actorAccountId, ClubCapabilityAccess.Capability.EDIT_MEMBERS) -> Result.DENIED
+        database.fetchOne("SELECT 1 FROM members WHERE id = ? AND archived_at IS NULL", targetMemberId) == null -> Result.NOT_FOUND
+        archive(actorAccountId, targetMemberId) -> Result.ARCHIVED
+        else -> Result.CONFLICT
+    }
+
     fun archive(actorAccountId: UUID, targetMemberId: UUID): Boolean =
         database.transactionResult { configuration ->
             val db = DSL.using(configuration)

@@ -1,5 +1,11 @@
 package org.openclub.api.club
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertAccount
 import io.ktor.client.request.get
 import io.ktor.client.request.patch
 import io.ktor.client.request.setBody
@@ -74,11 +80,7 @@ class SingleClubRoutesTest {
 
                 runBlocking {
                     database.onDatabaseThread {
-                        it.execute("""INSERT INTO members
-                            (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                            VALUES (?, ?, 'Synthetic', 'Admin', DATE '1990-01-01',
-                              'sample@example.invalid', '+41000000000', 'ADMIN')""",
-                            member, account)
+                        it.insertMember(member, "Synthetic", "Admin", "DATE '1990-01-01'", accountId = account, email = "sample@example.invalid", phone = "+41000000000", role = "ADMIN")
                     }
                 }
                 assertEquals(HttpStatusCode.Forbidden, client.get("/api/v1/club") {
@@ -144,7 +146,7 @@ class SingleClubRoutesTest {
                     identityRevoked.bodyAsText())
                 runBlocking {
                     database.onDatabaseThread {
-                        it.execute("DELETE FROM members WHERE id = ?", member)
+                        it.deleteMembers(member)
                     }
                 }
                 val deletedMember = client.get("/api/v1/club") {
@@ -157,9 +159,9 @@ class SingleClubRoutesTest {
         } finally {
             runBlocking {
                 database.onDatabaseThread {
-                    it.execute("DELETE FROM members WHERE id = ?", member)
-                    it.execute("DELETE FROM accounts WHERE id = ?", account)
-                    it.execute("DELETE FROM clubs WHERE id = ?", club)
+                    it.deleteMembers(member)
+                    it.deleteAccounts(account)
+                    it.deleteClub(club)
                 }
             }
             database.close()
@@ -187,9 +189,8 @@ class SingleClubRoutesTest {
         try {
             runBlocking {
                 database.onDatabaseThread { db ->
-                    db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Original', ?)",
-                        club, "profile-" + club)
-                    db.execute("INSERT INTO accounts (id) VALUES (?)", account)
+                    db.insertClub(club, "Original", "profile-" + club)
+                    db.insertAccount(account)
                     db.execute("""INSERT INTO members (id, account_id, first_name, last_name,
                         date_of_birth, email, phone, role) VALUES
                         (?, ?, 'Synthetic', 'Administrator', DATE '1990-01-01',
@@ -301,8 +302,7 @@ class SingleClubRoutesTest {
                 val teen = UUID.randomUUID()
                 runBlocking {
                     database.onDatabaseThread { db ->
-                        db.execute("""INSERT INTO members (id, first_name, last_name, date_of_birth)
-                            VALUES (?, 'Teen', 'Synthetic', CURRENT_DATE - INTERVAL '16 years 1 day')""", teen)
+                        db.insertMember(teen, "Teen", "Synthetic", "CURRENT_DATE - INTERVAL '16 years 1 day'")
                     }
                 }
                 try {
@@ -326,7 +326,7 @@ class SingleClubRoutesTest {
                     }.bodyAsText().contains("\"adultAgeYears\":16"))
                     assertEquals(HttpStatusCode.NoContent, setAdultAge("""{"adultAgeYears":18}""").status)
                 } finally {
-                    runBlocking { database.onDatabaseThread { it.execute("DELETE FROM members WHERE id = ?", teen) } }
+                    runBlocking { database.onDatabaseThread { it.deleteMembers(teen) } }
                 }
 
                 val allowed = client.get("/api/v1/club") {
@@ -359,8 +359,8 @@ class SingleClubRoutesTest {
                 database.onDatabaseThread { db ->
                     db.execute("DELETE FROM club_capability_grants WHERE member_id = ?", member)
                     db.execute("DELETE FROM members WHERE id IN (?, ?)", member, player)
-                    db.execute("DELETE FROM accounts WHERE id = ?", account)
-                    db.execute("DELETE FROM clubs WHERE id = ?", club)
+                    db.deleteAccounts(account)
+                    db.deleteClub(club)
                 }
             }
             database.close()

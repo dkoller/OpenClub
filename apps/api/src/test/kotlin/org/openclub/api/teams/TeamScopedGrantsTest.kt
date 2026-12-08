@@ -1,5 +1,13 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -36,17 +44,11 @@ class TeamScopedGrantsTest {
             val view = ClubCapabilityAccess.Capability.VIEW_TEAMS
             val manage = ClubCapabilityAccess.Capability.MANAGE_TEAMS
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "scoped-" + club)
-                db.execute("INSERT INTO accounts (id) VALUES (?), (?)", coachAccount, outsider)
-                db.execute("""INSERT INTO members
-                    (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                    VALUES (?, ?, 'Coach', 'Example', DATE '1990-01-01',
-                    'coach@example.invalid', '+41000000000')""", coach, coachAccount)
-                db.execute("""INSERT INTO members
-                    (id, first_name, last_name, date_of_birth, email, phone)
-                    VALUES (?, 'Player', 'Example', DATE '1990-01-01',
-                    'player@example.invalid', '+41000000000')""", player)
+                db.insertClub(club, "Synthetic", "scoped-" + club)
+                db.insertAccount(coachAccount)
+                db.insertAccount(outsider)
+                db.insertMember(coach, "Coach", "Example", "DATE '1990-01-01'", accountId = coachAccount, email = "coach@example.invalid", phone = "+41000000000")
+                db.insertMember(player, "Player", "Example", "DATE '1990-01-01'", email = "player@example.invalid", phone = "+41000000000")
                 db.execute("INSERT INTO teams (id, name) VALUES (?, 'Juniors'), (?, 'Adults')",
                     juniors, adults)
 
@@ -61,9 +63,7 @@ class TeamScopedGrantsTest {
                     (team_id, member_id, capability) VALUES (?, ?, 'VIEW_TEAMS')""", juniors, coach)
                 assertFalse(access.hasForTeam(coachAccount, juniors, view))
                 assertTrue(ops.list(coachAccount).isEmpty())
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                    VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), coachAccount, "team-scope-" + coachAccount)
+                db.insertIdentity(coachAccount, "team-scope-" + coachAccount)
                 assertTrue(access.hasForTeam(coachAccount, juniors, view))
                 assertFalse(access.hasForTeam(coachAccount, juniors, manage))
                 assertFalse(access.hasForTeam(coachAccount, adults, view))
@@ -136,7 +136,7 @@ class TeamScopedGrantsTest {
                 assertFalse(ops.assign(coachAccount, adults, player))
                 assertTrue(ops.list(coachAccount).isEmpty())
                 // Deleting the local member must cascade the grant immediately.
-                db.execute("DELETE FROM members WHERE id = ?", coach)
+                db.deleteMembers(coach)
                 assertEquals(0L, db.fetchValue(
                     "SELECT COUNT(*) FROM team_capability_grants WHERE member_id = ?", coach))
                 assertFalse(access.hasForTeam(coachAccount, adults, manage))
@@ -145,15 +145,15 @@ class TeamScopedGrantsTest {
                     (team_id, member_id, capability) VALUES (?, ?, 'VIEW_TEAMS')""", adults, player)
                 assertEquals(1L, db.fetchValue(
                     "SELECT COUNT(*) FROM team_capability_grants WHERE team_id = ?", adults))
-                db.execute("DELETE FROM teams WHERE id = ?", adults)
+                db.deleteTeams(adults)
                 assertEquals(0, db.fetchOne(
                     "SELECT COUNT(*) AS total FROM team_capability_grants"
                 )?.get("total", Int::class.java))
             } finally {
-                db.execute("DELETE FROM teams WHERE id IN (?, ?)", juniors, adults)
+                db.deleteTeams(juniors, adults)
                 db.execute("DELETE FROM members WHERE id IN (?, ?)", coach, player)
-                db.execute("DELETE FROM accounts WHERE id IN (?, ?)", coachAccount, outsider)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteAccounts(coachAccount, outsider)
+                db.deleteClub(club)
             }
         }
     }

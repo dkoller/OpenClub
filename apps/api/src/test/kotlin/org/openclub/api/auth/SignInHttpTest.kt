@@ -1,5 +1,9 @@
 package org.openclub.api.auth
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.sql
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.statement.HttpResponse
@@ -22,7 +26,6 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -40,19 +43,15 @@ class SignInHttpTest {
     private val anna = UUID.randomUUID()
     private val ben = UUID.randomUUID()
 
-    private fun <T> sql(block: (DSLContext) -> T): T = runBlocking { requireNotNull(database).onDatabaseThread(block) }
+    private fun <T> sql(block: (DSLContext) -> T): T = database.sql(block)
 
     @BeforeAll
     fun fixture() {
-        val env = System.getenv()
-        assumeTrue(!env["DB_URL"].isNullOrBlank(), "Requires PostgreSQL")
-        database = requireNotNull(DatabaseRuntime.openIfConfigured(env))
+        database = openTestDatabase()
         sql { db ->
             for (account in listOf(anna, ben)) {
                 // Accounts without a member record: sign-ins belong to the account.
-                db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                              VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "signin-$account")
+                db.insertAccount(account, "signin-$account")
             }
         }
     }
@@ -60,7 +59,7 @@ class SignInHttpTest {
     @AfterAll
     fun cleanup() {
         val db = database ?: return
-        runBlocking { db.onDatabaseThread { it.execute("DELETE FROM accounts WHERE id IN (?, ?)", anna, ben) } }
+        runBlocking { db.onDatabaseThread { it.deleteAccounts(anna, ben) } }
         db.close()
         database = null
     }

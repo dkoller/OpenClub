@@ -24,6 +24,21 @@ import org.openclub.api.database.DatabaseRuntime
 internal suspend fun ApplicationCall.refuse(status: HttpStatusCode, code: String) =
     respondText("""{"code":"$code"}""", ContentType.Application.Json, status)
 
+/**
+ * Runs [block]; any failure other than cancellation is logged (no personal data, see [logFailure]) and answered 503.
+ * Cancellation is rethrown: a visitor who closed the tab is not a failure. Inline, so `return@get` still works inside.
+ */
+internal suspend inline fun ApplicationCall.unavailableOnFailure(block: () -> Unit) {
+    try {
+        block()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        logFailure(failure)
+        refuse(HttpStatusCode.ServiceUnavailable, "unavailable")
+    }
+}
+
 /** A read: session (401), then the route's own checks; no Origin or CSRF; never cacheable; faults are 503. */
 internal suspend fun ApplicationCall.readSession(
     sessions: BrowserSessionOperations,
@@ -31,15 +46,10 @@ internal suspend fun ApplicationCall.readSession(
     block: suspend (ActiveSession) -> Unit,
 ) {
     response.headers.append(HttpHeaders.CacheControl, "no-store")
-    try {
+    unavailableOnFailure {
         val actor = sessions.read(request.cookies[cookies.sessionName])
             ?: return refuse(HttpStatusCode.Unauthorized, "unauthenticated")
         block(actor)
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (failure: Exception) {
-        logFailure(failure)
-        refuse(HttpStatusCode.ServiceUnavailable, "unavailable")
     }
 }
 
@@ -53,6 +63,8 @@ private val failures = LoggerFactory.getLogger("org.openclub.api.failures")
 internal fun ApplicationCall.logFailure(failure: Throwable) =
     logFailure("${request.httpMethod.value} ${routeShape(request.path())}", failure)
 
+private val word = Regex("^[a-z][a-z-]*$")
+private val version = Regex("^v[0-9]+$")
 private val uuid = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
 /**
@@ -62,7 +74,7 @@ private val uuid = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA
 internal fun routeShape(path: String): String = path.split('/').joinToString("/") { segment ->
     when {
         uuid.matches(segment) -> "{id}"
-        segment.isEmpty() || Regex("^[a-z][a-z-]*$").matches(segment) || Regex("^v[0-9]+$").matches(segment) -> segment
+        segment.isEmpty() || word.matches(segment) || version.matches(segment) -> segment
         else -> "{secret}"
     }
 }
@@ -108,7 +120,7 @@ internal suspend fun ApplicationCall.guarded(
     block: suspend (ActiveSession) -> Unit,
 ) {
     response.headers.append(HttpHeaders.CacheControl, "no-store")
-    try {
+    unavailableOnFailure {
         val actor = sessions.read(request.cookies[cookies.sessionName])
             ?: return refuse(HttpStatusCode.Unauthorized, "unauthenticated")
         if (!isSameOriginWrite(actor, origin)) {
@@ -119,11 +131,6 @@ internal suspend fun ApplicationCall.guarded(
             return refuse(HttpStatusCode.Forbidden, "forbidden")
         }
         block(actor)
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (failure: Exception) {
-        logFailure(failure)
-        refuse(HttpStatusCode.ServiceUnavailable, "unavailable")
     }
 }
 

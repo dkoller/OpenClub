@@ -4,6 +4,7 @@ import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import java.util.UUID
 import org.openclub.api.members.ActorSql
+import org.openclub.api.members.ClubCapabilityAccess
 import org.openclub.api.members.ClubCapabilityAccess.Capability
 
 /** Club-wide MANAGE_TEAMS; binds the actor account ID. */
@@ -55,6 +56,51 @@ internal class TeamAssignments(private val database: DSLContext) {
                WHERE id = ? AND $MANAGE_TEAMS_GATE""",
             validName(name), teamId, actorAccountId,
         ) == 1
+
+    /** Club-wide MANAGE_TEAMS; a cheap check that runs before request input is validated. */
+    fun mayManage(actorAccountId: UUID): Boolean = database.fetchOne("SELECT 1 WHERE $MANAGE_TEAMS_GATE", actorAccountId) != null
+
+    /** MANAGE_TEAMS on at least one team (or club-wide); required for any assignment before path parameters are validated. */
+    fun mayManageSome(actorAccountId: UUID): Boolean =
+        database.fetchOne("SELECT ${ActorSql.holdsTeamCapability(null, Capability.MANAGE_TEAMS)}", actorAccountId)
+            ?.get(0, Boolean::class.java) == true
+
+    enum class Deletion { FORBIDDEN, NOT_FOUND, NAME_CHANGED, DELETED }
+
+    /** Deletes the team once the human's exact-name confirmation still matches; the row is held so a rename cannot slip in. */
+    fun delete(actorAccountId: UUID, teamId: UUID, expectedName: String): Deletion = database.transactionResult { configuration ->
+        val tx = DSL.using(configuration)
+        if (TeamAssignments(tx).mayManage(actorAccountId).not()) return@transactionResult Deletion.FORBIDDEN
+        val name = tx.fetchOne("SELECT name FROM teams WHERE id = ? FOR UPDATE", teamId)?.get(0, String::class.java)
+        when {
+            name == null -> Deletion.NOT_FOUND
+            name != expectedName -> Deletion.NAME_CHANGED
+            TeamAssignments(tx).remove(actorAccountId, teamId) -> Deletion.DELETED
+            else -> Deletion.NOT_FOUND
+        }
+    }
+
+    /**
+     * Adds or removes one assignment. Null when the actor may not (including a member they may not add, decision 102);
+     * otherwise whether anything changed.
+     */
+    fun change(actorAccountId: UUID, teamId: UUID, memberId: UUID, assign: Boolean): Boolean? = when {
+        !ClubCapabilityAccess(database).hasForTeam(actorAccountId, teamId, ClubCapabilityAccess.Capability.MANAGE_TEAMS) -> null
+        assign && !mayAdd(actorAccountId, memberId) -> null
+        assign -> assign(actorAccountId, teamId, memberId)
+        else -> unassign(actorAccountId, teamId, memberId)
+    }
+
+    /**
+     * The teams the actor sees, or null without VIEW_TEAMS or MANAGE_TEAMS on any team. The query filters individual
+     * team visibility, so readers with a grant on only one team need no club-wide grant.
+     */
+    fun listVisible(actorAccountId: UUID): List<Team>? {
+        val allowed = database.fetchOne(
+            "SELECT ${ActorSql.holdsTeamCapability(null, Capability.VIEW_TEAMS, Capability.MANAGE_TEAMS)}", actorAccountId,
+        )?.get(0, Boolean::class.java) == true
+        return if (allowed) list(actorAccountId) else null
+    }
 
     fun remove(actorAccountId: UUID, teamId: UUID): Boolean =
         database.execute(

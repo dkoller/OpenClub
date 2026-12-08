@@ -1,0 +1,80 @@
+package org.openclub.api.notifications
+
+import org.openclub.api.support.sql
+import kotlinx.coroutines.runBlocking
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Test
+
+/** Sending the outbox: parallelism limit, retries, skipped rows and cleanup. No SMTP server: a recording mailer stands in. */
+internal class NotificationDeliveryTest : NotificationsFixture() {
+    @Test
+    fun sendDueSendsInParallelButNeverMoreThanTheLimitAndSettlesEveryMessage() {
+        val player = memberOf.getValue("player")
+        sql { db -> repeat(20) { db.execute("INSERT INTO email_outbox (id, member_id, kind, subject, body) VALUES (gen_random_uuid(), ?, 'ANNOUNCEMENT', 'Parallel', 'Body')", player) } }
+        val running = java.util.concurrent.atomic.AtomicInteger()
+        val peak = java.util.concurrent.atomic.AtomicInteger()
+        val outcome = runBlocking {
+            MailWorker.sendDue(requireNotNull(database), Mailer { _, _, _ ->
+                peak.accumulateAndGet(running.incrementAndGet(), ::maxOf)
+                Thread.sleep(50)
+                running.decrementAndGet()
+            }, limit = 1000)
+        }
+        assertTrue(outcome.sent >= 20)
+        assertTrue(peak.get() in 2..MailWorker.PARALLEL, "peak ${peak.get()}")
+        assertEquals(0, sql { it.fetchValue("SELECT count(*) FROM email_outbox WHERE subject = 'Parallel' AND sent_at IS NULL") as Long }.toInt())
+    }
+
+    @Test
+    fun theOutboxSendsRetriesSkipsAndCleansUp() {
+        val sent = mutableListOf<Pair<String, String>>()
+        val player = memberOf.getValue("player")
+        val outsider = memberOf.getValue("outsider")
+        sql { db ->
+            db.execute("INSERT INTO email_outbox (id, member_id, kind, subject, body) VALUES (gen_random_uuid(), ?, 'ANNOUNCEMENT', 'Notify one', 'Body')", player)
+            db.execute("INSERT INTO email_outbox (id, member_id, kind, subject, body) VALUES (gen_random_uuid(), ?, 'ANNOUNCEMENT', 'Notify two', 'Body')", outsider)
+        }
+        // The outsider loses their sign-in: their message is dropped, not sent.
+        val identities = sql { it.fetch("DELETE FROM account_identities WHERE account_id = ? RETURNING id, issuer, subject", accounts.getValue("outsider")) }
+        try {
+            val outcome = sql { MailWorker.sendBatch(it, Mailer { to, subject, _ -> sent += to to subject }, limit = 1000) }
+            assertTrue(("player@example.invalid" to "Notify one") in sent)
+            assertFalse(sent.any { it.first == "outsider@example.invalid" })
+            assertTrue(outcome.sent >= 1 && outcome.skipped >= 1)
+        } finally {
+            sql { db -> identities.forEach {
+                db.execute("INSERT INTO account_identities (id, account_id, issuer, subject) VALUES (?, ?, ?, ?)",
+                    it.get(0), accounts.getValue("outsider"), it.get(1), it.get(2))
+            } }
+        }
+        sql { it.execute("INSERT INTO email_outbox (id, member_id, kind, subject, body) VALUES (gen_random_uuid(), ?, 'ANNOUNCEMENT', 'Notify three', 'Body')", player) }
+        sql { MailWorker.sendBatch(it, Mailer { _, _, _ -> throw IllegalStateException("SMTP down") }, limit = 1000) }
+        val retry = sql { it.fetchOne("SELECT attempts, next_attempt_at > now() FROM email_outbox WHERE subject = 'Notify three' AND member_id = ?", player) }!!
+        assertEquals(1, retry.get(0, Int::class.java))
+        assertTrue(retry.get(1, Boolean::class.java), "tried again later")
+
+        // A claimed message whose run died before recording a result is leased, not sent twice at once.
+        sql { it.execute("INSERT INTO email_outbox (id, member_id, kind, subject, body) VALUES (gen_random_uuid(), ?, 'ANNOUNCEMENT', 'Notify four', 'Body')", player) }
+        val claimed = sql { MailWorker.claim(it, 1000) }.filter { it.subject == "Notify four" }
+        assertEquals(1, claimed.size)
+        assertTrue(sql { MailWorker.claim(it, 1000) }.none { it.subject == "Notify four" }, "leased")
+        // The last attempt fails: the message is given up and its text cleared, not dropped silently.
+        sql { it.execute("UPDATE email_outbox SET attempts = ?, next_attempt_at = now() WHERE subject = 'Notify four' AND member_id = ?", MailWorker.MAX_ATTEMPTS - 1, player) }
+        val last = sql { MailWorker.sendBatch(it, Mailer { _, _, _ -> throw IllegalStateException("SMTP down") }, limit = 1000) }
+        assertTrue(last.failed >= 1)
+        val givenUp = sql { it.fetchOne("SELECT failed_at IS NOT NULL, body, attempts FROM email_outbox WHERE subject = 'Notify four' AND member_id = ?", player) }!!
+        assertEquals(true, givenUp.get(0, Boolean::class.java))
+        assertEquals("", givenUp.get(1, String::class.java))
+        assertEquals(MailWorker.MAX_ATTEMPTS, givenUp.get(2, Int::class.java))
+        assertTrue(sql { MailWorker.claim(it, 1000) }.none { it.subject == "Notify four" }, "never tried again")
+
+        sql { db ->
+            db.execute("UPDATE email_outbox SET sent_at = now() - INTERVAL '8 days' WHERE subject = 'Notify one' AND member_id = ?", player)
+            db.execute("UPDATE email_outbox SET created_at = now() - INTERVAL '3 days' WHERE subject IN ('Notify three', 'Notify four') AND member_id = ?", player)
+            // A given-up message stays 30 days for the editors' list (1.43.0).
+            db.execute("UPDATE email_outbox SET failed_at = now() - INTERVAL '31 days' WHERE subject = 'Notify four' AND member_id = ?", player)
+            MailWorker.cleanup(db)
+        }
+        assertEquals(emptyList<String>(), outbox().filter { it[0] == "player" }.map { it[2] }, "old rows are deleted")
+    }
+}

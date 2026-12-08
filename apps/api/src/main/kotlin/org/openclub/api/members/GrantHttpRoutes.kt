@@ -39,42 +39,24 @@ internal fun Application.installGrantHttpRoutes(
                 // MANAGE_PERMISSIONS learns nothing about expected input.
                 val memberId = call.request.queryParameters.getAll("memberId")?.singleOrNull()
                     ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
-                val read = database.onDatabaseThread { db ->
-                    if (!ClubCapabilityAccess(db).has(actor.accountId,
-                            ClubCapabilityAccess.Capability.MANAGE_PERMISSIONS)) GrantRead.Denied
-                    else if (memberId == null) GrantRead.Invalid
-                    else if (db.fetchOne("SELECT 1 FROM members WHERE id = ?", memberId) == null) {
-                        GrantRead.Items(emptyList())
-                    } else {
-                        val club = db.fetch(
-                            "SELECT capability FROM club_capability_grants WHERE member_id = ? ORDER BY capability",
-                            memberId,
-                        ).map { requireNotNull(it.get(0, String::class.java)) to null }
-                        val teams = db.fetch(
-                            """SELECT capability, team_id FROM team_capability_grants
-                               WHERE member_id = ? ORDER BY capability, team_id""", memberId,
-                        ).map { requireNotNull(it.get(0, String::class.java)) to
-                            requireNotNull(it.get(1, UUID::class.java)).toString() }
-                        GrantRead.Items(club + teams)
-                    }
-                }
+                val read = database.onDatabaseThread { CapabilityGrants(it).read(actor.accountId, memberId) }
                 val grants = when (read) {
-                    GrantRead.Denied -> {
+                    CapabilityGrants.Read.Denied -> {
                         call.grantError(HttpStatusCode.Forbidden, "forbidden")
                         return@get
                     }
-                    GrantRead.Invalid -> {
+                    CapabilityGrants.Read.Invalid -> {
                         call.grantError(HttpStatusCode.BadRequest, "invalid")
                         return@get
                     }
-                    is GrantRead.Items -> read.grants
+                    is CapabilityGrants.Read.Items -> read.grants
                 }
                 val response = buildJsonObject {
                     put("items", buildJsonArray {
                         for ((capability, teamId) in grants) add(buildJsonObject {
                             put("capability", capability)
                             put("scope", if (teamId == null) "CLUB" else "TEAM")
-                            if (teamId != null) put("teamId", teamId)
+                            if (teamId != null) put("teamId", teamId.toString())
                         })
                     })
                 }
@@ -90,26 +72,7 @@ internal fun Application.installGrantHttpRoutes(
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")
             try {
                 val actor = call.grantActor(sessions, cookies) ?: return@get
-                val rows = database.onDatabaseThread { db ->
-                    if (!ClubCapabilityAccess(db).has(actor.accountId,
-                            ClubCapabilityAccess.Capability.MANAGE_PERMISSIONS)) null
-                    else db.fetch(
-                        """SELECT m.id, m.first_name, m.last_name, g.capability, g.team_id, t.name
-                           FROM (SELECT member_id, capability, NULL::uuid AS team_id FROM club_capability_grants
-                                 UNION ALL
-                                 SELECT member_id, capability, team_id FROM team_capability_grants) g
-                           JOIN members m ON m.id = g.member_id AND m.archived_at IS NULL
-                           LEFT JOIN teams t ON t.id = g.team_id
-                           ORDER BY m.last_name, m.first_name, m.id, g.team_id NULLS FIRST, t.name, g.capability""",
-                    ).map { row -> OverviewRow(
-                        requireNotNull(row.get(0, UUID::class.java)),
-                        requireNotNull(row.get(1, String::class.java)),
-                        requireNotNull(row.get(2, String::class.java)),
-                        requireNotNull(row.get(3, String::class.java)),
-                        row.get(4, UUID::class.java),
-                        row.get(5, String::class.java),
-                    ) }
-                }
+                val rows = database.onDatabaseThread { CapabilityGrants(it).overview(actor.accountId) }
                 if (rows == null) {
                     call.grantError(HttpStatusCode.Forbidden, "forbidden")
                     return@get
@@ -148,21 +111,6 @@ internal fun Application.installGrantHttpRoutes(
             call.mutateGrant(sessions, cookies, origin, database, granting = false)
         }
     }
-}
-
-private data class OverviewRow(
-    val memberId: UUID,
-    val firstName: String,
-    val lastName: String,
-    val capability: String,
-    val teamId: UUID?,
-    val teamName: String?,
-)
-
-private sealed interface GrantRead {
-    data object Denied : GrantRead
-    data object Invalid : GrantRead
-    data class Items(val grants: List<Pair<String, String?>>) : GrantRead
 }
 
 private suspend fun ApplicationCall.mutateGrant(

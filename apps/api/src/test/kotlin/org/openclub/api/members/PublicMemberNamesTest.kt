@@ -1,5 +1,7 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.insertClub
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
@@ -30,8 +32,7 @@ class PublicMemberNamesTest {
         try {
             runBlocking {
                 database.onDatabaseThread { db ->
-                    db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Public synthetic', ?)",
-                        club, "public-" + club)
+                    db.insertClub(club, "Public synthetic", "public-" + club)
                     db.execute(
                         """INSERT INTO members (id, first_name, last_name, date_of_birth, email, phone)
                            VALUES (?, 'Peter', 'Smith', ?, 'adult@example.invalid', '+41000000000')""",
@@ -88,7 +89,7 @@ class PublicMemberNamesTest {
             runBlocking {
                 database.onDatabaseThread { db ->
                     db.execute("DELETE FROM members WHERE id IN (?, ?, ?)", adult, minor, archived)
-                    db.execute("DELETE FROM clubs WHERE id = ?", club)
+                    db.deleteClub(club)
                 }
             }
             database.close()

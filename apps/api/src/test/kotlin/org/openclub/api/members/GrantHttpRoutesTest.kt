@@ -1,5 +1,13 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.FakeSessions
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -20,10 +28,7 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.openclub.api.module
-import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.auth.LogoutResult
 import org.openclub.api.database.DatabaseRuntime
 import java.util.UUID
 import org.openclub.api.checkContract
@@ -44,24 +49,20 @@ class GrantHttpRoutesTest {
         val origin = "http://localhost:5173"
         val csrf = "x".repeat(43)
         val cookies = AuthCookiePolicy.localDevelopment()
-        val sessions = object : BrowserSessionOperations {
-            override suspend fun read(handle: String?): ActiveSession? = when (handle) {
-                "manager" -> ActiveSession(account, csrf)
-                "outsider" -> ActiveSession(outsiderAccount, csrf)
-                else -> null
-            }
-            override suspend fun logout(handle: String?, csrfToken: String?) =
-                LogoutResult.UNAUTHENTICATED
+        val sessions = FakeSessions(csrf) { handle ->
+        when (handle) {
+            "manager" -> account
+            "outsider" -> outsiderAccount
+            else -> null
         }
+    }
         try {
             runBlocking {
                 database.onDatabaseThread { db ->
-                    db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                        club, "grant-http-" + club)
-                    db.execute("INSERT INTO accounts (id) VALUES (?), (?)", account, outsiderAccount)
-                    db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                                  VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                        UUID.randomUUID(), account, UUID.randomUUID().toString())
+                    db.insertClub(club, "Synthetic", "grant-http-" + club)
+                    db.insertAccount(account)
+                    db.insertAccount(outsiderAccount)
+                    db.insertIdentity(account, UUID.randomUUID().toString())
                     db.execute(
                         """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth,
                            email, phone, role) VALUES
@@ -70,10 +71,7 @@ class GrantHttpRoutesTest {
                            (?, ?, 'Outsider', 'Synthetic', DATE '1990-01-01',
                             'outsider@example.invalid', '+41000000000', 'MEMBER')""",
                         manager, account, outsider, outsiderAccount)
-                    db.execute(
-                        """INSERT INTO members (id, first_name, last_name, date_of_birth,
-                           email, phone) VALUES (?, 'Target', 'Synthetic', DATE '1990-01-01',
-                            'target@example.invalid', '+41000000000')""", target)
+                    db.insertMember(target, "Target", "Synthetic", "DATE '1990-01-01'", email = "target@example.invalid", phone = "+41000000000")
                     db.execute("INSERT INTO club_capability_grants VALUES (?, 'MANAGE_PERMISSIONS')", manager)
                     db.execute("INSERT INTO teams (id, name) VALUES (?, 'Juniors')", team)
                 }
@@ -236,10 +234,10 @@ class GrantHttpRoutesTest {
         } finally {
             runBlocking {
                 database.onDatabaseThread { db ->
-                    db.execute("DELETE FROM teams WHERE id = ?", team)
+                    db.deleteTeams(team)
                     db.execute("DELETE FROM members WHERE id IN (?, ?, ?)", manager, outsider, target)
-                    db.execute("DELETE FROM accounts WHERE id IN (?, ?)", account, outsiderAccount)
-                    db.execute("DELETE FROM clubs WHERE id = ?", club)
+                    db.deleteAccounts(account, outsiderAccount)
+                    db.deleteClub(club)
                 }
             }
             database.close()

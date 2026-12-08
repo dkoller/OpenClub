@@ -1,5 +1,14 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.sql
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.HttpResponse
@@ -18,7 +27,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.*
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -47,28 +55,20 @@ class MemberExportHttpTest {
         override suspend fun logout(handle: String?, csrfToken: String?) = LogoutResult.UNAUTHENTICATED
     }
 
-    private fun <T> sql(block: (DSLContext) -> T): T = runBlocking { requireNotNull(database).onDatabaseThread(block) }
+    private fun <T> sql(block: (DSLContext) -> T): T = database.sql(block)
     private fun count(query: String, vararg args: Any): Int = sql { (it.fetchValue(query, *args) as Number).toInt() }
 
     @BeforeAll
     fun fixture() {
-        val env = System.getenv()
-        assumeTrue(!env["DB_URL"].isNullOrBlank(), "Requires PostgreSQL")
-        database = requireNotNull(DatabaseRuntime.openIfConfigured(env))
+        database = openTestDatabase()
         sql { tx ->
-            tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Export HTTP Club', ?)", club, "export-http-$club")
+            tx.insertClub(club, "Export HTTP Club", "export-http-$club")
             for (handle in handles) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                tx.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "export-subject-$account")
+                tx.insertAccount(account, "export-subject-$account")
                 memberOf[handle] = UUID.randomUUID().also {
                     members += it
-                    tx.execute(
-                        """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                           VALUES (?, ?, ?, 'Actor', DATE '1980-01-01', 'a@example.invalid', '+41000000000', ?)""",
-                        it, account, handle, if (handle == "editor") "ADMIN" else "MEMBER")
+                    tx.insertMember(it, handle, "Actor", ADULT_BORN, accountId = account, email = "a@example.invalid", phone = "+41000000000", role = if (handle == "editor") "ADMIN" else "MEMBER")
                 }
             }
             tx.execute("INSERT INTO club_capability_grants VALUES (?, 'EDIT_MEMBERS')", memberOf.getValue("editor"))
@@ -84,10 +84,10 @@ class MemberExportHttpTest {
         runBlocking {
             db.onDatabaseThread { tx ->
                 tx.execute("DELETE FROM audit_events WHERE target_member_id = ANY(?::uuid[])", members.toTypedArray())
-                tx.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", members.toTypedArray())
+                tx.deleteMembers(members)
                 tx.execute("DELETE FROM teams WHERE id = ANY(?::uuid[])", teams.toTypedArray())
-                tx.execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", accounts.values.toTypedArray())
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteAccounts(accounts.values)
+                tx.deleteClub(club)
             }
         }
         db.close()
@@ -128,7 +128,7 @@ class MemberExportHttpTest {
     @Test
     fun anotherSiteCannotMakeAnEditorsBrowserExportOrReadDetails() = app {
         val target = UUID.randomUUID().also { members += it }
-        sql { it.execute("INSERT INTO members (id, first_name, last_name, date_of_birth) VALUES (?, 'Site', 'Check', DATE '2014-04-04')", target) }
+        sql { it.insertMember(target, "Site", "Check", "DATE '2014-04-04'") }
         for (site in listOf("cross-site", "same-site")) {
             val refused = export(target, "editor", site)
             assertEquals(HttpStatusCode.Forbidden, refused.status, site)
@@ -188,7 +188,7 @@ class MemberExportHttpTest {
 
         // Archived members can be exported too (for example before erasure), and each export is audited.
         val archived = UUID.randomUUID().also { members += it }
-        sql { it.execute("INSERT INTO members (id, first_name, last_name, date_of_birth, archived_at) VALUES (?, 'Old', 'Export', DATE '2014-01-01', now())", archived) }
+        sql { it.insertMember(archived, "Old", "Export", "DATE '2014-01-01'", archivedAt = "now()") }
         assertEquals(HttpStatusCode.OK, export(archived, "editor").status)
         assertEquals(HttpStatusCode.OK, export(archived, "editor").status)
         assertEquals(2, exports(archived))

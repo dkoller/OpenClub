@@ -1,5 +1,8 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -28,8 +31,7 @@ class ClubPolicyChangeTest {
             val teen = UUID.randomUUID()
             val player = UUID.randomUUID()
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "policy-" + club)
+                db.insertClub(club, "Synthetic", "policy-" + club)
                 val today = requireNotNull(db.fetchOne("SELECT CURRENT_DATE AS today")
                     ?.get("today", LocalDate::class.java))
                 db.execute("""INSERT INTO members (id, first_name, last_name, date_of_birth)
@@ -68,7 +70,7 @@ class ClubPolicyChangeTest {
                     "SELECT gender FROM members WHERE id = ?", player))
             } finally {
                 db.execute("DELETE FROM members WHERE id IN (?, ?)", teen, player)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteClub(club)
             }
         }
     }
@@ -88,8 +90,7 @@ class ClubPolicyChangeTest {
             val club = UUID.randomUUID()
             val member = UUID.randomUUID()
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "policy-race-" + club)
+                db.insertClub(club, "Synthetic", "policy-race-" + club)
                 val today = requireNotNull(db.fetchOne("SELECT CURRENT_DATE AS today")
                     ?.get("today", LocalDate::class.java))
                 source.connection.use { inserting ->
@@ -128,8 +129,8 @@ class ClubPolicyChangeTest {
                     "SELECT adult_age_years FROM clubs WHERE id = ?", club
                 )?.get("adult_age_years", Int::class.java))
             } finally {
-                db.execute("DELETE FROM members WHERE id = ?", member)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteMembers(member)
+                db.deleteClub(club)
             }
         }
     }

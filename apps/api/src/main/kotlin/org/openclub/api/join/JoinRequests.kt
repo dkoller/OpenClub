@@ -281,8 +281,20 @@ internal class JoinRequests(private val database: DSLContext) {
 internal class JoinRequestLimiter(private val limit: Int = 5, private val windowMillis: Long = 3_600_000) {
     private val seen = java.util.concurrent.ConcurrentHashMap<String, ArrayDeque<Long>>()
 
+    @Volatile private var purgedAt = Long.MIN_VALUE / 2
+
+    private companion object {
+        const val MAX_KEY = 64
+        const val MAX_KEYS = 50_000
+    }
+
     fun allow(client: String, now: Long = System.currentTimeMillis()): Boolean {
-        if (seen.size > 10_000) seen.entries.removeIf { (_, times) -> synchronized(times) { times.all { now - it > windowMillis } } }
+        // An address is at most 45 characters. A client that can choose its own X-Forwarded-For (no proxy that replaces
+        // it) must not make this map grow without limit: longer keys are refused, and so are new ones when it is full.
+        if (client.length > MAX_KEY) return false
+        // Cleaning scans the whole map, so do it at most once a minute, not on every request of a flood.
+        if (seen.size > 10_000 && now - purgedAt >= 60_000) { purgedAt = now; seen.entries.removeIf { (_, times) -> synchronized(times) { times.all { now - it > windowMillis } } } }
+        if (seen.size >= MAX_KEYS && !seen.containsKey(client)) return false
         val times = seen.computeIfAbsent(client) { ArrayDeque() }
         synchronized(times) {
             while (times.isNotEmpty() && now - times.first() > windowMillis) times.removeFirst()
