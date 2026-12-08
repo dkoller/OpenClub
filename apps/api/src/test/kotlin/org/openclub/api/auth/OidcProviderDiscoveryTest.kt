@@ -84,9 +84,9 @@ class OidcProviderDiscoveryTest {
         keys = JWKSet(replacement.toPublicJWK()).toString()
         assertEquals("replacement", requireNotNull(provider.reloadKeys).invoke().keys.single().keyID)
         keys = JWKSet(replacement).toString(false)
-        assertThrows(Exception::class.java) { requireNotNull(provider.reloadKeys).invoke() }
+        assertThrows(Exception::class.java) { requireNotNull(provider.reloadKeys).invoke(); Unit }
         keys = JWKSet(listOf(key.toPublicJWK(), key.toPublicJWK())).toString()
-        assertThrows(Exception::class.java) { requireNotNull(provider.reloadKeys).invoke() }
+        assertThrows(Exception::class.java) { requireNotNull(provider.reloadKeys).invoke(); Unit }
         assertEquals(listOf(URI("$issuer/.well-known/openid-configuration")) +
             List(4) { URI(jwksUrl) }, requests)
     }
