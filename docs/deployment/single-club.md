@@ -265,7 +265,7 @@ It is covered by synthetic migration tests, not by a witnessed production drill.
 
 ## Public join form behind a proxy
 
-Since OpenAPI 1.22.0 the public join form limits submissions per client address. The API takes the address from the last `X-Forwarded-For` entry, which the bundled Caddy sets from the real connection (and `apps/web/nginx.conf` passes on unchanged). If you put the web container behind another proxy, make sure that proxy replaces (not appends to) client-supplied `X-Forwarded-For`; if you expose nginx or the API directly, clients can choose that value and only the global limits (200 open requests, one per person) remain. The form is off until an editor switches it on.
+Since OpenAPI 1.22.0 the public join form limits submissions per client address. The API takes the address from the last `X-Forwarded-For` entry, which the bundled Caddy sets from the real connection (and `apps/web/nginx.conf` passes on unchanged). If you put the web container behind another proxy, make sure that proxy replaces (not appends to) client-supplied `X-Forwarded-For`; if you expose nginx or the API directly, clients can choose that value and only the global limits (200 open requests, one per person) remain (the in-memory address table is capped at 50,000 addresses, and longer values are refused, so a forged header cannot grow it without limit). The form is off until an editor switches it on.
 
 ## Calendar feed links in logs
 

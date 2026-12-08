@@ -168,8 +168,11 @@ internal fun Application.installClubLookRoutes(
         // logo shows at once; served as an inert image (exact type, nosniff, a sandboxing CSP).
         get("/api/v1/public/club/logo") {
             call.guard {
+                // The image is read only when the browser's copy is out of date (the bind is the version it already has).
+                val known = request.headers[HttpHeaders.IfNoneMatch]?.removeSurrounding("\"")?.removePrefix("logo-")?.toIntOrNull() ?: -1
                 val row = database.onDatabaseThread {
-                    it.fetchOne("SELECT logo, logo_type, logo_version FROM clubs WHERE logo IS NOT NULL LIMIT 1")
+                    it.fetchOne("""SELECT CASE WHEN logo_version = ? THEN NULL ELSE logo END, logo_type, logo_version
+                                   FROM clubs WHERE logo IS NOT NULL LIMIT 1""", known)
                 }
                 if (row == null) {
                     response.headers.append(HttpHeaders.CacheControl, "no-store")
