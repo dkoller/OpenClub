@@ -19,7 +19,7 @@ The OpenAPI login/callback 429 responses document this body and the
 `Retry-After` header; admission limiting is implemented rather than proposed.
 
 **Per-address limit (2026-12-07):** because the shared budget alone lets one script lock everyone out, `apps/web/nginx.conf`
-limits `/api/v1/auth/login`, `/api/v1/auth/callback`, `/api/v1/invitations/accept` and `/api/v1/public/members` to
+limits `/api/v1/auth/login`, `/api/v1/auth/callback`, `/api/v1/invitations/accept`, `/api/v1/public/join-requests` and `/api/v1/public/members` to
 30 requests a minute per address (burst 20, then HTTP 429). The visitor's address comes from `X-Forwarded-For` only when
 the peer is on a private range (the Caddy of the hosted demo); a deployment with another proxy in front must keep
 that proxy's range private or add its own limit. Calendar feed links are not limited: calendar services fetch from

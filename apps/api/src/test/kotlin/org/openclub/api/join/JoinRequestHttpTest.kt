@@ -234,4 +234,14 @@ class JoinRequestHttpTest {
         assertTrue(limiter.allow("b", 20), "per address")
         assertTrue(limiter.allow("a", 1011), "after the window")
     }
+
+    @Test
+    fun theLimiterRefusesLongKeysAndStaysBoundedWhenFlooded() {
+        val limiter = JoinRequestLimiter(limit = 1, windowMillis = 3_600_000)
+        assertFalse(limiter.allow("x".repeat(65), 0), "not an address")
+        assertTrue(limiter.allow("known", 0))
+        repeat(49_999) { assertTrue(limiter.allow("flood-$it", 1)) }
+        assertFalse(limiter.allow("one-too-many", 2), "full: new keys are refused")
+        assertFalse(limiter.allow("known", 3), "a known key still counts")
+    }
 }
