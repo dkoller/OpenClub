@@ -1,5 +1,7 @@
 package org.openclub.api.club
 
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertAccount
 import org.openclub.api.support.FakeSessions
 import io.ktor.client.request.header
 import io.ktor.client.request.patch
@@ -19,10 +21,7 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.openclub.api.module
-import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.auth.LogoutResult
 import org.openclub.api.database.DatabaseRuntime
 import java.util.UUID
 import org.openclub.api.checkContract
@@ -62,11 +61,8 @@ class ClubSettingsHttpInputAndEscalationTest {
         val db = requireNotNull(DatabaseRuntime.openIfConfigured(env))
         database = db
         fun member(tx: DSLContext, id: UUID, account: UUID, role: String) {
-            tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-            tx.execute(
-                """INSERT INTO account_identities (id, account_id, issuer, subject)
-                   VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                UUID.randomUUID(), account, UUID.randomUUID().toString())
+            tx.insertAccount(account)
+            tx.insertIdentity(account, UUID.randomUUID().toString())
             tx.execute(
                 """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth,
                    email, phone, role) VALUES (?, ?, 'Synthetic', 'Person', DATE '1990-01-01',

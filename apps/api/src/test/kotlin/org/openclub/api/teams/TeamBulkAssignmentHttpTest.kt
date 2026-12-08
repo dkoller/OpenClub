@@ -1,5 +1,7 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.FakeSessions
 import org.openclub.api.support.testApp
@@ -49,13 +51,11 @@ class TeamBulkAssignmentHttpTest {
     fun fixture() {
         database = openTestDatabase()
         sql { tx ->
-            tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Season Club', ?)", club, "season-$club")
+            tx.insertClub(club, "Season Club", "season-$club")
             tx.execute("INSERT INTO teams (id, name) VALUES (?, ?), (?, ?)", older, "U13 $tag", younger, "U11 $tag")
             for (handle in listOf("coach", "half", "none")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                tx.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                              VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "season-$account")
+                tx.insertAccount(account, "season-$account")
                 val member = UUID.randomUUID()
                 tx.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
                               VALUES (?, ?, ?, ?, DATE '1980-01-01', 's@example.invalid', '+41000000060')""", member, account, handle, tag)

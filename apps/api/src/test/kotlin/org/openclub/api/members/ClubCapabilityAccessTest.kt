@@ -1,5 +1,8 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertAccount
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -33,10 +36,9 @@ class ClubCapabilityAccessTest {
             val directory = ClubCapabilityAccess.Capability.VIEW_MEMBER_DIRECTORY
             val permissions = ClubCapabilityAccess.Capability.MANAGE_PERMISSIONS
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "capabilities-" + club)
+                db.insertClub(club, "Synthetic", "capabilities-" + club)
                 for (account in listOf(adminAccount, memberAccount, outsider)) {
-                    db.execute("INSERT INTO accounts (id) VALUES (?)", account)
+                    db.insertAccount(account)
                 }
                 db.execute("""INSERT INTO members
                     (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
@@ -56,15 +58,11 @@ class ClubCapabilityAccessTest {
                 db.execute("INSERT INTO club_capability_grants VALUES (?, ?)", member, directory.name)
                 // Grant plus ADMIN role is insufficient without a verified OIDC binding.
                 assertFalse(access.has(adminAccount, permissions))
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                    VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), adminAccount, UUID.randomUUID().toString())
+                db.insertIdentity(adminAccount, UUID.randomUUID().toString())
                 assertTrue(access.has(adminAccount, permissions))
                 assertFalse(access.has(memberAccount, directory),
                     "A directory grant without verified identity is insufficient")
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                    VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), memberAccount, "directory-" + memberAccount)
+                db.insertIdentity(memberAccount, "directory-" + memberAccount)
                 assertTrue(access.has(memberAccount, directory))
                 assertFalse(access.has(memberAccount, permissions))
                 assertFalse(access.has(outsider, permissions))
@@ -95,9 +93,7 @@ class ClubCapabilityAccessTest {
                 // A member's club-wide grants must not survive deletion.
                 db.execute("INSERT INTO club_capability_grants VALUES (?, ?)", member, directory.name)
                 assertFalse(access.has(memberAccount, directory))
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                    VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), memberAccount, "restored-" + memberAccount)
+                db.insertIdentity(memberAccount, "restored-" + memberAccount)
                 assertTrue(access.has(memberAccount, directory))
                 db.execute("DELETE FROM members WHERE id = ?", member)
                 assertEquals(0L, db.fetchValue(

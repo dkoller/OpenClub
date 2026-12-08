@@ -1,5 +1,8 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.FakeSessions
 import org.openclub.api.support.testApp
@@ -51,15 +54,13 @@ class MyProfileHttpTest {
     fun fixture() {
         database = openTestDatabase()
         sql { tx ->
-            tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Profile HTTP Club', ?)", club, "profile-http-$club")
+            tx.insertClub(club, "Profile HTTP Club", "profile-http-$club")
             // "me" and "other" are verified members; "stranger" has a verified login but no member record;
             // "unverified" is a member whose login lost its identity.
             for (handle in listOf("me", "other", "stranger", "unverified")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                if (handle != "unverified") tx.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "profile-$account")
+                tx.insertAccount(account)
+                if (handle != "unverified") tx.insertIdentity(account, "profile-$account")
                 if (handle == "stranger") continue
                 memberOf[handle] = UUID.randomUUID().also {
                     tx.execute(

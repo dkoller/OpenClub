@@ -1,5 +1,7 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.FakeSessions
 import org.openclub.api.support.testApp
@@ -66,15 +68,13 @@ class EventPresenceHttpTest {
     fun fixture() {
         database = openTestDatabase()
         sql { db ->
-            db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Presence Club', ?)", club, "presence-$club")
+            db.insertClub(club, "Presence Club", "presence-$club")
             db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "Presence ${team.toString().take(8)}")
             db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", otherTeam, "Elsewhere ${otherTeam.toString().take(8)}")
             // coach manages the team; viewer only views it; player plays; editor edits members; other coaches elsewhere.
             for (handle in listOf("coach", "viewer", "player", "editor", "other")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                              VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "presence-$account")
+                db.insertAccount(account, "presence-$account")
                 memberOf[handle] = UUID.randomUUID().also {
                     db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
                                   VALUES (?, ?, ?, 'Presence', DATE '1980-01-01', 'p@example.invalid', '+41000000070')""",

@@ -1,5 +1,8 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -33,13 +36,11 @@ class MemberRolesTest {
             val regular = UUID.randomUUID()
             val roles = MemberRoles(db)
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "roles-" + club)
-                db.execute("INSERT INTO accounts (id) VALUES (?), (?)", account, outsider)
+                db.insertClub(club, "Synthetic", "roles-" + club)
+                db.insertAccount(account)
+                db.insertAccount(outsider)
                 for (linkedAccount in listOf(account, outsider)) {
-                    db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                        VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                        UUID.randomUUID(), linkedAccount, UUID.randomUUID().toString())
+                    db.insertIdentity(linkedAccount, UUID.randomUUID().toString())
                 }
                 for ((id, role, linked) in listOf(
                     Triple(admin, "ADMIN", true),
@@ -77,9 +78,7 @@ class MemberRolesTest {
                     roles.change(account, second, MemberRoles.Role.ADMIN))
                 assertEquals("MEMBER", db.fetchValue(
                     "SELECT role FROM members WHERE id = ?", second))
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                    VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), account, UUID.randomUUID().toString())
+                db.insertIdentity(account, UUID.randomUUID().toString())
                 assertEquals(MemberRoles.Change.DENIED,
                     roles.change(account, admin, MemberRoles.Role.MEMBER))
                 assertEquals(MemberRoles.Change.UPDATED,
@@ -143,13 +142,11 @@ class MemberRolesTest {
             val memberA = UUID.randomUUID()
             val memberB = UUID.randomUUID()
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "race-roles-" + club)
-                db.execute("INSERT INTO accounts (id) VALUES (?), (?)", a, b)
+                db.insertClub(club, "Synthetic", "race-roles-" + club)
+                db.insertAccount(a)
+                db.insertAccount(b)
                 for (linkedAccount in listOf(a, b)) {
-                    db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                        VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                        UUID.randomUUID(), linkedAccount, UUID.randomUUID().toString())
+                    db.insertIdentity(linkedAccount, UUID.randomUUID().toString())
                 }
                 for ((id, account) in listOf(memberA to a, memberB to b)) {
                     db.execute("""INSERT INTO members

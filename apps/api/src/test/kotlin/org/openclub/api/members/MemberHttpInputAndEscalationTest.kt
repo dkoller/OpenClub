@@ -1,5 +1,8 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertAccount
 import org.openclub.api.support.FakeSessions
 import io.ktor.client.request.header
 import io.ktor.client.request.request
@@ -20,10 +23,7 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.openclub.api.module
-import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.auth.LogoutResult
 import org.openclub.api.database.DatabaseRuntime
 import java.util.UUID
 import org.openclub.api.checkContract
@@ -62,11 +62,8 @@ class MemberHttpInputAndEscalationTest {
         database = db
         fun member(tx: DSLContext, id: UUID, account: UUID?, first: String) {
             if (account != null) {
-                tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                tx.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), account, UUID.randomUUID().toString())
+                tx.insertAccount(account)
+                tx.insertIdentity(account, UUID.randomUUID().toString())
             }
             tx.execute(
                 """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth,
@@ -76,8 +73,7 @@ class MemberHttpInputAndEscalationTest {
         try {
             runBlocking {
                 db.onDatabaseThread { tx ->
-                    tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                        club, "member-input-$club")
+                    tx.insertClub(club, "Synthetic", "member-input-$club")
                     member(tx, editor, editorAccount, "Editor")
                     member(tx, viewer, viewerAccount, "Viewer")
                     member(tx, outsider, outsiderAccount, "Outsider")

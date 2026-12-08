@@ -1,5 +1,7 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertAccount
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.patch
@@ -44,9 +46,8 @@ class MemberRoleHttpRoutesTest {
         try {
             runBlocking {
                 database.onDatabaseThread { db ->
-                    db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                        club, "roles-http-" + club)
-                    db.execute("INSERT INTO accounts (id) VALUES (?)", account)
+                    db.insertClub(club, "Synthetic", "roles-http-" + club)
+                    db.insertAccount(account)
                     db.execute("""INSERT INTO members (id, account_id, first_name, last_name,
                         date_of_birth, email, phone, role)
                         VALUES (?, ?, 'Admin', 'Synthetic', DATE '1990-01-01',

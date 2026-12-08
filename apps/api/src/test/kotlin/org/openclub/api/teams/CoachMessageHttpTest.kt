@@ -1,5 +1,7 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.FakeSessions
 import org.openclub.api.support.sql
@@ -66,13 +68,11 @@ class CoachMessageHttpTest {
     fun fixture() {
         database = openTestDatabase()
         sql { db ->
-            db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Message Club', ?)", club, "message-$club")
+            db.insertClub(club, "Message Club", "message-$club")
             db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "Message ${team.toString().take(8)}")
             for (handle in listOf("coach", "yes", "silent", "guardian", "viewer")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                              VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "message-$account")
+                db.insertAccount(account, "message-$account")
                 memberOf[handle] = UUID.randomUUID().also {
                     db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
                                   VALUES (?, ?, ?, 'Message', DATE '1980-01-01', 'm@example.invalid', '+41000000110')""",

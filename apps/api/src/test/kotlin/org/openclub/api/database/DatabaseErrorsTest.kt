@@ -1,5 +1,6 @@
 package org.openclub.api.database
 
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -45,10 +46,9 @@ class DatabaseErrorsTest {
             fun stateOf(block: () -> Unit): String? =
                 runCatching(block).exceptionOrNull().let { (it as? DataAccessException)?.sqlState() }
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)", club, "errors-$club")
+                db.insertClub(club, "Synthetic", "errors-$club")
                 // A second club breaks the singleton rule: UNIQUE violation.
-                val unique = stateOf { db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Other', ?)",
-                    UUID.randomUUID(), "errors-other-${UUID.randomUUID()}") }
+                val unique = stateOf { db.insertClub(UUID.randomUUID(), "Other", "errors-other-${UUID.randomUUID()}") }
                 // A blank first name breaks a CHECK constraint (contacts given, so the trigger passes first).
                 val check = stateOf { db.execute(
                     """INSERT INTO members (id, first_name, last_name, date_of_birth, email, phone)

@@ -1,5 +1,7 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.FakeSessions
 import org.openclub.api.support.testApp
@@ -50,13 +52,10 @@ class GuardianHttpTest {
     fun fixture() {
         database = openTestDatabase()
         sql { tx ->
-            tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Guardian HTTP Club', ?)", club, "guardian-http-$club")
+            tx.insertClub(club, "Guardian HTTP Club", "guardian-http-$club")
             for (handle in handles) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                tx.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "guardian-$account")
+                tx.insertAccount(account, "guardian-$account")
                 memberOf[handle] = UUID.randomUUID().also {
                     members += it
                     tx.execute(
@@ -285,9 +284,7 @@ class GuardianHttpTest {
         val youngAccount = UUID.randomUUID().also { accounts["young"] = it }
         val young = UUID.randomUUID().also { members += it; memberOf["young"] = it }
         sql { tx ->
-            tx.execute("INSERT INTO accounts (id) VALUES (?)", youngAccount)
-            tx.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                          VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), youngAccount, "guardian-$youngAccount")
+            tx.insertAccount(youngAccount, "guardian-$youngAccount")
             tx.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
                           VALUES (?, ?, 'Young', 'Adult', CURRENT_DATE - INTERVAL '19 years', 'y@example.invalid', '+41000000004')""",
                 young, youngAccount)

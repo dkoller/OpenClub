@@ -1,5 +1,7 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.FakeSessions
 import org.openclub.api.support.testApp
@@ -57,14 +59,11 @@ class MemberDetailsAndErasureHttpTest {
     fun fixture() {
         database = openTestDatabase()
         sql { tx ->
-            tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Details HTTP Club', ?)", club, "details-http-$club")
+            tx.insertClub(club, "Details HTTP Club", "details-http-$club")
             val linked = mutableMapOf<String, UUID>()
             for (handle in handles) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                tx.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "details-$account")
+                tx.insertAccount(account, "details-$account")
                 linked[handle] = UUID.randomUUID().also {
                     members += it
                     tx.execute(
@@ -268,7 +267,7 @@ class MemberDetailsAndErasureHttpTest {
         val parent = UUID.randomUUID().also { members += it }
         val parentAccount = UUID.randomUUID().also { accounts["parent"] = it }
         sql { tx ->
-            tx.execute("INSERT INTO accounts (id) VALUES (?)", parentAccount)
+            tx.insertAccount(parentAccount)
             tx.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
                           VALUES (?, ?, 'Paula', 'Parent', DATE '1984-04-04', 'paula@example.invalid', '+41790000004')""",
                 parent, parentAccount)

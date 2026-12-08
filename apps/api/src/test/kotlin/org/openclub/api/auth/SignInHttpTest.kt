@@ -1,5 +1,6 @@
 package org.openclub.api.auth
 
+import org.openclub.api.support.insertAccount
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.sql
 import io.ktor.client.request.header
@@ -49,9 +50,7 @@ class SignInHttpTest {
         sql { db ->
             for (account in listOf(anna, ben)) {
                 // Accounts without a member record: sign-ins belong to the account.
-                db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                              VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "signin-$account")
+                db.insertAccount(account, "signin-$account")
             }
         }
     }

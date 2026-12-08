@@ -1,5 +1,8 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertAccount
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -38,10 +41,9 @@ class TeamAssignmentsTest {
             var team: UUID? = null
             var otherTeam: UUID? = null
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "team-" + club)
+                db.insertClub(club, "Synthetic", "team-" + club)
                 for (account in listOf(manager, viewer, outsider)) {
-                    db.execute("INSERT INTO accounts (id) VALUES (?)", account)
+                    db.insertAccount(account)
                 }
                 for ((id, account, first) in listOf(
                     Triple(managerMember, manager, "Manager"),
@@ -67,9 +69,7 @@ class TeamAssignmentsTest {
                 assertNull(operations.create(manager, "Unverified"))
                 assertTrue(operations.list(viewer).isEmpty())
                 for (account in listOf(manager, viewer)) {
-                    db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                        VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                        UUID.randomUUID(), account, "team-assignments-" + account)
+                    db.insertIdentity(account, "team-assignments-" + account)
                 }
                 team = operations.create(manager, "Juniors")
                 otherTeam = operations.create(manager, "Adults")
@@ -162,9 +162,8 @@ class TeamAssignmentsTest {
             val member = UUID.randomUUID()
             var team: UUID? = null
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "concurrent-" + club)
-                db.execute("INSERT INTO accounts (id) VALUES (?)", account)
+                db.insertClub(club, "Synthetic", "concurrent-" + club)
+                db.insertAccount(account)
                 db.execute("""INSERT INTO members
                     (id, account_id, first_name, last_name, date_of_birth, email, phone)
                     VALUES (?, ?, 'Manager', 'Test', DATE '1990-01-01',
@@ -174,9 +173,7 @@ class TeamAssignmentsTest {
                     VALUES (?, 'Member', 'Test', DATE '1990-01-01',
                     'test@example.invalid', '+41000000000')""", member)
                 db.execute("INSERT INTO club_capability_grants VALUES (?, 'MANAGE_TEAMS')", manager)
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                    VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), account, "team-race-" + account)
+                db.insertIdentity(account, "team-race-" + account)
                 team = requireNotNull(TeamAssignments(db).create(account, "Concurrent"))
                 val ready = CountDownLatch(2)
                 val go = CountDownLatch(1)

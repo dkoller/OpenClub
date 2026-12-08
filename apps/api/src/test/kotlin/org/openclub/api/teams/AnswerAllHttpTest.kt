@@ -1,5 +1,7 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.FakeSessions
 import org.openclub.api.support.testApp
@@ -61,16 +63,14 @@ class AnswerAllHttpTest {
     fun fixture() {
         database = openTestDatabase()
         sql { db ->
-            db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'All Club', ?)", club, "all-$club")
+            db.insertClub(club, "All Club", "all-$club")
             db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "All ${team.toString().take(8)}")
             db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", otherTeam, "Other ${otherTeam.toString().take(8)}")
             // player and mate play; child is parent's minor in the team; coach manages both teams; outsider has no team.
             val born = mapOf("child" to LocalDate.now(zurich).minusYears(10))
             for (handle in listOf("player", "mate", "parent", "child", "coach", "outsider")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                              VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "all-$account")
+                db.insertAccount(account, "all-$account")
                 memberOf[handle] = UUID.randomUUID().also {
                     db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
                                   VALUES (?, ?, ?, 'All', ?::date, 'a@example.invalid', '+41000000062')""",

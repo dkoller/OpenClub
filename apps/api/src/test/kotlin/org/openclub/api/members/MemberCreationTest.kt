@@ -1,5 +1,8 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -30,9 +33,9 @@ class MemberCreationTest {
             val actor = UUID.randomUUID()
             val createdIds = mutableListOf<UUID>()
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "create-" + club)
-                db.execute("INSERT INTO accounts (id) VALUES (?), (?)", actorAccount, outsiderAccount)
+                db.insertClub(club, "Synthetic", "create-" + club)
+                db.insertAccount(actorAccount)
+                db.insertAccount(outsiderAccount)
                 db.execute("""INSERT INTO members
                     (id, account_id, first_name, last_name, date_of_birth, email, phone)
                     VALUES (?, ?, 'Test', 'Admin', DATE '1990-01-01',
@@ -46,9 +49,7 @@ class MemberCreationTest {
                 assertNull(creation.create(outsiderAccount, adult("Denied")))
                 db.execute("INSERT INTO club_capability_grants VALUES (?, 'EDIT_MEMBERS')", actor)
                 assertNull(creation.create(actorAccount, adult("Unverified")))
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                    VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), actorAccount, "member-create-" + actorAccount)
+                db.insertIdentity(actorAccount, "member-create-" + actorAccount)
                 val first = requireNotNull(creation.create(actorAccount, adult("Alice")))
                 createdIds += first
                 assertNull(db.fetchValue(
@@ -87,9 +88,7 @@ class MemberCreationTest {
                 db.execute("INSERT INTO club_capability_grants VALUES (?, 'EDIT_MEMBERS')", actor)
                 db.execute("DELETE FROM account_identities WHERE account_id = ?", actorAccount)
                 assertNull(creation.create(actorAccount, adult("IdentityRevoked")))
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                    VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), actorAccount, "restored-" + actorAccount)
+                db.insertIdentity(actorAccount, "restored-" + actorAccount)
                 db.execute("UPDATE members SET account_id = NULL WHERE id = ?", actor)
                 assertNull(creation.create(actorAccount, adult("Unlinked")))
                 assertEquals(createdIds.size, db.fetchValue(

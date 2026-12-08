@@ -1,5 +1,7 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -40,10 +42,8 @@ class TeamAddingScopeTest {
                 db.fetch("SELECT team_id FROM member_team_assignments WHERE member_id = ?", member)
                     .map { it.get(0, UUID::class.java) }.toSet()
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)", club, "adding-$club")
-                db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                    VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "adding-$account")
+                db.insertClub(club, "Synthetic", "adding-$club")
+                db.insertAccount(account, "adding-$account")
                 members.forEachIndexed { index, id ->
                     db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
                         VALUES (?, ?, 'Person', ?, DATE '1990-01-01', ?, '+41000000000')""",

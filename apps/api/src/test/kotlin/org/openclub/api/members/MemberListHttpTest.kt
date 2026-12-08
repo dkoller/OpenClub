@@ -1,5 +1,7 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.FakeSessions
 import org.openclub.api.support.testApp
@@ -50,13 +52,10 @@ class MemberListHttpTest {
     fun fixture() {
         database = openTestDatabase()
         sql { tx ->
-            tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'List HTTP Club', ?)", club, "list-http-$club")
+            tx.insertClub(club, "List HTTP Club", "list-http-$club")
             for (handle in listOf("editor", "plain")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                tx.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "list-$account")
+                tx.insertAccount(account, "list-$account")
                 memberOf[handle] = UUID.randomUUID().also {
                     tx.execute(
                         """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)

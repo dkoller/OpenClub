@@ -1,5 +1,8 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -47,11 +50,10 @@ class AuditEventsTest {
         Flyway.configure().dataSource(source).load().migrate()
         db = DSL.using(source, SQLDialect.POSTGRES)
         try {
-            db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Audit Club', ?)", club, "audit-$club")
-            db.execute("INSERT INTO accounts (id) VALUES (?), (?)", managerAccount, outsiderAccount)
-            db.execute(
-                """INSERT INTO account_identities (id, account_id, issuer, subject)
-                   VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), managerAccount, "audit-$managerAccount")
+            db.insertClub(club, "Audit Club", "audit-$club")
+            db.insertAccount(managerAccount)
+            db.insertAccount(outsiderAccount)
+            db.insertIdentity(managerAccount, "audit-$managerAccount")
             db.execute(
                 """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
                    VALUES (?, ?, 'Audit', 'Manager', DATE '1990-01-01', 'm@example.invalid', '+41000000000', 'ADMIN')""",

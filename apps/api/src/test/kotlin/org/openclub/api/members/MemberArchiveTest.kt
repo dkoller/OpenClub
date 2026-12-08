@@ -1,5 +1,8 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -35,9 +38,9 @@ class MemberArchiveTest {
             val admin = UUID.randomUUID()
             val team = UUID.randomUUID()
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "archive-" + club)
-                db.execute("INSERT INTO accounts (id) VALUES (?), (?)", account, linkedAccount)
+                db.insertClub(club, "Synthetic", "archive-" + club)
+                db.insertAccount(account)
+                db.insertAccount(linkedAccount)
                 db.execute("""INSERT INTO members
                     (id, account_id, first_name, last_name, date_of_birth, email, phone)
                     VALUES (?, ?, 'Editor', 'Synthetic', DATE '1990-01-01',
@@ -64,9 +67,7 @@ class MemberArchiveTest {
                 val archive = MemberArchive(db)
                 assertFalse(archive.archive(account, archived),
                     "An edit grant without a verified identity cannot archive")
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                    VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), account, "archive-" + account)
+                db.insertIdentity(account, "archive-" + account)
                 assertFalse(archive.archive(outsider, archived))
                 assertFalse(archive.archive(account, admin))
                 assertFalse(archive.archive(account, editor), "nobody archives themself")
@@ -93,9 +94,7 @@ class MemberArchiveTest {
                 db.execute("DELETE FROM account_identities WHERE account_id = ?", account)
                 assertFalse(archive.archive(account, archived),
                     "Revocation must deny archive even when the grant remains")
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                    VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), account, "restored-archive-" + account)
+                db.insertIdentity(account, "restored-archive-" + account)
                 assertTrue(archive.archive(account, archived))
                 assertFalse(archive.archive(account, archived))
                 assertNotNull(db.fetchValue("SELECT archived_at FROM members WHERE id = ?", archived))
@@ -135,9 +134,7 @@ class MemberArchiveTest {
                 db.execute("DELETE FROM account_identities WHERE account_id = ?", account)
                 assertFalse(reactivation.reactivate(account, archived),
                     "Internal reactivation also requires a current identity")
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                    VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), account, "reactivate-" + account)
+                db.insertIdentity(account, "reactivate-" + account)
                 assertTrue(reactivation.reactivate(account, archived))
                 assertFalse(reactivation.reactivate(account, archived))
                 assertNull(db.fetchValue("SELECT archived_at FROM members WHERE id = ?", archived))

@@ -1,5 +1,6 @@
 package org.openclub.api.database
 
+import org.openclub.api.support.insertAccount
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -63,7 +64,7 @@ class MigrationUpgradeTest {
     /** Synthetic data that is valid at schema version 5: members, grants, teams, assignments. */
     private fun seedVersion5(db: DSLContext) {
         db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Upgrade Club', 'upgrade-club')", UUID.randomUUID())
-        db.execute("INSERT INTO accounts (id) VALUES (?)", adminAccount)
+        db.insertAccount(adminAccount)
         db.execute(
             """INSERT INTO account_identities (id, account_id, issuer, subject)
                VALUES (?, ?, 'https://issuer.example.invalid', 'upgrade-subject')""", UUID.randomUUID(), adminAccount)
@@ -131,7 +132,7 @@ class MigrationUpgradeTest {
     fun anInstallationAtSchemaVersion1UpgradesToTheCurrentSchema() = inScratchSchema { schema, source, db ->
         flyway(source, schema, target = "1").migrate()
         db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'First Release Club', 'first-release')", UUID.randomUUID())
-        db.execute("INSERT INTO accounts (id) VALUES (?)", adminAccount)
+        db.insertAccount(adminAccount)
         db.execute(
             """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
                VALUES (?, ?, 'Synthetic', 'Administrator', DATE '1990-01-01', 'a@example.invalid', '+41000000000', 'ADMIN')""",

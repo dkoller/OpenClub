@@ -1,5 +1,7 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.FakeSessions
 import org.openclub.api.support.testApp
@@ -53,14 +55,12 @@ class AbsenceHttpTest {
     fun fixture() {
         database = openTestDatabase()
         sql { db ->
-            db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Absence Club', ?)", club, "absence-$club")
+            db.insertClub(club, "Absence Club", "absence-$club")
             db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "Absence ${team.toString().take(8)}")
             // player plays; guardian has the kid in the team; coach views the team; other is a member; stranger none.
             for (handle in listOf("player", "guardian", "coach", "other", "stranger")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                              VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "absence-$account")
+                db.insertAccount(account, "absence-$account")
                 if (handle == "stranger") continue
                 memberOf[handle] = UUID.randomUUID().also {
                     db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)

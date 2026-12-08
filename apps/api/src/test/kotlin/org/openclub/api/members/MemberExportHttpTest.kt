@@ -1,5 +1,7 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.sql
 import io.ktor.client.request.get
@@ -55,13 +57,10 @@ class MemberExportHttpTest {
     fun fixture() {
         database = openTestDatabase()
         sql { tx ->
-            tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Export HTTP Club', ?)", club, "export-http-$club")
+            tx.insertClub(club, "Export HTTP Club", "export-http-$club")
             for (handle in handles) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                tx.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "export-subject-$account")
+                tx.insertAccount(account, "export-subject-$account")
                 memberOf[handle] = UUID.randomUUID().also {
                     members += it
                     tx.execute(

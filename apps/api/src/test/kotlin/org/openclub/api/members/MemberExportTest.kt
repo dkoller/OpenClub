@@ -1,11 +1,13 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -50,11 +52,9 @@ class MemberExportTest {
         })
         Flyway.configure().dataSource(source).load().migrate()
         db = DSL.using(source, SQLDialect.POSTGRES)
-        db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Export Club', ?)", club, "export-$club")
-        db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-        db.execute(
-            """INSERT INTO account_identities (id, account_id, issuer, subject)
-               VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, subject)
+        db.insertClub(club, "Export Club", "export-$club")
+        db.insertAccount(account)
+        db.insertIdentity(account, subject)
         db.execute(
             """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, gender, is_player, role)
                VALUES (?, ?, 'Exporta', 'Person', DATE '1991-04-05', 'exporta@example.invalid', '+41000000011', 'f', TRUE, 'ADMIN')""",

@@ -1,5 +1,7 @@
 package org.openclub.api.announcements
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.FakeSessions
 import org.openclub.api.support.testApp
@@ -52,14 +54,11 @@ class AnnouncementHttpTest {
     fun fixture() {
         database = openTestDatabase()
         sql { tx ->
-            tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Announcement HTTP Club', ?)", club, "announcement-http-$club")
+            tx.insertClub(club, "Announcement HTTP Club", "announcement-http-$club")
             tx.execute("INSERT INTO teams (id, name) VALUES (?, ?), (?, ?)", teamA, "$tag A", teamB, "$tag B")
             for (handle in listOf("board", "coach", "player", "guardian", "plain", "stranger")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                tx.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "ann-$account")
+                tx.insertAccount(account, "ann-$account")
                 if (handle == "stranger") continue
                 memberOf[handle] = UUID.randomUUID().also {
                     tx.execute(

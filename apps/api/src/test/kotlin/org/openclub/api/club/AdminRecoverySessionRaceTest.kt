@@ -1,5 +1,8 @@
 package org.openclub.api.club
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -30,13 +33,11 @@ class AdminRecoverySessionRaceTest {
             val replacement = UUID.randomUUID()
             val input = AdminRecovery.Input(club, admin, old, replacement)
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "recovery-session-race-" + club)
-                db.execute("INSERT INTO accounts (id) VALUES (?), (?)", old, replacement)
+                db.insertClub(club, "Synthetic", "recovery-session-race-" + club)
+                db.insertAccount(old)
+                db.insertAccount(replacement)
                 for (account in listOf(old, replacement)) {
-                    db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                        VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                        UUID.randomUUID(), account, account.toString())
+                    db.insertIdentity(account, account.toString())
                 }
                 db.execute("""INSERT INTO members
                     (id, account_id, first_name, last_name, date_of_birth, email, phone, role)

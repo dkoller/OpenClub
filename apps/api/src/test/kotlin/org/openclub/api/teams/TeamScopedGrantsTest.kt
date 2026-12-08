@@ -1,5 +1,8 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -36,9 +39,9 @@ class TeamScopedGrantsTest {
             val view = ClubCapabilityAccess.Capability.VIEW_TEAMS
             val manage = ClubCapabilityAccess.Capability.MANAGE_TEAMS
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "scoped-" + club)
-                db.execute("INSERT INTO accounts (id) VALUES (?), (?)", coachAccount, outsider)
+                db.insertClub(club, "Synthetic", "scoped-" + club)
+                db.insertAccount(coachAccount)
+                db.insertAccount(outsider)
                 db.execute("""INSERT INTO members
                     (id, account_id, first_name, last_name, date_of_birth, email, phone)
                     VALUES (?, ?, 'Coach', 'Example', DATE '1990-01-01',
@@ -61,9 +64,7 @@ class TeamScopedGrantsTest {
                     (team_id, member_id, capability) VALUES (?, ?, 'VIEW_TEAMS')""", juniors, coach)
                 assertFalse(access.hasForTeam(coachAccount, juniors, view))
                 assertTrue(ops.list(coachAccount).isEmpty())
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                    VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), coachAccount, "team-scope-" + coachAccount)
+                db.insertIdentity(coachAccount, "team-scope-" + coachAccount)
                 assertTrue(access.hasForTeam(coachAccount, juniors, view))
                 assertFalse(access.hasForTeam(coachAccount, juniors, manage))
                 assertFalse(access.hasForTeam(coachAccount, adults, view))

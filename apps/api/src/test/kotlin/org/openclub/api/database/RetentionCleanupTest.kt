@@ -1,5 +1,7 @@
 package org.openclub.api.database
 
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -37,7 +39,7 @@ class RetentionCleanupTest {
         })
         Flyway.configure().dataSource(source).load().migrate()
         db = DSL.using(source, SQLDialect.POSTGRES)
-        db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Retention Club', ?)", club, "retention-$club")
+        db.insertClub(club, "Retention Club", "retention-$club")
     }
 
     @AfterAll
@@ -55,9 +57,7 @@ class RetentionCleanupTest {
         val id = UUID.randomUUID()
         accounts += id
         db.execute("INSERT INTO accounts (id, last_login_at) VALUES (?, now() - make_interval(days => ?))", id, daysSinceLogin)
-        if (identity) db.execute(
-            """INSERT INTO account_identities (id, account_id, issuer, subject)
-               VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), id, "retention-$id")
+        if (identity) db.insertIdentity(id, "retention-$id")
         if (linkedToMember) {
             val member = UUID.randomUUID()
             members += member

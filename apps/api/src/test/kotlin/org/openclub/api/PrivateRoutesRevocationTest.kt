@@ -1,5 +1,7 @@
 package org.openclub.api
 
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertAccount
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -63,11 +65,8 @@ class PrivateRoutesRevocationTest {
                 db.onDatabaseThread { tx ->
                     fun member(id: UUID, account: UUID?, role: String) {
                         if (account != null) {
-                            tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                            tx.execute(
-                                """INSERT INTO account_identities (id, account_id, issuer, subject)
-                                   VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                                UUID.randomUUID(), account, UUID.randomUUID().toString())
+                            tx.insertAccount(account)
+                            tx.insertIdentity(account, UUID.randomUUID().toString())
                         }
                         tx.execute(
                             """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth,
