@@ -16,8 +16,6 @@ import java.io.File
 class RouteFilesAreHttpOnlyTest {
     private val pending = setOf(
         "announcements/AnnouncementHttpRoutes.kt",
-        "members/GrantHttpRoutes.kt", "members/GuardianHttpRoutes.kt", "members/MemberHttpRoutes.kt",
-        "members/MemberListHttpRoutes.kt", "members/MemberRoleHttpRoutes.kt", "members/MyProfileHttpRoutes.kt",
         "teams/EventAnswerHttpRoutes.kt", "teams/RideHttpRoutes.kt", "teams/TeamEventHttpRoutes.kt",
         "teams/TeamHttpRoutes.kt", "teams/TeamMemberHttpRoutes.kt",
     )

@@ -41,6 +41,20 @@ internal class MemberDetailsUpdate(private val database: DSLContext) {
         ) == 1
     }
 
+    enum class Rename { UPDATED, NOT_FOUND, DENIED }
+
+    /** [updateNames] for an editor: [Rename.DENIED] without EDIT_MEMBERS, [Rename.NOT_FOUND] for an unknown or archived member. */
+    fun rename(actorAccountId: UUID, memberId: UUID, firstName: String, lastName: String): Rename = when {
+        !ClubCapabilityAccess(database).has(actorAccountId, ClubCapabilityAccess.Capability.EDIT_MEMBERS) -> Rename.DENIED
+        updateNames(actorAccountId, memberId, firstName, lastName) -> Rename.UPDATED
+        else -> Rename.NOT_FOUND
+    }
+
+    /** [update] for an editor: [Replaced.Denied] without EDIT_MEMBERS, checked before anything is read or written. */
+    fun replace(actorAccountId: UUID, memberId: UUID, input: Input, expectedVersion: Long): Replaced =
+        if (!ClubCapabilityAccess(database).has(actorAccountId, ClubCapabilityAccess.Capability.EDIT_MEMBERS)) Replaced.Denied
+        else update(actorAccountId, memberId, input, expectedVersion)
+
     sealed interface Replaced {
         data class Updated(val version: Long) : Replaced
         data object Denied : Replaced
