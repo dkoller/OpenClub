@@ -1,12 +1,9 @@
 package org.openclub.api.teams
 
-import io.ktor.http.ContentDisposition
 import io.ktor.http.ContentType
-import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
-import io.ktor.server.response.header
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
@@ -22,11 +19,9 @@ import kotlinx.serialization.json.put
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
-import org.jooq.impl.DSL
 import org.openclub.api.members.ClubCapabilityAccess.Capability
 import org.openclub.api.notifications.Notifier
 import org.openclub.api.guarded
-import org.openclub.api.members.isCrossSiteRequest
 import org.openclub.api.members.optionalText
 import org.openclub.api.readSession
 import org.openclub.api.refuse
@@ -132,7 +127,7 @@ internal fun Application.installTeamEventHttpRoutes(
                 } catch (_: DateTimeException) {
                     return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
                 }
-                val created = venueRace { database.onDatabaseThread { db -> db.transactionResult { c -> TeamEvents(DSL.using(c), notifier).create(actor.accountId, team, input, starts) } } }
+                val created = venueRace { database.onDatabaseThread { TeamEvents(it, notifier).createAtomically(actor.accountId, team, input, starts) } }
                     ?: return@guarded call.refuse(HttpStatusCode.Conflict, "venue_taken")
                 when (val result = created) {
                     is TeamEvents.Created.Done -> call.respondText(buildJsonObject {
@@ -191,13 +186,9 @@ internal fun Application.installTeamEventHttpRoutes(
                 } catch (_: DateTimeException) {
                     return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
                 }
-                val result = try {
-                    database.onDatabaseThread { BulkEvents(it, notifier).apply(actor.accountId, input) }
-                } catch (error: org.jooq.exception.DataAccessException) {
-                    // Two of the moved events, or a moved one and another, would hold the venue at the same time.
-                    if (error.sqlState() == "23P01") return@guarded call.refuse(HttpStatusCode.Conflict, "venue_taken")
-                    throw error
-                }
+                // Two of the moved events, or a moved one and another, would hold the venue at the same time.
+                val result = venueRace { database.onDatabaseThread { BulkEvents(it, notifier).apply(actor.accountId, input) } }
+                    ?: return@guarded call.refuse(HttpStatusCode.Conflict, "venue_taken")
                 when (result) {
                     is BulkEvents.Result.Done -> call.respondJson(buildJsonObject {
                         put("matched", result.matched); put("changed", result.changed)
@@ -225,10 +216,9 @@ internal fun Application.installTeamEventHttpRoutes(
                 } catch (_: DateTimeException) {
                     return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
                 }
-                val (change, clash) = venueRace { database.onDatabaseThread { db -> db.transactionResult { c ->
-                    val events = TeamEvents(DSL.using(c), notifier)
-                    events.replace(actor.accountId, event, input, cancelled) to events.clash
-                } } } ?: return@guarded call.refuse(HttpStatusCode.Conflict, "venue_taken")
+                val (change, clash) = venueRace {
+                    database.onDatabaseThread { TeamEvents(it, notifier).replaceAtomically(actor.accountId, event, input, cancelled) }
+                } ?: return@guarded call.refuse(HttpStatusCode.Conflict, "venue_taken")
                 if (change == TeamEvents.Change.VENUE_TAKEN && clash != null) return@guarded call.venueTaken(clash)
                 call.answer(change)
             }
@@ -239,7 +229,7 @@ internal fun Application.installTeamEventHttpRoutes(
                     return@guarded call.refuse(HttpStatusCode.Forbidden, "forbidden")
                 }
                 val event = call.uuid("eventId") ?: return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
-                call.answer(database.onDatabaseThread { db -> db.transactionResult { c -> TeamEvents(DSL.using(c), notifier).delete(actor.accountId, event) } })
+                call.answer(database.onDatabaseThread { TeamEvents(it, notifier).deleteAtomically(actor.accountId, event) })
             }
         }
     }
@@ -358,16 +348,6 @@ private suspend fun ApplicationCall.answer(change: TeamEvents.Change) = when (ch
     TeamEvents.Change.DENIED -> refuse(HttpStatusCode.Forbidden, "forbidden")
     TeamEvents.Change.UNKNOWN_VENUE -> refuse(HttpStatusCode.BadRequest, "invalid")
     TeamEvents.Change.VENUE_TAKEN -> refuse(HttpStatusCode.Conflict, "venue_taken")
-}
-
-/**
- * Runs [block]; null when the database's double-booking rule refused it (SQLSTATE 23P01). That happens only when two
- * coaches book the same venue at the same moment, after both passed the clash check (security review 2026-11-26).
- */
-private suspend fun <T> venueRace(block: suspend () -> T): T? = try {
-    block()
-} catch (error: org.jooq.exception.DataAccessException) {
-    if (error.sqlState() == "23P01") null else throw error
 }
 
 /** 409 `venue_taken` with the event already holding the venue (team, title, start), so the coach can choose. */
