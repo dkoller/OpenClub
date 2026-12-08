@@ -1,7 +1,10 @@
-FROM gradle:9.9.2-jdk21 AS build
+FROM gradle:9.9.3-jdk21 AS build
 WORKDIR /src
 COPY . .
-RUN ./gradlew installDist --no-daemon
+# Gradle's downloads (the wrapper distribution and every dependency) stay in a build cache between builds on the
+# same host, so a deploy compiles instead of downloading again.
+ENV GRADLE_USER_HOME=/gradle-cache
+RUN --mount=type=cache,target=/gradle-cache ./gradlew installDist --no-daemon
 FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 # Take the fixed Alpine packages now rather than waiting for a rebuilt base image (image scan).
