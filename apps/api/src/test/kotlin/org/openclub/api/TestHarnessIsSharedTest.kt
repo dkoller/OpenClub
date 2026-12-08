@@ -7,8 +7,8 @@ import java.io.File
 
 /**
  * The same rule for tests as for production code: what every HTTP test needs (the PostgreSQL connection, fake sessions,
- * the application under test with contract checks) and the rows every fixture needs (accounts, identities, clubs) lives once in `support/HttpTestSupport.kt` and is not copied into
- * each class (`support/Fixtures.kt` has the account, identity and club rows). The `pending` lists name the classes with
+ * the application under test with contract checks) and the rows every fixture needs (accounts, identities, clubs, members) lives once in `support/HttpTestSupport.kt` and is not copied into
+ * each class (`support/Fixtures.kt` has the account, identity, club and member rows). The `pending` lists name the classes with
  * their own variant (extra columns, other receivers); they may only shrink.
  */
 class TestHarnessIsSharedTest {
@@ -87,7 +87,39 @@ class TestHarnessIsSharedTest {
         "notifications/NotificationsTest.kt",
     )
 
+    private val pendingMembers = setOf(
+        "PrivateRoutesRevocationTest.kt",
+        "club/SingleClubRoutesTest.kt",
+        "database/MigrationUpgradeTest.kt",
+        "database/RetentionCleanupTest.kt",
+        "fees/FeeGroupsAndPaymentsHttpTest.kt",
+        "members/ArchivedMemberSearchHttpTest.kt",
+        "members/AuditEventsTest.kt",
+        "members/CapabilityGrantsTest.kt",
+        "members/ClubPolicyChangeTest.kt",
+        "members/GrantHttpRoutesTest.kt",
+        "members/GuardianHttpTest.kt",
+        "members/InvitationJourneyHttpTest.kt",
+        "members/MemberArchiveTest.kt",
+        "members/MemberDetailsAndErasureHttpTest.kt",
+        "members/MemberDetailsUpdateTest.kt",
+        "members/MemberDirectoryTest.kt",
+        "members/MemberExportHttpTest.kt",
+        "members/MemberExportTest.kt",
+        "members/MemberHttpRoutesTest.kt",
+        "members/MemberInvitationsTest.kt",
+        "members/MemberReplaceAndReactivateHttpTest.kt",
+        "members/MemberSchemaTest.kt",
+        "members/MyProfileHttpTest.kt",
+        "members/PublicMemberNamesTest.kt",
+        "teams/AnswerAllHttpTest.kt",
+        "teams/TeamAssignmentsTest.kt",
+        "teams/TeamHttpRoutesTest.kt",
+        "teams/TeamMemberHttpRoutesTest.kt",
+    )
+
     private val ownInsert = Regex("""INSERT INTO (accounts|account_identities|clubs) """)
+    private val ownMemberInsert = Regex("""INSERT INTO members""")
 
     private val ownCopy = Regex("""object : BrowserSessionOperations|private fun app\(|System\.getenv\(\)""")
 
@@ -111,5 +143,14 @@ class TestHarnessIsSharedTest {
             .map { it.relativeTo(root).invariantSeparatorsPath }.toSet()
         assertEquals(emptySet<String>(), offenders - pendingFixtures, "own account, identity or club insert: use support/Fixtures.kt")
         assertEquals(emptySet<String>(), pendingFixtures - offenders, "listed as pending but already converted: remove it from the list")
+    }
+
+    @Test
+    fun memberRowsComeFromTheSharedHelper() {
+        val offenders = root.walkTopDown().filter { it.isFile && it.extension == "kt" && "support" !in it.path.split('/') }
+            .filter { it.name != "TestHarnessIsSharedTest.kt" && ownMemberInsert.containsMatchIn(it.readText()) }
+            .map { it.relativeTo(root).invariantSeparatorsPath }.toSet()
+        assertEquals(emptySet<String>(), offenders - pendingMembers, "own member insert: use insertMember in support/Fixtures.kt")
+        assertEquals(emptySet<String>(), pendingMembers - offenders, "listed as pending but already converted: remove it from the list")
     }
 }

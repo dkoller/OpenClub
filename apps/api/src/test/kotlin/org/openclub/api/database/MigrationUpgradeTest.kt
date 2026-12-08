@@ -1,5 +1,6 @@
 package org.openclub.api.database
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
@@ -68,16 +69,11 @@ class MigrationUpgradeTest {
         db.execute(
             """INSERT INTO account_identities (id, account_id, issuer, subject)
                VALUES (?, ?, 'https://issuer.example.invalid', 'upgrade-subject')""", UUID.randomUUID(), adminAccount)
-        db.execute(
-            """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-               VALUES (?, ?, 'Synthetic', 'Administrator', DATE '1990-01-01', 'a@example.invalid', '+41000000000', 'ADMIN')""",
-            admin, adminAccount)
+        db.insertMember(admin, "Synthetic", "Administrator", "DATE '1990-01-01'", accountId = adminAccount, email = "a@example.invalid", phone = "+41000000000", role = "ADMIN")
         db.execute(
             """INSERT INTO members (id, first_name, last_name, date_of_birth, email, phone, is_player, gender)
                VALUES (?, 'Synthetic', 'Adult', DATE '1992-02-02', 'b@example.invalid', '+41000000001', TRUE, 'f')""", adult)
-        db.execute(
-            """INSERT INTO members (id, first_name, last_name, date_of_birth)
-               VALUES (?, 'Synthetic', 'Minor', DATE '2016-03-03')""", minor)
+        db.insertMember(minor, "Synthetic", "Minor", "DATE '2016-03-03'")
         db.execute("INSERT INTO club_capability_grants VALUES (?, 'MANAGE_PERMISSIONS')", admin)
         db.execute("INSERT INTO club_capability_grants VALUES (?, 'EDIT_MEMBERS')", admin)
         db.execute("INSERT INTO teams (id, name) VALUES (?, 'Juniors')", teamA)
@@ -133,10 +129,7 @@ class MigrationUpgradeTest {
         flyway(source, schema, target = "1").migrate()
         db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'First Release Club', 'first-release')", UUID.randomUUID())
         db.insertAccount(adminAccount)
-        db.execute(
-            """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-               VALUES (?, ?, 'Synthetic', 'Administrator', DATE '1990-01-01', 'a@example.invalid', '+41000000000', 'ADMIN')""",
-            admin, adminAccount)
+        db.insertMember(admin, "Synthetic", "Administrator", "DATE '1990-01-01'", accountId = adminAccount, email = "a@example.invalid", phone = "+41000000000", role = "ADMIN")
 
         flyway(source, schema).migrate()
         val info = flyway(source, schema).info()

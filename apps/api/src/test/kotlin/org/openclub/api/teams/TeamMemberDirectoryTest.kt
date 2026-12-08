@@ -1,5 +1,6 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -38,21 +39,9 @@ class TeamMemberDirectoryTest {
                 db.insertAccount(account)
                 db.insertAccount(outsider)
                 db.insertIdentity(account, "roster-" + account)
-                db.execute(
-                    """INSERT INTO members (id, account_id, first_name, last_name,
-                         date_of_birth, email, phone)
-                       VALUES (?, ?, 'Viewer', 'Synthetic', DATE '1990-01-01',
-                         'viewer@example.invalid', '+41000000000')""",
-                    viewer, account,
-                )
+                db.insertMember(viewer, "Viewer", "Synthetic", "DATE '1990-01-01'", accountId = account, email = "viewer@example.invalid", phone = "+41000000000")
                 for ((id, name) in listOf(targetA to "Anna", targetB to "Berta")) {
-                    db.execute(
-                        """INSERT INTO members (id, first_name, last_name,
-                             date_of_birth, email, phone)
-                           VALUES (?, ?, 'Example', DATE '1990-01-01',
-                             'member@example.invalid', '+41000000000')""",
-                        id, name,
-                    )
+                    db.insertMember(id, name, "Example", "DATE '1990-01-01'", email = "member@example.invalid", phone = "+41000000000")
                 }
                 db.execute("INSERT INTO teams (id, name) VALUES (?, 'Alpha'), (?, 'Beta')",
                     firstTeam, otherTeam)

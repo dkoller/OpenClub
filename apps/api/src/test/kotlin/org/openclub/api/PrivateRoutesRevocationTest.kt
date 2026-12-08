@@ -1,5 +1,6 @@
 package org.openclub.api
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertAccount
 import io.ktor.client.request.header
@@ -68,10 +69,7 @@ class PrivateRoutesRevocationTest {
                             tx.insertAccount(account)
                             tx.insertIdentity(account, UUID.randomUUID().toString())
                         }
-                        tx.execute(
-                            """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth,
-                               email, phone, role) VALUES (?, ?, 'Synthetic', 'Person', DATE '1990-01-01',
-                               'person@example.invalid', '+41000000000', ?)""", id, account, role)
+                        tx.insertMember(id, "Synthetic", "Person", "DATE '1990-01-01'", accountId = account, email = "person@example.invalid", phone = "+41000000000", role = role)
                     }
                     tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, ?, ?)",
                         club, "Revocation matrix club", "revocation-matrix-$club")

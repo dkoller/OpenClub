@@ -1,5 +1,8 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
+import org.openclub.api.support.CHILD_BORN
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
@@ -74,12 +77,10 @@ class CoachMessageHttpTest {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
                 db.insertAccount(account, "message-$account")
                 memberOf[handle] = UUID.randomUUID().also {
-                    db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                                  VALUES (?, ?, ?, 'Message', DATE '1980-01-01', 'm@example.invalid', '+41000000110')""",
-                        it, account, handle.replaceFirstChar(Char::uppercase))
+                    db.insertMember(it, handle.replaceFirstChar(Char::uppercase), "Message", ADULT_BORN, accountId = account, email = "m@example.invalid", phone = "+41000000110")
                 }
             }
-            db.execute("INSERT INTO members (id, first_name, last_name, date_of_birth) VALUES (?, 'Kiddo', 'Message', CURRENT_DATE - 3650)", kid)
+            db.insertMember(kid, "Kiddo", "Message", CHILD_BORN)
             for (member in listOf(memberOf.getValue("yes"), memberOf.getValue("silent"), kid)) {
                 db.execute("INSERT INTO member_team_assignments VALUES (?, ?)", team, member)
             }

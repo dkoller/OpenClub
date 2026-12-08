@@ -1,5 +1,6 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.insertAccount
@@ -164,14 +165,8 @@ class TeamAssignmentsTest {
             try {
                 db.insertClub(club, "Synthetic", "concurrent-" + club)
                 db.insertAccount(account)
-                db.execute("""INSERT INTO members
-                    (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                    VALUES (?, ?, 'Manager', 'Test', DATE '1990-01-01',
-                    'test@example.invalid', '+41000000000')""", manager, account)
-                db.execute("""INSERT INTO members
-                    (id, first_name, last_name, date_of_birth, email, phone)
-                    VALUES (?, 'Member', 'Test', DATE '1990-01-01',
-                    'test@example.invalid', '+41000000000')""", member)
+                db.insertMember(manager, "Manager", "Test", "DATE '1990-01-01'", accountId = account, email = "test@example.invalid", phone = "+41000000000")
+                db.insertMember(member, "Member", "Test", "DATE '1990-01-01'", email = "test@example.invalid", phone = "+41000000000")
                 db.execute("INSERT INTO club_capability_grants VALUES (?, 'MANAGE_TEAMS')", manager)
                 db.insertIdentity(account, "team-race-" + account)
                 team = requireNotNull(TeamAssignments(db).create(account, "Concurrent"))

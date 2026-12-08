@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -48,9 +49,7 @@ class MemberErasureTest {
         db.insertAccount(plainAccount)
         for ((account, member) in listOf(editorAccount to editor, plainAccount to plain)) {
             db.insertIdentity(account, "erase-$account")
-            db.execute(
-                """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                   VALUES (?, ?, 'Erasure', 'Actor', DATE '1990-01-01', 'a@example.invalid', '+41000000000')""", member, account)
+            db.insertMember(member, "Erasure", "Actor", "DATE '1990-01-01'", accountId = account, email = "a@example.invalid", phone = "+41000000000")
         }
         db.execute("INSERT INTO club_capability_grants VALUES (?, 'EDIT_MEMBERS')", editor)
         db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "Erasure team $team")

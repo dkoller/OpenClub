@@ -1,5 +1,8 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
+import org.openclub.api.support.CHILD_BORN
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
@@ -73,9 +76,7 @@ class EventShiftHttpTest {
                 tx.insertAccount(account, "shift-$account")
                 if (handle == "stranger") continue
                 memberOf[handle] = UUID.randomUUID().also {
-                    tx.execute(
-                        """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                           VALUES (?, ?, ?, 'Shifts', DATE '1980-01-01', 's@example.invalid', '+41000000030')""", it, account, handle)
+                    tx.insertMember(it, handle, "Shifts", ADULT_BORN, accountId = account, email = "s@example.invalid", phone = "+41000000030")
                 }
             }
             tx.execute("INSERT INTO club_capability_grants (member_id, capability) VALUES (?, 'MANAGE_TEAMS')", memberOf.getValue("clubManager"))
@@ -83,7 +84,7 @@ class EventShiftHttpTest {
             tx.execute("INSERT INTO team_capability_grants (team_id, member_id, capability) VALUES (?, ?, 'VIEW_TEAMS')", teamA, memberOf.getValue("viewer"))
             for (handle in listOf("player", "second")) tx.execute("INSERT INTO member_team_assignments VALUES (?, ?)", teamA, memberOf.getValue(handle))
             tx.execute("INSERT INTO member_team_assignments VALUES (?, ?)", teamB, memberOf.getValue("outsider"))
-            tx.execute("INSERT INTO members (id, first_name, last_name, date_of_birth) VALUES (?, 'Kiddo', 'Shifts', CURRENT_DATE - 3650)", kid)
+            tx.insertMember(kid, "Kiddo", "Shifts", CHILD_BORN)
             tx.execute("INSERT INTO member_team_assignments VALUES (?, ?)", teamA, kid)
             tx.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)", kid, memberOf.getValue("guardian"))
         }

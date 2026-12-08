@@ -1,5 +1,8 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
+import org.openclub.api.support.CHILD_BORN
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
@@ -63,12 +66,11 @@ class AbsenceHttpTest {
                 db.insertAccount(account, "absence-$account")
                 if (handle == "stranger") continue
                 memberOf[handle] = UUID.randomUUID().also {
-                    db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                                  VALUES (?, ?, ?, 'Absence', DATE '1980-01-01', 'a@example.invalid', '+41000000060')""", it, account, handle)
+                    db.insertMember(it, handle, "Absence", ADULT_BORN, accountId = account, email = "a@example.invalid", phone = "+41000000060")
                 }
             }
             db.execute("INSERT INTO member_team_assignments VALUES (?, ?)", team, memberOf.getValue("player"))
-            db.execute("INSERT INTO members (id, first_name, last_name, date_of_birth) VALUES (?, 'Kiddo', 'Absence', CURRENT_DATE - 3650)", kid)
+            db.insertMember(kid, "Kiddo", "Absence", CHILD_BORN)
             db.execute("INSERT INTO member_team_assignments VALUES (?, ?)", team, kid)
             db.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)", kid, memberOf.getValue("guardian"))
             db.execute("INSERT INTO team_capability_grants (team_id, member_id, capability) VALUES (?, ?, 'VIEW_TEAMS')", team, memberOf.getValue("coach"))

@@ -1,5 +1,6 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.insertAccount
@@ -72,10 +73,7 @@ class TeamHttpInputAndEscalationTest {
                 tx.insertAccount(account)
                 tx.insertIdentity(account, UUID.randomUUID().toString())
             }
-            tx.execute(
-                """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth,
-                   email, phone) VALUES (?, ?, 'Synthetic', 'Person', DATE '1990-01-01',
-                   'person@example.invalid', '+41000000000')""", id, account)
+            tx.insertMember(id, "Synthetic", "Person", "DATE '1990-01-01'", accountId = account, email = "person@example.invalid", phone = "+41000000000")
         }
         try {
             runBlocking {

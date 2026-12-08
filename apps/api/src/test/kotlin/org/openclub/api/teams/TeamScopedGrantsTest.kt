@@ -1,5 +1,6 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -42,14 +43,8 @@ class TeamScopedGrantsTest {
                 db.insertClub(club, "Synthetic", "scoped-" + club)
                 db.insertAccount(coachAccount)
                 db.insertAccount(outsider)
-                db.execute("""INSERT INTO members
-                    (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                    VALUES (?, ?, 'Coach', 'Example', DATE '1990-01-01',
-                    'coach@example.invalid', '+41000000000')""", coach, coachAccount)
-                db.execute("""INSERT INTO members
-                    (id, first_name, last_name, date_of_birth, email, phone)
-                    VALUES (?, 'Player', 'Example', DATE '1990-01-01',
-                    'player@example.invalid', '+41000000000')""", player)
+                db.insertMember(coach, "Coach", "Example", "DATE '1990-01-01'", accountId = coachAccount, email = "coach@example.invalid", phone = "+41000000000")
+                db.insertMember(player, "Player", "Example", "DATE '1990-01-01'", email = "player@example.invalid", phone = "+41000000000")
                 db.execute("INSERT INTO teams (id, name) VALUES (?, 'Juniors'), (?, 'Adults')",
                     juniors, adults)
 

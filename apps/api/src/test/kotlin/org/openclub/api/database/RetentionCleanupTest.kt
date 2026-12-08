@@ -1,5 +1,6 @@
 package org.openclub.api.database
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
@@ -61,9 +62,7 @@ class RetentionCleanupTest {
         if (linkedToMember) {
             val member = UUID.randomUUID()
             members += member
-            db.execute(
-                """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                   VALUES (?, ?, 'Retention', 'Member', DATE '1990-01-01', 'r@example.invalid', '+41000000000')""", member, id)
+            db.insertMember(member, "Retention", "Member", "DATE '1990-01-01'", accountId = id, email = "r@example.invalid", phone = "+41000000000")
         }
         return id
     }
@@ -141,7 +140,7 @@ class RetentionCleanupTest {
         val recent = archived(23)
         val active = UUID.randomUUID().also {
             members += it
-            db.execute("INSERT INTO members (id, first_name, last_name, date_of_birth) VALUES (?, 'Retention', 'Active', DATE '2012-01-01')", it)
+            db.insertMember(it, "Retention", "Active", "DATE '2012-01-01'")
         }
         fun present(id: UUID) = db.fetchCount(DSL.table("members"), DSL.field("id").eq(id)) == 1
 
@@ -168,7 +167,7 @@ class RetentionCleanupTest {
         val team = UUID.randomUUID()
         val member = UUID.randomUUID().also { members += it }
         db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "Retention team ${team.toString().take(8)}")
-        db.execute("INSERT INTO members (id, first_name, last_name, date_of_birth) VALUES (?, 'Retention', 'Records', DATE '2012-01-01')", member)
+        db.insertMember(member, "Retention", "Records", "DATE '2012-01-01'")
         db.execute("INSERT INTO member_team_assignments VALUES (?, ?)", team, member)
         fun event(monthsAgo: Int): UUID = UUID.randomUUID().also {
             db.execute(
@@ -251,7 +250,7 @@ class RetentionCleanupTest {
         // open invitation and one that ended 29 days ago stay.
         val people = List(5) { UUID.randomUUID().also { members += it } }
         people.forEach {
-            db.execute("INSERT INTO members (id, first_name, last_name, date_of_birth) VALUES (?, 'Retention', 'Invited', DATE '2012-01-01')", it)
+            db.insertMember(it, "Retention", "Invited", "DATE '2012-01-01'")
         }
         fun invitation(member: UUID, createdDaysAgo: Int, expiresInDays: Int, usedDaysAgo: Int? = null, revokedDaysAgo: Int? = null): UUID =
             UUID.randomUUID().also {

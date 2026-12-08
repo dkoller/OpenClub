@@ -1,5 +1,8 @@
 package org.openclub.api.notifications
 
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
+import org.openclub.api.support.CHILD_BORN
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.testApp
@@ -76,14 +79,12 @@ class NotificationsTest {
                 }
                 if (handle == "stranger") continue
                 memberOf[handle] = UUID.randomUUID().also {
-                    db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                                  VALUES (?, ?, ?, 'Notify', DATE '1980-01-01', ?, '+41000000050')""",
-                        it, account, handle, "$handle@example.invalid")
+                    db.insertMember(it, handle, "Notify", ADULT_BORN, accountId = account, email = "$handle@example.invalid", phone = "+41000000050")
                 }
             }
             for (handle in listOf("player", "quiet", "unlinked")) db.execute("INSERT INTO member_team_assignments VALUES (?, ?)", team, memberOf.getValue(handle))
             db.execute("INSERT INTO member_team_assignments VALUES (?, ?)", otherTeam, memberOf.getValue("outsider"))
-            db.execute("INSERT INTO members (id, first_name, last_name, date_of_birth) VALUES (?, 'Kiddo', 'Notify', CURRENT_DATE - 3650)", kid)
+            db.insertMember(kid, "Kiddo", "Notify", CHILD_BORN)
             db.execute("INSERT INTO member_team_assignments VALUES (?, ?)", team, kid)
             db.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)", kid, memberOf.getValue("guardian"))
             db.execute("INSERT INTO team_capability_grants (team_id, member_id, capability) VALUES (?, ?, 'MANAGE_TEAMS')", team, memberOf.getValue("manager"))

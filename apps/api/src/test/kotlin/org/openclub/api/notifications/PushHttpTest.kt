@@ -1,5 +1,6 @@
 package org.openclub.api.notifications
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
@@ -77,8 +78,7 @@ class PushHttpTest {
                 db.insertAccount(account, "push-$account")
                 memberOf[handle] = UUID.randomUUID().also {
                     // A minor needs no email; push alone must be enough to receive notifications.
-                    db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth)
-                                  VALUES (?, ?, ?, 'Push', CURRENT_DATE - 5000)""", it, account, handle)
+                    db.insertMember(it, handle, "Push", "CURRENT_DATE - 5000", accountId = account)
                 }
             }
         }

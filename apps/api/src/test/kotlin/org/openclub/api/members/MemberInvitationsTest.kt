@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -57,9 +58,7 @@ class MemberInvitationsTest {
             Triple(outsiderAccount, outsider, "MEMBER"))) {
             db.insertAccount(account)
             identity(account)
-            db.execute(
-                """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                   VALUES (?, ?, 'Invite', 'Actor', DATE '1985-01-01', 'a@example.invalid', '+41000000000', ?)""", member, account, role)
+            db.insertMember(member, "Invite", "Actor", "DATE '1985-01-01'", accountId = account, email = "a@example.invalid", phone = "+41000000000", role = role)
         }
         db.execute("INSERT INTO club_capability_grants VALUES (?, 'EDIT_MEMBERS')", editor)
         db.execute("INSERT INTO club_capability_grants VALUES (?, 'MANAGE_PERMISSIONS')", manager)

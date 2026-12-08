@@ -1,5 +1,7 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
@@ -65,16 +67,14 @@ class TeamEventHttpTest {
                 tx.insertAccount(account, "event-$account")
                 if (handle == "stranger") continue
                 memberOf[handle] = UUID.randomUUID().also {
-                    tx.execute(
-                        """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                           VALUES (?, ?, ?, 'Events', DATE '1980-01-01', 'e@example.invalid', '+41000000020')""", it, account, handle)
+                    tx.insertMember(it, handle, "Events", ADULT_BORN, accountId = account, email = "e@example.invalid", phone = "+41000000020")
                 }
             }
             tx.execute("INSERT INTO club_capability_grants (member_id, capability) VALUES (?, 'MANAGE_TEAMS')", memberOf.getValue("clubManager"))
             tx.execute("INSERT INTO team_capability_grants (team_id, member_id, capability) VALUES (?, ?, 'MANAGE_TEAMS')", teamA, memberOf.getValue("teamManager"))
             tx.execute("INSERT INTO team_capability_grants (team_id, member_id, capability) VALUES (?, ?, 'VIEW_TEAMS')", teamA, memberOf.getValue("viewer"))
             tx.execute("INSERT INTO member_team_assignments VALUES (?, ?)", teamA, memberOf.getValue("player"))
-            tx.execute("INSERT INTO members (id, first_name, last_name, date_of_birth) VALUES (?, 'Kiddo', 'Events', DATE '2016-02-03')", kid)
+            tx.insertMember(kid, "Kiddo", "Events", "DATE '2016-02-03'")
             tx.execute("INSERT INTO member_team_assignments VALUES (?, ?)", teamB, kid)
             tx.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)", kid, memberOf.getValue("guardian"))
         }

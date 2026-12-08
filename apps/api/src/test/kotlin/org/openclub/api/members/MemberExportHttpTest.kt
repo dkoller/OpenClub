@@ -1,5 +1,7 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
@@ -63,10 +65,7 @@ class MemberExportHttpTest {
                 tx.insertAccount(account, "export-subject-$account")
                 memberOf[handle] = UUID.randomUUID().also {
                     members += it
-                    tx.execute(
-                        """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                           VALUES (?, ?, ?, 'Actor', DATE '1980-01-01', 'a@example.invalid', '+41000000000', ?)""",
-                        it, account, handle, if (handle == "editor") "ADMIN" else "MEMBER")
+                    tx.insertMember(it, handle, "Actor", ADULT_BORN, accountId = account, email = "a@example.invalid", phone = "+41000000000", role = if (handle == "editor") "ADMIN" else "MEMBER")
                 }
             }
             tx.execute("INSERT INTO club_capability_grants VALUES (?, 'EDIT_MEMBERS')", memberOf.getValue("editor"))
@@ -126,7 +125,7 @@ class MemberExportHttpTest {
     @Test
     fun anotherSiteCannotMakeAnEditorsBrowserExportOrReadDetails() = app {
         val target = UUID.randomUUID().also { members += it }
-        sql { it.execute("INSERT INTO members (id, first_name, last_name, date_of_birth) VALUES (?, 'Site', 'Check', DATE '2014-04-04')", target) }
+        sql { it.insertMember(target, "Site", "Check", "DATE '2014-04-04'") }
         for (site in listOf("cross-site", "same-site")) {
             val refused = export(target, "editor", site)
             assertEquals(HttpStatusCode.Forbidden, refused.status, site)
@@ -186,7 +185,7 @@ class MemberExportHttpTest {
 
         // Archived members can be exported too (for example before erasure), and each export is audited.
         val archived = UUID.randomUUID().also { members += it }
-        sql { it.execute("INSERT INTO members (id, first_name, last_name, date_of_birth, archived_at) VALUES (?, 'Old', 'Export', DATE '2014-01-01', now())", archived) }
+        sql { it.insertMember(archived, "Old", "Export", "DATE '2014-01-01'", archivedAt = "now()") }
         assertEquals(HttpStatusCode.OK, export(archived, "editor").status)
         assertEquals(HttpStatusCode.OK, export(archived, "editor").status)
         assertEquals(2, exports(archived))

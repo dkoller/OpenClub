@@ -1,5 +1,7 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
@@ -58,10 +60,7 @@ class GuardianHttpTest {
                 tx.insertAccount(account, "guardian-$account")
                 memberOf[handle] = UUID.randomUUID().also {
                     members += it
-                    tx.execute(
-                        """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                           VALUES (?, ?, ?, 'Adult', DATE '1980-01-01', 'a@example.invalid', '+41000000000', ?)""",
-                        it, account, handle, if (handle == "editor") "ADMIN" else "MEMBER")
+                    tx.insertMember(it, handle, "Adult", ADULT_BORN, accountId = account, email = "a@example.invalid", phone = "+41000000000", role = if (handle == "editor") "ADMIN" else "MEMBER")
                 }
             }
             tx.execute("INSERT INTO club_capability_grants VALUES (?, 'EDIT_MEMBERS')", memberOf.getValue("editor"))
@@ -166,8 +165,7 @@ class GuardianHttpTest {
 
         assertEquals(HttpStatusCode.Conflict, add(kid, "g1").status, "already a guardian")
         val unlinkedAdult = UUID.randomUUID().also { members += it }
-        sql { it.execute("""INSERT INTO members (id, first_name, last_name, date_of_birth, email, phone)
-            VALUES (?, 'Unlinked', 'Adult', DATE '1980-01-01', 'u@example.invalid', '+41000000001')""", unlinkedAdult) }
+        sql { it.insertMember(unlinkedAdult, "Unlinked", "Adult", ADULT_BORN, email = "u@example.invalid", phone = "+41000000001") }
         val otherKid = minor("Other")
         for ((label, guardian) in listOf("unlinked adult" to unlinkedAdult, "a minor" to otherKid, "the minor itself" to kid)) {
             assertEquals(HttpStatusCode.Conflict, send(HttpMethod.Post, guardians(kid), "editor",
@@ -285,9 +283,7 @@ class GuardianHttpTest {
         val young = UUID.randomUUID().also { members += it; memberOf["young"] = it }
         sql { tx ->
             tx.insertAccount(youngAccount, "guardian-$youngAccount")
-            tx.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                          VALUES (?, ?, 'Young', 'Adult', CURRENT_DATE - INTERVAL '19 years', 'y@example.invalid', '+41000000004')""",
-                young, youngAccount)
+            tx.insertMember(young, "Young", "Adult", "CURRENT_DATE - INTERVAL '19 years'", accountId = youngAccount, email = "y@example.invalid", phone = "+41000000004")
         }
         val sibling = minor("Sibling")
         link(sibling, "young")

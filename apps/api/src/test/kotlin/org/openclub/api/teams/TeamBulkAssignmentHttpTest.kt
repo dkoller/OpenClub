@@ -1,5 +1,7 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
@@ -57,8 +59,7 @@ class TeamBulkAssignmentHttpTest {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
                 tx.insertAccount(account, "season-$account")
                 val member = UUID.randomUUID()
-                tx.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                              VALUES (?, ?, ?, ?, DATE '1980-01-01', 's@example.invalid', '+41000000060')""", member, account, handle, tag)
+                tx.insertMember(member, handle, tag, ADULT_BORN, accountId = account, email = "s@example.invalid", phone = "+41000000060")
                 when (handle) {
                     "coach" -> listOf(older, younger).forEach {
                         tx.execute("INSERT INTO team_capability_grants (team_id, member_id, capability) VALUES (?, ?, 'MANAGE_TEAMS')", it, member)
@@ -67,11 +68,10 @@ class TeamBulkAssignmentHttpTest {
                 }
             }
             players.forEachIndexed { index, id ->
-                tx.execute("INSERT INTO members (id, first_name, last_name, date_of_birth) VALUES (?, ?, ?, DATE '2014-01-01')", id, "P$index", tag)
+                tx.insertMember(id, "P$index", tag, "DATE '2014-01-01'")
                 tx.execute("INSERT INTO member_team_assignments (team_id, member_id) VALUES (?, ?)", younger, id)
             }
-            tx.execute("INSERT INTO members (id, first_name, last_name, date_of_birth, archived_at) VALUES (?, 'Gone', ?, DATE '2014-01-01', now())",
-                archived, tag)
+            tx.insertMember(archived, "Gone", tag, "DATE '2014-01-01'", archivedAt = "now()")
         }
     }
 

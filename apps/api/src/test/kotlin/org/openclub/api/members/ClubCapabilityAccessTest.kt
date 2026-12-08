@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.insertAccount
@@ -40,16 +41,8 @@ class ClubCapabilityAccessTest {
                 for (account in listOf(adminAccount, memberAccount, outsider)) {
                     db.insertAccount(account)
                 }
-                db.execute("""INSERT INTO members
-                    (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                    VALUES (?, ?, 'Test', 'Admin', DATE '1990-01-01',
-                    'admin@example.invalid', '+41000000000', 'ADMIN')""",
-                    admin, adminAccount)
-                db.execute("""INSERT INTO members
-                    (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                    VALUES (?, ?, 'Test', 'Member', DATE '1990-01-01',
-                    'member@example.invalid', '+41000000000')""",
-                    member, memberAccount)
+                db.insertMember(admin, "Test", "Admin", "DATE '1990-01-01'", accountId = adminAccount, email = "admin@example.invalid", phone = "+41000000000", role = "ADMIN")
+                db.insertMember(member, "Test", "Member", "DATE '1990-01-01'", accountId = memberAccount, email = "member@example.invalid", phone = "+41000000000")
 
                 assertFalse(access.has(adminAccount, permissions))
                 assertFalse(access.has(memberAccount, directory))

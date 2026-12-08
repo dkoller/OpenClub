@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
@@ -59,8 +60,7 @@ class MemberExportTest {
             """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, gender, is_player, role)
                VALUES (?, ?, 'Exporta', 'Person', DATE '1991-04-05', 'exporta@example.invalid', '+41000000011', 'f', TRUE, 'ADMIN')""",
             member, account)
-        db.execute(
-            """INSERT INTO members (id, first_name, last_name, date_of_birth) VALUES (?, 'Other', 'Member', DATE '2013-02-02')""", other)
+        db.insertMember(other, "Other", "Member", "DATE '2013-02-02'")
         db.execute("INSERT INTO teams (id, name) VALUES (?, 'Zebras'), (?, 'Aardvarks')", teamA, teamB)
         db.execute("INSERT INTO member_team_assignments VALUES (?, ?), (?, ?)", teamA, member, teamB, member)
         db.execute("INSERT INTO member_team_assignments VALUES (?, ?)", teamA, other)
@@ -148,9 +148,7 @@ class MemberExportTest {
     @Test
     fun anArchivedMemberCanBeExportedBeforeErasure() {
         val archived = UUID.randomUUID()
-        db.execute(
-            """INSERT INTO members (id, first_name, last_name, date_of_birth, archived_at)
-               VALUES (?, 'Arch', 'Ived', DATE '2012-01-01', TIMESTAMPTZ '2026-01-02 03:04:05+00')""", archived)
+        db.insertMember(archived, "Arch", "Ived", "DATE '2012-01-01'", archivedAt = "TIMESTAMPTZ '2026-01-02 03:04:05+00'")
         try {
             val m = requireNotNull(MemberExport(db).exportAsOperator(archived))["member"]!!.jsonObject
             assertEquals("2026-01-02T03:04:05Z", m["archivedAt"]!!.jsonPrimitive.content)

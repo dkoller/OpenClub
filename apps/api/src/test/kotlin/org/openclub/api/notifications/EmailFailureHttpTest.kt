@@ -1,5 +1,7 @@
 package org.openclub.api.notifications
 
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
@@ -54,9 +56,7 @@ class EmailFailureHttpTest {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
                 db.insertAccount(account, "mail-failure-$account")
                 memberOf[handle] = UUID.randomUUID().also {
-                    db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                                  VALUES (?, ?, ?, 'Mailer', DATE '1980-01-01', 'a@example.invalid', '+41000000000', ?)""",
-                        it, account, handle, if (handle == "editor") "ADMIN" else "MEMBER")
+                    db.insertMember(it, handle, "Mailer", ADULT_BORN, accountId = account, email = "a@example.invalid", phone = "+41000000000", role = if (handle == "editor") "ADMIN" else "MEMBER")
                 }
             }
             db.execute("INSERT INTO club_capability_grants VALUES (?, 'EDIT_MEMBERS')", memberOf.getValue("editor"))

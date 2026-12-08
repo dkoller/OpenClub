@@ -1,5 +1,8 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
+import org.openclub.api.support.CHILD_BORN
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.testApp
@@ -81,12 +84,10 @@ class EventSquadHttpTest {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
                 db.insertAccount(account, "squad-$account")
                 memberOf[handle] = UUID.randomUUID().also {
-                    db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                                  VALUES (?, ?, ?, 'Squad', DATE '1980-01-01', 's@example.invalid', '+41000000080')""",
-                        it, account, handle.replaceFirstChar(Char::uppercase))
+                    db.insertMember(it, handle.replaceFirstChar(Char::uppercase), "Squad", ADULT_BORN, accountId = account, email = "s@example.invalid", phone = "+41000000080")
                 }
             }
-            db.execute("INSERT INTO members (id, first_name, last_name, date_of_birth) VALUES (?, 'Kiddo', 'Squad', CURRENT_DATE - 3650)", kid)
+            db.insertMember(kid, "Kiddo", "Squad", CHILD_BORN)
             for (member in listOf(memberOf.getValue("player"), kid)) db.execute("INSERT INTO member_team_assignments VALUES (?, ?)", team, member)
             db.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)", kid, memberOf.getValue("guardian"))
             db.execute("INSERT INTO team_capability_grants VALUES (?, ?, 'MANAGE_TEAMS')", team, memberOf.getValue("coach"))

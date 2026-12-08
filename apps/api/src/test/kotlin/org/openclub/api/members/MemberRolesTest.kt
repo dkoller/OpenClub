@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -47,11 +48,7 @@ class MemberRolesTest {
                     Triple(second, "ADMIN", false),
                     Triple(regular, "MEMBER", false),
                 )) {
-                    db.execute("""INSERT INTO members
-                        (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                        VALUES (?, ?, 'Synthetic', 'Member', DATE '1990-01-01',
-                                'synthetic@example.invalid', '+41000000000', ?)""",
-                        id, if (linked) account else null, role)
+                    db.insertMember(id, "Synthetic", "Member", "DATE '1990-01-01'", accountId = if (linked) account else null, email = "synthetic@example.invalid", phone = "+41000000000", role = role)
                 }
                 assertEquals(MemberRoles.Change.DENIED,
                     roles.change(account, regular, MemberRoles.Role.ADMIN))
@@ -149,11 +146,7 @@ class MemberRolesTest {
                     db.insertIdentity(linkedAccount, UUID.randomUUID().toString())
                 }
                 for ((id, account) in listOf(memberA to a, memberB to b)) {
-                    db.execute("""INSERT INTO members
-                        (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                        VALUES (?, ?, 'Synthetic', 'Admin', DATE '1990-01-01',
-                                'synthetic@example.invalid', '+41000000000', 'ADMIN')""",
-                        id, account)
+                    db.insertMember(id, "Synthetic", "Admin", "DATE '1990-01-01'", accountId = account, email = "synthetic@example.invalid", phone = "+41000000000", role = "ADMIN")
                     db.execute("INSERT INTO club_capability_grants VALUES (?, 'MANAGE_PERMISSIONS')", id)
                 }
                 val ready = CountDownLatch(2)

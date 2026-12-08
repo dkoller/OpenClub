@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -36,10 +37,7 @@ class MemberCreationTest {
                 db.insertClub(club, "Synthetic", "create-" + club)
                 db.insertAccount(actorAccount)
                 db.insertAccount(outsiderAccount)
-                db.execute("""INSERT INTO members
-                    (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                    VALUES (?, ?, 'Test', 'Admin', DATE '1990-01-01',
-                            'admin@example.invalid', '+41000000000')""", actor, actorAccount)
+                db.insertMember(actor, "Test", "Admin", "DATE '1990-01-01'", accountId = actorAccount, email = "admin@example.invalid", phone = "+41000000000")
                 val creation = MemberCreation(db)
                 fun adult(name: String) = MemberCreation.Input(
                     name, "Synthetic", LocalDate.of(1990, 1, 1),

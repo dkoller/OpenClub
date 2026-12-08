@@ -1,5 +1,6 @@
 package org.openclub.api.club
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.insertAccount
@@ -75,14 +76,8 @@ class AdminRecoveryTest {
                 for (account in listOf(old, replacement, occupied)) {
                     db.insertIdentity(account, "subject-" + account)
                 }
-                db.execute("""INSERT INTO members
-                    (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                    VALUES (?, ?, 'Sample', 'Admin', DATE '1990-01-01',
-                    'admin@example.invalid', '+41000000000', 'ADMIN')""", admin, old)
-                db.execute("""INSERT INTO members
-                    (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                    VALUES (?, ?, 'Sample', 'Member', DATE '1990-01-01',
-                    'member@example.invalid', '+41000000000')""", otherMember, occupied)
+                db.insertMember(admin, "Sample", "Admin", "DATE '1990-01-01'", accountId = old, email = "admin@example.invalid", phone = "+41000000000", role = "ADMIN")
+                db.insertMember(otherMember, "Sample", "Member", "DATE '1990-01-01'", accountId = occupied, email = "member@example.invalid", phone = "+41000000000")
                 // An already-authenticated replacement must not inherit admin rights
                 // merely because an operator rebinds the administrator member.
                 for ((account, hash) in listOf(old to sessionHash, replacement to "b".repeat(64))) {
@@ -110,10 +105,7 @@ class AdminRecoveryTest {
                 assertThrows(IllegalStateException::class.java) {
                     recovery.rebind(input.copy(replacementAccountId = occupied))
                 }
-                db.execute("""INSERT INTO members
-                    (id, first_name, last_name, date_of_birth, email, phone, role)
-                    VALUES (?, 'Other', 'Admin', DATE '1990-01-01',
-                    'other@example.invalid', '+41000000000', 'ADMIN')""", secondAdmin)
+                db.insertMember(secondAdmin, "Other", "Admin", "DATE '1990-01-01'", email = "other@example.invalid", phone = "+41000000000", role = "ADMIN")
                 assertThrows(IllegalStateException::class.java) { recovery.rebind(input) }
                 db.execute("DELETE FROM members WHERE id = ?", secondAdmin)
                 // Recovery must not accept a replacement identity being removed by
@@ -173,10 +165,7 @@ class AdminRecoveryTest {
                     db.insertAccount(account)
                     db.insertIdentity(account, "subject-" + account)
                 }
-                db.execute("""INSERT INTO members
-                    (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                    VALUES (?, ?, 'Sample', 'Admin', DATE '1990-01-01',
-                    'admin@example.invalid', '+41000000000', 'ADMIN')""", admin, old)
+                db.insertMember(admin, "Sample", "Admin", "DATE '1990-01-01'", accountId = old, email = "admin@example.invalid", phone = "+41000000000", role = "ADMIN")
                 val ready = java.util.concurrent.CountDownLatch(2)
                 val start = java.util.concurrent.CountDownLatch(1)
                 val executor = java.util.concurrent.Executors.newFixedThreadPool(2)

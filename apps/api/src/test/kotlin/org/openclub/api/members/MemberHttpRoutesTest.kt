@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -306,9 +307,7 @@ class MemberHttpRoutesTest {
                 }.status)
                 runBlocking {
                     database.onDatabaseThread { db ->
-                        db.execute("""INSERT INTO members (id, first_name, last_name,
-                            date_of_birth) VALUES (?, 'Revocation', 'Target', DATE '2014-01-01')""",
-                            revocationTarget)
+                        db.insertMember(revocationTarget, "Revocation", "Target", "DATE '2014-01-01'")
                         db.execute("INSERT INTO club_capability_grants VALUES (?, 'VIEW_MEMBER_DIRECTORY')", admin)
                         db.execute("DELETE FROM account_identities WHERE account_id = ?", account)
                     }

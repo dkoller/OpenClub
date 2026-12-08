@@ -1,5 +1,7 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
@@ -57,15 +59,11 @@ class MemberListHttpTest {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
                 tx.insertAccount(account, "list-$account")
                 memberOf[handle] = UUID.randomUUID().also {
-                    tx.execute(
-                        """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                           VALUES (?, ?, ?, ?, DATE '1980-01-01', 'l@example.invalid', '+41000000040')""", it, account, handle, tag)
+                    tx.insertMember(it, handle, tag, ADULT_BORN, accountId = account, email = "l@example.invalid", phone = "+41000000040")
                 }
             }
             tx.execute("INSERT INTO club_capability_grants (member_id, capability) VALUES (?, 'EDIT_MEMBERS')", memberOf.getValue("editor"))
-            tx.execute(
-                """INSERT INTO members (id, first_name, last_name, date_of_birth, email, phone, archived_at)
-                   VALUES (?, 'Archived', ?, DATE '1975-01-01', 'a@example.invalid', '+41000000041', now())""", archived, tag)
+            tx.insertMember(archived, "Archived", tag, "DATE '1975-01-01'", email = "a@example.invalid", phone = "+41000000041", archivedAt = "now()")
         }
     }
 

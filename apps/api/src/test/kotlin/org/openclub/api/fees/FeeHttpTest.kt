@@ -1,5 +1,7 @@
 package org.openclub.api.fees
 
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
@@ -62,17 +64,14 @@ class FeeHttpTest {
                 tx.insertAccount(account, "fee-$account")
                 if (handle == "stranger") continue
                 memberOf[handle] = UUID.randomUUID().also {
-                    tx.execute(
-                        """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                           VALUES (?, ?, ?, 'Fees', DATE '1980-01-01', 'f@example.invalid', '+41000000030')""", it, account, handle)
+                    tx.insertMember(it, handle, "Fees", ADULT_BORN, accountId = account, email = "f@example.invalid", phone = "+41000000030")
                 }
             }
             tx.execute("INSERT INTO club_capability_grants (member_id, capability) VALUES (?, 'MANAGE_FEES')", memberOf.getValue("treasurer"))
             tx.execute("INSERT INTO club_capability_grants (member_id, capability) VALUES (?, 'EDIT_MEMBERS')", memberOf.getValue("editor"))
-            tx.execute("INSERT INTO members (id, first_name, last_name, date_of_birth) VALUES (?, 'Kiddo', 'Fees', DATE '2016-02-03')", kid)
+            tx.insertMember(kid, "Kiddo", "Fees", "DATE '2016-02-03'")
             tx.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)", kid, memberOf.getValue("guardian"))
-            tx.execute("""INSERT INTO members (id, first_name, last_name, date_of_birth, email, phone, archived_at)
-               VALUES (?, 'Gone', 'Fees', DATE '1970-01-01', 'g@example.invalid', '+41000000031', now())""", gone)
+            tx.insertMember(gone, "Gone", "Fees", "DATE '1970-01-01'", email = "g@example.invalid", phone = "+41000000031", archivedAt = "now()")
         }
     }
 

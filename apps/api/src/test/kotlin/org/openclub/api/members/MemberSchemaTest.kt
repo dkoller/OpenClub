@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertMember
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -48,9 +49,7 @@ class MemberSchemaTest {
                         UUID.randomUUID(), "No", "Birthdate")
                 }
                 assertThrows(org.jooq.exception.DataAccessException::class.java) {
-                    db.execute("""INSERT INTO members (id, first_name, last_name, date_of_birth)
-                        VALUES (?, 'Missing', 'Contacts', DATE '1990-01-01')""",
-                        UUID.randomUUID())
+                    db.insertMember(UUID.randomUUID(), "Missing", "Contacts", "DATE '1990-01-01'")
                 }
                 // Direct SQL inserts must enforce the same DOB boundaries as service writes.
                 for (invalid in listOf(LocalDate.now().plusDays(1), LocalDate.of(1850, 1, 1))) {
