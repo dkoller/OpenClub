@@ -1,5 +1,8 @@
 package org.openclub.api.auth
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteClub
 import org.openclub.api.support.insertMember
 import org.openclub.api.auth.*
 import org.openclub.api.database.*
@@ -84,10 +87,10 @@ class VerifiedAccountsTest {
                 existing,
             ))
         } finally {
-            db.execute("DELETE FROM members WHERE id = ?", membership)
-            if (resolved != null) db.execute("DELETE FROM accounts WHERE id = ?", resolved)
-            db.execute("DELETE FROM accounts WHERE id = ?", existing)
-            db.execute("DELETE FROM clubs WHERE id = ?", club)
+            db.deleteMembers(membership)
+            if (resolved != null) db.deleteAccounts(resolved)
+            db.deleteAccounts(existing)
+            db.deleteClub(club)
         }
     }
 
@@ -114,7 +117,7 @@ class VerifiedAccountsTest {
                 }
             }
         } finally {
-            created.forEach { db.execute("DELETE FROM accounts WHERE id = ?", it) }
+            created.forEach { db.deleteAccounts(it) }
         }
     }
 
@@ -187,7 +190,7 @@ class VerifiedAccountsTest {
                 "SELECT account_id FROM account_identities WHERE issuer = ? AND subject = ?",
                 identity.issuer, identity.subject,
             )?.get("account_id", UUID::class.java)
-            if (person != null) db.execute("DELETE FROM accounts WHERE id = ?", person)
+            if (person != null) db.deleteAccounts(person)
         }
     }
 }

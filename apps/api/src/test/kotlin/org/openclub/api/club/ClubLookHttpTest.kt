@@ -1,5 +1,7 @@
 package org.openclub.api.club
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertAccount
@@ -99,8 +101,8 @@ class ClubLookHttpTest {
         runBlocking {
             db.onDatabaseThread { tx ->
                 tx.execute("DELETE FROM members WHERE id IN (?, ?)", admin, editor)
-                tx.execute("DELETE FROM accounts WHERE id IN (?, ?)", adminAccount, editorAccount)
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteAccounts(adminAccount, editorAccount)
+                tx.deleteClub(club)
             }
         }
         db.close()

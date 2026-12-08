@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteClub
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.FakeSessions
 import io.ktor.client.request.delete
@@ -78,7 +79,7 @@ class ConcurrentLastManagerHttpTest {
             db.onDatabaseThread { tx ->
                 for (handle in handles) tx.execute("DELETE FROM members WHERE id = ?", members.getValue(handle))
                 for (handle in handles) tx.execute("DELETE FROM accounts WHERE id = ?", accounts.getValue(handle))
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteClub(club)
             }
         }
         db.close()

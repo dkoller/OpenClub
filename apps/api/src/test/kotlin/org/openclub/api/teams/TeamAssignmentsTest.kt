@@ -1,5 +1,8 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -136,11 +139,11 @@ class TeamAssignmentsTest {
                 assertTrue(operations.list(manager).isEmpty())
             } finally {
                 db.execute("DELETE FROM member_team_assignments WHERE team_id IN (?, ?)", team, otherTeam)
-                db.execute("DELETE FROM teams WHERE id IN (?, ?)", team, otherTeam)
+                db.deleteTeams(team, otherTeam)
                 db.execute("DELETE FROM members WHERE id IN (?, ?, ?, ?)",
                     managerMember, viewerMember, child, second)
                 db.execute("DELETE FROM accounts WHERE id IN (?, ?, ?)", manager, viewer, outsider)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteClub(club)
             }
         }
     }
@@ -191,10 +194,10 @@ class TeamAssignmentsTest {
                     pool.shutdownNow()
                 }
             } finally {
-                db.execute("DELETE FROM teams WHERE id = ?", team)
+                db.deleteTeams(team)
                 db.execute("DELETE FROM members WHERE id IN (?, ?)", manager, member)
-                db.execute("DELETE FROM accounts WHERE id = ?", account)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteAccounts(account)
+                db.deleteClub(club)
             }
         }
     }

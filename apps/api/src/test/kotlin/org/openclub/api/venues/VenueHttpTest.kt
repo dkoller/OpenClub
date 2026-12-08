@@ -1,5 +1,9 @@
 package org.openclub.api.venues
 
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteAccounts
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.ADULT_BORN
 import org.openclub.api.support.insertAccount
@@ -92,11 +96,11 @@ class VenueHttpTest {
         val db = database ?: return
         runBlocking {
             db.onDatabaseThread { tx ->
-                tx.execute("DELETE FROM teams WHERE id = ANY(?::uuid[])", arrayOf(team, otherTeam))
+                tx.deleteTeams(team, otherTeam)
                 tx.execute("DELETE FROM venues WHERE name LIKE 'Test hall%' OR name LIKE 'test hall%'")
-                tx.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", memberOf.values.toTypedArray())
-                tx.execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", accounts.values.toTypedArray())
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteMembers(memberOf.values)
+                tx.deleteAccounts(accounts.values)
+                tx.deleteClub(club)
             }
         }
         db.close()

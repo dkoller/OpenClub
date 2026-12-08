@@ -1,5 +1,8 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.insertAccount
@@ -172,10 +175,10 @@ class TeamMemberHttpRoutesTest {
         } finally {
             runBlocking {
                 database.onDatabaseThread { db ->
-                    db.execute("DELETE FROM teams WHERE id IN (?, ?)", team, otherTeam)
+                    db.deleteTeams(team, otherTeam)
                     db.execute("DELETE FROM members WHERE id IN (?, ?)", manager, target)
-                    db.execute("DELETE FROM accounts WHERE id = ?", account)
-                    db.execute("DELETE FROM clubs WHERE id = ?", club)
+                    db.deleteAccounts(account)
+                    db.deleteClub(club)
                 }
             }
             database.close()

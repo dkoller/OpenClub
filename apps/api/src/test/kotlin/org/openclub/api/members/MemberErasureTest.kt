@@ -1,5 +1,8 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
@@ -61,9 +64,9 @@ class MemberErasureTest {
         val ids = (created + editor + plain).toTypedArray()
         db.execute("DELETE FROM audit_events WHERE target_member_id = ANY(?::uuid[])", ids)
         db.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", ids)
-        db.execute("DELETE FROM teams WHERE id = ?", team)
-        db.execute("DELETE FROM accounts WHERE id IN (?, ?)", editorAccount, plainAccount)
-        db.execute("DELETE FROM clubs WHERE id = ?", club)
+        db.deleteTeams(team)
+        db.deleteAccounts(editorAccount, plainAccount)
+        db.deleteClub(club)
         source?.close()
         source = null
     }

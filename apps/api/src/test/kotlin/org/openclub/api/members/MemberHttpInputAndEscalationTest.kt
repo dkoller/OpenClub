@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteClub
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -97,7 +98,7 @@ class MemberHttpInputAndEscalationTest {
                 tx.execute("DELETE FROM members WHERE first_name LIKE 'Mmatrix%'")
                 tx.execute("DELETE FROM members WHERE id IN (?, ?, ?, ?, ?)", *allMembers)
                 tx.execute("DELETE FROM accounts WHERE id IN (?, ?, ?)", editorAccount, viewerAccount, outsiderAccount)
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteClub(club)
             }
         }
         db.close()

@@ -1,5 +1,8 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -77,10 +80,10 @@ class ArchivedActorAuthorizationTest {
                     db.execute("INSERT INTO club_capability_grants VALUES (?, 'MANAGE_TEAMS')", actor)
                 }
             } finally {
-                db.execute("DELETE FROM teams WHERE id = ?", team)
+                db.deleteTeams(team)
                 db.execute("DELETE FROM members WHERE id IN (?, ?)", actor, recipient)
-                db.execute("DELETE FROM accounts WHERE id = ?", account)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteAccounts(account)
+                db.deleteClub(club)
             }
         }
     }

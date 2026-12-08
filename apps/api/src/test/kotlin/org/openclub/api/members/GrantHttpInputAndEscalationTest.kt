@@ -1,5 +1,7 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -102,11 +104,11 @@ class GrantHttpInputAndEscalationTest {
         val db = database ?: return
         runBlocking {
             db.onDatabaseThread { tx ->
-                tx.execute("DELETE FROM teams WHERE id = ?", team)
+                tx.deleteTeams(team)
                 tx.execute("DELETE FROM members WHERE id IN (?, ?, ?, ?, ?, ?)", *allMembers)
                 tx.execute("DELETE FROM accounts WHERE id IN (?, ?, ?, ?)",
                     managerAccount, coachAccount, adminNoGrantAccount, unverifiedAdminAccount)
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteClub(club)
             }
         }
         db.close()

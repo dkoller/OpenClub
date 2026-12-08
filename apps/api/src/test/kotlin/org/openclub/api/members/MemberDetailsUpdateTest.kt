@@ -1,5 +1,7 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
@@ -154,8 +156,8 @@ class MemberDetailsUpdateTest {
                 assertFalse(service.updateNames(account, target, "DeniedUnlinked", "NoAccount"))
             } finally {
                 db.execute("DELETE FROM members WHERE id IN (?, ?, ?)", editor, target, youth)
-                db.execute("DELETE FROM accounts WHERE id IN (?, ?)", account, outsider)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteAccounts(account, outsider)
+                db.deleteClub(club)
             }
         }
     }

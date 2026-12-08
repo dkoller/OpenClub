@@ -1,5 +1,7 @@
 package org.openclub.api.fees
 
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteAccounts
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.ADULT_BORN
 import org.openclub.api.support.insertAccount
@@ -84,8 +86,8 @@ class FeeHttpTest {
                 tx.execute("DELETE FROM fee_periods WHERE name LIKE ?", "Fee test $tag%")
                 tx.execute("DELETE FROM audit_events WHERE target_member_id = ANY(?::uuid[])", all)
                 tx.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", all)
-                tx.execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", accounts.values.toTypedArray())
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteAccounts(accounts.values)
+                tx.deleteClub(club)
             }
         }
         db.close()

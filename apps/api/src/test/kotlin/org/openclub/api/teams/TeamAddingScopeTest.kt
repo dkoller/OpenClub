@@ -1,5 +1,8 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
@@ -73,9 +76,9 @@ class TeamAddingScopeTest {
                 assertTrue(ops.assign(account, mine, inForeign))
             } finally {
                 db.execute("DELETE FROM teams WHERE id IN (?, ?, ?)", mine, foreign, alsoMine)
-                db.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", members.toTypedArray())
-                db.execute("DELETE FROM accounts WHERE id = ?", account)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteMembers(members)
+                db.deleteAccounts(account)
+                db.deleteClub(club)
             }
         }
     }

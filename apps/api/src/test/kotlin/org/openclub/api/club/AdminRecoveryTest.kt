@@ -1,5 +1,8 @@
 package org.openclub.api.club
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteClub
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -107,7 +110,7 @@ class AdminRecoveryTest {
                 }
                 db.insertMember(secondAdmin, "Other", "Admin", "DATE '1990-01-01'", email = "other@example.invalid", phone = "+41000000000", role = "ADMIN")
                 assertThrows(IllegalStateException::class.java) { recovery.rebind(input) }
-                db.execute("DELETE FROM members WHERE id = ?", secondAdmin)
+                db.deleteMembers(secondAdmin)
                 // Recovery must not accept a replacement identity being removed by
                 // a concurrent transaction before the administrator is rebound.
                 assertRecoveryBlockedWhile(source, input) { holding ->
@@ -139,7 +142,7 @@ class AdminRecoveryTest {
                 db.execute("DELETE FROM auth_sessions WHERE account_id IN (?, ?)", old, replacement)
                 db.execute("DELETE FROM members WHERE id IN (?, ?, ?)", admin, otherMember, secondAdmin)
                 db.execute("DELETE FROM accounts WHERE id IN (?, ?, ?, ?)", old, replacement, unverified, occupied)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteClub(club)
             }
         }
     }
@@ -197,11 +200,11 @@ class AdminRecoveryTest {
                     executor.shutdownNow()
                 }
             } finally {
-                db.execute("DELETE FROM members WHERE id = ?", admin)
+                db.deleteMembers(admin)
                 for (account in listOf(old) + replacements) {
-                    db.execute("DELETE FROM accounts WHERE id = ?", account)
+                    db.deleteAccounts(account)
                 }
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteClub(club)
             }
         }
     }

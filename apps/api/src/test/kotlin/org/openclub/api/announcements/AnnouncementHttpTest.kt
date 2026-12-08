@@ -1,5 +1,8 @@
 package org.openclub.api.announcements
 
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteAccounts
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.ADULT_BORN
 import org.openclub.api.support.insertAccount
@@ -81,10 +84,10 @@ class AnnouncementHttpTest {
         runBlocking {
             db.onDatabaseThread { tx ->
                 tx.execute("DELETE FROM announcements WHERE title LIKE ?", "$tag%")
-                tx.execute("DELETE FROM teams WHERE id IN (?, ?)", teamA, teamB)
+                tx.deleteTeams(teamA, teamB)
                 tx.execute("DELETE FROM members WHERE last_name = ?", tag)
-                tx.execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", accounts.values.toTypedArray())
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteAccounts(accounts.values)
+                tx.deleteClub(club)
             }
         }
         db.close()

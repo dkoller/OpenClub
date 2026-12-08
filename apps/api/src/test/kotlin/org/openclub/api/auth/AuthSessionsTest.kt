@@ -1,5 +1,6 @@
 package org.openclub.api.auth
 
+import org.openclub.api.support.deleteAccounts
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.database.*
 import org.openclub.api.members.*
@@ -44,7 +45,7 @@ class AuthSessionsTest {
                 test(AuthSessions(db), db, accountId)
             } finally {
                 // FK ON DELETE CASCADE cleans up ONLY this test person's sessions.
-                db.execute("DELETE FROM accounts WHERE id = ?", accountId)
+                db.deleteAccounts(accountId)
             }
         }
     }
@@ -169,7 +170,7 @@ class AuthSessionsTest {
         assertNull(sessions.find(one.handle))
         assertNotNull(sessions.find(two.handle))
         val third = sessions.create(person)
-        db.execute("DELETE FROM accounts WHERE id = ?", person)
+        db.deleteAccounts(person)
         assertNull(sessions.find(third.handle))
         assertEquals(0L, db.fetchValue("SELECT COUNT(*) FROM auth_sessions WHERE account_id = ?", person))
     }

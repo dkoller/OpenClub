@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteClub
 import org.openclub.api.support.insertClub
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -88,7 +89,7 @@ class PublicMemberNamesTest {
             runBlocking {
                 database.onDatabaseThread { db ->
                     db.execute("DELETE FROM members WHERE id IN (?, ?, ?)", adult, minor, archived)
-                    db.execute("DELETE FROM clubs WHERE id = ?", club)
+                    db.deleteClub(club)
                 }
             }
             database.close()

@@ -1,5 +1,7 @@
 package org.openclub.api.fees
 
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteAccounts
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.ADULT_BORN
 import org.openclub.api.support.insertAccount
@@ -82,9 +84,9 @@ class QrBillHttpTest {
                 tx.execute("DELETE FROM fee_periods WHERE name LIKE ?", "QR test $tag%")
                 tx.execute("DELETE FROM audit_events WHERE target_member_id = ANY(?::uuid[])", all)
                 tx.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", all)
-                tx.execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", accounts.values.toTypedArray())
+                tx.deleteAccounts(accounts.values)
                 // The payment details go with the club.
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteClub(club)
             }
         }
         db.close()

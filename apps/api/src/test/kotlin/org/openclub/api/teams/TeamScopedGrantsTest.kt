@@ -1,5 +1,9 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
@@ -132,7 +136,7 @@ class TeamScopedGrantsTest {
                 assertFalse(ops.assign(coachAccount, adults, player))
                 assertTrue(ops.list(coachAccount).isEmpty())
                 // Deleting the local member must cascade the grant immediately.
-                db.execute("DELETE FROM members WHERE id = ?", coach)
+                db.deleteMembers(coach)
                 assertEquals(0L, db.fetchValue(
                     "SELECT COUNT(*) FROM team_capability_grants WHERE member_id = ?", coach))
                 assertFalse(access.hasForTeam(coachAccount, adults, manage))
@@ -141,15 +145,15 @@ class TeamScopedGrantsTest {
                     (team_id, member_id, capability) VALUES (?, ?, 'VIEW_TEAMS')""", adults, player)
                 assertEquals(1L, db.fetchValue(
                     "SELECT COUNT(*) FROM team_capability_grants WHERE team_id = ?", adults))
-                db.execute("DELETE FROM teams WHERE id = ?", adults)
+                db.deleteTeams(adults)
                 assertEquals(0, db.fetchOne(
                     "SELECT COUNT(*) AS total FROM team_capability_grants"
                 )?.get("total", Int::class.java))
             } finally {
-                db.execute("DELETE FROM teams WHERE id IN (?, ?)", juniors, adults)
+                db.deleteTeams(juniors, adults)
                 db.execute("DELETE FROM members WHERE id IN (?, ?)", coach, player)
-                db.execute("DELETE FROM accounts WHERE id IN (?, ?)", coachAccount, outsider)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteAccounts(coachAccount, outsider)
+                db.deleteClub(club)
             }
         }
     }

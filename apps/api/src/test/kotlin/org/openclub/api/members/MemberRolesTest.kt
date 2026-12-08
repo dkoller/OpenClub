@@ -1,5 +1,7 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
@@ -115,8 +117,8 @@ class MemberRolesTest {
                     roles.change(account, regular, MemberRoles.Role.ADMIN))
             } finally {
                 db.execute("DELETE FROM members WHERE id IN (?, ?, ?)", admin, second, regular)
-                db.execute("DELETE FROM accounts WHERE id IN (?, ?)", account, outsider)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteAccounts(account, outsider)
+                db.deleteClub(club)
             }
         }
     }
@@ -179,8 +181,8 @@ class MemberRolesTest {
                 }
             } finally {
                 db.execute("DELETE FROM members WHERE id IN (?, ?)", memberA, memberB)
-                db.execute("DELETE FROM accounts WHERE id IN (?, ?)", a, b)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteAccounts(a, b)
+                db.deleteClub(club)
             }
         }
     }

@@ -1,5 +1,8 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -106,10 +109,10 @@ class CapabilityGrantsTest {
                 assertEquals(CapabilityGrants.Change.DENIED,
                     grants.grant(account, member, directory, clubScope))
             } finally {
-                db.execute("DELETE FROM teams WHERE id IN (?, ?)", juniors, adults)
+                db.deleteTeams(juniors, adults)
                 db.execute("DELETE FROM members WHERE id IN (?, ?, ?)", manager, secondAdmin, member)
-                db.execute("DELETE FROM accounts WHERE id IN (?, ?)", account, outsider)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteAccounts(account, outsider)
+                db.deleteClub(club)
             }
         }
     }
@@ -174,8 +177,8 @@ class CapabilityGrantsTest {
                 }
             } finally {
                 db.execute("DELETE FROM members WHERE id IN (?, ?)", actor, target)
-                db.execute("DELETE FROM accounts WHERE id = ?", actorAccount)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteAccounts(actorAccount)
+                db.deleteClub(club)
             }
         }
     }
@@ -236,8 +239,8 @@ class CapabilityGrantsTest {
                 }
             } finally {
                 db.execute("DELETE FROM members WHERE id IN (?, ?)", memberA, memberB)
-                db.execute("DELETE FROM accounts WHERE id IN (?, ?)", a, b)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteAccounts(a, b)
+                db.deleteClub(club)
             }
         }
     }

@@ -64,3 +64,20 @@ internal fun DSLContext.insertMember(
         *values.toTypedArray(),
     )
 }
+
+/** Removes fixture rows by id and returns how many went; the rows that hang off them go through the database's cascades. */
+internal fun DSLContext.deleteClub(id: UUID): Int =
+    execute("DELETE FROM clubs WHERE id = ?", id)
+
+internal fun DSLContext.deleteAccounts(vararg ids: UUID) = deleteAccounts(ids.toList())
+
+internal fun DSLContext.deleteAccounts(ids: Collection<UUID>): Int =
+    execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", ids.toTypedArray())
+
+internal fun DSLContext.deleteMembers(vararg ids: UUID) = deleteMembers(ids.toList())
+
+internal fun DSLContext.deleteMembers(ids: Collection<UUID>): Int =
+    execute("DELETE FROM members WHERE id = ANY(?::uuid[])", ids.toTypedArray())
+
+internal fun DSLContext.deleteTeams(vararg ids: UUID?): Int =
+    execute("DELETE FROM teams WHERE id = ANY(?::uuid[])", ids.filterNotNull().toTypedArray())
