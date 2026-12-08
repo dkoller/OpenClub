@@ -44,6 +44,12 @@ kotlin {
     jvmToolchain(21)
 }
 
+// A new compiler warning in production code fails the build instead of piling up unseen (static analysis without a new
+// dependency). Test sources still have warnings (unneeded `!!`, constant conditions) and are not included yet.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin") {
+    compilerOptions.allWarningsAsErrors.set(true)
+}
+
 application {
     mainClass.set("org.openclub.api.MainKt")
 }

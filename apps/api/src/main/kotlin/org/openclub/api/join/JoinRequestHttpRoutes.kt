@@ -12,7 +12,6 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.routing
-import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -25,6 +24,7 @@ import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.guarded
 import org.openclub.api.readSession
 import org.openclub.api.refuse
+import org.openclub.api.unavailableOnFailure
 import org.openclub.api.respondJson
 import org.openclub.api.members.InvitationMail
 import org.openclub.api.receiveJsonObject
@@ -35,7 +35,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.ResolverStyle
 import java.util.UUID
-import org.openclub.api.logFailure
 import org.openclub.api.rfc3339
 
 /**
@@ -64,17 +63,12 @@ internal fun Application.installJoinRequestHttpRoutes(
     routing {
         get("/api/v1/public/join-requests") {
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-            try {
+            call.unavailableOnFailure {
                 val (open, teams) = database.onDatabaseThread { JoinRequests(it).publicForm() }
                 call.respondText(buildJsonObject {
                     put("open", open)
                     put("teams", buildJsonArray { teams.forEach { (id, name) -> add(buildJsonObject { put("id", id.toString()); put("name", name) }) } })
                 }.toString(), ContentType.Application.Json)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                call.logFailure(failure)
-                call.refuse(HttpStatusCode.ServiceUnavailable, "unavailable")
             }
         }
         post("/api/v1/public/join-requests") {
@@ -102,18 +96,13 @@ internal fun Application.installJoinRequestHttpRoutes(
             } catch (_: DateTimeException) {
                 null
             } ?: return@post call.refuse(HttpStatusCode.BadRequest, "invalid")
-            try {
+            call.unavailableOnFailure {
                 when (database.onDatabaseThread { JoinRequests(it).submit(application) }) {
                     JoinRequests.Submitted.ACCEPTED -> call.respondText("", status = HttpStatusCode.Accepted)
                     JoinRequests.Submitted.CLOSED -> call.refuse(HttpStatusCode.Conflict, "closed")
                     JoinRequests.Submitted.FULL -> call.refuse(HttpStatusCode.Conflict, "full")
                     JoinRequests.Submitted.INVALID -> call.refuse(HttpStatusCode.BadRequest, "invalid")
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                call.logFailure(failure)
-                call.refuse(HttpStatusCode.ServiceUnavailable, "unavailable")
             }
         }
         get("/api/v1/club/join-requests/settings") {

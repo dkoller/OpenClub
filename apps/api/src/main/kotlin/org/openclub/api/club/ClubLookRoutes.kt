@@ -12,17 +12,16 @@ import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.put
 import io.ktor.server.routing.routing
-import kotlinx.coroutines.CancellationException
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.isSameOriginWrite
-import org.openclub.api.logFailure
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.ClubCapabilityAccess.Capability
 import org.openclub.api.readBounded
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.refuse
+import org.openclub.api.unavailableOnFailure
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -89,14 +88,7 @@ internal fun Application.installClubLookRoutes(
         return actor.accountId
     }
 
-    suspend fun ApplicationCall.guard(block: suspend ApplicationCall.() -> Unit) = try {
-        block()
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (failure: Exception) {
-        logFailure(failure)
-        refuse(HttpStatusCode.ServiceUnavailable, "unavailable")
-    }
+    suspend fun ApplicationCall.guard(block: suspend ApplicationCall.() -> Unit) = unavailableOnFailure { block() }
 
     routing {
         put("/api/v1/club/brand-color") {

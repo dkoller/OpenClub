@@ -6,7 +6,6 @@ import io.ktor.server.application.Application
 import io.ktor.server.response.respond
 import io.ktor.server.routing.patch
 import io.ktor.server.routing.routing
-import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
@@ -16,7 +15,7 @@ import org.openclub.api.members.ClubCapabilityAccess.Capability
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.requiredString
 import org.openclub.api.refuse
-import org.openclub.api.logFailure
+import org.openclub.api.unavailableOnFailure
 import org.openclub.api.isSameOriginWrite
 
 /** A narrow synthetic-M1 settings write; neither role nor actor is supplied by the caller. */
@@ -29,7 +28,7 @@ internal fun Application.installClubNameRoutes(
     routing {
         patch("/api/v1/club") {
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-            try {
+            call.unavailableOnFailure {
                 val actor = sessions.read(call.request.cookies[cookies.sessionName])
                 if (actor == null) {
                     call.refuse(HttpStatusCode.Unauthorized, "unauthenticated")
@@ -64,11 +63,6 @@ internal fun Application.installClubNameRoutes(
                 }
                 if (changed) call.respond(HttpStatusCode.NoContent)
                 else call.refuse(HttpStatusCode.Forbidden, "forbidden")
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                call.logFailure(failure)
-                call.refuse(HttpStatusCode.ServiceUnavailable, "unavailable")
             }
         }
     }
