@@ -13,19 +13,18 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
-import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.*
-import org.jooq.exception.DataAccessException
 import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
+import org.openclub.api.database.DataRefusedException
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.database.rejectedTheData
+import org.openclub.api.database.onDatabaseThreadRefusingBadData
+import org.openclub.api.unavailableOnFailure
 import java.time.LocalDate
 import java.util.UUID
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.requiredString
-import org.openclub.api.logFailure
 import org.openclub.api.isSameOriginWrite
 
 /** Member administration is always session-linked and capability-checked server-side. */
@@ -47,7 +46,7 @@ internal fun Application.installMemberHttpRoutes(
             }
             post {
                 call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-                try {
+                call.unavailableOnFailure {
                     val actor = call.requireActor(sessions, cookies) ?: return@post
                     if (!call.requireWrite(actor, origin)) return@post
                     if (!call.requireCapability(database, actor, ClubCapabilityAccess.Capability.EDIT_MEMBERS)) {
@@ -59,28 +58,24 @@ internal fun Application.installMemberHttpRoutes(
                         call.error(HttpStatusCode.BadRequest, "invalid")
                         return@post
                     }
-                    val id = database.onDatabaseThread { MemberCreation(it).create(actor.accountId, input) }
+                    // Database field constraints and rules remain authoritative; never echo stored values.
+                    val id = try {
+                        database.onDatabaseThreadRefusingBadData { MemberCreation(it).create(actor.accountId, input) }
+                    } catch (_: DataRefusedException) {
+                        call.error(HttpStatusCode.BadRequest, "invalid")
+                        return@post
+                    }
                     if (id == null) call.error(HttpStatusCode.Forbidden, "forbidden")
                     else {
                         call.response.headers.append(HttpHeaders.Location, "/api/v1/members/$id")
                         call.respondText(buildJsonObject { put("id", id.toString()) }.toString(),
                             ContentType.Application.Json, HttpStatusCode.Created)
                     }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: DataAccessException) {
-                    // Database field constraints and rules remain authoritative; never echo stored values.
-                    // A connection loss or timeout is a server fault, not a rejected request.
-                    if (failure.rejectedTheData()) call.error(HttpStatusCode.BadRequest, "invalid")
-                    else call.error(HttpStatusCode.ServiceUnavailable, "unavailable")
-                } catch (failure: Exception) {
-                    call.logFailure(failure)
-                    call.error(HttpStatusCode.ServiceUnavailable, "unavailable")
                 }
             }
             get("/{memberId}") {
                 call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-                try {
+                call.unavailableOnFailure {
                     val actor = call.requireActor(sessions, cookies) ?: return@get
                     if (!call.requireCapability(database, actor, ClubCapabilityAccess.Capability.VIEW_MEMBER_DIRECTORY)) {
                         return@get
@@ -91,44 +86,18 @@ internal fun Application.installMemberHttpRoutes(
                         call.error(HttpStatusCode.BadRequest, "invalid")
                         return@get
                     }
-                    val detail = database.onDatabaseThread { db ->
-                        if (!ClubCapabilityAccess(db).has(actor.accountId,
-                                ClubCapabilityAccess.Capability.VIEW_MEMBER_DIRECTORY)) {
-                            null
-                        } else {
-                            db.fetchOne(
-                                """SELECT m.first_name, m.last_name FROM members m
-                                   JOIN members actor ON actor.account_id = ?
-                                   JOIN club_capability_grants g ON g.member_id = actor.id
-                                      AND g.capability = 'VIEW_MEMBER_DIRECTORY'
-                                   WHERE m.id = ? AND m.archived_at IS NULL
-                                      AND ${ActorSql.activeVerified("actor")}""",
-                                actor.accountId, id,
-                            )?.let { it.get(0, String::class.java) to it.get(1, String::class.java) }
-                        }
+                    // A missing target is told apart from a missing grant without revealing anything about the target.
+                    when (val name = database.onDatabaseThread { MemberDirectory(it).name(actor.accountId, id) }) {
+                        is MemberDirectory.NameRead.Found -> call.respondText(
+                            memberNameResponse(id, name.firstName, name.lastName).toString(), ContentType.Application.Json)
+                        MemberDirectory.NameRead.NotFound -> call.error(HttpStatusCode.NotFound, "not_found")
+                        MemberDirectory.NameRead.Denied -> call.error(HttpStatusCode.Forbidden, "forbidden")
                     }
-                    if (detail == null) {
-                        // Distinguish lack of capability from missing target without revealing target details.
-                        val allowed = database.onDatabaseThread {
-                            ClubCapabilityAccess(it).has(actor.accountId,
-                                ClubCapabilityAccess.Capability.VIEW_MEMBER_DIRECTORY)
-                        }
-                        call.error(if (allowed) HttpStatusCode.NotFound else HttpStatusCode.Forbidden,
-                            if (allowed) "not_found" else "forbidden")
-                    } else call.respondText(
-                        memberNameResponse(id, detail.first, detail.second).toString(),
-                        ContentType.Application.Json,
-                    )
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Exception) {
-                    call.logFailure(failure)
-                    call.error(HttpStatusCode.ServiceUnavailable, "unavailable")
                 }
             }
             patch("/{memberId}") {
                 call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-                try {
+                call.unavailableOnFailure {
                     val actor = call.requireActor(sessions, cookies) ?: return@patch
                     if (!call.requireWrite(actor, origin)) return@patch
                     if (!call.requireCapability(database, actor, ClubCapabilityAccess.Capability.EDIT_MEMBERS)) {
@@ -143,28 +112,18 @@ internal fun Application.installMemberHttpRoutes(
                         call.error(HttpStatusCode.BadRequest, "invalid")
                         return@patch
                     }
-                    val result = database.onDatabaseThread { db ->
-                        if (!ClubCapabilityAccess(db).has(actor.accountId,
-                                ClubCapabilityAccess.Capability.EDIT_MEMBERS)) null
-                        else MemberDetailsUpdate(db).updateNames(actor.accountId, id, firstName, lastName)
+                    when (database.onDatabaseThread { MemberDetailsUpdate(it).rename(actor.accountId, id, firstName, lastName) }) {
+                        MemberDetailsUpdate.Rename.DENIED -> call.error(HttpStatusCode.Forbidden, "forbidden")
+                        MemberDetailsUpdate.Rename.NOT_FOUND -> call.error(HttpStatusCode.NotFound, "not_found")
+                        MemberDetailsUpdate.Rename.UPDATED -> call.respond(HttpStatusCode.NoContent)
                     }
-                    when (result) {
-                        null -> call.error(HttpStatusCode.Forbidden, "forbidden")
-                        false -> call.error(HttpStatusCode.NotFound, "not_found")
-                        true -> call.respond(HttpStatusCode.NoContent)
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Exception) {
-                    call.logFailure(failure)
-                    call.error(HttpStatusCode.ServiceUnavailable, "unavailable")
                 }
             }
             // Full replacement (OpenAPI 1.4.0, owner-approved 2026-11-19). Every editable field is sent: an omitted
             // contact or gender clears it, so the browser must first read the current values (GET .../details).
             put("/{memberId}") {
                 call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-                try {
+                call.unavailableOnFailure {
                     val actor = call.requireActor(sessions, cookies) ?: return@put
                     if (!call.requireWrite(actor, origin)) return@put
                     if (!call.requireCapability(database, actor, ClubCapabilityAccess.Capability.EDIT_MEMBERS)) {
@@ -182,15 +141,19 @@ internal fun Application.installMemberHttpRoutes(
                         ?: return@put call.error(HttpStatusCode.PreconditionRequired, "precondition_required")
                     val expected = parseMemberETag(ifMatch)
                         ?: return@put call.error(HttpStatusCode.PreconditionFailed, "changed")
-                    val result = database.onDatabaseThread { db ->
-                        if (!ClubCapabilityAccess(db).has(actor.accountId,
-                                ClubCapabilityAccess.Capability.EDIT_MEMBERS)) null
-                        else MemberDetailsUpdate(db).update(actor.accountId, id, MemberDetailsUpdate.Input(
-                            input.firstName, input.lastName, input.dateOfBirth,
-                            input.email, input.phone, input.gender, input.isPlayer), expected)
+                    // The database rules (adult contacts, player gender) are authoritative, as for creation.
+                    val result = try {
+                        database.onDatabaseThreadRefusingBadData {
+                            MemberDetailsUpdate(it).replace(actor.accountId, id, MemberDetailsUpdate.Input(
+                                input.firstName, input.lastName, input.dateOfBirth,
+                                input.email, input.phone, input.gender, input.isPlayer), expected)
+                        }
+                    } catch (_: DataRefusedException) {
+                        call.error(HttpStatusCode.BadRequest, "invalid")
+                        return@put
                     }
                     when (result) {
-                        null, MemberDetailsUpdate.Replaced.Denied -> call.error(HttpStatusCode.Forbidden, "forbidden")
+                        MemberDetailsUpdate.Replaced.Denied -> call.error(HttpStatusCode.Forbidden, "forbidden")
                         MemberDetailsUpdate.Replaced.NotFound -> call.error(HttpStatusCode.NotFound, "not_found")
                         MemberDetailsUpdate.Replaced.Changed -> call.error(HttpStatusCode.PreconditionFailed, "changed")
                         is MemberDetailsUpdate.Replaced.Updated -> {
@@ -198,15 +161,6 @@ internal fun Application.installMemberHttpRoutes(
                             call.respond(HttpStatusCode.NoContent)
                         }
                     }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: DataAccessException) {
-                    // Same mapping as creation: the database rules (adult contacts, player gender) are authoritative.
-                    if (failure.rejectedTheData()) call.error(HttpStatusCode.BadRequest, "invalid")
-                    else call.error(HttpStatusCode.ServiceUnavailable, "unavailable")
-                } catch (failure: Exception) {
-                    call.logFailure(failure)
-                    call.error(HttpStatusCode.ServiceUnavailable, "unavailable")
                 }
             }
             // Reactivation (OpenAPI 1.4.0, owner-approved 2026-11-19): restores only active status, never grants,
@@ -214,7 +168,7 @@ internal fun Application.installMemberHttpRoutes(
             // satisfies the club's current policy (for example an adult without email or phone).
             post("/{memberId}/reactivate") {
                 call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-                try {
+                call.unavailableOnFailure {
                     val actor = call.requireActor(sessions, cookies) ?: return@post
                     if (!call.requireWrite(actor, origin)) return@post
                     if (!call.requireCapability(database, actor, ClubCapabilityAccess.Capability.EDIT_MEMBERS)) {
@@ -226,33 +180,17 @@ internal fun Application.installMemberHttpRoutes(
                         call.error(HttpStatusCode.BadRequest, "invalid")
                         return@post
                     }
-                    val result = try {
-                        database.onDatabaseThread { db ->
-                            val archived = db.fetchOne("SELECT 1 FROM members WHERE id = ? AND archived_at IS NOT NULL", id) != null
-                            if (!archived) "not_found"
-                            else if (MemberReactivation(db).reactivate(actor.accountId, id)) "ok"
-                            else "forbidden"
-                        }
-                    } catch (failure: DataAccessException) {
-                        if (!failure.rejectedTheData()) throw failure
-                        "conflict"
+                    when (database.onDatabaseThread { MemberReactivation(it).reactivateArchived(actor.accountId, id) }) {
+                        MemberReactivation.Result.REACTIVATED -> call.respond(HttpStatusCode.NoContent)
+                        MemberReactivation.Result.NOT_FOUND -> call.error(HttpStatusCode.NotFound, "not_found")
+                        MemberReactivation.Result.CONFLICT -> call.error(HttpStatusCode.Conflict, "conflict")
+                        MemberReactivation.Result.DENIED -> call.error(HttpStatusCode.Forbidden, "forbidden")
                     }
-                    when (result) {
-                        "ok" -> call.respond(HttpStatusCode.NoContent)
-                        "not_found" -> call.error(HttpStatusCode.NotFound, "not_found")
-                        "conflict" -> call.error(HttpStatusCode.Conflict, "conflict")
-                        else -> call.error(HttpStatusCode.Forbidden, "forbidden")
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Exception) {
-                    call.logFailure(failure)
-                    call.error(HttpStatusCode.ServiceUnavailable, "unavailable")
                 }
             }
             post("/{memberId}/archive") {
                 call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-                try {
+                call.unavailableOnFailure {
                     val actor = call.requireActor(sessions, cookies) ?: return@post
                     if (!call.requireWrite(actor, origin)) return@post
                     if (!call.requireCapability(database, actor, ClubCapabilityAccess.Capability.EDIT_MEMBERS)) {
@@ -264,25 +202,12 @@ internal fun Application.installMemberHttpRoutes(
                         call.error(HttpStatusCode.BadRequest, "invalid")
                         return@post
                     }
-                    val result = database.onDatabaseThread { db ->
-                        if (!ClubCapabilityAccess(db).has(actor.accountId,
-                                ClubCapabilityAccess.Capability.EDIT_MEMBERS)) null
-                        else {
-                            val exists = db.fetchOne("SELECT 1 FROM members WHERE id = ? AND archived_at IS NULL", id) != null
-                            if (!exists) false to false else true to MemberArchive(db).archive(actor.accountId, id)
-                        }
+                    when (database.onDatabaseThread { MemberArchive(it).archiveActive(actor.accountId, id) }) {
+                        MemberArchive.Result.ARCHIVED -> call.respond(HttpStatusCode.NoContent)
+                        MemberArchive.Result.NOT_FOUND -> call.error(HttpStatusCode.NotFound, "not_found")
+                        MemberArchive.Result.CONFLICT -> call.error(HttpStatusCode.Conflict, "conflict")
+                        MemberArchive.Result.DENIED -> call.error(HttpStatusCode.Forbidden, "forbidden")
                     }
-                    when {
-                        result == null -> call.error(HttpStatusCode.Forbidden, "forbidden")
-                        !result.first -> call.error(HttpStatusCode.NotFound, "not_found")
-                        !result.second -> call.error(HttpStatusCode.Conflict, "conflict")
-                        else -> call.respond(HttpStatusCode.NoContent)
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Exception) {
-                    call.logFailure(failure)
-                    call.error(HttpStatusCode.ServiceUnavailable, "unavailable")
                 }
             }
         }
@@ -332,7 +257,7 @@ private suspend fun ApplicationCall.memberPage(
     response.headers.append(HttpHeaders.CacheControl, "no-store")
     val capability = if (archived) ClubCapabilityAccess.Capability.EDIT_MEMBERS
         else ClubCapabilityAccess.Capability.VIEW_MEMBER_DIRECTORY
-    try {
+    unavailableOnFailure {
         val actor = requireActor(sessions, cookies) ?: return
         if (!requireCapability(database, actor, capability)) return
         val (q, limit, after) = try {
@@ -351,11 +276,7 @@ private suspend fun ApplicationCall.memberPage(
             error(HttpStatusCode.BadRequest, "invalid")
             return
         }
-        val page = database.onDatabaseThread { db ->
-            if (!ClubCapabilityAccess(db).has(actor.accountId, capability)) null
-            else if (archived) MemberDirectory(db).searchArchived(actor.accountId, q, limit, after)
-            else MemberDirectory(db).search(actor.accountId, q, limit, after)
-        }
+        val page = database.onDatabaseThread { MemberDirectory(it).pageFor(actor.accountId, archived, q, limit, after) }
         if (page == null) {
             error(HttpStatusCode.Forbidden, "forbidden")
             return
@@ -372,11 +293,6 @@ private suspend fun ApplicationCall.memberPage(
             page.next?.let { put("nextCursor", MemberPageCursor.encode(actor.accountId, cursorScope(q, archived), it)) }
         }
         respondText(body.toString(), ContentType.Application.Json)
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (failure: Exception) {
-        logFailure(failure)
-        error(HttpStatusCode.ServiceUnavailable, "unavailable")
     }
 }
 

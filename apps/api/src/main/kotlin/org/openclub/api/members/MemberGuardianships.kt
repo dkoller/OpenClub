@@ -50,6 +50,17 @@ internal class MemberGuardianships(private val database: DSLContext) {
     private fun activeMinor(db: DSLContext, id: UUID): Boolean = db.fetchOne(
         "SELECT 1 FROM members m JOIN clubs c ON TRUE WHERE m.id = ? AND m.archived_at IS NULL AND ${minor("m")}", id) != null
 
+    /** Active minors nobody is guardian of, for editors; null without EDIT_MEMBERS. */
+    fun minorsWithoutGuardian(actor: UUID): List<MemberDirectory.Summary>? {
+        if (!ClubCapabilityAccess(database).has(actor, Capability.EDIT_MEMBERS)) return null
+        return database.fetch(
+            """SELECT m.id, m.first_name, m.last_name FROM members m JOIN clubs c ON TRUE
+               WHERE m.archived_at IS NULL AND ${minor("m")}
+                 AND NOT EXISTS (SELECT 1 FROM member_guardianships g WHERE g.minor_member_id = m.id)
+               ORDER BY m.last_name, m.first_name, m.id""",
+        ).map { MemberDirectory.Summary(it.get(0, UUID::class.java), it.get(1, String::class.java), it.get(2, String::class.java)) }
+    }
+
     fun list(actor: UUID, minorId: UUID): Listing = database.transactionResult { configuration ->
         val db = DSL.using(configuration)
         if (!editor(db, actor)) return@transactionResult Listing.Denied

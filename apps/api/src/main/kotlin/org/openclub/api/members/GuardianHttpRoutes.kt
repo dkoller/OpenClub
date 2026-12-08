@@ -1,6 +1,5 @@
 package org.openclub.api.members
 
-import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
@@ -16,11 +15,11 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import org.jooq.exception.DataAccessException
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.database.rejectedTheData
+import org.openclub.api.database.DataRefusedException
+import org.openclub.api.database.onDatabaseThreadRefusingBadData
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.requiredString
 import java.util.UUID
@@ -46,15 +45,8 @@ internal fun Application.installGuardianHttpRoutes(
         // Guardians page can start with the work instead of an empty search.
         get("/api/v1/guardians/missing") {
             call.readSession(sessions, cookies) { actor ->
-                val minors = database.onDatabaseThread { db ->
-                    if (!ClubCapabilityAccess(db).has(actor.accountId, ClubCapabilityAccess.Capability.EDIT_MEMBERS)) null
-                    else db.fetch(
-                        """SELECT m.id, m.first_name, m.last_name FROM members m JOIN clubs c ON TRUE
-                           WHERE m.archived_at IS NULL AND ${AgeSql.minor("m")}
-                             AND NOT EXISTS (SELECT 1 FROM member_guardianships g WHERE g.minor_member_id = m.id)
-                           ORDER BY m.last_name, m.first_name, m.id""",
-                    ).map { MemberDirectory.Summary(it.get(0, UUID::class.java), it.get(1, String::class.java), it.get(2, String::class.java)) }
-                } ?: return@readSession call.refuse(HttpStatusCode.Forbidden, "forbidden")
+                val minors = database.onDatabaseThread { MemberGuardianships(it).minorsWithoutGuardian(actor.accountId) }
+                    ?: return@readSession call.refuse(HttpStatusCode.Forbidden, "forbidden")
                 call.respondJson(names(minors))
             }
         }
@@ -128,10 +120,9 @@ internal fun Application.installGuardianHttpRoutes(
                     return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
                 }
                 val changed = try {
-                    database.onDatabaseThread { Dependents(it).replaceContacts(actor.accountId, minor, email, phone) }
-                } catch (failure: DataAccessException) {
-                    if (failure.rejectedTheData()) return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
-                    throw failure
+                    database.onDatabaseThreadRefusingBadData { Dependents(it).replaceContacts(actor.accountId, minor, email, phone) }
+                } catch (_: DataRefusedException) {
+                    return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
                 }
                 if (changed) call.respondText("", status = HttpStatusCode.NoContent)
                 else call.refuse(HttpStatusCode.Forbidden, "forbidden")
