@@ -1,5 +1,6 @@
 package org.openclub.api.club
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.insertAccount
 import io.ktor.client.request.get
@@ -76,11 +77,7 @@ class SingleClubRoutesTest {
 
                 runBlocking {
                     database.onDatabaseThread {
-                        it.execute("""INSERT INTO members
-                            (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                            VALUES (?, ?, 'Synthetic', 'Admin', DATE '1990-01-01',
-                              'sample@example.invalid', '+41000000000', 'ADMIN')""",
-                            member, account)
+                        it.insertMember(member, "Synthetic", "Admin", "DATE '1990-01-01'", accountId = account, email = "sample@example.invalid", phone = "+41000000000", role = "ADMIN")
                     }
                 }
                 assertEquals(HttpStatusCode.Forbidden, client.get("/api/v1/club") {
@@ -302,8 +299,7 @@ class SingleClubRoutesTest {
                 val teen = UUID.randomUUID()
                 runBlocking {
                     database.onDatabaseThread { db ->
-                        db.execute("""INSERT INTO members (id, first_name, last_name, date_of_birth)
-                            VALUES (?, 'Teen', 'Synthetic', CURRENT_DATE - INTERVAL '16 years 1 day')""", teen)
+                        db.insertMember(teen, "Teen", "Synthetic", "CURRENT_DATE - INTERVAL '16 years 1 day'")
                     }
                 }
                 try {

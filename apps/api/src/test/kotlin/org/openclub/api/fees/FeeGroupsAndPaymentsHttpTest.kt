@@ -1,5 +1,7 @@
 package org.openclub.api.fees
 
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
@@ -63,8 +65,7 @@ class FeeGroupsAndPaymentsHttpTest {
                 tx.insertAccount(account, "groups-$account")
                 val member = UUID.randomUUID()
                 if (handle == "treasurer") treasurer = member
-                tx.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                              VALUES (?, ?, ?, ?, DATE '1980-01-01', 'g@example.invalid', '+41000000050')""", member, account, handle, tag)
+                tx.insertMember(member, handle, tag, ADULT_BORN, accountId = account, email = "g@example.invalid", phone = "+41000000050")
             }
             tx.execute("INSERT INTO club_capability_grants (member_id, capability) VALUES (?, 'MANAGE_FEES')", treasurer)
             tx.execute("""INSERT INTO members (id, first_name, last_name, date_of_birth, email, phone, is_player) VALUES

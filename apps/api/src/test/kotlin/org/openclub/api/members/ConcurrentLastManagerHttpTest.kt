@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.FakeSessions
 import io.ktor.client.request.delete
 import io.ktor.client.request.header
@@ -19,10 +20,7 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.auth.LogoutResult
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.module
 import java.util.UUID
@@ -63,11 +61,7 @@ class ConcurrentLastManagerHttpTest {
                             """INSERT INTO account_identities (id, account_id, issuer, subject)
                                VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
                             UUID.randomUUID(), accounts.getValue(handle), UUID.randomUUID().toString())
-                        tx.execute(
-                            """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth,
-                               email, phone, role) VALUES (?, ?, 'Synthetic', 'Person', DATE '1990-01-01',
-                               'person@example.invalid', '+41000000000', 'MEMBER')""",
-                            members.getValue(handle), accounts.getValue(handle))
+                        tx.insertMember(members.getValue(handle), "Synthetic", "Person", "DATE '1990-01-01'", accountId = accounts.getValue(handle), email = "person@example.invalid", phone = "+41000000000", role = "MEMBER")
                     }
                 }
             }

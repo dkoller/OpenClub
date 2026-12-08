@@ -1,5 +1,7 @@
 package org.openclub.api.fees
 
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
@@ -61,14 +63,12 @@ class QrBillHttpTest {
                 tx.insertAccount(account, "qr-$account")
                 if (handle == "stranger") continue
                 memberOf[handle] = UUID.randomUUID().also {
-                    tx.execute(
-                        """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                           VALUES (?, ?, ?, 'Bills', DATE '1980-01-01', 'q@example.invalid', '+41000000040')""", it, account, handle)
+                    tx.insertMember(it, handle, "Bills", ADULT_BORN, accountId = account, email = "q@example.invalid", phone = "+41000000040")
                 }
             }
             tx.execute("INSERT INTO club_capability_grants (member_id, capability) VALUES (?, 'MANAGE_FEES')", memberOf.getValue("treasurer"))
             tx.execute("INSERT INTO club_capability_grants (member_id, capability) VALUES (?, 'EDIT_MEMBERS')", memberOf.getValue("editor"))
-            tx.execute("INSERT INTO members (id, first_name, last_name, date_of_birth) VALUES (?, 'Kiddo', 'Bills', DATE '2016-02-03')", kid)
+            tx.insertMember(kid, "Kiddo", "Bills", "DATE '2016-02-03'")
             tx.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)", kid, memberOf.getValue("guardian"))
         }
     }

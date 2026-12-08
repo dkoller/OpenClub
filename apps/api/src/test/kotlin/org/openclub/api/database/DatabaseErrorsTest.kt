@@ -1,5 +1,6 @@
 package org.openclub.api.database
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
@@ -50,14 +51,9 @@ class DatabaseErrorsTest {
                 // A second club breaks the singleton rule: UNIQUE violation.
                 val unique = stateOf { db.insertClub(UUID.randomUUID(), "Other", "errors-other-${UUID.randomUUID()}") }
                 // A blank first name breaks a CHECK constraint (contacts given, so the trigger passes first).
-                val check = stateOf { db.execute(
-                    """INSERT INTO members (id, first_name, last_name, date_of_birth, email, phone)
-                       VALUES (?, '   ', 'Person', DATE '1990-01-01', 'p@example.invalid', '+41000000000')""",
-                    UUID.randomUUID()) }
+                val check = stateOf { db.insertMember(UUID.randomUUID(), "   ", "Person", "DATE '1990-01-01'", email = "p@example.invalid", phone = "+41000000000") }
                 // An adult without contacts is rejected by a business-rule trigger (plain RAISE EXCEPTION).
-                val trigger = stateOf { db.execute(
-                    """INSERT INTO members (id, first_name, last_name, date_of_birth)
-                       VALUES (?, 'Adult', 'Person', DATE '1990-01-01')""", UUID.randomUUID()) }
+                val trigger = stateOf { db.insertMember(UUID.randomUUID(), "Adult", "Person", "DATE '1990-01-01'") }
                 // A statement timeout and a missing table are server-side faults.
                 val timeout = stateOf { db.transaction { tx ->
                     DSL.using(tx).execute("SET LOCAL statement_timeout = '50ms'")

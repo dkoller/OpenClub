@@ -1,5 +1,7 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
@@ -68,8 +70,7 @@ class AnswerNotesHttpTest {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
                 db.insertAccount(account, "notes-$account")
                 memberOf[handle] = UUID.randomUUID().also {
-                    db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                                  VALUES (?, ?, ?, 'Notes', DATE '1980-01-01', 'n@example.invalid', '+41000000061')""", it, account, handle)
+                    db.insertMember(it, handle, "Notes", ADULT_BORN, accountId = account, email = "n@example.invalid", phone = "+41000000061")
                 }
             }
             for (handle in listOf("player", "away", "mate")) db.execute("INSERT INTO member_team_assignments VALUES (?, ?)", team, memberOf.getValue(handle))

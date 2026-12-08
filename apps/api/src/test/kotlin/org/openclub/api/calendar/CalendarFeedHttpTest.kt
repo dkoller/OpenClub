@@ -1,5 +1,8 @@
 package org.openclub.api.calendar
 
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
+import org.openclub.api.support.CHILD_BORN
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
@@ -60,13 +63,11 @@ class CalendarFeedHttpTest {
                 tx.insertAccount(account, "calendar-$account")
                 if (handle == "stranger") continue
                 memberOf[handle] = UUID.randomUUID().also {
-                    tx.execute(
-                        """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                           VALUES (?, ?, ?, 'Calendar', DATE '1980-01-01', 'c@example.invalid', '+41000000040')""", it, account, handle)
+                    tx.insertMember(it, handle, "Calendar", ADULT_BORN, accountId = account, email = "c@example.invalid", phone = "+41000000040")
                 }
             }
             tx.execute("INSERT INTO member_team_assignments VALUES (?, ?)", team, memberOf.getValue("player"))
-            tx.execute("INSERT INTO members (id, first_name, last_name, date_of_birth) VALUES (?, 'Kiddo', 'Calendar', CURRENT_DATE - 3650)", kid)
+            tx.insertMember(kid, "Kiddo", "Calendar", CHILD_BORN)
             tx.execute("INSERT INTO member_team_assignments VALUES (?, ?)", otherTeam, kid)
             tx.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)", kid, memberOf.getValue("guardian"))
             fun event(teamId: UUID, title: String, offset: String, notes: String?) = tx.execute(

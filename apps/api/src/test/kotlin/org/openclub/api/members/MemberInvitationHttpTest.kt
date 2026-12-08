@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -61,10 +62,7 @@ class MemberInvitationHttpTest {
             }
             fun linked(handle: String, role: String) = UUID.randomUUID().also {
                 members += it
-                tx.execute(
-                    """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                       VALUES (?, ?, 'Http', 'Actor', DATE '1985-01-01', 'a@example.invalid', '+41000000000', ?)""",
-                    it, accounts.getValue(handle), role)
+                tx.insertMember(it, "Http", "Actor", "DATE '1985-01-01'", accountId = accounts.getValue(handle), email = "a@example.invalid", phone = "+41000000000", role = role)
             }
             val editor = linked("editor", "ADMIN")
             val manager = linked("manager", "ADMIN")
@@ -91,8 +89,7 @@ class MemberInvitationHttpTest {
 
     private fun adultMember(): UUID = UUID.randomUUID().also { id ->
         members += id
-        sql { it.execute("""INSERT INTO members (id, first_name, last_name, date_of_birth, email, phone)
-            VALUES (?, 'Invited', 'Person', DATE '1990-01-01', 'p@example.invalid', '+41000000002')""", id) }
+        sql { it.insertMember(id, "Invited", "Person", "DATE '1990-01-01'", email = "p@example.invalid", phone = "+41000000002") }
     }
 
     private fun app(limiter: AuthAdmissionLimiter = AuthAdmissionLimiter(), block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {

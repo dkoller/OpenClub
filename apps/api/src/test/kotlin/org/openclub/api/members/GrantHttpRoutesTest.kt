@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -67,10 +68,7 @@ class GrantHttpRoutesTest {
                            (?, ?, 'Outsider', 'Synthetic', DATE '1990-01-01',
                             'outsider@example.invalid', '+41000000000', 'MEMBER')""",
                         manager, account, outsider, outsiderAccount)
-                    db.execute(
-                        """INSERT INTO members (id, first_name, last_name, date_of_birth,
-                           email, phone) VALUES (?, 'Target', 'Synthetic', DATE '1990-01-01',
-                            'target@example.invalid', '+41000000000')""", target)
+                    db.insertMember(target, "Target", "Synthetic", "DATE '1990-01-01'", email = "target@example.invalid", phone = "+41000000000")
                     db.execute("INSERT INTO club_capability_grants VALUES (?, 'MANAGE_PERMISSIONS')", manager)
                     db.execute("INSERT INTO teams (id, name) VALUES (?, 'Juniors')", team)
                 }

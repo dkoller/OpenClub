@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
@@ -66,10 +67,7 @@ class MemberDetailsAndErasureHttpTest {
                 tx.insertAccount(account, "details-$account")
                 linked[handle] = UUID.randomUUID().also {
                     members += it
-                    tx.execute(
-                        """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                           VALUES (?, ?, 'Http', 'Actor', DATE '1985-01-01', 'a@example.invalid', '+41000000000', ?)""",
-                        it, account, if (handle == "editor") "ADMIN" else "MEMBER")
+                    tx.insertMember(it, "Http", "Actor", "DATE '1985-01-01'", accountId = account, email = "a@example.invalid", phone = "+41000000000", role = if (handle == "editor") "ADMIN" else "MEMBER")
                 }
             }
             ownTeam = UUID.randomUUID().also { teams += it }
@@ -268,11 +266,8 @@ class MemberDetailsAndErasureHttpTest {
         val parentAccount = UUID.randomUUID().also { accounts["parent"] = it }
         sql { tx ->
             tx.insertAccount(parentAccount)
-            tx.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                          VALUES (?, ?, 'Paula', 'Parent', DATE '1984-04-04', 'paula@example.invalid', '+41790000004')""",
-                parent, parentAccount)
-            tx.execute("""INSERT INTO members (id, first_name, last_name, date_of_birth)
-                          VALUES (?, 'Kim', 'Kid', CURRENT_DATE - INTERVAL '9 years')""", child)
+            tx.insertMember(parent, "Paula", "Parent", "DATE '1984-04-04'", accountId = parentAccount, email = "paula@example.invalid", phone = "+41790000004")
+            tx.insertMember(child, "Kim", "Kid", "CURRENT_DATE - INTERVAL '9 years'")
             tx.execute("INSERT INTO member_team_assignments VALUES (?, ?)", ownTeam, child)
             tx.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)", child, parent)
         }

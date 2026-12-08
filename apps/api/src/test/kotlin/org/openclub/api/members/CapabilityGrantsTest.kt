@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.insertAccount
@@ -50,19 +51,9 @@ class CapabilityGrantsTest {
                 for (linkedAccount in listOf(account, outsider)) {
                     db.insertIdentity(linkedAccount, UUID.randomUUID().toString())
                 }
-                db.execute("""INSERT INTO members
-                    (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                    VALUES (?, ?, 'First', 'Admin', DATE '1990-01-01',
-                            'first@example.invalid', '+41000000000', 'ADMIN')""",
-                    manager, account)
-                db.execute("""INSERT INTO members
-                    (id, first_name, last_name, date_of_birth, email, phone, role)
-                    VALUES (?, 'Second', 'Admin', DATE '1990-01-01',
-                            'second@example.invalid', '+41000000000', 'ADMIN')""", secondAdmin)
-                db.execute("""INSERT INTO members
-                    (id, first_name, last_name, date_of_birth, email, phone)
-                    VALUES (?, 'Regular', 'Member', DATE '1990-01-01',
-                            'member@example.invalid', '+41000000000')""", member)
+                db.insertMember(manager, "First", "Admin", "DATE '1990-01-01'", accountId = account, email = "first@example.invalid", phone = "+41000000000", role = "ADMIN")
+                db.insertMember(secondAdmin, "Second", "Admin", "DATE '1990-01-01'", email = "second@example.invalid", phone = "+41000000000", role = "ADMIN")
+                db.insertMember(member, "Regular", "Member", "DATE '1990-01-01'", email = "member@example.invalid", phone = "+41000000000")
                 db.execute("INSERT INTO teams (id, name) VALUES (?, 'Juniors'), (?, 'Adults')",
                     juniors, adults)
                 assertEquals(CapabilityGrants.Change.DENIED,
@@ -213,11 +204,7 @@ class CapabilityGrantsTest {
                     db.insertIdentity(linkedAccount, UUID.randomUUID().toString())
                 }
                 for ((member, account) in listOf(memberA to a, memberB to b)) {
-                    db.execute("""INSERT INTO members
-                        (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                        VALUES (?, ?, 'Synthetic', 'Admin', DATE '1990-01-01',
-                                'synthetic@example.invalid', '+41000000000', 'ADMIN')""",
-                        member, account)
+                    db.insertMember(member, "Synthetic", "Admin", "DATE '1990-01-01'", accountId = account, email = "synthetic@example.invalid", phone = "+41000000000", role = "ADMIN")
                     db.execute("INSERT INTO club_capability_grants VALUES (?, 'MANAGE_PERMISSIONS')",
                         member)
                 }

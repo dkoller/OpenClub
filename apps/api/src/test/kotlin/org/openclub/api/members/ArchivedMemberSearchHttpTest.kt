@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
@@ -62,10 +63,7 @@ class ArchivedMemberSearchHttpTest {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
                 tx.insertAccount(account, "archived-$account")
                 val member = UUID.randomUUID().also { members += it }
-                tx.execute(
-                    """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                       VALUES (?, ?, 'Http', 'Actor', DATE '1985-01-01', 'a@example.invalid', '+41000000000', ?)""",
-                    member, account, if (handle == "editor") "ADMIN" else "MEMBER")
+                tx.insertMember(member, "Http", "Actor", "DATE '1985-01-01'", accountId = account, email = "a@example.invalid", phone = "+41000000000", role = if (handle == "editor") "ADMIN" else "MEMBER")
                 when (handle) {
                     // The editor deliberately has no directory grant: the archived list needs EDIT_MEMBERS only.
                     "editor" -> tx.execute("INSERT INTO club_capability_grants VALUES (?, 'EDIT_MEMBERS')", member)

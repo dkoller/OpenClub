@@ -1,5 +1,7 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.testApp
@@ -76,8 +78,7 @@ class BulkEventsHttpTest {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
                 db.insertAccount(account, "bulk-$account")
                 memberOf[handle] = UUID.randomUUID().also {
-                    db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                                  VALUES (?, ?, ?, 'Bulk', DATE '1980-01-01', 'b@example.invalid', '+41000000090')""", it, account, handle)
+                    db.insertMember(it, handle, "Bulk", ADULT_BORN, accountId = account, email = "b@example.invalid", phone = "+41000000090")
                 }
             }
             db.execute("INSERT INTO member_team_assignments VALUES (?, ?)", team, memberOf.getValue("player"))

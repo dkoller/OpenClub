@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -54,10 +55,7 @@ class AuditEventsTest {
             db.insertAccount(managerAccount)
             db.insertAccount(outsiderAccount)
             db.insertIdentity(managerAccount, "audit-$managerAccount")
-            db.execute(
-                """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                   VALUES (?, ?, 'Audit', 'Manager', DATE '1990-01-01', 'm@example.invalid', '+41000000000', 'ADMIN')""",
-                manager, managerAccount)
+            db.insertMember(manager, "Audit", "Manager", "DATE '1990-01-01'", accountId = managerAccount, email = "m@example.invalid", phone = "+41000000000", role = "ADMIN")
             db.execute("INSERT INTO club_capability_grants VALUES (?, 'EDIT_MEMBERS')", manager)
             db.execute("INSERT INTO club_capability_grants VALUES (?, 'MANAGE_PERMISSIONS')", manager)
             db.execute(

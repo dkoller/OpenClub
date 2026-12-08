@@ -28,3 +28,39 @@ internal fun DSLContext.insertIdentity(accountId: UUID, subject: String) {
 internal fun DSLContext.insertClub(id: UUID, name: String, slug: String) {
     execute("INSERT INTO clubs (id, name, slug) VALUES (?, ?, ?)", id, name, slug)
 }
+
+/** An adult and a child, as SQL date expressions for [insertMember] (the child's age is relative to the day of the run). */
+internal const val ADULT_BORN = "DATE '1980-01-01'"
+internal const val CHILD_BORN = "CURRENT_DATE - 3650"
+
+/**
+ * A member. [born] and [archivedAt] are SQL expressions (dates and `now()` are relative to the run); everything else
+ * is bound. Columns that are not given keep their database default.
+ */
+internal fun DSLContext.insertMember(
+    id: UUID,
+    firstName: String,
+    lastName: String,
+    born: String,
+    accountId: UUID? = null,
+    email: String? = null,
+    phone: String? = null,
+    role: String? = null,
+    archivedAt: String? = null,
+    isPlayer: Boolean? = null,
+    gender: String? = null,
+) {
+    val columns = mutableListOf("id" to "?", "first_name" to "?", "last_name" to "?", "date_of_birth" to born)
+    val values = mutableListOf<Any>(id, firstName, lastName)
+    fun bound(column: String, value: Any?) {
+        if (value == null) return
+        columns += column to "?"; values += value
+    }
+    bound("account_id", accountId); bound("email", email); bound("phone", phone); bound("role", role)
+    bound("is_player", isPlayer); bound("gender", gender)
+    if (archivedAt != null) columns += "archived_at" to archivedAt
+    execute(
+        "INSERT INTO members (${columns.joinToString { it.first }}) VALUES (${columns.joinToString { it.second }})",
+        *values.toTypedArray(),
+    )
+}

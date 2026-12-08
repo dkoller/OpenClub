@@ -1,5 +1,7 @@
 package org.openclub.api.venues
 
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.FakeSessions
@@ -76,8 +78,7 @@ class VenueHttpTest {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
                 db.insertAccount(account, "venue-$account")
                 memberOf[handle] = UUID.randomUUID().also {
-                    db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                                  VALUES (?, ?, ?, 'Venue', DATE '1980-01-01', 'v@example.invalid', '+41000000100')""", it, account, handle)
+                    db.insertMember(it, handle, "Venue", ADULT_BORN, accountId = account, email = "v@example.invalid", phone = "+41000000100")
                 }
             }
             db.execute("INSERT INTO club_capability_grants VALUES (?, 'MANAGE_VENUES')", memberOf.getValue("keeper"))

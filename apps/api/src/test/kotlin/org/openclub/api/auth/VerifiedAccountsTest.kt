@@ -1,5 +1,6 @@
 package org.openclub.api.auth
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.auth.*
 import org.openclub.api.database.*
 import org.openclub.api.members.*
@@ -66,8 +67,7 @@ class VerifiedAccountsTest {
                 club, "Synthetic club", "club-" + club)
             db.execute("INSERT INTO accounts (id, display_name) VALUES (?, ?)",
                 existing, "Unlinked OpenClub account")
-            db.execute("INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role) VALUES (?, ?, 'Sample', 'Admin', DATE '1990-01-01', 'admin@example.invalid', '+41000000000', ?)",
-                membership, existing, "ADMIN")
+            db.insertMember(membership, "Sample", "Admin", "DATE '1990-01-01'", accountId = existing, email = "admin@example.invalid", phone = "+41000000000", role = "ADMIN")
 
             resolved = resolver(db).resolveOrCreate(identity)
             assertNotEquals(existing, resolved)

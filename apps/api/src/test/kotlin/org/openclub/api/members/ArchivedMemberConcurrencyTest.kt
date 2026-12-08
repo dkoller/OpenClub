@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
@@ -33,12 +34,7 @@ class ArchivedMemberConcurrencyTest {
             val member = UUID.randomUUID()
             db.insertClub(club, "Synthetic", "archival-race-" + club)
             try {
-                db.execute(
-                    """INSERT INTO members (id, first_name, last_name, date_of_birth, email, phone)
-                       VALUES (?, 'Synthetic', 'Member', DATE '1990-01-01',
-                               'member@example.invalid', '+41000000000')""",
-                    member,
-                )
+                db.insertMember(member, "Synthetic", "Member", "DATE '1990-01-01'", email = "member@example.invalid", phone = "+41000000000")
                 val rowLocked = CountDownLatch(1)
                 val release = CountDownLatch(1)
                 val contenderReady = CountDownLatch(1)

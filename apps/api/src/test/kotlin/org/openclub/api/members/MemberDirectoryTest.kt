@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -44,13 +45,7 @@ class MemberDirectoryTest {
                 db.insertAccount(linked)
                 db.insertAccount(outsider)
                 fixtures.forEachIndexed { index, (id, first, last) ->
-                    db.execute(
-                        """INSERT INTO members
-                           (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                           VALUES (?, ?, ?, ?, DATE '1990-01-01', ?, '+41000000000')""",
-                        id, if (index == 0) linked else null, first, last,
-                        "synthetic-$index@example.invalid",
-                    )
+                    db.insertMember(id, first, last, "DATE '1990-01-01'", accountId = if (index == 0) linked else null, email = "synthetic-$index@example.invalid", phone = "+41000000000")
                 }
                 val directory = MemberDirectory(db)
                 assertEquals(emptyList<MemberDirectory.Summary>(), directory.search(outsider).members)

@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -37,14 +38,8 @@ class MemberDetailsUpdateTest {
                 db.insertClub(club, "Synthetic", "update-" + club)
                 db.insertAccount(account)
                 db.insertAccount(outsider)
-                db.execute("""INSERT INTO members
-                    (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                    VALUES (?, ?, 'Editor', 'Synthetic', DATE '1990-01-01',
-                            'editor@example.invalid', '+41000000000')""", editor, account)
-                db.execute("""INSERT INTO members
-                    (id, first_name, last_name, date_of_birth, email, phone, role)
-                    VALUES (?, 'Original', 'Synthetic', DATE '1990-01-01',
-                            'target@example.invalid', '+41000000000', 'ADMIN')""", target)
+                db.insertMember(editor, "Editor", "Synthetic", "DATE '1990-01-01'", accountId = account, email = "editor@example.invalid", phone = "+41000000000")
+                db.insertMember(target, "Original", "Synthetic", "DATE '1990-01-01'", email = "target@example.invalid", phone = "+41000000000", role = "ADMIN")
                 db.execute("INSERT INTO club_capability_grants VALUES (?, 'VIEW_TEAMS')", target)
                 val service = MemberDetailsUpdate(db)
                 val update = MemberDetailsUpdate.Input(

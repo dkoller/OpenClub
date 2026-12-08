@@ -1,5 +1,7 @@
 package org.openclub.api.database
 
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
 import org.openclub.api.support.insertClub
 import kotlinx.coroutines.runBlocking
 import org.jooq.impl.DSL
@@ -40,8 +42,7 @@ class ClubTimeZoneTest {
                     // Member fields are checked against the club's settings, so the club comes first.
                     db.insertClub(club, "Zone Club", "zone-$club")
                     db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "Zone ${team.toString().take(8)}")
-                    db.execute("""INSERT INTO members (id, first_name, last_name, date_of_birth, email, phone)
-                                  VALUES (?, 'Zone', 'Test', DATE '1980-01-01', 'z@example.invalid', '+41000000071')""", member)
+                    db.insertMember(member, "Zone", "Test", ADULT_BORN, email = "z@example.invalid", phone = "+41000000071")
                     db.execute("INSERT INTO member_team_assignments VALUES (?, ?)", team, member)
                     db.execute("""INSERT INTO team_events (id, team_id, kind, title, starts_at, ends_at)
                                   VALUES (?, ?, 'TRAINING', 'Late', TIMESTAMPTZ '2030-06-10 23:30Z', TIMESTAMPTZ '2030-06-11 00:30Z')""", event, team)

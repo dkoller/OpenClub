@@ -1,5 +1,6 @@
 package org.openclub.api.club
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -39,10 +40,7 @@ class AdminRecoverySessionRaceTest {
                 for (account in listOf(old, replacement)) {
                     db.insertIdentity(account, account.toString())
                 }
-                db.execute("""INSERT INTO members
-                    (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                    VALUES (?, ?, 'Synthetic', 'Admin', DATE '1990-01-01',
-                    'admin@example.invalid', '+41000000000', 'ADMIN')""", admin, old)
+                db.insertMember(admin, "Synthetic", "Admin", "DATE '1990-01-01'", accountId = old, email = "admin@example.invalid", phone = "+41000000000", role = "ADMIN")
 
                 source.connection.use { login ->
                     login.autoCommit = false

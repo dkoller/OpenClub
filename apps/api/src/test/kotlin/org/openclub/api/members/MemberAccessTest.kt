@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertMember
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -33,14 +34,8 @@ class MemberAccessTest {
                 for (account in listOf(admin, regular, outsider)) {
                     database.execute("INSERT INTO accounts (id) VALUES (?)", account)
                 }
-                database.execute("""INSERT INTO members
-                    (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                    VALUES (?, ?, 'Example', 'Admin', DATE '1990-01-01', 'admin@example.invalid', '+41000000000', 'ADMIN')""",
-                    UUID.randomUUID(), admin)
-                database.execute("""INSERT INTO members
-                    (id, account_id, first_name, last_name, date_of_birth)
-                    VALUES (?, ?, 'Example', 'Member', DATE '2015-01-01')""",
-                    regularMember, regular)
+                database.insertMember(UUID.randomUUID(), "Example", "Admin", "DATE '1990-01-01'", accountId = admin, email = "admin@example.invalid", phone = "+41000000000", role = "ADMIN")
+                database.insertMember(regularMember, "Example", "Member", "DATE '2015-01-01'", accountId = regular)
 
                 // Linked membership is insufficient until the provider identity is verified.
                 assertNull(access.authorizedClubId(admin))

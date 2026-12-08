@@ -1,5 +1,7 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.CHILD_BORN
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -206,8 +208,7 @@ class MyProfileHttpTest {
         // who cannot sign in. Never "me", whose audit trail another test expects to be empty.
         val other = memberOf.getValue("other")
         val minor = UUID.randomUUID().also { memberOf["listing-minor"] = it }
-        sql { it.execute("""INSERT INTO members (id, first_name, last_name, date_of_birth)
-                            VALUES (?, 'Listingminor', 'Child', CURRENT_DATE - 3650)""", minor) }
+        sql { it.insertMember(minor, "Listingminor", "Child", CHILD_BORN) }
         val self = "/api/v1/me/profile/public-listing"
         val forMinor = "/api/v1/members/$minor/public-listing"
         val hide = """{"listedPublicly":false}"""

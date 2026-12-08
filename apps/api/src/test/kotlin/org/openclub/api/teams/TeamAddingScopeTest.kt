@@ -1,5 +1,6 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
@@ -45,9 +46,7 @@ class TeamAddingScopeTest {
                 db.insertClub(club, "Synthetic", "adding-$club")
                 db.insertAccount(account, "adding-$account")
                 members.forEachIndexed { index, id ->
-                    db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                        VALUES (?, ?, 'Person', ?, DATE '1990-01-01', ?, '+41000000000')""",
-                        id, if (id == coach) account else null, "N$index", "adding$index-$club@example.invalid")
+                    db.insertMember(id, "Person", "N$index", "DATE '1990-01-01'", accountId = if (id == coach) account else null, email = "adding$index-$club@example.invalid", phone = "+41000000000")
                 }
                 db.execute("INSERT INTO teams (id, name) VALUES (?, 'Mine'), (?, 'Foreign'), (?, 'Also mine')",
                     mine, foreign, alsoMine)
