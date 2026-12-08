@@ -48,6 +48,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Deploy via SSH
+        id: deploy
         uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.ACPT_VPS_HOST }}
@@ -76,3 +77,20 @@ jobs:
             fi
 
             sudo bash dev/deployment/deploy-demo.sh --synthetic-only
+
+      # What is live after the run, readable on the run page: the commit and what the public endpoints answer.
+      - name: Summarize what is live
+        if: ${{ always() && steps.deploy.conclusion != 'skipped' }}
+        run: |
+          app=https://openclub.danielkoller82.ch
+          id=https://auth.danielkoller82.ch
+          code() { curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$1" || true; }
+          {
+            echo "### Acceptance deploy of \`${GITHUB_SHA::7}\`: ${{ steps.deploy.outcome }}"
+            echo
+            echo "| Check | Expected | Answer |"
+            echo "| --- | --- | --- |"
+            echo "| API ready (\`$app/api/ready\`) | 200 | $(code $app/api/ready) |"
+            echo "| Signed-out session (\`/api/v1/auth/me\`) | 401 | $(code $app/api/v1/auth/me) |"
+            echo "| Identity provider discovery | 200 | $(code $id/.well-known/openid-configuration) |"
+          } >> "$GITHUB_STEP_SUMMARY"
