@@ -243,6 +243,8 @@ class ClubLookHttpTest {
         assertTrue(served.headers["Content-Security-Policy"]!!.contains("sandbox"))
         val etag = requireNotNull(served.headers[HttpHeaders.ETag])
         assertEquals(HttpStatusCode.NotModified, client.get("/api/v1/public/club/logo") { header(HttpHeaders.IfNoneMatch, etag) }.status)
+        assertEquals(HttpStatusCode.NotModified, client.get("/api/v1/public/club/logo") { header(HttpHeaders.IfNoneMatch, etag.replace("logo-", "logo-0")) }.status,
+            "a tag written differently but naming the current version is still a 304, never a failure")
 
         assertEquals(HttpStatusCode.NoContent, logo(jpeg, "image/jpeg").status)
         assertEquals("image/jpeg", stored().logoType)
