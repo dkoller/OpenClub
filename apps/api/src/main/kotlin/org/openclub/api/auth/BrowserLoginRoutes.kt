@@ -3,6 +3,7 @@ package org.openclub.api.auth
 import org.openclub.api.database.*
 import org.openclub.api.members.*
 
+import kotlinx.coroutines.CancellationException
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -39,6 +40,8 @@ internal fun Application.installBrowserLogin(
                 val pending = operations.begin()
                 call.response.cookies.append(cookies.loginBinding(pending.browserBinding))
                 call.respondRedirect(pending.authorization.url.toASCIIString(), permanent = false)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (failure: Exception) {
                 call.logFailure(failure)
                 call.respondText("""{"code":"unavailable","message":"Authentication unavailable"}""",
@@ -82,6 +85,8 @@ internal fun Application.installBrowserLogin(
                     call.response.headers.append(HttpHeaders.Location, "/")
                     call.respond(HttpStatusCode.SeeOther)
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (failure: Exception) {
                 // No token, nonce, code or provider error is ever reflected to the client, nor logged:
                 // the log gets only the exception classes and stack frames.

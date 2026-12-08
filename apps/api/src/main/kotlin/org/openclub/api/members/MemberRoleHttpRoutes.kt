@@ -9,7 +9,6 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.patch
 import io.ktor.server.routing.routing
-import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -21,8 +20,8 @@ import org.openclub.api.receiveJsonObject
 import org.openclub.api.requiredString
 import java.util.UUID
 import org.openclub.api.refuse
+import org.openclub.api.unavailableOnFailure
 import org.openclub.api.readSession
-import org.openclub.api.logFailure
 import org.openclub.api.isSameOriginWrite
 
 private sealed interface RoleRead {
@@ -85,7 +84,7 @@ internal fun Application.installMemberRoleHttpRoutes(
         }
         patch("/api/v1/members/{memberId}/role") {
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-            try {
+            call.unavailableOnFailure {
                 val actor = sessions.read(call.request.cookies[cookies.sessionName])
                 if (actor == null) {
                     call.refuse(HttpStatusCode.Unauthorized, "unauthenticated")
@@ -118,11 +117,6 @@ internal fun Application.installMemberRoleHttpRoutes(
                 if (outcome == MemberRoles.Change.DENIED) {
                     call.refuse(HttpStatusCode.Forbidden, "forbidden")
                 } else call.respond(HttpStatusCode.NoContent)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                call.logFailure(failure)
-                call.refuse(HttpStatusCode.ServiceUnavailable, "unavailable")
             }
         }
     }

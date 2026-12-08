@@ -44,6 +44,12 @@ kotlin {
     jvmToolchain(21)
 }
 
+// A new compiler warning, in production or test code, fails the build instead of piling up unseen (static analysis
+// without a new dependency).
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    compilerOptions.allWarningsAsErrors.set(true)
+}
+
 application {
     mainClass.set("org.openclub.api.MainKt")
 }

@@ -24,6 +24,21 @@ import org.openclub.api.database.DatabaseRuntime
 internal suspend fun ApplicationCall.refuse(status: HttpStatusCode, code: String) =
     respondText("""{"code":"$code"}""", ContentType.Application.Json, status)
 
+/**
+ * Runs [block]; any failure other than cancellation is logged (no personal data, see [logFailure]) and answered 503.
+ * Cancellation is rethrown: a visitor who closed the tab is not a failure. Inline, so `return@get` still works inside.
+ */
+internal suspend inline fun ApplicationCall.unavailableOnFailure(block: () -> Unit) {
+    try {
+        block()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        logFailure(failure)
+        refuse(HttpStatusCode.ServiceUnavailable, "unavailable")
+    }
+}
+
 /** A read: session (401), then the route's own checks; no Origin or CSRF; never cacheable; faults are 503. */
 internal suspend fun ApplicationCall.readSession(
     sessions: BrowserSessionOperations,
@@ -31,15 +46,10 @@ internal suspend fun ApplicationCall.readSession(
     block: suspend (ActiveSession) -> Unit,
 ) {
     response.headers.append(HttpHeaders.CacheControl, "no-store")
-    try {
+    unavailableOnFailure {
         val actor = sessions.read(request.cookies[cookies.sessionName])
             ?: return refuse(HttpStatusCode.Unauthorized, "unauthenticated")
         block(actor)
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (failure: Exception) {
-        logFailure(failure)
-        refuse(HttpStatusCode.ServiceUnavailable, "unavailable")
     }
 }
 
@@ -110,7 +120,7 @@ internal suspend fun ApplicationCall.guarded(
     block: suspend (ActiveSession) -> Unit,
 ) {
     response.headers.append(HttpHeaders.CacheControl, "no-store")
-    try {
+    unavailableOnFailure {
         val actor = sessions.read(request.cookies[cookies.sessionName])
             ?: return refuse(HttpStatusCode.Unauthorized, "unauthenticated")
         if (!isSameOriginWrite(actor, origin)) {
@@ -121,11 +131,6 @@ internal suspend fun ApplicationCall.guarded(
             return refuse(HttpStatusCode.Forbidden, "forbidden")
         }
         block(actor)
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (failure: Exception) {
-        logFailure(failure)
-        refuse(HttpStatusCode.ServiceUnavailable, "unavailable")
     }
 }
 

@@ -30,6 +30,7 @@ import org.openclub.api.members.ClubCapabilityAccess.Capability
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.requiredString
 import org.openclub.api.refuse
+import org.openclub.api.unavailableOnFailure
 import org.openclub.api.readSession
 import org.openclub.api.logFailure
 import org.openclub.api.isSameOriginWrite
@@ -156,7 +157,7 @@ internal fun Application.installTeamHttpRoutes(
         }
         delete("/api/v1/teams/{teamId}") {
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-            try {
+            call.unavailableOnFailure {
                 val actor = sessions.read(call.request.cookies[cookies.sessionName])
                 if (actor == null) {
                     call.refuse(HttpStatusCode.Unauthorized, "unauthenticated")
@@ -200,11 +201,6 @@ internal fun Application.installTeamHttpRoutes(
                     TeamDelete.NAME_CHANGED -> call.refuse(HttpStatusCode.BadRequest, "invalid")
                     TeamDelete.DELETED -> call.respond(HttpStatusCode.NoContent)
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                call.logFailure(failure)
-                call.refuse(HttpStatusCode.ServiceUnavailable, "unavailable")
             }
         }
     }

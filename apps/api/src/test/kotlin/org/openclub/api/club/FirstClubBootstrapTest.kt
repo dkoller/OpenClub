@@ -84,7 +84,6 @@ class FirstClubBootstrapTest {
                        WHERE m.account_id = ? AND g.capability = 'MANAGE_PERMISSIONS'""",
                     account,
                 ))
-                assertTrue(created != null)
             } finally {
                 db.execute("DELETE FROM audit_events WHERE target_member_id IN (SELECT id FROM members WHERE account_id = ?)", account)
                 db.execute("DELETE FROM members WHERE account_id = ?", account)

@@ -223,14 +223,14 @@ class TeamHttpRoutesTest {
                 assertEquals(HttpStatusCode.Unauthorized, client.delete("/api/v1/teams/$created").status)
                 assertEquals(HttpStatusCode.Forbidden, deleteTeam("outsider", created!!, "New Team").status)
                 assertEquals(HttpStatusCode.Forbidden,
-                    deleteTeam("viewer", created!!, "New Team", sendCsrf = false).status)
+                    deleteTeam("viewer", created, "New Team", sendCsrf = false).status)
                 assertEquals(HttpStatusCode.Forbidden,
-                    deleteTeam("viewer", created!!, "New Team",
+                    deleteTeam("viewer", created, "New Team",
                         requestOrigin = "https://attacker.example.invalid").status)
-                assertEquals(HttpStatusCode.BadRequest, deleteTeam("viewer", created!!, "Old Team").status)
+                assertEquals(HttpStatusCode.BadRequest, deleteTeam("viewer", created, "Old Team").status)
                 assertEquals(HttpStatusCode.NotFound,
                     deleteTeam("viewer", UUID.randomUUID(), "Missing").status)
-                assertEquals(HttpStatusCode.NoContent, deleteTeam("viewer", created!!, "New Team").status)
+                assertEquals(HttpStatusCode.NoContent, deleteTeam("viewer", created, "New Team").status)
                 assertEquals(0, runBlocking {
                     database.onDatabaseThread { db ->
                         db.fetchValue("SELECT COUNT(*) FROM member_team_assignments WHERE member_id = ?", outsider)
