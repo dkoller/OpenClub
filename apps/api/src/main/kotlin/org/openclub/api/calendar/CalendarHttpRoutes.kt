@@ -10,7 +10,6 @@ import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
-import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -21,8 +20,8 @@ import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.guarded
 import org.openclub.api.readSession
 import org.openclub.api.refuse
+import org.openclub.api.unavailableOnFailure
 import org.openclub.api.respondJson
-import org.openclub.api.logFailure
 import org.openclub.api.rfc3339
 
 /**
@@ -68,16 +67,11 @@ internal fun Application.installCalendarHttpRoutes(
             call.response.headers.append(HttpHeaders.CacheControl, "private, no-store")
             call.response.headers.append("Referrer-Policy", "no-referrer")
             call.response.headers.append("X-Robots-Tag", "noindex")
-            try {
+            call.unavailableOnFailure {
                 val secret = call.parameters["secret"].orEmpty()
                 val text = database.onDatabaseThread { CalendarFeeds(it).feed(secret) }
                     ?: return@get call.refuse(HttpStatusCode.NotFound, "not_found")
                 call.respondText(text, ContentType("text", "calendar").withCharset(Charsets.UTF_8))
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                call.logFailure(failure)
-                call.refuse(HttpStatusCode.ServiceUnavailable, "unavailable")
             }
         }
     }

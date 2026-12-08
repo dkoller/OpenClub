@@ -1,5 +1,11 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.FakeSessions
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -21,10 +27,7 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.openclub.api.module
-import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.auth.LogoutResult
 import org.openclub.api.database.DatabaseRuntime
 import java.util.UUID
 import org.openclub.api.checkContract
@@ -48,14 +51,13 @@ class RoleHttpInputAndEscalationTest {
     private val origin = "http://localhost:5173"
     private val csrf = "x".repeat(43)
     private val cookies = AuthCookiePolicy.localDevelopment()
-    private val sessions = object : BrowserSessionOperations {
-        override suspend fun read(handle: String?): ActiveSession? = when (handle) {
-            "manager" -> ActiveSession(managerAccount, csrf)
-            "coach" -> ActiveSession(coachAccount, csrf)
-            "adminnogrant" -> ActiveSession(adminNoGrantAccount, csrf)
+    private val sessions = FakeSessions(csrf) { handle ->
+        when (handle) {
+            "manager" -> managerAccount
+            "coach" -> coachAccount
+            "adminnogrant" -> adminNoGrantAccount
             else -> null
         }
-        override suspend fun logout(handle: String?, csrfToken: String?) = LogoutResult.UNAUTHENTICATED
     }
 
     @BeforeAll
@@ -66,22 +68,15 @@ class RoleHttpInputAndEscalationTest {
         database = db
         fun member(tx: DSLContext, id: UUID, account: UUID?, role: String) {
             if (account != null) {
-                tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                tx.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), account, UUID.randomUUID().toString())
+                tx.insertAccount(account)
+                tx.insertIdentity(account, UUID.randomUUID().toString())
             }
-            tx.execute(
-                """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth,
-                   email, phone, role) VALUES (?, ?, 'Synthetic', 'Person', DATE '1990-01-01',
-                   'person@example.invalid', '+41000000000', ?)""", id, account, role)
+            tx.insertMember(id, "Synthetic", "Person", "DATE '1990-01-01'", accountId = account, email = "person@example.invalid", phone = "+41000000000", role = role)
         }
         try {
             runBlocking {
                 db.onDatabaseThread { tx ->
-                    tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                        club, "role-input-$club")
+                    tx.insertClub(club, "Synthetic", "role-input-$club")
                     member(tx, manager, managerAccount, "ADMIN")
                     member(tx, coach, coachAccount, "MEMBER")
                     member(tx, adminNoGrant, adminNoGrantAccount, "ADMIN")
@@ -107,7 +102,7 @@ class RoleHttpInputAndEscalationTest {
                     manager, coach, adminNoGrant, plainMember, archived)
                 tx.execute("DELETE FROM accounts WHERE id IN (?, ?, ?)",
                     managerAccount, coachAccount, adminNoGrantAccount)
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteClub(club)
             }
         }
         db.close()

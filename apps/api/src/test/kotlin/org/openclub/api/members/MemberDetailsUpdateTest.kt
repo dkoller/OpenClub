@@ -1,5 +1,11 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -31,17 +37,11 @@ class MemberDetailsUpdateTest {
             val target = UUID.randomUUID()
             val youth = UUID.randomUUID()
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "update-" + club)
-                db.execute("INSERT INTO accounts (id) VALUES (?), (?)", account, outsider)
-                db.execute("""INSERT INTO members
-                    (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                    VALUES (?, ?, 'Editor', 'Synthetic', DATE '1990-01-01',
-                            'editor@example.invalid', '+41000000000')""", editor, account)
-                db.execute("""INSERT INTO members
-                    (id, first_name, last_name, date_of_birth, email, phone, role)
-                    VALUES (?, 'Original', 'Synthetic', DATE '1990-01-01',
-                            'target@example.invalid', '+41000000000', 'ADMIN')""", target)
+                db.insertClub(club, "Synthetic", "update-" + club)
+                db.insertAccount(account)
+                db.insertAccount(outsider)
+                db.insertMember(editor, "Editor", "Synthetic", "DATE '1990-01-01'", accountId = account, email = "editor@example.invalid", phone = "+41000000000")
+                db.insertMember(target, "Original", "Synthetic", "DATE '1990-01-01'", email = "target@example.invalid", phone = "+41000000000", role = "ADMIN")
                 db.execute("INSERT INTO club_capability_grants VALUES (?, 'VIEW_TEAMS')", target)
                 val service = MemberDetailsUpdate(db)
                 val update = MemberDetailsUpdate.Input(
@@ -54,9 +54,7 @@ class MemberDetailsUpdateTest {
                 db.execute("INSERT INTO club_capability_grants VALUES (?, 'EDIT_MEMBERS')", editor)
                 assertFalse(service.replace(db, account, target, update))
                 assertFalse(service.updateNames(account, target, "Denied", "Unverified"))
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                    VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), account, "member-edit-" + account)
+                db.insertIdentity(account, "member-edit-" + account)
                 assertTrue(service.replace(db, account, target, update))
                 // A replacement based on an older version changes nothing (OpenAPI 1.8.0).
                 val current = (db.fetchValue("SELECT row_version FROM members WHERE id = ?", target) as Number).toLong()
@@ -152,16 +150,14 @@ class MemberDetailsUpdateTest {
                 db.execute("DELETE FROM account_identities WHERE account_id = ?", account)
                 assertFalse(service.replace(db, account, target, update))
                 assertFalse(service.updateNames(account, target, "Denied", "IdentityRevoked"))
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                    VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), account, "restored-edit-" + account)
+                db.insertIdentity(account, "restored-edit-" + account)
                 db.execute("UPDATE members SET account_id = NULL WHERE id = ?", editor)
                 assertFalse(service.replace(db, account, target, update))
                 assertFalse(service.updateNames(account, target, "DeniedUnlinked", "NoAccount"))
             } finally {
                 db.execute("DELETE FROM members WHERE id IN (?, ?, ?)", editor, target, youth)
-                db.execute("DELETE FROM accounts WHERE id IN (?, ?)", account, outsider)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteAccounts(account, outsider)
+                db.deleteClub(club)
             }
         }
     }

@@ -1,5 +1,12 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -30,13 +37,10 @@ class MemberCreationTest {
             val actor = UUID.randomUUID()
             val createdIds = mutableListOf<UUID>()
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "create-" + club)
-                db.execute("INSERT INTO accounts (id) VALUES (?), (?)", actorAccount, outsiderAccount)
-                db.execute("""INSERT INTO members
-                    (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                    VALUES (?, ?, 'Test', 'Admin', DATE '1990-01-01',
-                            'admin@example.invalid', '+41000000000')""", actor, actorAccount)
+                db.insertClub(club, "Synthetic", "create-" + club)
+                db.insertAccount(actorAccount)
+                db.insertAccount(outsiderAccount)
+                db.insertMember(actor, "Test", "Admin", "DATE '1990-01-01'", accountId = actorAccount, email = "admin@example.invalid", phone = "+41000000000")
                 val creation = MemberCreation(db)
                 fun adult(name: String) = MemberCreation.Input(
                     name, "Synthetic", LocalDate.of(1990, 1, 1),
@@ -46,9 +50,7 @@ class MemberCreationTest {
                 assertNull(creation.create(outsiderAccount, adult("Denied")))
                 db.execute("INSERT INTO club_capability_grants VALUES (?, 'EDIT_MEMBERS')", actor)
                 assertNull(creation.create(actorAccount, adult("Unverified")))
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                    VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), actorAccount, "member-create-" + actorAccount)
+                db.insertIdentity(actorAccount, "member-create-" + actorAccount)
                 val first = requireNotNull(creation.create(actorAccount, adult("Alice")))
                 createdIds += first
                 assertNull(db.fetchValue(
@@ -87,18 +89,16 @@ class MemberCreationTest {
                 db.execute("INSERT INTO club_capability_grants VALUES (?, 'EDIT_MEMBERS')", actor)
                 db.execute("DELETE FROM account_identities WHERE account_id = ?", actorAccount)
                 assertNull(creation.create(actorAccount, adult("IdentityRevoked")))
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                    VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), actorAccount, "restored-" + actorAccount)
+                db.insertIdentity(actorAccount, "restored-" + actorAccount)
                 db.execute("UPDATE members SET account_id = NULL WHERE id = ?", actor)
                 assertNull(creation.create(actorAccount, adult("Unlinked")))
                 assertEquals(createdIds.size, db.fetchValue(
                     "SELECT COUNT(*) FROM members WHERE id <> ?", actor)?.toString()?.toInt())
             } finally {
-                createdIds.forEach { db.execute("DELETE FROM members WHERE id = ?", it) }
-                db.execute("DELETE FROM members WHERE id = ?", actor)
-                db.execute("DELETE FROM accounts WHERE id IN (?, ?)", actorAccount, outsiderAccount)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                createdIds.forEach { db.deleteMembers(it) }
+                db.deleteMembers(actor)
+                db.deleteAccounts(actorAccount, outsiderAccount)
+                db.deleteClub(club)
             }
         }
     }

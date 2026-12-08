@@ -1,5 +1,17 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
+import org.openclub.api.support.CHILD_BORN
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.sql
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -19,17 +31,13 @@ import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.MethodOrderer
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.TestMethodOrder
-import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.auth.LogoutResult
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.module
 import org.openclub.api.notifications.MailConfig
@@ -59,33 +67,24 @@ class CoachMessageHttpTest {
     private val notifier = Notifier(requireNotNull(MailConfig.fromEnvironment(mapOf(
         "OPENCLUB_SMTP_HOST" to "mail.example.invalid", "OPENCLUB_SMTP_USERNAME" to "u", "OPENCLUB_SMTP_PASSWORD" to "p",
         "OPENCLUB_SMTP_FROM" to "club@example.invalid"))), origin)
-    private val sessions = object : BrowserSessionOperations {
-        override suspend fun read(handle: String?): ActiveSession? = accounts[handle]?.let { ActiveSession(it, csrf) }
-        override suspend fun logout(handle: String?, csrfToken: String?) = LogoutResult.UNAUTHENTICATED
-    }
+    private val sessions = FakeSessions(accounts, csrf)
 
-    private fun <T> sql(block: (DSLContext) -> T): T = runBlocking { requireNotNull(database).onDatabaseThread(block) }
+    private fun <T> sql(block: (DSLContext) -> T): T = database.sql(block)
 
     @BeforeAll
     fun fixture() {
-        val env = System.getenv()
-        assumeTrue(!env["DB_URL"].isNullOrBlank(), "Requires PostgreSQL")
-        database = requireNotNull(DatabaseRuntime.openIfConfigured(env))
+        database = openTestDatabase()
         sql { db ->
-            db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Message Club', ?)", club, "message-$club")
+            db.insertClub(club, "Message Club", "message-$club")
             db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "Message ${team.toString().take(8)}")
             for (handle in listOf("coach", "yes", "silent", "guardian", "viewer")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                              VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "message-$account")
+                db.insertAccount(account, "message-$account")
                 memberOf[handle] = UUID.randomUUID().also {
-                    db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                                  VALUES (?, ?, ?, 'Message', DATE '1980-01-01', 'm@example.invalid', '+41000000110')""",
-                        it, account, handle.replaceFirstChar(Char::uppercase))
+                    db.insertMember(it, handle.replaceFirstChar(Char::uppercase), "Message", ADULT_BORN, accountId = account, email = "m@example.invalid", phone = "+41000000110")
                 }
             }
-            db.execute("INSERT INTO members (id, first_name, last_name, date_of_birth) VALUES (?, 'Kiddo', 'Message', CURRENT_DATE - 3650)", kid)
+            db.insertMember(kid, "Kiddo", "Message", CHILD_BORN)
             for (member in listOf(memberOf.getValue("yes"), memberOf.getValue("silent"), kid)) {
                 db.execute("INSERT INTO member_team_assignments VALUES (?, ?)", team, member)
             }
@@ -108,10 +107,10 @@ class CoachMessageHttpTest {
         runBlocking {
             db.onDatabaseThread { tx ->
                 tx.execute("DELETE FROM email_outbox WHERE member_id = ANY(?::uuid[])", (memberOf.values + kid).toTypedArray())
-                tx.execute("DELETE FROM teams WHERE id = ?", team)
-                tx.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", (memberOf.values + kid).toTypedArray())
-                tx.execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", accounts.values.toTypedArray())
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteTeams(team)
+                tx.deleteMembers(memberOf.values + kid)
+                tx.deleteAccounts(accounts.values)
+                tx.deleteClub(club)
             }
         }
         db.close()

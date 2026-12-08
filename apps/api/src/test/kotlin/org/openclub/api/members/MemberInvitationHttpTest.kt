@@ -1,5 +1,15 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.sql
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -17,15 +27,11 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.*
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthAdmissionLimiter
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.auth.LogoutResult
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.module
 import java.util.UUID
@@ -42,34 +48,24 @@ class MemberInvitationHttpTest {
     private val accounts = mutableMapOf<String, UUID>()
     private val members = mutableListOf<UUID>()
     private val handles = listOf("editor", "manager", "plain", "invitee", "stranger", "second")
-    private val sessions = object : BrowserSessionOperations {
-        override suspend fun read(handle: String?): ActiveSession? = accounts[handle]?.let { ActiveSession(it, csrf) }
-        override suspend fun logout(handle: String?, csrfToken: String?) = LogoutResult.UNAUTHENTICATED
-    }
+    private val sessions = FakeSessions(accounts, csrf)
 
-    private fun <T> sql(block: (DSLContext) -> T): T = runBlocking { requireNotNull(database).onDatabaseThread(block) }
+    private fun <T> sql(block: (DSLContext) -> T): T = database.sql(block)
 
     @BeforeAll
     fun fixture() {
-        val env = System.getenv()
-        assumeTrue(!env["DB_URL"].isNullOrBlank(), "Requires PostgreSQL")
-        database = requireNotNull(DatabaseRuntime.openIfConfigured(env))
+        database = openTestDatabase()
         sql { tx ->
-            tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Invitation HTTP Club', ?)", club, "invite-http-$club")
+            tx.insertClub(club, "Invitation HTTP Club", "invite-http-$club")
             for (handle in handles) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
+                tx.insertAccount(account)
                 // "stranger" has no verified identity at all.
-                if (handle != "stranger") tx.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "http-$account")
+                if (handle != "stranger") tx.insertIdentity(account, "http-$account")
             }
             fun linked(handle: String, role: String) = UUID.randomUUID().also {
                 members += it
-                tx.execute(
-                    """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                       VALUES (?, ?, 'Http', 'Actor', DATE '1985-01-01', 'a@example.invalid', '+41000000000', ?)""",
-                    it, accounts.getValue(handle), role)
+                tx.insertMember(it, "Http", "Actor", "DATE '1985-01-01'", accountId = accounts.getValue(handle), email = "a@example.invalid", phone = "+41000000000", role = role)
             }
             val editor = linked("editor", "ADMIN")
             val manager = linked("manager", "ADMIN")
@@ -85,9 +81,9 @@ class MemberInvitationHttpTest {
         runBlocking {
             db.onDatabaseThread { tx ->
                 tx.execute("DELETE FROM audit_events WHERE target_member_id = ANY(?::uuid[])", members.toTypedArray())
-                tx.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", members.toTypedArray())
-                tx.execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", accounts.values.toTypedArray())
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteMembers(members)
+                tx.deleteAccounts(accounts.values)
+                tx.deleteClub(club)
             }
         }
         db.close()
@@ -96,8 +92,7 @@ class MemberInvitationHttpTest {
 
     private fun adultMember(): UUID = UUID.randomUUID().also { id ->
         members += id
-        sql { it.execute("""INSERT INTO members (id, first_name, last_name, date_of_birth, email, phone)
-            VALUES (?, 'Invited', 'Person', DATE '1990-01-01', 'p@example.invalid', '+41000000002')""", id) }
+        sql { it.insertMember(id, "Invited", "Person", "DATE '1990-01-01'", email = "p@example.invalid", phone = "+41000000002") }
     }
 
     private fun app(limiter: AuthAdmissionLimiter = AuthAdmissionLimiter(), block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {

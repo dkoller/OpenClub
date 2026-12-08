@@ -1,5 +1,12 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertAccount
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -31,20 +38,11 @@ class ArchivedActorAuthorizationTest {
             val recipient = UUID.randomUUID()
             val team = UUID.randomUUID()
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "archived-actor-" + club)
-                db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                              VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), account, UUID.randomUUID().toString())
-                db.execute("""INSERT INTO members (id, account_id, first_name, last_name,
-                    date_of_birth, email, phone, role)
-                    VALUES (?, ?, 'Actor', 'Synthetic', DATE '1990-01-01',
-                        'actor@example.invalid', '+41000000000', 'ADMIN')""", actor, account)
-                db.execute("""INSERT INTO members (id, first_name, last_name,
-                    date_of_birth, email, phone)
-                    VALUES (?, 'Recipient', 'Synthetic', DATE '1990-01-01',
-                        'recipient@example.invalid', '+41000000000')""", recipient)
+                db.insertClub(club, "Synthetic", "archived-actor-" + club)
+                db.insertAccount(account)
+                db.insertIdentity(account, UUID.randomUUID().toString())
+                db.insertMember(actor, "Actor", "Synthetic", "DATE '1990-01-01'", accountId = account, email = "actor@example.invalid", phone = "+41000000000", role = "ADMIN")
+                db.insertMember(recipient, "Recipient", "Synthetic", "DATE '1990-01-01'", email = "recipient@example.invalid", phone = "+41000000000")
                 db.execute("INSERT INTO teams (id, name) VALUES (?, 'Team')", team)
                 db.execute("""INSERT INTO club_capability_grants (member_id, capability) VALUES
                     (?, 'VIEW_TEAMS'), (?, 'MANAGE_TEAMS'), (?, 'MANAGE_PERMISSIONS')""",
@@ -82,10 +80,10 @@ class ArchivedActorAuthorizationTest {
                     db.execute("INSERT INTO club_capability_grants VALUES (?, 'MANAGE_TEAMS')", actor)
                 }
             } finally {
-                db.execute("DELETE FROM teams WHERE id = ?", team)
+                db.deleteTeams(team)
                 db.execute("DELETE FROM members WHERE id IN (?, ?)", actor, recipient)
-                db.execute("DELETE FROM accounts WHERE id = ?", account)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteAccounts(account)
+                db.deleteClub(club)
             }
         }
     }

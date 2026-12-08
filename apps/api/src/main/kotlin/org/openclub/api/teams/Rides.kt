@@ -13,6 +13,7 @@ import org.openclub.api.members.ClubCapabilityAccess.Capability
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.UUID
+import org.openclub.api.notifications.Notifier
 
 /**
  * Carpooling (OpenAPI 1.21.0, ADR-0008 addendum 25). A signed-in adult who belongs to the event's team, or who is the
@@ -174,6 +175,17 @@ internal class Rides(private val database: DSLContext) {
                WHERE e.id = ? AND p.id = ?
                -- A concurrent unassign waits for this request (and its trigger then removes it) or wins first.
                FOR SHARE OF a)"""
+
+    /** Withdraws the request when [direction] is null, otherwise asks (telling the drivers of a first request in the same transaction). */
+    fun requestOrWithdraw(actor: UUID, eventId: UUID, memberId: UUID, direction: Direction?, notifier: Notifier): Booking {
+        if (direction == null) return withdrawRequest(actor, eventId, memberId)
+        return database.transactionResult { configuration ->
+            val tx = DSL.using(configuration)
+            val requested = Rides(tx).request(actor, eventId, memberId, direction)
+            if (requested.first) notifier.rideRequested(tx, eventId, memberId)
+            requested.change
+        }
+    }
 
     /** Asks for a ride for [memberId], or changes the direction of their request (1.41.0). */
     fun request(actor: UUID, eventId: UUID, memberId: UUID, direction: Direction): Requested = database.transactionResult { configuration ->

@@ -8,12 +8,13 @@ import java.time.Duration
 /**
  * Process-local, fixed-memory admission budget for unauthenticated OIDC routes.
  * This protects bounded workers/DB from unlimited requests, not from a distributed
- * denial of service. No untrusted proxy headers or client-provided keys are used.
+ * denial of service. No untrusted proxy headers or client-provided keys are used. The budget is shared by all
+ * clients, so it is a high backstop; the reverse proxy limits each address (apps/web/nginx.conf).
  */
 internal class AuthAdmissionLimiter(
-    private val loginLimit: Int = 60,
-    private val callbackLimit: Int = 120,
-    private val invitationLimit: Int = 60,
+    private val loginLimit: Int = 600,
+    private val callbackLimit: Int = 1200,
+    private val invitationLimit: Int = 600,
     private val nanoTime: () -> Long = System::nanoTime,
 ) {
     init {

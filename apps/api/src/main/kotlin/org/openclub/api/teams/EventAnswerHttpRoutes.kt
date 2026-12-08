@@ -24,7 +24,6 @@ import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.database.clubZone
-import org.jooq.impl.DSL
 import org.openclub.api.members.ClubCapabilityAccess.Capability
 import org.openclub.api.notifications.Notifier
 import org.openclub.api.guarded
@@ -34,18 +33,10 @@ import org.openclub.api.readSession
 import org.openclub.api.refuse
 import org.openclub.api.respondJson
 import org.openclub.api.receiveJsonObject
-import org.openclub.api.requiredBoolean
 import org.openclub.api.requiredString
 import java.time.DateTimeException
-import java.time.Duration
 import java.time.LocalDate
 import java.time.OffsetDateTime
-import java.time.ZoneId
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.ResolverStyle
-import java.time.temporal.ChronoUnit
-import java.time.format.DateTimeParseException
 import java.util.UUID
 import org.openclub.api.rfc3339
 

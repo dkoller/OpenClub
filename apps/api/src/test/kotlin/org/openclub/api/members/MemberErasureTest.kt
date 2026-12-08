@@ -1,5 +1,12 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -40,15 +47,12 @@ class MemberErasureTest {
         })
         Flyway.configure().dataSource(source).load().migrate()
         db = DSL.using(source, SQLDialect.POSTGRES)
-        db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Erasure Club', ?)", club, "erasure-$club")
-        db.execute("INSERT INTO accounts (id) VALUES (?), (?)", editorAccount, plainAccount)
+        db.insertClub(club, "Erasure Club", "erasure-$club")
+        db.insertAccount(editorAccount)
+        db.insertAccount(plainAccount)
         for ((account, member) in listOf(editorAccount to editor, plainAccount to plain)) {
-            db.execute(
-                """INSERT INTO account_identities (id, account_id, issuer, subject)
-                   VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "erase-$account")
-            db.execute(
-                """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                   VALUES (?, ?, 'Erasure', 'Actor', DATE '1990-01-01', 'a@example.invalid', '+41000000000')""", member, account)
+            db.insertIdentity(account, "erase-$account")
+            db.insertMember(member, "Erasure", "Actor", "DATE '1990-01-01'", accountId = account, email = "a@example.invalid", phone = "+41000000000")
         }
         db.execute("INSERT INTO club_capability_grants VALUES (?, 'EDIT_MEMBERS')", editor)
         db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "Erasure team $team")
@@ -60,9 +64,9 @@ class MemberErasureTest {
         val ids = (created + editor + plain).toTypedArray()
         db.execute("DELETE FROM audit_events WHERE target_member_id = ANY(?::uuid[])", ids)
         db.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", ids)
-        db.execute("DELETE FROM teams WHERE id = ?", team)
-        db.execute("DELETE FROM accounts WHERE id IN (?, ?)", editorAccount, plainAccount)
-        db.execute("DELETE FROM clubs WHERE id = ?", club)
+        db.deleteTeams(team)
+        db.deleteAccounts(editorAccount, plainAccount)
+        db.deleteClub(club)
         source?.close()
         source = null
     }
@@ -128,9 +132,7 @@ class MemberErasureTest {
         try {
             assertEquals(MemberErasure.Result.DENIED, erasure.erase(editorAccount, archived, "Hans Beispiel"))
         } finally {
-            db.execute(
-                """INSERT INTO account_identities (id, account_id, issuer, subject)
-                   VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), editorAccount, "erase-again-$editorAccount")
+            db.insertIdentity(editorAccount, "erase-again-$editorAccount")
         }
         assertTrue(present(archived))
     }

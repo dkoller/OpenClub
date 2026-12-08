@@ -1,5 +1,13 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -37,17 +45,11 @@ class MemberDirectoryTest {
             val teamA = UUID.randomUUID()
             val teamB = UUID.randomUUID()
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "directory-" + club)
-                db.execute("INSERT INTO accounts (id) VALUES (?), (?)", linked, outsider)
+                db.insertClub(club, "Synthetic", "directory-" + club)
+                db.insertAccount(linked)
+                db.insertAccount(outsider)
                 fixtures.forEachIndexed { index, (id, first, last) ->
-                    db.execute(
-                        """INSERT INTO members
-                           (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                           VALUES (?, ?, ?, ?, DATE '1990-01-01', ?, '+41000000000')""",
-                        id, if (index == 0) linked else null, first, last,
-                        "synthetic-$index@example.invalid",
-                    )
+                    db.insertMember(id, first, last, "DATE '1990-01-01'", accountId = if (index == 0) linked else null, email = "synthetic-$index@example.invalid", phone = "+41000000000")
                 }
                 val directory = MemberDirectory(db)
                 assertEquals(emptyList<MemberDirectory.Summary>(), directory.search(outsider).members)
@@ -57,9 +59,7 @@ class MemberDirectoryTest {
                     VALUES (?, 'VIEW_MEMBER_DIRECTORY')""", fixtures.first().first)
                 assertTrue(directory.search(linked).members.isEmpty(),
                     "A stored grant without verified OIDC identity must not reveal names")
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                    VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                    UUID.randomUUID(), linked, "directory-" + linked)
+                db.insertIdentity(linked, "directory-" + linked)
                 val first = directory.search(linked, limit = 2)
                 assertEquals(listOf("Amy", "Ben"), first.members.map { it.firstName })
                 assertNotNull(first.next)
@@ -129,10 +129,10 @@ class MemberDirectoryTest {
                 assertTrue(directory.search(linked).members.isEmpty())
             } finally {
                 db.execute("DELETE FROM members WHERE id IN (?, ?, ?)", duplicateA, duplicateB, special)
-                fixtures.forEach { (id, _, _) -> db.execute("DELETE FROM members WHERE id = ?", id) }
-                db.execute("DELETE FROM teams WHERE id IN (?, ?)", teamA, teamB)
-                db.execute("DELETE FROM accounts WHERE id IN (?, ?)", linked, outsider)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                fixtures.forEach { (id, _, _) -> db.deleteMembers(id) }
+                db.deleteTeams(teamA, teamB)
+                db.deleteAccounts(linked, outsider)
+                db.deleteClub(club)
             }
         }
     }

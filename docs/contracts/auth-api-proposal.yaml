@@ -203,7 +203,7 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
     RateLimited:
       description: >
-        Process-local admission limit exceeded (60 login or 120 callback requests
+        Process-local admission limit exceeded (600 login or 1200 callback requests
         per minute per API instance). Retry after the advertised delay.
       headers:
         Retry-After:

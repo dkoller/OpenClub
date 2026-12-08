@@ -1,5 +1,12 @@
 package org.openclub.api.club
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertAccount
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -65,24 +72,15 @@ class AdminRecoveryTest {
             val sessionHash = "a".repeat(64)
             val input = AdminRecovery.Input(club, admin, old, replacement)
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "synthetic-" + club)
+                db.insertClub(club, "Synthetic", "synthetic-" + club)
                 for (account in listOf(old, replacement, unverified, occupied)) {
-                    db.execute("INSERT INTO accounts (id) VALUES (?)", account)
+                    db.insertAccount(account)
                 }
                 for (account in listOf(old, replacement, occupied)) {
-                    db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                        VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                        UUID.randomUUID(), account, "subject-" + account)
+                    db.insertIdentity(account, "subject-" + account)
                 }
-                db.execute("""INSERT INTO members
-                    (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                    VALUES (?, ?, 'Sample', 'Admin', DATE '1990-01-01',
-                    'admin@example.invalid', '+41000000000', 'ADMIN')""", admin, old)
-                db.execute("""INSERT INTO members
-                    (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                    VALUES (?, ?, 'Sample', 'Member', DATE '1990-01-01',
-                    'member@example.invalid', '+41000000000')""", otherMember, occupied)
+                db.insertMember(admin, "Sample", "Admin", "DATE '1990-01-01'", accountId = old, email = "admin@example.invalid", phone = "+41000000000", role = "ADMIN")
+                db.insertMember(otherMember, "Sample", "Member", "DATE '1990-01-01'", accountId = occupied, email = "member@example.invalid", phone = "+41000000000")
                 // An already-authenticated replacement must not inherit admin rights
                 // merely because an operator rebinds the administrator member.
                 for ((account, hash) in listOf(old to sessionHash, replacement to "b".repeat(64))) {
@@ -110,12 +108,9 @@ class AdminRecoveryTest {
                 assertThrows(IllegalStateException::class.java) {
                     recovery.rebind(input.copy(replacementAccountId = occupied))
                 }
-                db.execute("""INSERT INTO members
-                    (id, first_name, last_name, date_of_birth, email, phone, role)
-                    VALUES (?, 'Other', 'Admin', DATE '1990-01-01',
-                    'other@example.invalid', '+41000000000', 'ADMIN')""", secondAdmin)
+                db.insertMember(secondAdmin, "Other", "Admin", "DATE '1990-01-01'", email = "other@example.invalid", phone = "+41000000000", role = "ADMIN")
                 assertThrows(IllegalStateException::class.java) { recovery.rebind(input) }
-                db.execute("DELETE FROM members WHERE id = ?", secondAdmin)
+                db.deleteMembers(secondAdmin)
                 // Recovery must not accept a replacement identity being removed by
                 // a concurrent transaction before the administrator is rebound.
                 assertRecoveryBlockedWhile(source, input) { holding ->
@@ -147,7 +142,7 @@ class AdminRecoveryTest {
                 db.execute("DELETE FROM auth_sessions WHERE account_id IN (?, ?)", old, replacement)
                 db.execute("DELETE FROM members WHERE id IN (?, ?, ?)", admin, otherMember, secondAdmin)
                 db.execute("DELETE FROM accounts WHERE id IN (?, ?, ?, ?)", old, replacement, unverified, occupied)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteClub(club)
             }
         }
     }
@@ -168,18 +163,12 @@ class AdminRecoveryTest {
             val old = UUID.randomUUID()
             val replacements = listOf(UUID.randomUUID(), UUID.randomUUID())
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "synthetic-" + club)
+                db.insertClub(club, "Synthetic", "synthetic-" + club)
                 for (account in listOf(old) + replacements) {
-                    db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                    db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                        VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                        UUID.randomUUID(), account, "subject-" + account)
+                    db.insertAccount(account)
+                    db.insertIdentity(account, "subject-" + account)
                 }
-                db.execute("""INSERT INTO members
-                    (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                    VALUES (?, ?, 'Sample', 'Admin', DATE '1990-01-01',
-                    'admin@example.invalid', '+41000000000', 'ADMIN')""", admin, old)
+                db.insertMember(admin, "Sample", "Admin", "DATE '1990-01-01'", accountId = old, email = "admin@example.invalid", phone = "+41000000000", role = "ADMIN")
                 val ready = java.util.concurrent.CountDownLatch(2)
                 val start = java.util.concurrent.CountDownLatch(1)
                 val executor = java.util.concurrent.Executors.newFixedThreadPool(2)
@@ -211,11 +200,11 @@ class AdminRecoveryTest {
                     executor.shutdownNow()
                 }
             } finally {
-                db.execute("DELETE FROM members WHERE id = ?", admin)
+                db.deleteMembers(admin)
                 for (account in listOf(old) + replacements) {
-                    db.execute("DELETE FROM accounts WHERE id = ?", account)
+                    db.deleteAccounts(account)
                 }
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteClub(club)
             }
         }
     }

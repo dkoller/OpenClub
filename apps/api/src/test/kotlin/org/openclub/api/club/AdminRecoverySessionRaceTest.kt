@@ -1,5 +1,12 @@
 package org.openclub.api.club
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -30,18 +37,13 @@ class AdminRecoverySessionRaceTest {
             val replacement = UUID.randomUUID()
             val input = AdminRecovery.Input(club, admin, old, replacement)
             try {
-                db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Synthetic', ?)",
-                    club, "recovery-session-race-" + club)
-                db.execute("INSERT INTO accounts (id) VALUES (?), (?)", old, replacement)
+                db.insertClub(club, "Synthetic", "recovery-session-race-" + club)
+                db.insertAccount(old)
+                db.insertAccount(replacement)
                 for (account in listOf(old, replacement)) {
-                    db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                        VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                        UUID.randomUUID(), account, account.toString())
+                    db.insertIdentity(account, account.toString())
                 }
-                db.execute("""INSERT INTO members
-                    (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                    VALUES (?, ?, 'Synthetic', 'Admin', DATE '1990-01-01',
-                    'admin@example.invalid', '+41000000000', 'ADMIN')""", admin, old)
+                db.insertMember(admin, "Synthetic", "Admin", "DATE '1990-01-01'", accountId = old, email = "admin@example.invalid", phone = "+41000000000", role = "ADMIN")
 
                 source.connection.use { login ->
                     login.autoCommit = false
@@ -82,9 +84,9 @@ class AdminRecoverySessionRaceTest {
                 assertEquals(0L, db.fetchValue(
                     "SELECT COUNT(*) FROM auth_sessions WHERE account_id = ?", replacement))
             } finally {
-                db.execute("DELETE FROM members WHERE id = ?", admin)
-                db.execute("DELETE FROM accounts WHERE id IN (?, ?)", old, replacement)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteMembers(admin)
+                db.deleteAccounts(old, replacement)
+                db.deleteClub(club)
             }
         }
     }

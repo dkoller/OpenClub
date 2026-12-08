@@ -12,11 +12,11 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import org.jooq.exception.DataAccessException
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.database.rejectedTheData
+import org.openclub.api.database.DataRefusedException
+import org.openclub.api.database.onDatabaseThreadRefusingBadData
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.requiredBoolean
 import java.util.UUID
@@ -81,10 +81,9 @@ internal fun Application.installMyProfileHttpRoutes(
                 val expected = parseMemberETag(ifMatch)
                     ?: return@guarded call.refuse(HttpStatusCode.PreconditionFailed, "changed")
                 val result = try {
-                    database.onDatabaseThread { MyProfile(it).replaceContacts(actor.accountId, email, phone, expected) }
-                } catch (failure: DataAccessException) {
-                    if (failure.rejectedTheData()) return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
-                    throw failure
+                    database.onDatabaseThreadRefusingBadData { MyProfile(it).replaceContacts(actor.accountId, email, phone, expected) }
+                } catch (_: DataRefusedException) {
+                    return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
                 }
                 when (result) {
                     is MyProfile.Replaced.Updated -> {

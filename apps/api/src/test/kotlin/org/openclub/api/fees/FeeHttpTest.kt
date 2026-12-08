@@ -1,5 +1,15 @@
 package org.openclub.api.fees
 
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.testApp
+import org.openclub.api.support.sql
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -9,7 +19,6 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
-import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -20,18 +29,12 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.*
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.auth.LogoutResult
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.module
 import java.util.UUID
-import org.openclub.api.checkContract
 
 /** Membership fees (OpenAPI 1.12.0): the treasurer's periods and fees, and each member's own view. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -46,42 +49,31 @@ class FeeHttpTest {
     private val kid = UUID.randomUUID()
     private val gone = UUID.randomUUID()
     private val tag = UUID.randomUUID().toString().take(8)
-    private val sessions = object : BrowserSessionOperations {
-        override suspend fun read(handle: String?): ActiveSession? = accounts[handle]?.let { ActiveSession(it, csrf) }
-        override suspend fun logout(handle: String?, csrfToken: String?) = LogoutResult.UNAUTHENTICATED
-    }
+    private val sessions = FakeSessions(accounts, csrf)
 
-    private fun <T> sql(block: (DSLContext) -> T): T = runBlocking { requireNotNull(database).onDatabaseThread(block) }
+    private fun <T> sql(block: (DSLContext) -> T): T = database.sql(block)
     private fun count(query: String, vararg args: Any): Int = sql { (it.fetchValue(query, *args) as Number).toInt() }
     private fun audits(type: String, member: UUID) =
         count("SELECT COUNT(*) FROM audit_events WHERE event_type = ? AND target_member_id = ?", type, member)
 
     @BeforeAll
     fun fixture() {
-        val env = System.getenv()
-        assumeTrue(!env["DB_URL"].isNullOrBlank(), "Requires PostgreSQL")
-        database = requireNotNull(DatabaseRuntime.openIfConfigured(env))
+        database = openTestDatabase()
         sql { tx ->
-            tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Fee HTTP Club', ?)", club, "fee-http-$club")
+            tx.insertClub(club, "Fee HTTP Club", "fee-http-$club")
             for (handle in listOf("treasurer", "editor", "guardian", "plain", "stranger")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                tx.execute(
-                    """INSERT INTO account_identities (id, account_id, issuer, subject)
-                       VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "fee-$account")
+                tx.insertAccount(account, "fee-$account")
                 if (handle == "stranger") continue
                 memberOf[handle] = UUID.randomUUID().also {
-                    tx.execute(
-                        """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                           VALUES (?, ?, ?, 'Fees', DATE '1980-01-01', 'f@example.invalid', '+41000000030')""", it, account, handle)
+                    tx.insertMember(it, handle, "Fees", ADULT_BORN, accountId = account, email = "f@example.invalid", phone = "+41000000030")
                 }
             }
             tx.execute("INSERT INTO club_capability_grants (member_id, capability) VALUES (?, 'MANAGE_FEES')", memberOf.getValue("treasurer"))
             tx.execute("INSERT INTO club_capability_grants (member_id, capability) VALUES (?, 'EDIT_MEMBERS')", memberOf.getValue("editor"))
-            tx.execute("INSERT INTO members (id, first_name, last_name, date_of_birth) VALUES (?, 'Kiddo', 'Fees', DATE '2016-02-03')", kid)
+            tx.insertMember(kid, "Kiddo", "Fees", "DATE '2016-02-03'")
             tx.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)", kid, memberOf.getValue("guardian"))
-            tx.execute("""INSERT INTO members (id, first_name, last_name, date_of_birth, email, phone, archived_at)
-               VALUES (?, 'Gone', 'Fees', DATE '1970-01-01', 'g@example.invalid', '+41000000031', now())""", gone)
+            tx.insertMember(gone, "Gone", "Fees", "DATE '1970-01-01'", email = "g@example.invalid", phone = "+41000000031", archivedAt = "now()")
         }
     }
 
@@ -94,18 +86,15 @@ class FeeHttpTest {
                 tx.execute("DELETE FROM fee_periods WHERE name LIKE ?", "Fee test $tag%")
                 tx.execute("DELETE FROM audit_events WHERE target_member_id = ANY(?::uuid[])", all)
                 tx.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", all)
-                tx.execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", accounts.values.toTypedArray())
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteAccounts(accounts.values)
+                tx.deleteClub(club)
             }
         }
         db.close()
         database = null
     }
 
-    private fun app(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
-        application { checkContract(); module(sessions = sessions, cookiePolicy = cookies, publicOrigin = origin, database = requireNotNull(database)) }
-        block()
-    }
+    private fun app(block: suspend ApplicationTestBuilder.() -> Unit) = testApp(sessions, cookies, origin, database, block)
 
     private suspend fun ApplicationTestBuilder.send(
         method: HttpMethod, path: String, handle: String?, body: String? = null,

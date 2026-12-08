@@ -1,5 +1,13 @@
 package org.openclub.api.club
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.testApp
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -12,7 +20,6 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
-import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.runBlocking
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
@@ -26,13 +33,8 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.auth.LogoutResult
-import org.openclub.api.checkContract
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.module
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory
 import java.io.File
@@ -54,13 +56,12 @@ class ClubLookHttpTest {
     private val origin = "http://localhost:5173"
     private val csrf = "y".repeat(43)
     private val cookies = AuthCookiePolicy.localDevelopment()
-    private val sessions = object : BrowserSessionOperations {
-        override suspend fun read(handle: String?): ActiveSession? = when (handle) {
-            "admin" -> ActiveSession(adminAccount, csrf)
-            "editor" -> ActiveSession(editorAccount, csrf)
+    private val sessions = FakeSessions(csrf) { handle ->
+        when (handle) {
+            "admin" -> adminAccount
+            "editor" -> editorAccount
             else -> null
         }
-        override suspend fun logout(handle: String?, csrfToken: String?) = LogoutResult.UNAUTHENTICATED
     }
     private val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52)
     private val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 0, 16, 0x4A, 0x46, 0x49, 0x46)
@@ -72,16 +73,13 @@ class ClubLookHttpTest {
         val db = requireNotNull(DatabaseRuntime.openIfConfigured(env))
         database = db
         fun member(tx: DSLContext, id: UUID, account: UUID, role: String) {
-            tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-            tx.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, UUID.randomUUID().toString())
-            tx.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                VALUES (?, ?, 'Synthetic', 'Person', DATE '1990-01-01', 'look@example.invalid', '+41000000000', ?)""",
-                id, account, role)
+            tx.insertAccount(account)
+            tx.insertIdentity(account, UUID.randomUUID().toString())
+            tx.insertMember(id, "Synthetic", "Person", "DATE '1990-01-01'", accountId = account, email = "look@example.invalid", phone = "+41000000000", role = role)
         }
         runBlocking {
             db.onDatabaseThread { tx ->
-                tx.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Look club', ?)", club, "look-$club")
+                tx.insertClub(club, "Look club", "look-$club")
                 member(tx, admin, adminAccount, "ADMIN")
                 member(tx, editor, editorAccount, "MEMBER")
                 tx.execute("INSERT INTO club_capability_grants VALUES (?, 'MANAGE_PERMISSIONS')", admin)
@@ -103,18 +101,15 @@ class ClubLookHttpTest {
         runBlocking {
             db.onDatabaseThread { tx ->
                 tx.execute("DELETE FROM members WHERE id IN (?, ?)", admin, editor)
-                tx.execute("DELETE FROM accounts WHERE id IN (?, ?)", adminAccount, editorAccount)
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteAccounts(adminAccount, editorAccount)
+                tx.deleteClub(club)
             }
         }
         db.close()
         database = null
     }
 
-    private fun app(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
-        application { checkContract(); module(sessions = sessions, cookiePolicy = cookies, publicOrigin = origin, database = requireNotNull(database)) }
-        block()
-    }
+    private fun app(block: suspend ApplicationTestBuilder.() -> Unit) = testApp(sessions, cookies, origin, database, block)
 
     private suspend fun ApplicationTestBuilder.colour(value: String, accent: String? = "null", who: String = "admin", withCsrf: Boolean = true, style: String = ""): HttpResponse =
         client.put("/api/v1/club/brand-color") {
@@ -243,6 +238,8 @@ class ClubLookHttpTest {
         assertTrue(served.headers["Content-Security-Policy"]!!.contains("sandbox"))
         val etag = requireNotNull(served.headers[HttpHeaders.ETag])
         assertEquals(HttpStatusCode.NotModified, client.get("/api/v1/public/club/logo") { header(HttpHeaders.IfNoneMatch, etag) }.status)
+        assertEquals(HttpStatusCode.NotModified, client.get("/api/v1/public/club/logo") { header(HttpHeaders.IfNoneMatch, etag.replace("logo-", "logo-0")) }.status,
+            "a tag written differently but naming the current version is still a 304, never a failure")
 
         assertEquals(HttpStatusCode.NoContent, logo(jpeg, "image/jpeg").status)
         assertEquals("image/jpeg", stored().logoType)

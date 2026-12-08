@@ -16,7 +16,7 @@ API = Path("apps/api/src/main/kotlin/org/openclub/api")
 # Only files serving the approved synthetic M1 administration surface.
 # Auth/session routes are independently documented and tested.
 ROUTE_SOURCES = {
-    "Main.kt": None,
+    "PublicRoutes.kt": None,
     "club/SingleClubRoutes.kt": "installSingleClubRoutes",
     "club/ClubNameRoutes.kt": "installClubNameRoutes",
     "club/ClubLookRoutes.kt": "installClubLookRoutes",
@@ -207,11 +207,11 @@ def fail(message):
 
 
 def implemented_routes():
-    main = (ROOT / API / "Main.kt").read_text()
+    wiring = (ROOT / API / "Application.kt").read_text()
     observed = set()
     for source, installer in ROUTE_SOURCES.items():
-        if installer and f"{installer}(" not in main:
-            fail(f"Main.kt no longer registers {installer}")
+        if installer and f"{installer}(" not in wiring:
+            fail(f"Application.kt no longer registers {installer}")
         content = (ROOT / API / source).read_text()
         if source == "members/MemberHttpRoutes.kt" and 'route("/api/v1/members") {' not in content:
             fail("Ktor member route root changed")

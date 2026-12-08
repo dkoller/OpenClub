@@ -1,5 +1,10 @@
 package org.openclub.api.club
 
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.FakeSessions
 import io.ktor.client.request.header
 import io.ktor.client.request.patch
 import io.ktor.client.request.setBody
@@ -18,10 +23,7 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.openclub.api.module
-import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.auth.LogoutResult
 import org.openclub.api.database.DatabaseRuntime
 import java.util.UUID
 import org.openclub.api.checkContract
@@ -44,15 +46,14 @@ class ClubSettingsHttpInputAndEscalationTest {
     private val origin = "http://localhost:5173"
     private val csrf = "x".repeat(43)
     private val cookies = AuthCookiePolicy.localDevelopment()
-    private val sessions = object : BrowserSessionOperations {
-        override suspend fun read(handle: String?): ActiveSession? = when (handle) {
-            "admin" -> ActiveSession(adminAccount, csrf)
-            "adminnogrant" -> ActiveSession(adminNoGrantAccount, csrf)
-            "editor" -> ActiveSession(editorAccount, csrf)
-            "outsider" -> ActiveSession(outsiderAccount, csrf)
+    private val sessions = FakeSessions(csrf) { handle ->
+        when (handle) {
+            "admin" -> adminAccount
+            "adminnogrant" -> adminNoGrantAccount
+            "editor" -> editorAccount
+            "outsider" -> outsiderAccount
             else -> null
         }
-        override suspend fun logout(handle: String?, csrfToken: String?) = LogoutResult.UNAUTHENTICATED
     }
 
     @BeforeAll
@@ -62,15 +63,9 @@ class ClubSettingsHttpInputAndEscalationTest {
         val db = requireNotNull(DatabaseRuntime.openIfConfigured(env))
         database = db
         fun member(tx: DSLContext, id: UUID, account: UUID, role: String) {
-            tx.execute("INSERT INTO accounts (id) VALUES (?)", account)
-            tx.execute(
-                """INSERT INTO account_identities (id, account_id, issuer, subject)
-                   VALUES (?, ?, 'https://issuer.example.invalid', ?)""",
-                UUID.randomUUID(), account, UUID.randomUUID().toString())
-            tx.execute(
-                """INSERT INTO members (id, account_id, first_name, last_name, date_of_birth,
-                   email, phone, role) VALUES (?, ?, 'Synthetic', 'Person', DATE '1990-01-01',
-                   'person@example.invalid', '+41000000000', ?)""", id, account, role)
+            tx.insertAccount(account)
+            tx.insertIdentity(account, UUID.randomUUID().toString())
+            tx.insertMember(id, "Synthetic", "Person", "DATE '1990-01-01'", accountId = account, email = "person@example.invalid", phone = "+41000000000", role = role)
         }
         try {
             runBlocking {
@@ -99,7 +94,7 @@ class ClubSettingsHttpInputAndEscalationTest {
                 tx.execute("DELETE FROM members WHERE id IN (?, ?, ?, ?)", *allMembers)
                 tx.execute("DELETE FROM accounts WHERE id IN (?, ?, ?, ?)",
                     adminAccount, adminNoGrantAccount, editorAccount, outsiderAccount)
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteClub(club)
             }
         }
         db.close()

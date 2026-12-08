@@ -1,5 +1,16 @@
 package org.openclub.api.venues
 
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.ADULT_BORN
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.testApp
+import org.openclub.api.support.sql
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -9,7 +20,6 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
-import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -31,18 +41,13 @@ import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.TestMethodOrder
-import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.auth.LogoutResult
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.module
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.UUID
-import org.openclub.api.checkContract
 
 /** Fields and halls (OpenAPI 1.30.0): who manages them, what everyone sees, and no double booking. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -60,12 +65,9 @@ class VenueHttpTest {
     private val start: OffsetDateTime = OffsetDateTime.now(ZoneOffset.UTC).plusDays(20).withHour(17).withMinute(0).withSecond(0).withNano(0)
     private var venue = ""
     private var firstEvent = ""
-    private val sessions = object : BrowserSessionOperations {
-        override suspend fun read(handle: String?): ActiveSession? = accounts[handle]?.let { ActiveSession(it, csrf) }
-        override suspend fun logout(handle: String?, csrfToken: String?) = LogoutResult.UNAUTHENTICATED
-    }
+    private val sessions = FakeSessions(accounts, csrf)
 
-    private fun <T> sql(block: (DSLContext) -> T): T = runBlocking { requireNotNull(database).onDatabaseThread(block) }
+    private fun <T> sql(block: (DSLContext) -> T): T = database.sql(block)
 
     @BeforeAll
     fun fixture() {
@@ -73,17 +75,14 @@ class VenueHttpTest {
         assumeTrue(!env["DB_URL"].isNullOrBlank(), "Requires PostgreSQL")
         database = requireNotNull(DatabaseRuntime.openIfConfigured(env))
         sql { db ->
-            db.execute("INSERT INTO clubs (id, name, slug) VALUES (?, 'Venue Club', ?)", club, "venue-$club")
+            db.insertClub(club, "Venue Club", "venue-$club")
             db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "Venue A ${team.toString().take(8)}")
             db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", otherTeam, "Venue B ${otherTeam.toString().take(8)}")
             for (handle in listOf("keeper", "coach", "rival", "member")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
-                db.execute("INSERT INTO accounts (id) VALUES (?)", account)
-                db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
-                              VALUES (?, ?, 'https://issuer.example.invalid', ?)""", UUID.randomUUID(), account, "venue-$account")
+                db.insertAccount(account, "venue-$account")
                 memberOf[handle] = UUID.randomUUID().also {
-                    db.execute("""INSERT INTO members (id, account_id, first_name, last_name, date_of_birth, email, phone)
-                                  VALUES (?, ?, ?, 'Venue', DATE '1980-01-01', 'v@example.invalid', '+41000000100')""", it, account, handle)
+                    db.insertMember(it, handle, "Venue", ADULT_BORN, accountId = account, email = "v@example.invalid", phone = "+41000000100")
                 }
             }
             db.execute("INSERT INTO club_capability_grants VALUES (?, 'MANAGE_VENUES')", memberOf.getValue("keeper"))
@@ -97,21 +96,18 @@ class VenueHttpTest {
         val db = database ?: return
         runBlocking {
             db.onDatabaseThread { tx ->
-                tx.execute("DELETE FROM teams WHERE id = ANY(?::uuid[])", arrayOf(team, otherTeam))
+                tx.deleteTeams(team, otherTeam)
                 tx.execute("DELETE FROM venues WHERE name LIKE 'Test hall%' OR name LIKE 'test hall%'")
-                tx.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", memberOf.values.toTypedArray())
-                tx.execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", accounts.values.toTypedArray())
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteMembers(memberOf.values)
+                tx.deleteAccounts(accounts.values)
+                tx.deleteClub(club)
             }
         }
         db.close()
         database = null
     }
 
-    private fun app(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
-        application { checkContract(); module(sessions = sessions, cookiePolicy = cookies, publicOrigin = origin, database = requireNotNull(database)) }
-        block()
-    }
+    private fun app(block: suspend ApplicationTestBuilder.() -> Unit) = testApp(sessions, cookies, origin, database, block)
 
     private suspend fun ApplicationTestBuilder.send(method: HttpMethod, path: String, handle: String?, body: String? = null): HttpResponse =
         client.request(path) {
