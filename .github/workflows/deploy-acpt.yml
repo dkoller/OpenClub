@@ -34,6 +34,9 @@ jobs:
               --jq '[.check_runs[] | select(.name != "gate" and .name != "deploy")]')"
             pending="$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")"
             failed="$(jq -r '[.[] | select(.status == "completed" and (.conclusion | IN("success","skipped","neutral") | not)) | .name] | join(", ")' <<<"$runs")"
+            # A cancelled check means a newer push replaced this commit; that push deploys instead.
+            cancelled="$(jq -r '[.[] | select(.conclusion == "cancelled") | .name] | length' <<<"$runs")"
+            if [[ "$cancelled" != 0 ]]; then echo "Not deploying $SHA: its checks were cancelled because a newer commit replaced it." >&2; exit 1; fi
             if [[ -n "$failed" ]]; then echo "Not deploying: failed checks: $failed" >&2; exit 1; fi
             if [[ "$pending" == 0 && "$(jq length <<<"$runs")" -gt 0 ]]; then echo "All checks of $SHA are green."; exit 0; fi
             echo "$pending check(s) still running"; sleep 20
