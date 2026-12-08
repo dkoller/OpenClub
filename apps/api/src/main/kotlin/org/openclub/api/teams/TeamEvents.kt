@@ -168,6 +168,21 @@ internal class TeamEvents(
         })
     }
 
+    /** [create] as one transaction with its notifications. */
+    fun createAtomically(actor: UUID, teamId: UUID, input: Input, starts: List<OffsetDateTime>): Created =
+        database.transactionResult { c -> TeamEvents(DSL.using(c), notifier).create(actor, teamId, input, starts) }
+
+    /** [replace] as one transaction with its notifications, with the event holding the venue when that is why it failed. */
+    fun replaceAtomically(actor: UUID, eventId: UUID, input: Input, cancelled: Boolean): Pair<Change, Clash?> =
+        database.transactionResult { c ->
+            val events = TeamEvents(DSL.using(c), notifier)
+            events.replace(actor, eventId, input, cancelled) to events.clash
+        }
+
+    /** [delete] as one transaction with its notifications. */
+    fun deleteAtomically(actor: UUID, eventId: UUID): Change =
+        database.transactionResult { c -> TeamEvents(DSL.using(c), notifier).delete(actor, eventId) }
+
     /** Creates [starts] copies of [input] (the first and its weekly repeats) in one statement, or none. */
     fun create(actor: UUID, teamId: UUID, input: Input, starts: List<OffsetDateTime>): Created {
         val duration = Duration.between(input.startsAt, input.endsAt)
@@ -294,4 +309,14 @@ internal class TeamEvents(
             return starts.takeIf { it.size <= MAX_COPIES }
         }
     }
+}
+
+/**
+ * Runs [block]; null when the database's double-booking rule refused it (SQLSTATE 23P01). That happens only when two
+ * coaches book the same venue at the same moment, after both passed the clash check (security review 2026-11-26).
+ */
+internal suspend fun <T> venueRace(block: suspend () -> T): T? = try {
+    block()
+} catch (error: org.jooq.exception.DataAccessException) {
+    if (error.sqlState() == "23P01") null else throw error
 }
