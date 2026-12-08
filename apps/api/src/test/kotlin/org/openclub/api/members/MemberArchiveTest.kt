@@ -1,5 +1,8 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -151,11 +154,11 @@ class MemberArchiveTest {
                     ?.toString()?.toInt())
             } finally {
                 db.execute("DELETE FROM audit_events WHERE target_member_id = ?", linkedMember)
-                db.execute("DELETE FROM teams WHERE id = ?", team)
+                db.deleteTeams(team)
                 db.execute("DELETE FROM members WHERE id IN (?, ?, ?, ?)",
                     editor, linkedMember, archived, admin)
-                db.execute("DELETE FROM accounts WHERE id IN (?, ?)", account, linkedAccount)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteAccounts(account, linkedAccount)
+                db.deleteClub(club)
             }
         }
     }

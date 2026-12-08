@@ -1,5 +1,9 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteAccounts
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.ADULT_BORN
 import org.openclub.api.support.CHILD_BORN
@@ -82,10 +86,10 @@ class AbsenceHttpTest {
         val db = database ?: return
         runBlocking {
             db.onDatabaseThread { tx ->
-                tx.execute("DELETE FROM teams WHERE id = ?", team)
-                tx.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", (memberOf.values + kid).toTypedArray())
-                tx.execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", accounts.values.toTypedArray())
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteTeams(team)
+                tx.deleteMembers(memberOf.values + kid)
+                tx.deleteAccounts(accounts.values)
+                tx.deleteClub(club)
             }
         }
         db.close()

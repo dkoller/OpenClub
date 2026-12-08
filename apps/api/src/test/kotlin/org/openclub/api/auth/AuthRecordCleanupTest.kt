@@ -1,5 +1,6 @@
 package org.openclub.api.auth
 
+import org.openclub.api.support.deleteAccounts
 import org.openclub.api.database.*
 import org.openclub.api.members.*
 import org.openclub.api.*
@@ -70,7 +71,7 @@ class AuthRecordCleanupTest {
                 ))
             } finally {
                 db.execute("DELETE FROM oidc_login_transactions WHERE state_hash IN (?, ?, ?)", *hashes.toTypedArray())
-                db.execute("DELETE FROM accounts WHERE id = ?", person)
+                db.deleteAccounts(person)
             }
         }
     }
@@ -124,7 +125,7 @@ class AuthRecordCleanupTest {
             } finally {
                 db.execute("DELETE FROM oidc_login_transactions WHERE state_hash IN (?, ?, ?, ?, ?, ?)",
                     *hashes.toTypedArray())
-                db.execute("DELETE FROM accounts WHERE id = ?", person)
+                db.deleteAccounts(person)
             }
         }
     }

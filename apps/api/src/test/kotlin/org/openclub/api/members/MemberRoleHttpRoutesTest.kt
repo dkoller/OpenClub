@@ -1,5 +1,7 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.insertAccount
@@ -153,8 +155,8 @@ class MemberRoleHttpRoutesTest {
                 database.onDatabaseThread { db ->
                     db.execute("DELETE FROM club_capability_grants WHERE member_id = ?", admin)
                     db.execute("DELETE FROM members WHERE id IN (?, ?)", admin, regular)
-                    db.execute("DELETE FROM accounts WHERE id = ?", account)
-                    db.execute("DELETE FROM clubs WHERE id = ?", club)
+                    db.deleteAccounts(account)
+                    db.deleteClub(club)
                 }
             }
             database.close()

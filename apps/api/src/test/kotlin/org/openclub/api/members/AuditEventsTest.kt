@@ -1,5 +1,9 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteTeams
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
@@ -74,10 +78,10 @@ class AuditEventsTest {
         val ids = created + manager + target
         db.execute("DELETE FROM audit_events WHERE target_member_id = ANY(?::uuid[]) OR actor_account_id IN (?, ?)",
             ids.toTypedArray(), managerAccount, outsiderAccount)
-        db.execute("DELETE FROM teams WHERE id = ?", team)
-        db.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", ids.toTypedArray())
-        db.execute("DELETE FROM accounts WHERE id IN (?, ?)", managerAccount, outsiderAccount)
-        db.execute("DELETE FROM clubs WHERE id = ?", club)
+        db.deleteTeams(team)
+        db.deleteMembers(ids)
+        db.deleteAccounts(managerAccount, outsiderAccount)
+        db.deleteClub(club)
         source?.close()
         source = null
     }

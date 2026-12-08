@@ -1,5 +1,7 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteClub
 import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
@@ -68,7 +70,7 @@ class ClubPolicyChangeTest {
                     "SELECT gender FROM members WHERE id = ?", player))
             } finally {
                 db.execute("DELETE FROM members WHERE id IN (?, ?)", teen, player)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteClub(club)
             }
         }
     }
@@ -127,8 +129,8 @@ class ClubPolicyChangeTest {
                     "SELECT adult_age_years FROM clubs WHERE id = ?", club
                 )?.get("adult_age_years", Int::class.java))
             } finally {
-                db.execute("DELETE FROM members WHERE id = ?", member)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteMembers(member)
+                db.deleteClub(club)
             }
         }
     }

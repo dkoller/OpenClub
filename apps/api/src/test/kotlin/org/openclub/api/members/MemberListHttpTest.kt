@@ -1,5 +1,8 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteAccounts
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.ADULT_BORN
 import org.openclub.api.support.insertAccount
@@ -74,8 +77,8 @@ class MemberListHttpTest {
             db.onDatabaseThread { tx ->
                 tx.execute("DELETE FROM audit_events WHERE target_member_id IN (SELECT id FROM members WHERE last_name = ?)", tag)
                 tx.execute("DELETE FROM members WHERE last_name = ?", tag)
-                tx.execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", accounts.values.toTypedArray())
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteAccounts(accounts.values)
+                tx.deleteClub(club)
             }
         }
         db.close()
@@ -118,7 +121,7 @@ class MemberListHttpTest {
             it.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "$tag U12 | Girls; B")
             it.execute("INSERT INTO member_team_assignments VALUES (?, ?)", team, memberOf.getValue("editor"))
         }
-        val response = try { export("editor") } finally { sql { it.execute("DELETE FROM teams WHERE id = ?", team) } }
+        val response = try { export("editor") } finally { sql { it.deleteTeams(team) } }
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals("no-store", response.headers[HttpHeaders.CacheControl])
         assertEquals("nosniff", response.headers["X-Content-Type-Options"])
@@ -206,7 +209,7 @@ class MemberListHttpTest {
             assertEquals(0, count("""SELECT COUNT(*) FROM member_team_assignments a JOIN members m ON m.id = a.member_id
                                      WHERE m.first_name = 'Free' AND m.last_name = ?""", tag))
         } finally {
-            sql { it.execute("DELETE FROM teams WHERE id = ?", team) }
+            sql { it.deleteTeams(team) }
         }
     }
 }

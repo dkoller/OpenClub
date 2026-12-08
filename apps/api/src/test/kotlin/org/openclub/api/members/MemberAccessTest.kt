@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteClub
 import org.openclub.api.support.insertMember
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
@@ -65,7 +66,7 @@ class MemberAccessTest {
             } finally {
                 database.execute("DELETE FROM members WHERE account_id IN (?, ?)", admin, regular)
                 database.execute("DELETE FROM accounts WHERE id IN (?, ?, ?)", admin, regular, outsider)
-                database.execute("DELETE FROM clubs WHERE id = ?", club)
+                database.deleteClub(club)
             }
         }
     }

@@ -1,5 +1,8 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
@@ -105,10 +108,10 @@ class TeamMemberDirectoryTest {
                 db.execute("UPDATE members SET account_id = NULL WHERE id = ?", viewer)
                 assertTrue(roster.list(account, firstTeam).members.isEmpty())
             } finally {
-                db.execute("DELETE FROM teams WHERE id IN (?, ?)", firstTeam, otherTeam)
+                db.deleteTeams(firstTeam, otherTeam)
                 db.execute("DELETE FROM members WHERE id IN (?, ?, ?)", viewer, targetA, targetB)
-                db.execute("DELETE FROM accounts WHERE id IN (?, ?)", account, outsider)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteAccounts(account, outsider)
+                db.deleteClub(club)
             }
         }
     }

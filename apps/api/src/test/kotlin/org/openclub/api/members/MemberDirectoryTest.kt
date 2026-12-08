@@ -1,5 +1,9 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
@@ -125,10 +129,10 @@ class MemberDirectoryTest {
                 assertTrue(directory.search(linked).members.isEmpty())
             } finally {
                 db.execute("DELETE FROM members WHERE id IN (?, ?, ?)", duplicateA, duplicateB, special)
-                fixtures.forEach { (id, _, _) -> db.execute("DELETE FROM members WHERE id = ?", id) }
-                db.execute("DELETE FROM teams WHERE id IN (?, ?)", teamA, teamB)
-                db.execute("DELETE FROM accounts WHERE id IN (?, ?)", linked, outsider)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                fixtures.forEach { (id, _, _) -> db.deleteMembers(id) }
+                db.deleteTeams(teamA, teamB)
+                db.deleteAccounts(linked, outsider)
+                db.deleteClub(club)
             }
         }
     }

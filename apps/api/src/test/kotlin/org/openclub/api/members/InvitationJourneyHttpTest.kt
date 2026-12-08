@@ -1,5 +1,8 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteAccounts
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
@@ -85,9 +88,9 @@ class InvitationJourneyHttpTest {
                 tx.execute("DELETE FROM join_requests WHERE email LIKE '%@journey.example.invalid'")
                 tx.execute("DELETE FROM email_outbox WHERE member_id = ANY(?::uuid[])", ids.toTypedArray())
                 tx.execute("DELETE FROM audit_events WHERE target_member_id = ANY(?::uuid[])", ids.toTypedArray())
-                tx.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", ids.toTypedArray())
-                tx.execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", accounts.values.toTypedArray())
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteMembers(ids)
+                tx.deleteAccounts(accounts.values)
+                tx.deleteClub(club)
             }
         }
         db.close()

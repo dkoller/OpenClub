@@ -1,5 +1,8 @@
 package org.openclub.api.database
 
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.ADULT_BORN
 import org.openclub.api.support.insertClub
@@ -63,9 +66,9 @@ class ClubTimeZoneTest {
         } finally {
             runBlocking {
                 database.onDatabaseThread { db ->
-                    db.execute("DELETE FROM teams WHERE id = ?", team)
-                    db.execute("DELETE FROM members WHERE id = ?", member)
-                    db.execute("DELETE FROM clubs WHERE id = ?", club)
+                    db.deleteTeams(team)
+                    db.deleteMembers(member)
+                    db.deleteClub(club)
                 }
             }
             database.close()

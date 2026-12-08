@@ -1,5 +1,8 @@
 package org.openclub.api.club
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteClub
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
@@ -81,9 +84,9 @@ class AdminRecoverySessionRaceTest {
                 assertEquals(0L, db.fetchValue(
                     "SELECT COUNT(*) FROM auth_sessions WHERE account_id = ?", replacement))
             } finally {
-                db.execute("DELETE FROM members WHERE id = ?", admin)
-                db.execute("DELETE FROM accounts WHERE id IN (?, ?)", old, replacement)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteMembers(admin)
+                db.deleteAccounts(old, replacement)
+                db.deleteClub(club)
             }
         }
     }

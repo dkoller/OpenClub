@@ -1,5 +1,9 @@
 package org.openclub.api.database
 
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteAccounts
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -47,9 +51,9 @@ class RetentionCleanupTest {
     fun close() {
         if (source == null) return
         db.execute("DELETE FROM audit_events WHERE target_member_id = ?", auditTarget)
-        db.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", members.toTypedArray())
-        db.execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", accounts.toTypedArray())
-        db.execute("DELETE FROM clubs WHERE id = ?", club)
+        db.deleteMembers(members)
+        db.deleteAccounts(accounts)
+        db.deleteClub(club)
         source?.close()
         source = null
     }
@@ -237,7 +241,7 @@ class RetentionCleanupTest {
             assertEquals(1, count("join_requests", "id", keptRequest))
             assertEquals(1, db.fetchCount(DSL.table("members"), DSL.field("id").eq(member)), "the member is untouched")
         } finally {
-            db.execute("DELETE FROM teams WHERE id = ?", team)
+            db.deleteTeams(team)
             db.execute("DELETE FROM fee_periods WHERE id IN (?, ?)", expiredPeriod, keptPeriod)
             db.execute("DELETE FROM announcements WHERE id IN (?, ?)", expiredNews, keptNews)
             db.execute("DELETE FROM join_requests WHERE id IN (?, ?)", expiredRequest, keptRequest)

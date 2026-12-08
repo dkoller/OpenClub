@@ -1,5 +1,7 @@
 package org.openclub.api
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertAccount
@@ -107,8 +109,8 @@ class PrivateRoutesRevocationTest {
                 tx.execute("DELETE FROM members WHERE first_name = 'Denied' AND last_name = 'Person'")
                 tx.execute("DELETE FROM audit_events WHERE target_member_id = ?", erasable)
                 tx.execute("DELETE FROM members WHERE id IN (?, ?, ?)", holder, target, erasable)
-                tx.execute("DELETE FROM accounts WHERE id = ?", holderAccount)
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteAccounts(holderAccount)
+                tx.deleteClub(club)
             }
         }
         db.close()

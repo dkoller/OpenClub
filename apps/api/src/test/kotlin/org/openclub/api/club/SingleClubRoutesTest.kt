@@ -1,5 +1,8 @@
 package org.openclub.api.club
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteClub
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.insertAccount
@@ -143,7 +146,7 @@ class SingleClubRoutesTest {
                     identityRevoked.bodyAsText())
                 runBlocking {
                     database.onDatabaseThread {
-                        it.execute("DELETE FROM members WHERE id = ?", member)
+                        it.deleteMembers(member)
                     }
                 }
                 val deletedMember = client.get("/api/v1/club") {
@@ -156,9 +159,9 @@ class SingleClubRoutesTest {
         } finally {
             runBlocking {
                 database.onDatabaseThread {
-                    it.execute("DELETE FROM members WHERE id = ?", member)
-                    it.execute("DELETE FROM accounts WHERE id = ?", account)
-                    it.execute("DELETE FROM clubs WHERE id = ?", club)
+                    it.deleteMembers(member)
+                    it.deleteAccounts(account)
+                    it.deleteClub(club)
                 }
             }
             database.close()
@@ -323,7 +326,7 @@ class SingleClubRoutesTest {
                     }.bodyAsText().contains("\"adultAgeYears\":16"))
                     assertEquals(HttpStatusCode.NoContent, setAdultAge("""{"adultAgeYears":18}""").status)
                 } finally {
-                    runBlocking { database.onDatabaseThread { it.execute("DELETE FROM members WHERE id = ?", teen) } }
+                    runBlocking { database.onDatabaseThread { it.deleteMembers(teen) } }
                 }
 
                 val allowed = client.get("/api/v1/club") {
@@ -356,8 +359,8 @@ class SingleClubRoutesTest {
                 database.onDatabaseThread { db ->
                     db.execute("DELETE FROM club_capability_grants WHERE member_id = ?", member)
                     db.execute("DELETE FROM members WHERE id IN (?, ?)", member, player)
-                    db.execute("DELETE FROM accounts WHERE id = ?", account)
-                    db.execute("DELETE FROM clubs WHERE id = ?", club)
+                    db.deleteAccounts(account)
+                    db.deleteClub(club)
                 }
             }
             database.close()

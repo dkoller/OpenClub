@@ -1,5 +1,6 @@
 package org.openclub.api.database
 
+import org.openclub.api.support.deleteClub
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
@@ -72,7 +73,7 @@ class DatabaseErrorsTest {
                     assertEquals(false, failure(state).rejectedTheData(), label)
                 }
             } finally {
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteClub(club)
             }
         }
     }

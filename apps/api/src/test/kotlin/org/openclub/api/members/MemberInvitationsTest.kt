@@ -1,5 +1,8 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteAccounts
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
@@ -70,8 +73,8 @@ class MemberInvitationsTest {
         val ids = members.toTypedArray()
         db.execute("DELETE FROM audit_events WHERE target_member_id = ANY(?::uuid[])", ids)
         db.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", ids)
-        db.execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", accounts.toTypedArray())
-        db.execute("DELETE FROM clubs WHERE id = ?", club)
+        db.deleteAccounts(accounts)
+        db.deleteClub(club)
         source?.close()
         source = null
     }
@@ -302,7 +305,7 @@ class MemberInvitationsTest {
         val member = newMember()
         secretOf(member)
         db.execute("UPDATE members SET archived_at = now() WHERE id = ?", member)
-        assertEquals(1, db.execute("DELETE FROM members WHERE id = ?", member))
+        assertEquals(1, db.deleteMembers(member))
         assertEquals(0, db.fetchCount(DSL.table("member_invitations"), DSL.field("member_id").eq(member)), "erasure leaves no invitation")
     }
 }

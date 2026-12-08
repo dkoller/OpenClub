@@ -1,5 +1,6 @@
 package org.openclub.api.auth
 
+import org.openclub.api.support.deleteAccounts
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.sql
@@ -58,7 +59,7 @@ class SignInHttpTest {
     @AfterAll
     fun cleanup() {
         val db = database ?: return
-        runBlocking { db.onDatabaseThread { it.execute("DELETE FROM accounts WHERE id IN (?, ?)", anna, ben) } }
+        runBlocking { db.onDatabaseThread { it.deleteAccounts(anna, ben) } }
         db.close()
         database = null
     }

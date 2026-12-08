@@ -1,5 +1,7 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteClub
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
@@ -104,8 +106,8 @@ class ArchivedMemberConcurrencyTest {
                     member,
                 )?.toString()?.toInt())
             } finally {
-                db.execute("DELETE FROM members WHERE id = ?", member)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteMembers(member)
+                db.deleteClub(club)
             }
         }
     }

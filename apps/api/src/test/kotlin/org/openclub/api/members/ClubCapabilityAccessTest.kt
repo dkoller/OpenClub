@@ -1,5 +1,7 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteClub
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -88,7 +90,7 @@ class ClubCapabilityAccessTest {
                 assertFalse(access.has(memberAccount, directory))
                 db.insertIdentity(memberAccount, "restored-" + memberAccount)
                 assertTrue(access.has(memberAccount, directory))
-                db.execute("DELETE FROM members WHERE id = ?", member)
+                db.deleteMembers(member)
                 assertEquals(0L, db.fetchValue(
                     "SELECT COUNT(*) FROM club_capability_grants WHERE member_id = ?", member))
                 assertFalse(access.has(memberAccount, directory))
@@ -96,7 +98,7 @@ class ClubCapabilityAccessTest {
                 db.execute("DELETE FROM members WHERE id IN (?, ?)", admin, member)
                 db.execute("DELETE FROM accounts WHERE id IN (?, ?, ?)",
                     adminAccount, memberAccount, outsider)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                db.deleteClub(club)
             }
         }
     }

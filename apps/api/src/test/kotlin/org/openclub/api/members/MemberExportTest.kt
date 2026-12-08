@@ -1,5 +1,9 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertAccount
@@ -83,9 +87,9 @@ class MemberExportTest {
         if (source == null) return
         db.execute("DELETE FROM audit_events WHERE target_member_id IN (?, ?)", member, other)
         db.execute("DELETE FROM members WHERE id IN (?, ?)", member, other)
-        db.execute("DELETE FROM teams WHERE id IN (?, ?)", teamA, teamB)
-        db.execute("DELETE FROM accounts WHERE id = ?", account)
-        db.execute("DELETE FROM clubs WHERE id = ?", club)
+        db.deleteTeams(teamA, teamB)
+        db.deleteAccounts(account)
+        db.deleteClub(club)
         source?.close()
         source = null
     }
@@ -156,7 +160,7 @@ class MemberExportTest {
             assertEquals(JsonArray(emptyList()), requireNotNull(MemberExport(db).exportAsOperator(archived))["teams"])
         } finally {
             db.execute("DELETE FROM audit_events WHERE target_member_id = ?", archived)
-            db.execute("DELETE FROM members WHERE id = ?", archived)
+            db.deleteMembers(archived)
         }
     }
 

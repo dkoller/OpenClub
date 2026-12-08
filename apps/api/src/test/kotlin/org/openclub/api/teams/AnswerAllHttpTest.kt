@@ -1,5 +1,7 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.openTestDatabase
@@ -88,10 +90,10 @@ class AnswerAllHttpTest {
         val db = database ?: return
         runBlocking {
             db.onDatabaseThread { tx ->
-                tx.execute("DELETE FROM teams WHERE id IN (?, ?)", team, otherTeam)
+                tx.deleteTeams(team, otherTeam)
                 tx.execute("DELETE FROM members WHERE id = ANY(?::uuid[])", memberOf.values.map { it.toString() }.toTypedArray())
                 tx.execute("DELETE FROM accounts WHERE id = ANY(?::uuid[])", accounts.values.map { it.toString() }.toTypedArray())
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteClub(club)
             }
         }
         db.close()

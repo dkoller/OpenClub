@@ -1,5 +1,6 @@
 package org.openclub.api.teams
 
+import org.openclub.api.support.deleteClub
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertClub
@@ -113,7 +114,7 @@ class TeamHttpInputAndEscalationTest {
                 tx.execute("DELETE FROM members WHERE id IN (?, ?, ?, ?, ?, ?)", *allMembers)
                 tx.execute("DELETE FROM accounts WHERE id IN (?, ?, ?, ?)",
                     managerAccount, coachAccount, viewerAccount, outsiderAccount)
-                tx.execute("DELETE FROM clubs WHERE id = ?", club)
+                tx.deleteClub(club)
             }
         }
         db.close()

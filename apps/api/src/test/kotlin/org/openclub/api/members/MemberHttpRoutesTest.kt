@@ -1,373 +1,258 @@
 package org.openclub.api.members
 
-import org.openclub.api.support.insertMember
-import org.openclub.api.support.insertAccount
-import org.openclub.api.support.insertIdentity
-import org.openclub.api.support.insertClub
-import io.ktor.client.request.get
 import io.ktor.client.request.header
-import io.ktor.client.request.patch
-import io.ktor.client.request.post
+import io.ktor.client.request.request
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.testing.testApplication
-import kotlinx.coroutines.runBlocking
+import io.ktor.server.testing.ApplicationTestBuilder
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.jooq.DSLContext
+import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.*
-import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
-import org.openclub.api.module
-import org.openclub.api.auth.ActiveSession
+import org.junit.jupiter.api.TestInstance
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.auth.LogoutResult
 import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.support.ADULT_BORN
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.sql
+import org.openclub.api.support.testApp
 import java.util.UUID
-import org.openclub.api.checkContract
 
+/**
+ * The member routes as a signed-in administrator uses them (OpenAPI 1.x): the order in which a request is refused,
+ * what a created or listed member shows, renaming and the public list, archiving, and the live revocation of a grant
+ * or an identity. Each test makes its own members, so the order they run in does not matter; the two revocation
+ * tests use an actor of their own, because they take the actor's rights away.
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MemberHttpRoutesTest {
+    private var database: DatabaseRuntime? = null
     private val origin = "http://localhost:5173"
     private val csrf = "x".repeat(43)
+    private val cookies = AuthCookiePolicy.localDevelopment()
+    private val club = UUID.randomUUID()
+    private val accounts = mutableMapOf<String, UUID>()
+    private val members = mutableMapOf<String, UUID>()
+    private val made = mutableListOf<UUID>()
+    private val sessions = FakeSessions(accounts, csrf)
+
+    private fun <T> sql(block: (DSLContext) -> T): T = database.sql(block)
+
+    @BeforeAll
+    fun fixture() {
+        database = openTestDatabase()
+        sql { db ->
+            db.insertClub(club, "Synthetic", "admin-$club")
+            // admin: the actor of most tests. other: signed in, no member rights. writer and reader: actors that the
+            // two revocation tests take rights from.
+            for ((handle, role) in listOf("admin" to "ADMIN", "other" to "MEMBER", "writer" to "ADMIN", "reader" to "ADMIN")) {
+                val account = UUID.randomUUID().also { accounts[handle] = it }
+                db.insertAccount(account)
+                members[handle] = UUID.randomUUID().also {
+                    db.insertMember(it, handle.replaceFirstChar(Char::uppercase), if (handle == "admin") "Admin" else "Person", ADULT_BORN,
+                        accountId = account, email = "$handle@example.invalid", phone = "+41000000000", role = role)
+                }
+                if (handle != "other") db.insertIdentity(account, "member-http-$account")
+            }
+            for (handle in listOf("admin", "writer", "reader")) {
+                db.execute("INSERT INTO club_capability_grants (member_id, capability) VALUES (?, 'VIEW_MEMBER_DIRECTORY'), (?, 'EDIT_MEMBERS')",
+                    members.getValue(handle), members.getValue(handle))
+            }
+        }
+    }
+
+    @AfterAll
+    fun cleanup() {
+        val db = database ?: return
+        sql {
+            it.deleteMembers(made)
+            it.deleteMembers(members.values)
+            it.deleteAccounts(accounts.values)
+            it.deleteClub(club)
+        }
+        db.close()
+        database = null
+    }
+
+    private fun app(block: suspend ApplicationTestBuilder.() -> Unit) = testApp(sessions, cookies, origin, database, block)
+
+    private suspend fun ApplicationTestBuilder.send(
+        method: HttpMethod, path: String, handle: String? = null, body: String? = null,
+        withCsrf: Boolean = true, fromOrigin: String = origin,
+    ): HttpResponse = client.request(path) {
+        this.method = method
+        if (handle != null) header(HttpHeaders.Cookie, "${cookies.sessionName}=$handle")
+        if (method != HttpMethod.Get) {
+            header(HttpHeaders.Origin, fromOrigin)
+            if (withCsrf) header("X-CSRF-Token", csrf)
+        }
+        if (body != null) { header(HttpHeaders.ContentType, "application/json"); setBody(body) }
+    }
+
+    private suspend fun HttpResponse.json(): JsonObject = Json.parseToJsonElement(bodyAsText()).jsonObject
+
+    /** Creates a member through the route as [handle] and remembers it for cleanup. */
+    private suspend fun ApplicationTestBuilder.create(firstName: String, lastName: String, handle: String = "admin"): UUID {
+        val response = send(HttpMethod.Post, "/api/v1/members", handle, """{"firstName":"$firstName","lastName":"$lastName","dateOfBirth":"2013-01-01"}""")
+        assertEquals(HttpStatusCode.Created, response.status, response.bodyAsText())
+        return UUID.fromString(response.json().getValue("id").jsonPrimitive.content).also { made += it }
+    }
 
     @Test
-    fun signedInPermissionedAdminCreatesSearchesEditsAndArchives() {
-        val env = System.getenv()
-        assumeTrue(!env["DB_URL"].isNullOrBlank(), "Requires PostgreSQL")
-        val database = requireNotNull(DatabaseRuntime.openIfConfigured(env))
-        val club = UUID.randomUUID()
-        val account = UUID.randomUUID()
-        val otherAccount = UUID.randomUUID()
-        val admin = UUID.randomUUID()
-        val outsider = UUID.randomUUID()
-        var created: UUID? = null
-        val revocationTarget = UUID.randomUUID()
-        var createdPlayer: UUID? = null
-        val sessions = object : BrowserSessionOperations {
-            override suspend fun read(handle: String?): ActiveSession? = when (handle) {
-                "valid" -> ActiveSession(account, csrf)
-                "other" -> ActiveSession(otherAccount, csrf)
-                else -> null
-            }
-            override suspend fun logout(handle: String?, csrfToken: String?): LogoutResult =
-                LogoutResult.UNAUTHENTICATED
-        }
-        val cookie = AuthCookiePolicy.localDevelopment().sessionName
+    fun aRequestIsRefusedForSessionThenRightThenOriginAndCsrfThenBody() = app {
+        assertEquals(HttpStatusCode.Unauthorized, send(HttpMethod.Get, "/api/v1/members").status)
+        assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Get, "/api/v1/members", "other").status)
+        assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Post, "/api/v1/members", "admin", "{}", withCsrf = false).status)
+        assertEquals(HttpStatusCode.Forbidden,
+            send(HttpMethod.Post, "/api/v1/members", "admin", "{}", fromOrigin = "https://attacker.example.invalid").status)
+        assertEquals(HttpStatusCode.BadRequest,
+            send(HttpMethod.Post, "/api/v1/members", "admin", """{"firstName":"Nina","lastName":"Example"}""").status)
+    }
+
+    @Test
+    fun aClubMayRequirePlayerGenderWhileItStaysOptionalForOthersAndOutOfTheDirectory() = app {
+        sql { it.execute("UPDATE clubs SET gender_required_for_players = TRUE WHERE id = ?", club) }
         try {
-            runBlocking {
-                database.onDatabaseThread { db ->
-                    db.insertClub(club, "Synthetic", "admin-" + club)
-                    db.insertAccount(account)
-                    db.insertAccount(otherAccount)
-                    db.execute(
-                        """INSERT INTO members (id, account_id, first_name, last_name,
-                           date_of_birth, email, phone, role) VALUES
-                           (?, ?, 'Synthetic', 'Admin', DATE '1990-01-01',
-                           'admin@example.invalid', '+41000000000', 'ADMIN'),
-                           (?, ?, 'Outsider', 'Person', DATE '1990-01-01',
-                           'outsider@example.invalid', '+41000000000', 'MEMBER')""",
-                        admin, account, outsider, otherAccount,
-                    )
-                    db.insertIdentity(account, "member-http-" + account)
-                    db.execute(
-                        """INSERT INTO club_capability_grants (member_id, capability) VALUES
-                           (?, 'VIEW_MEMBER_DIRECTORY'), (?, 'EDIT_MEMBERS')""",
-                        admin, admin,
-                    )
-                }
-            }
-            testApplication {
-                application { checkContract();
-                    module(sessions = sessions, cookiePolicy = AuthCookiePolicy.localDevelopment(),
-                        publicOrigin = origin, database = database)
-                }
-                fun auth(handle: String) = "$cookie=$handle"
-                val anonymous = client.get("/api/v1/members")
-                assertEquals(HttpStatusCode.Unauthorized, anonymous.status)
-                val forbidden = client.get("/api/v1/members") { header(HttpHeaders.Cookie, auth("other")) }
-                assertEquals(HttpStatusCode.Forbidden, forbidden.status)
-                val missingCsrf = client.post("/api/v1/members") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                    header(HttpHeaders.Origin, origin)
-                    header(HttpHeaders.ContentType, "application/json")
-                    setBody("{}")
-                }
-                assertEquals(HttpStatusCode.Forbidden, missingCsrf.status)
-                val wrongOrigin = client.post("/api/v1/members") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                    header(HttpHeaders.Origin, "https://attacker.example.invalid")
-                    header("X-CSRF-Token", csrf)
-                    header(HttpHeaders.ContentType, "application/json")
-                    setBody("{}")
-                }
-                assertEquals(HttpStatusCode.Forbidden, wrongOrigin.status)
-                val invalidBody = client.post("/api/v1/members") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                    header(HttpHeaders.Origin, origin)
-                    header("X-CSRF-Token", csrf)
-                    header(HttpHeaders.ContentType, "application/json")
-                    setBody("""{"firstName":"Nina","lastName":"Example"}""")
-                }
-                assertEquals(HttpStatusCode.BadRequest, invalidBody.status)
-
-                // A club may require player gender, while the same field stays optional
-                // for non-players and is never returned by the name-only directory.
-                runBlocking {
-                    database.onDatabaseThread { db ->
-                        db.execute("UPDATE clubs SET gender_required_for_players = TRUE WHERE id = ?", club)
-                    }
-                }
-                suspend fun addPlayer(body: String) = client.post("/api/v1/members") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                    header(HttpHeaders.Origin, origin)
-                    header("X-CSRF-Token", csrf)
-                    header(HttpHeaders.ContentType, "application/json")
-                    setBody(body)
-                }
-                assertEquals(HttpStatusCode.BadRequest, addPlayer(
-                    """{"firstName":"Faye","lastName":"Synthetic","dateOfBirth":"2014-01-01","isPlayer":true}"""
-                ).status)
-                val playerCreated = addPlayer(
-                    """{"firstName":"Faye","lastName":"Synthetic","dateOfBirth":"2014-01-01",
-                       "isPlayer":true,"gender":"Synthetic test value"}"""
-                )
-                assertEquals(HttpStatusCode.Created, playerCreated.status)
-                createdPlayer = UUID.fromString(Json.parseToJsonElement(playerCreated.bodyAsText())
-                    .jsonObject.getValue("id").jsonPrimitive.content)
-                val playerList = client.get("/api/v1/members?q=Faye") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                }
-                assertEquals(HttpStatusCode.OK, playerList.status)
-                assertFalse(playerList.bodyAsText().contains("Synthetic test value"))
-                runBlocking {
-                    database.onDatabaseThread { db ->
-                        assertEquals(true, db.fetchOne("SELECT is_player FROM members WHERE id = ?",
-                            createdPlayer)?.get(0, Boolean::class.java))
-                        db.execute("UPDATE clubs SET gender_required_for_players = FALSE WHERE id = ?", club)
-                    }
-                }
-
-                val create = client.post("/api/v1/members") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                    header(HttpHeaders.Origin, origin)
-                    header("X-CSRF-Token", csrf)
-                    header(HttpHeaders.ContentType, "application/json")
-                    setBody("""{"firstName":"Nina","lastName":"Private","dateOfBirth":"2013-01-01"}""")
-                }
-                assertEquals(HttpStatusCode.Created, create.status)
-                val createdBody = Json.parseToJsonElement(create.bodyAsText()).jsonObject
-                // OpenAPI MemberReference: never echo birth date or adult/minor contacts.
-                assertEquals(setOf("id"), createdBody.keys)
-                val id = UUID.fromString(createdBody.getValue("id").jsonPrimitive.content)
-                created = id
-                assertEquals("/api/v1/members/$id", create.headers[HttpHeaders.Location])
-                val list = client.get("/api/v1/members?q=Nina") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                }
-                assertEquals(HttpStatusCode.OK, list.status)
-                val memberPage = Json.parseToJsonElement(list.bodyAsText()).jsonObject
-                // The unpaginated M1 response must match MemberPage without private fields.
-                assertEquals(setOf("items"), memberPage.keys)
-                val items = memberPage.getValue("items").jsonArray
-                assertEquals(1, items.size)
-                assertEquals(setOf("id", "firstName", "lastName", "teams"), items.first().jsonObject.keys)
-                assertEquals(id.toString(), items.first().jsonObject.getValue("id").jsonPrimitive.content)
-                assertFalse(list.bodyAsText().contains("2013-01-01"))
-                val privateAttempt = client.get("/api/v1/members/$id") {
-                    header(HttpHeaders.Cookie, auth("other"))
-                }
-                assertEquals(HttpStatusCode.Forbidden, privateAttempt.status)
-                val detail = client.get("/api/v1/members/$id") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                }
-                assertEquals(HttpStatusCode.OK, detail.status)
-                val summary = Json.parseToJsonElement(detail.bodyAsText()).jsonObject
-                assertEquals(setOf("id", "firstName", "lastName"), summary.keys)
-                assertEquals("Private", summary.getValue("lastName").jsonPrimitive.content)
-
-                // The documented optional empty filter is a valid unfiltered read.
-                val emptyFilter = client.get("/api/v1/members?q=") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                }
-                assertEquals(HttpStatusCode.OK, emptyFilter.status)
-                // Invalid UUIDs fail input validation; valid-but-unknown IDs stay 404.
-                val malformedDetail = client.get("/api/v1/members/not-a-uuid") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                }
-                assertEquals(HttpStatusCode.BadRequest, malformedDetail.status)
-                val invalidResponse = Json.parseToJsonElement(malformedDetail.bodyAsText()).jsonObject
-                assertEquals(setOf("code", "message"), invalidResponse.keys)
-                assertEquals("invalid", invalidResponse.getValue("code").jsonPrimitive.content)
-                assertEquals("Request rejected", invalidResponse.getValue("message").jsonPrimitive.content)
-                val missingDetail = client.get("/api/v1/members/${UUID.randomUUID()}") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                }
-                assertEquals(HttpStatusCode.NotFound, missingDetail.status)
-
-                val edit = client.patch("/api/v1/members/$id") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                    header(HttpHeaders.Origin, origin)
-                    header("X-CSRF-Token", csrf)
-                    header(HttpHeaders.ContentType, "application/json")
-                    setBody("""{"firstName":"Nina","lastName":"Renamed"}""")
-                }
-                assertEquals(HttpStatusCode.NoContent, edit.status)
-                val public = client.get("/api/v1/public/members")
-                assertEquals(HttpStatusCode.OK, public.status)
-                val publicEntries = Json.parseToJsonElement(public.bodyAsText()).jsonArray
-                assertTrue(publicEntries.isNotEmpty())
-                assertTrue(publicEntries.all { it.jsonObject.keys == setOf("displayName") })
-                assertTrue(public.bodyAsText().contains("Nina R."))
-                assertFalse(public.bodyAsText().contains("Renamed"))
-                assertFalse(public.bodyAsText().contains(id.toString()))
-                // The club's name for visitors: the name only, never cached (1.35.0).
-                val club = client.get("/api/v1/public/club")
-                assertEquals(HttpStatusCode.OK, club.status)
-                assertEquals("""{"name":"Synthetic","brandColor":null,"accentColor":null,"headingStyle":"standard","buttonShape":"standard","logoVersion":null}""", club.bodyAsText())
-                assertEquals("no-store", club.headers[HttpHeaders.CacheControl])
-
-                val archive = client.post("/api/v1/members/$id/archive") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                    header(HttpHeaders.Origin, origin)
-                    header("X-CSRF-Token", csrf)
-                }
-                assertEquals(HttpStatusCode.NoContent, archive.status)
-                assertFalse(client.get("/api/v1/public/members").bodyAsText().contains("Nina"))
-                val afterArchive = client.get("/api/v1/members/$id") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                }
-                assertEquals(HttpStatusCode.NotFound, afterArchive.status)
-                val repeated = client.post("/api/v1/members/$id/archive") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                    header(HttpHeaders.Origin, origin)
-                    header("X-CSRF-Token", csrf)
-                }
-                assertEquals(HttpStatusCode.NotFound, repeated.status)
-                val protectedArchive = client.post("/api/v1/members/$admin/archive") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                    header(HttpHeaders.Origin, origin)
-                    header("X-CSRF-Token", csrf)
-                }
-                assertEquals(HttpStatusCode.Conflict, protectedArchive.status)
-
-                // A live session must not retain a revoked write capability. Revocation
-                // must leave the independent directory read grant usable, and
-                // restoring the write grant must allow that same session to write again.
-                runBlocking {
-                    database.onDatabaseThread { db ->
-                        db.execute("""DELETE FROM club_capability_grants
-                            WHERE member_id = ? AND capability = 'EDIT_MEMBERS'""", admin)
-                    }
-                }
-                assertEquals(HttpStatusCode.OK, client.get("/api/v1/members?q=Synthetic") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                }.status)
-                val deniedWithLiveSession = client.patch("/api/v1/members/$admin") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                    header(HttpHeaders.Origin, origin)
-                    header("X-CSRF-Token", csrf)
-                    header(HttpHeaders.ContentType, "application/json")
-                    setBody("""{"firstName":"ShouldNotChange","lastName":"Admin"}""")
-                }
-                assertEquals(HttpStatusCode.Forbidden, deniedWithLiveSession.status)
-                assertEquals("Synthetic", runBlocking {
-                    database.onDatabaseThread { db ->
-                        db.fetchOne("SELECT first_name FROM members WHERE id = ?", admin)
-                            ?.get(0, String::class.java)
-                    }
-                })
-                runBlocking {
-                    database.onDatabaseThread { db ->
-                        db.execute("""INSERT INTO club_capability_grants (member_id, capability)
-                            VALUES (?, 'EDIT_MEMBERS')""", admin)
-                    }
-                }
-                val restoredWithSameSession = client.patch("/api/v1/members/$admin") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                    header(HttpHeaders.Origin, origin)
-                    header("X-CSRF-Token", csrf)
-                    header(HttpHeaders.ContentType, "application/json")
-                    setBody("""{"firstName":"Synthetic","lastName":"Admin"}""")
-                }
-                assertEquals(HttpStatusCode.NoContent, restoredWithSameSession.status)
-
-                // Revoking the directory grant immediately denies subsequent requests.
-                runBlocking {
-                    database.onDatabaseThread { db ->
-                        db.execute("DELETE FROM club_capability_grants WHERE member_id = ? AND capability = 'VIEW_MEMBER_DIRECTORY'",
-                            admin)
-                    }
-                }
-                assertEquals(HttpStatusCode.Forbidden, client.get("/api/v1/members") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                }.status)
-                runBlocking {
-                    database.onDatabaseThread { db ->
-                        db.insertMember(revocationTarget, "Revocation", "Target", "DATE '2014-01-01'")
-                        db.execute("INSERT INTO club_capability_grants VALUES (?, 'VIEW_MEMBER_DIRECTORY')", admin)
-                        db.execute("DELETE FROM account_identities WHERE account_id = ?", account)
-                    }
-                }
-                val revokedList = client.get("/api/v1/members") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                }
-                assertEquals(HttpStatusCode.Forbidden, revokedList.status)
-                assertFalse(revokedList.bodyAsText().contains("Synthetic"))
-                val revokedDetail = client.get("/api/v1/members/$admin") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                }
-                assertEquals(HttpStatusCode.Forbidden, revokedDetail.status)
-                val identityRevokedCreate = client.post("/api/v1/members") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                    header(HttpHeaders.Origin, origin)
-                    header("X-CSRF-Token", csrf)
-                    header(HttpHeaders.ContentType, "application/json")
-                    setBody("""{"firstName":"Denied","lastName":"Unverified",
-                        "dateOfBirth":"2013-01-01"}""")
-                }
-                assertEquals(HttpStatusCode.Forbidden, identityRevokedCreate.status)
-                val identityRevokedArchive = client.post("/api/v1/members/$revocationTarget/archive") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                    header(HttpHeaders.Origin, origin)
-                    header("X-CSRF-Token", csrf)
-                }
-                assertEquals(HttpStatusCode.Forbidden, identityRevokedArchive.status)
-                assertNull(runBlocking {
-                    database.onDatabaseThread { db ->
-                        db.fetchValue("SELECT archived_at FROM members WHERE id = ?", revocationTarget)
-                    }
-                })
-
-                val identityRevokedEdit = client.patch("/api/v1/members/$admin") {
-                    header(HttpHeaders.Cookie, auth("valid"))
-                    header(HttpHeaders.Origin, origin)
-                    header("X-CSRF-Token", csrf)
-                    header(HttpHeaders.ContentType, "application/json")
-                    setBody("""{"firstName":"Denied","lastName":"IdentityRevoked"}""")
-                }
-                assertEquals(HttpStatusCode.Forbidden, identityRevokedEdit.status)
-                assertEquals(0, runBlocking {
-                    database.onDatabaseThread { db ->
-                        db.fetchValue("SELECT COUNT(*) FROM members WHERE first_name = 'Denied'")?.toString()?.toInt()
-                    }
-                })
-            }
+            assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Post, "/api/v1/members", "admin",
+                """{"firstName":"Faye","lastName":"Synthetic","dateOfBirth":"2014-01-01","isPlayer":true}""").status)
+            val created = send(HttpMethod.Post, "/api/v1/members", "admin",
+                """{"firstName":"Faye","lastName":"Synthetic","dateOfBirth":"2014-01-01","isPlayer":true,"gender":"Synthetic test value"}""")
+            assertEquals(HttpStatusCode.Created, created.status)
+            val player = UUID.fromString(created.json().getValue("id").jsonPrimitive.content).also { made += it }
+            val list = send(HttpMethod.Get, "/api/v1/members?q=Faye", "admin")
+            assertEquals(HttpStatusCode.OK, list.status)
+            assertFalse(list.bodyAsText().contains("Synthetic test value"))
+            assertEquals(true, sql { it.fetchOne("SELECT is_player FROM members WHERE id = ?", player)?.get(0, Boolean::class.java) })
         } finally {
-            runBlocking {
-                database.onDatabaseThread { db ->
-                    created?.let { db.execute("DELETE FROM members WHERE id = ?", it) }
-                    db.execute("DELETE FROM members WHERE id = ?", revocationTarget)
-                    createdPlayer?.let { db.execute("DELETE FROM members WHERE id = ?", it) }
-                    db.execute("DELETE FROM members WHERE id IN (?, ?)", admin, outsider)
-                    db.execute("DELETE FROM accounts WHERE id IN (?, ?)", account, otherAccount)
-                    db.execute("DELETE FROM clubs WHERE id = ?", club)
-                }
-            }
-            database.close()
+            sql { it.execute("UPDATE clubs SET gender_required_for_players = FALSE WHERE id = ?", club) }
         }
+    }
+
+    @Test
+    fun aCreatedMemberIsListedAndReadByNameOnlyAndInputErrorsAreUniform() = app {
+        val create = send(HttpMethod.Post, "/api/v1/members", "admin", """{"firstName":"Nina","lastName":"Private","dateOfBirth":"2013-01-01"}""")
+        assertEquals(HttpStatusCode.Created, create.status)
+        val createdBody = create.json()
+        // OpenAPI MemberReference: never echo birth date or adult/minor contacts.
+        assertEquals(setOf("id"), createdBody.keys)
+        val id = UUID.fromString(createdBody.getValue("id").jsonPrimitive.content).also { made += it }
+        assertEquals("/api/v1/members/$id", create.headers[HttpHeaders.Location])
+
+        val list = send(HttpMethod.Get, "/api/v1/members?q=Nina", "admin")
+        assertEquals(HttpStatusCode.OK, list.status)
+        val page = list.json()
+        // The unpaginated M1 response must match MemberPage without private fields.
+        assertEquals(setOf("items"), page.keys)
+        val items = page.getValue("items").jsonArray
+        assertEquals(1, items.size)
+        assertEquals(setOf("id", "firstName", "lastName", "teams"), items.first().jsonObject.keys)
+        assertEquals(id.toString(), items.first().jsonObject.getValue("id").jsonPrimitive.content)
+        assertFalse(list.bodyAsText().contains("2013-01-01"))
+
+        assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Get, "/api/v1/members/$id", "other").status)
+        val summary = send(HttpMethod.Get, "/api/v1/members/$id", "admin").also { assertEquals(HttpStatusCode.OK, it.status) }.json()
+        assertEquals(setOf("id", "firstName", "lastName"), summary.keys)
+        assertEquals("Private", summary.getValue("lastName").jsonPrimitive.content)
+
+        // The documented optional empty filter is a valid unfiltered read.
+        assertEquals(HttpStatusCode.OK, send(HttpMethod.Get, "/api/v1/members?q=", "admin").status)
+        // Invalid UUIDs fail input validation; valid-but-unknown IDs stay 404.
+        val malformed = send(HttpMethod.Get, "/api/v1/members/not-a-uuid", "admin")
+        assertEquals(HttpStatusCode.BadRequest, malformed.status)
+        val invalid = malformed.json()
+        assertEquals(setOf("code", "message"), invalid.keys)
+        assertEquals("invalid", invalid.getValue("code").jsonPrimitive.content)
+        assertEquals("Request rejected", invalid.getValue("message").jsonPrimitive.content)
+        assertEquals(HttpStatusCode.NotFound, send(HttpMethod.Get, "/api/v1/members/${UUID.randomUUID()}", "admin").status)
+    }
+
+    @Test
+    fun aRenamedMemberShowsOnlyAnInitialInThePublicList() = app {
+        val id = create("Nora", "Private")
+        assertEquals(HttpStatusCode.NoContent,
+            send(HttpMethod.Patch, "/api/v1/members/$id", "admin", """{"firstName":"Nora","lastName":"Renamed"}""").status)
+        val public = send(HttpMethod.Get, "/api/v1/public/members")
+        assertEquals(HttpStatusCode.OK, public.status)
+        val entries = Json.parseToJsonElement(public.bodyAsText()).jsonArray
+        assertTrue(entries.isNotEmpty())
+        assertTrue(entries.all { it.jsonObject.keys == setOf("displayName") })
+        assertTrue(public.bodyAsText().contains("Nora R."))
+        assertFalse(public.bodyAsText().contains("Renamed"))
+        assertFalse(public.bodyAsText().contains(id.toString()))
+        // The club's name for visitors: the name only, never cached (1.35.0).
+        val profile = send(HttpMethod.Get, "/api/v1/public/club")
+        assertEquals(HttpStatusCode.OK, profile.status)
+        assertEquals("""{"name":"Synthetic","brandColor":null,"accentColor":null,"headingStyle":"standard","buttonShape":"standard","logoVersion":null}""",
+            profile.bodyAsText())
+        assertEquals("no-store", profile.headers[HttpHeaders.CacheControl])
+    }
+
+    @Test
+    fun anArchivedMemberLeavesTheListsAndNobodyCanArchiveThemselvesOrTwice() = app {
+        val id = create("Nell", "Private")
+        assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Post, "/api/v1/members/$id/archive", "admin").status)
+        assertFalse(send(HttpMethod.Get, "/api/v1/public/members").bodyAsText().contains("Nell"))
+        assertEquals(HttpStatusCode.NotFound, send(HttpMethod.Get, "/api/v1/members/$id", "admin").status)
+        assertEquals(HttpStatusCode.NotFound, send(HttpMethod.Post, "/api/v1/members/$id/archive", "admin").status)
+        assertEquals(HttpStatusCode.Conflict, send(HttpMethod.Post, "/api/v1/members/${members.getValue("admin")}/archive", "admin").status)
+    }
+
+    @Test
+    fun aLiveSessionLosesARevokedWriteGrantKeepsReadingAndWritesAgainOnceItIsRestored() = app {
+        // A live session must not retain a revoked write capability. Revocation must leave the independent directory
+        // read grant usable, and restoring the write grant must allow that same session to write again.
+        val writer = members.getValue("writer")
+        sql { it.execute("DELETE FROM club_capability_grants WHERE member_id = ? AND capability = 'EDIT_MEMBERS'", writer) }
+        assertEquals(HttpStatusCode.OK, send(HttpMethod.Get, "/api/v1/members?q=Synthetic", "writer").status)
+        assertEquals(HttpStatusCode.Forbidden,
+            send(HttpMethod.Patch, "/api/v1/members/$writer", "writer", """{"firstName":"ShouldNotChange","lastName":"Person"}""").status)
+        assertEquals("Writer", sql { it.fetchOne("SELECT first_name FROM members WHERE id = ?", writer)?.get(0, String::class.java) })
+        sql { it.execute("INSERT INTO club_capability_grants (member_id, capability) VALUES (?, 'EDIT_MEMBERS')", writer) }
+        assertEquals(HttpStatusCode.NoContent,
+            send(HttpMethod.Patch, "/api/v1/members/$writer", "writer", """{"firstName":"Writer","lastName":"Person"}""").status)
+    }
+
+    @Test
+    fun aRevokedDirectoryGrantOrIdentityDeniesEverySubsequentRequest() = app {
+        val reader = members.getValue("reader")
+        // Revoking the directory grant immediately denies subsequent requests.
+        sql { it.execute("DELETE FROM club_capability_grants WHERE member_id = ? AND capability = 'VIEW_MEMBER_DIRECTORY'", reader) }
+        assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Get, "/api/v1/members", "reader").status)
+        // With the grant back but the identity gone, nothing works, reads and writes alike.
+        val target = UUID.randomUUID().also { made += it }
+        sql {
+            it.insertMember(target, "Revocation", "Target", "DATE '2014-01-01'")
+            it.execute("INSERT INTO club_capability_grants VALUES (?, 'VIEW_MEMBER_DIRECTORY')", reader)
+            it.execute("DELETE FROM account_identities WHERE account_id = ?", accounts.getValue("reader"))
+        }
+        val list = send(HttpMethod.Get, "/api/v1/members", "reader")
+        assertEquals(HttpStatusCode.Forbidden, list.status)
+        assertFalse(list.bodyAsText().contains("Synthetic"))
+        assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Get, "/api/v1/members/$reader", "reader").status)
+        assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Post, "/api/v1/members", "reader",
+            """{"firstName":"Denied","lastName":"Unverified","dateOfBirth":"2013-01-01"}""").status)
+        assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Post, "/api/v1/members/$target/archive", "reader").status)
+        assertNull(sql { it.fetchValue("SELECT archived_at FROM members WHERE id = ?", target) })
+        assertEquals(HttpStatusCode.Forbidden,
+            send(HttpMethod.Patch, "/api/v1/members/$reader", "reader", """{"firstName":"Denied","lastName":"IdentityRevoked"}""").status)
+        assertEquals(0, sql { it.fetchValue("SELECT COUNT(*) FROM members WHERE first_name = 'Denied'")?.toString()?.toInt() })
     }
 }

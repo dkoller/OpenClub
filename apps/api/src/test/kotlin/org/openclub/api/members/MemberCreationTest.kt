@@ -1,5 +1,8 @@
 package org.openclub.api.members
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteClub
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertIdentity
@@ -92,10 +95,10 @@ class MemberCreationTest {
                 assertEquals(createdIds.size, db.fetchValue(
                     "SELECT COUNT(*) FROM members WHERE id <> ?", actor)?.toString()?.toInt())
             } finally {
-                createdIds.forEach { db.execute("DELETE FROM members WHERE id = ?", it) }
-                db.execute("DELETE FROM members WHERE id = ?", actor)
-                db.execute("DELETE FROM accounts WHERE id IN (?, ?)", actorAccount, outsiderAccount)
-                db.execute("DELETE FROM clubs WHERE id = ?", club)
+                createdIds.forEach { db.deleteMembers(it) }
+                db.deleteMembers(actor)
+                db.deleteAccounts(actorAccount, outsiderAccount)
+                db.deleteClub(club)
             }
         }
     }

@@ -1,5 +1,7 @@
 package org.openclub.api.club
 
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.insertAccount
 import com.zaxxer.hikari.HikariConfig
@@ -86,8 +88,8 @@ class FirstClubBootstrapTest {
             } finally {
                 db.execute("DELETE FROM audit_events WHERE target_member_id IN (SELECT id FROM members WHERE account_id = ?)", account)
                 db.execute("DELETE FROM members WHERE account_id = ?", account)
-                if (created != null) db.execute("DELETE FROM clubs WHERE id = ?", created)
-                db.execute("DELETE FROM accounts WHERE id IN (?, ?)", account, other)
+                if (created != null) db.deleteClub(created)
+                db.deleteAccounts(account, other)
             }
         }
     }
@@ -124,7 +126,7 @@ class FirstClubBootstrapTest {
                 }
                 assertEquals(0, db.fetchCount(DSL.table("clubs")))
             } finally {
-                db.execute("DELETE FROM accounts WHERE id = ?", account)
+                db.deleteAccounts(account)
             }
         }
     }
