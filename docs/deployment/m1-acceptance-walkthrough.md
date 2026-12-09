@@ -196,3 +196,5 @@ Added 2026-12-03 for the reviews of 2026-11-29 and 2026-12-02. Uses the seeded d
 
 M1 is accepted only when this table is filled from the real host; it never authorizes real member data (M2 gates stay
 open).
+
+> **Status 2026-12-09:** the owner accepted M1 on their report that every section passed ([ADR-0008 addendum 57](../decisions/0008-owner-decisions-2026-11-18.md)). This table was not filled; the host figures (F3, F4) and the optional backup check (F5) are still to be recorded in [#27](https://github.com/dkoller/OpenClub/issues/27).
