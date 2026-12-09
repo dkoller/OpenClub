@@ -20,7 +20,7 @@ billing, 10% less when paid yearly:
 | **VPS Lite 4 GB** | **2** | **4 GB** | **60 GB** | **7.20** | **Recommended** for the synthetic demo |
 | VPS Lite 4 GB, 4 vCPU | 4 | 4 GB | 80 GB | 9.00 | Only if the 2 vCPU plan proves slow under the browser workflows |
 
-CHF 7.20 is about €7.70, inside the approved ≤ €10/month ([ADR-0007](../decisions/0007-owner-decisions-2026-11-17.md)),
+*Status 2026-12-09: the owner reports CHF 20 per month in practice and raised the approved cap for the demo to CHF 20 ([ADR-0008](../decisions/0008-owner-decisions-2026-11-18.md) decision 108); the plan below is the original estimate.* CHF 7.20 is about €7.70, inside the approved ≤ €10/month ([ADR-0007](../decisions/0007-owner-decisions-2026-11-17.md)),
 plus the domain (yearly). Record the actual invoice amount in #27; this table is not cost evidence. VPS Lite has no
 availability SLA and no snapshots (VPS Cloud has both, from about CHF 38/month); for a synthetic demo without backups
 that is acceptable. Upgrading Lite to Cloud is a manual, irreversible migration.
