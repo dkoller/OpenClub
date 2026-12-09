@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MyEvent } from './events'
 import type { Ride, RideList } from './rides'
-import { byDay, dayKey, forPerson, missingAnswers, nextSevenDays, people, rideSuggestion, openTrainings } from './schedule'
+import { byWeek, dayKey, mondayOf, forPerson, missingAnswers, nextSevenDays, people, rideSuggestion, openTrainings } from './schedule'
 
 const now = Date.parse('2026-11-23T08:00:00Z')
 const event = (id: string, startsAt: string, forList: MyEvent['for'], cancelled = false): MyEvent => ({
@@ -37,9 +37,11 @@ describe('schedule helpers', () => {
     expect(noahs[0]!.for).toEqual([noah])
   })
 
-  it('groups by local day and keeps the next week', () => {
-    expect(byDay(events).map(group => group.events.length)).toEqual([1, 1, 1, 1])
-    expect(byDay([events[2]!, events[2]!])).toHaveLength(1)
+  it('groups by the week an event starts in (Monday first) and keeps the next week', () => {
+    expect(byWeek(events).map(group => [group.monday, group.events.length])).toEqual([['2026-11-16', 1], ['2026-11-23', 2], ['2026-12-07', 1]])
+    expect(byWeek([events[2]!, events[2]!])).toHaveLength(1)
+    expect(mondayOf('2026-11-29T12:00:00Z')).toBe('2026-11-23')
+    expect(mondayOf('2026-11-30T12:00:00Z')).toBe('2026-11-30')
     expect(dayKey('2026-11-28T09:00:00Z')).toMatch(/^2026-11-28$/)
     expect(nextSevenDays(events, now).map(item => item.id)).toEqual(['cancelled', 'match'])
   })

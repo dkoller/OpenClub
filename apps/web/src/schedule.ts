@@ -49,14 +49,21 @@ export function dayKey(instant: string): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
-/** Events grouped by their local start day, in order. */
-export function byDay(events: MyEvent[]): { day: string; events: MyEvent[] }[] {
-  const groups: { day: string; events: MyEvent[] }[] = []
+/** The Monday (local, YYYY-MM-DD) of the week an instant falls in; weeks start on Monday as in Switzerland. */
+export function mondayOf(instant: string): string {
+  const date = new Date(instant)
+  date.setDate(date.getDate() - ((date.getDay() + 6) % 7))
+  return dayKey(date.toISOString())
+}
+
+/** Events grouped by the week they start in, in order; each group is keyed by its Monday. */
+export function byWeek(events: MyEvent[]): { monday: string; events: MyEvent[] }[] {
+  const groups: { monday: string; events: MyEvent[] }[] = []
   for (const event of [...events].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))) {
-    const day = dayKey(event.startsAt)
+    const monday = mondayOf(event.startsAt)
     const last = groups[groups.length - 1]
-    if (last?.day === day) last.events.push(event)
-    else groups.push({ day, events: [event] })
+    if (last?.monday === monday) last.events.push(event)
+    else groups.push({ monday, events: [event] })
   }
   return groups
 }

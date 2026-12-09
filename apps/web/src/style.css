@@ -190,6 +190,16 @@ a.row:hover { background: var(--club-soft); }
   padding: 0.5rem 0; border-radius: var(--radius-control); background: var(--club-soft); align-self: flex-start; }
 .date span { font-size: 0.75rem; color: var(--club-dark); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
 .date b { font-size: 1.1875rem; margin-top: 0.125rem; }
+/* Matches and other events: a filled tile and the kind in words under the date (the tile itself is decorative). */
+.date small { font-size: 0.6875rem; font-weight: 700; margin-top: 0.125rem; text-align: center; }
+.date-match, .date-other { background: var(--club); color: #fff; }
+.date-match span, .date-other span { color: #fff; }
+.date-match, .date-other { width: 4.5rem; }
+.date-other { background: var(--club-dark); }
+/* Schedule: one heading per week; empty states are a quiet card, never a bare line. */
+.week-head { color: var(--muted); font-size: 0.9375rem; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 0.5rem; }
+.empty { color: var(--muted); text-align: center; padding: 1.5rem 1rem; }
+.empty.done::before { content: '✓' / ''; display: block; font-size: 1.75rem; color: var(--club); margin-bottom: 0.25rem; }
 .day { font-size: 1rem; color: var(--muted); margin-top: 0.5rem; }
 .answer { display: flex; flex-direction: column; gap: 0.375rem; }
 .answer-label { font-weight: 700; color: var(--muted); font-size: 0.9375rem; }

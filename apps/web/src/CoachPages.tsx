@@ -52,11 +52,11 @@ export function CoachOverview({ language }: { language: Language }) {
     <h2 id="coach-next">{t.next}</h2>
     {state === 'loading' && <p role="status">{t.loading}</p>}
     {state === 'error' && <p role="alert">{t.error}</p>}
-    {state === 'ready' && items?.length === 0 && <p className="muted">{t.none}</p>}
+    {state === 'ready' && items?.length === 0 && <p className="empty card">{t.none}</p>}
     {items && items.length > 0 && <ul className="rows card">{items.map(({ team, event }) => {
       const open = notAnswered(event.counts, team.memberCount)
       return <li key={event.id}><a className="row" href={routeHash({ page: 'team-event', teamId: team.id, eventId: event.id })}>
-        <DateBlock instant={event.startsAt} language={language} />
+        <DateBlock instant={event.startsAt} language={language} kind={event.kind} />
         <span className="event-text"><b>{event.title}</b>
           <span className="muted">{team.name} · {formatTime(event.startsAt)}</span>
           {event.cancelled ? <span><span className="open">{t.cancelled}</span></span>
