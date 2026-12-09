@@ -185,9 +185,11 @@ export function App() {
         {error && <p role="alert">{words.error}</p>}
         {access?.state === 'unavailable' && <button type="button" className="btn" onClick={() => { void retryAccess() }}>{words.retry}</button>}
         {access?.state === 'signed-out' && <>
-          <h1>{words.heading}</h1>
-          <p className="muted">{words.intro}</p>
-          <a className="btn primary big" href="/api/v1/auth/login">{words.login}</a>
+          <section className="card hero">
+            <h1>{words.heading}</h1>
+            <p className="muted">{words.intro}</p>
+            <a className="btn primary big" href="/api/v1/auth/login">{words.login}</a>
+          </section>
           <JoinForm language={language} />
           <PublicMembers language={language} revision={directoryRevision} collapsed />
         </>}
