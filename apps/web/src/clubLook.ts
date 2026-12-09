@@ -22,44 +22,20 @@ export function contrastWithWhite(hex: string): number {
 
 export const readable = (hex: string) => /^#[0-9a-f]{6}$/.test(hex) && contrastWithWhite(hex) >= 4.5
 
-/** Mixes #rrggbb with white (amount > 0) or black (amount < 0). */
-function mix(hex: string, amount: number) {
-  const target = amount > 0 ? 255 : 0
-  const part = (index: number) => {
-    const value = parseInt(hex.slice(index, index + 2), 16)
-    return Math.round(value + (target - value) * Math.abs(amount)).toString(16).padStart(2, '0')
-  }
-  return `#${part(1)}${part(3)}${part(5)}`
-}
-
-/** The three shades the stylesheet uses for the primary club colour. */
-export function palette(hex: string) {
-  return { club: hex, clubDark: mix(hex, -0.28), clubSoft: mix(hex, 0.88) }
-}
-
-/** The four accent values: the colour itself, a darker and lighter shade, and black or white text on it. */
+/** The accent and black or white text on it (the stylesheet derives its shades). */
 export function accentPalette(hex: string) {
-  return { accent: hex, accentDark: mix(hex, -0.28), accentSoft: mix(hex, 0.88),
-    accentText: contrastWithWhite(hex) >= 4.5 ? '#ffffff' : '#000000' }
+  return { accent: hex, accentText: contrastWithWhite(hex) >= 4.5 ? '#ffffff' : '#000000' }
 }
 
 /** Sets the club's colours on the page, or back to the stylesheet's default with null. */
 export function applyColour(brand: string | null, accent: string | null = null, root: HTMLElement = document.documentElement) {
-  if (!brand || !readable(brand)) {
-    for (const name of ['--club', '--club-dark', '--club-soft']) root.style.removeProperty(name)
-  } else {
-    const colours = palette(brand)
-    root.style.setProperty('--club', colours.club)
-    root.style.setProperty('--club-dark', colours.clubDark)
-    root.style.setProperty('--club-soft', colours.clubSoft)
-  }
+  if (!brand || !readable(brand)) root.style.removeProperty('--club')
+  else root.style.setProperty('--club', brand)
   if (!accent || !/^#[0-9a-f]{6}$/.test(accent)) {
-    for (const name of ['--accent', '--accent-dark', '--accent-soft', '--accent-text']) root.style.removeProperty(name)
+    for (const name of ['--accent', '--accent-text']) root.style.removeProperty(name)
   } else {
     const colours = accentPalette(accent)
     root.style.setProperty('--accent', colours.accent)
-    root.style.setProperty('--accent-dark', colours.accentDark)
-    root.style.setProperty('--accent-soft', colours.accentSoft)
     root.style.setProperty('--accent-text', colours.accentText)
   }
 }

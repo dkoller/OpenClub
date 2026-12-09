@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { accentPalette, applyColour, applyStyle, contrastWithWhite, palette, readable, removeLogo, setLook, uploadLogo } from './clubLook'
+import { accentPalette, applyColour, applyStyle, contrastWithWhite, readable, removeLogo, setLook, uploadLogo } from './clubLook'
 
 const res = (status: number) => ({ ok: status >= 200 && status < 300, status }) as Response
 
@@ -10,13 +10,6 @@ describe('club colour rules', () => {
     expect(readable('#0e5c63')).toBe(true)
     expect(readable('#ffcc00')).toBe(false)
     expect(readable('#0E5C63')).toBe(false)
-  })
-
-  it('derives a darker and a light shade', () => {
-    const colours = palette('#0e5c63')
-    expect(colours.club).toBe('#0e5c63')
-    expect(contrastWithWhite(colours.clubDark)).toBeGreaterThan(contrastWithWhite('#0e5c63'))
-    expect(contrastWithWhite(colours.clubSoft)).toBeLessThan(1.3)
   })
 
   it('derives accent palette with auto text colour', () => {
