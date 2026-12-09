@@ -614,3 +614,15 @@ persistence. Asked whether to accept M1 as done, the owner chose "Yes, accept M1
 | # | Topic | Recorded decision |
 | --- | --- | --- |
 | 107 | M1 accepted | The hosted synthetic MVP (M1) is accepted by the owner as of 2026-12-09, on the owner's report. The host figures (memory, swap, disk, monthly invoice: walkthrough F3 and F4) and the optional backup check (F5) were not given and remain open in [#27](https://github.com/dkoller/OpenClub/issues/27). M1 never authorizes real member data: the M2 gates ([#12](https://github.com/dkoller/OpenClub/issues/12) privacy notice details and the processing agreement, [#180](https://github.com/dkoller/OpenClub/issues/180) recovery drill, [#27](https://github.com/dkoller/OpenClub/issues/27) production backups) stay open. |
+
+## Addendum 58 — hosting cost and pilot feedback (2026-12-09)
+
+After accepting M1 (addendum 57), the owner gave the figures and feedback below. The monthly cost of CHF 20 is above the
+"up to €10/month" of [ADR-0007](0007-owner-decisions-2026-11-17.md) decision 1b, which says anything above needs a new
+decision; asked how to record it, the owner chose "Raise the cap to CHF 20".
+
+| # | Topic | Recorded decision |
+| --- | --- | --- |
+| 108 | Demo hosting cost | The monthly cost of the hosted synthetic demo is **CHF 20** (walkthrough F4, as reported by the owner; the split between plan, domain and VAT was not given). The approved cap for the synthetic demo is raised from €10 to **CHF 20 per month**; anything above needs a new decision. This replaces decision 1b of ADR-0007 for the demo only. Production hosting cost (M2) is not decided. |
+| 109 | Pilot feedback | The owner's feedback on the walkthrough: "It was great". No rough edges were reported, so no fix work follows from it. |
+| 110 | Privacy notice details | The club name, address and data-protection contact (#12), and the retention of actual-attendance records, were answered "unknown, depends on the club". They stay open for M2 and are decided per club; the draft keeps its placeholders. |
