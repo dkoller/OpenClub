@@ -1,6 +1,7 @@
 /*
  * OpenClub look: phone first, one column, large touch targets. Club teal for actions and the current page, amber
  * only for things that need someone. Every state also carries text, never colour alone (WCAG 2.2 AA).
+ * Surfaces are separated by soft shadow, not by outlines; controls keep a 3:1 edge (--control, WCAG 1.4.11).
  */
 /* Atkinson Hyperlegible (Braille Institute, SIL Open Font License 1.1, see fonts/OFL.txt), served from the app itself:
  * no third-party font service sees the members' addresses. Latin subset covers DE, FR, IT and EN. */
@@ -21,9 +22,12 @@
 :root {
   --ink: #1b2420;
   --muted: #4f5b55;
-  --ground: #f4f6f3;
+  --ground: #f1f4f3;
   --card: #ffffff;
-  --line: #d5dbd7;
+  --line: #e2e7e4;
+  --lift: 0 1px 2px rgb(16 40 34 / 0.06), 0 6px 18px rgb(16 40 34 / 0.07);
+  --radius: 16px;
+  --radius-control: 12px;
   --control: #7d8a83;
   --club: #0e5c63;
   --club-dark: #0a4449;
@@ -44,14 +48,14 @@
 }
 body { margin: 0; }
 h1, h2, h3, p { margin: 0; }
-h1 { font-size: 1.5rem; line-height: 1.2; }
-h2 { font-size: 1.125rem; }
+h1 { font-size: 1.75rem; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.01em; }
 h3 { font-size: 1.0625rem; }
 a { color: var(--club); }
 a:hover { color: var(--club-dark); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 button, input, select, textarea { font: inherit; color: inherit; }
-input, select, textarea { min-height: 44px; box-sizing: border-box; border: 1px solid var(--control); border-radius: 10px;
+input, select, textarea { min-height: 48px; box-sizing: border-box; border: 1px solid var(--control); border-radius: var(--radius-control);
   padding: 0 0.75rem; background: var(--card); max-width: 100%; }
 textarea { padding: 0.5rem 0.75rem; }
 label { display: inline-flex; flex-direction: column; gap: 0.25rem; margin: 0.25rem 0.5rem 0.25rem 0; }
@@ -70,13 +74,18 @@ caption { text-align: left; font-weight: 700; padding-bottom: 0.5rem; }
 .shift-rows li { margin: 0; border-top: 1px solid var(--line); }
 .shift-rows li:first-child { border-top: 0; }
 .shift-rows p { margin: 0 0 0.25rem; }
-button { min-height: 44px; min-width: 44px; box-sizing: border-box; border-radius: 10px; padding: 0 0.875rem;
-  border: 1px solid var(--control); background: var(--card); cursor: pointer; margin: 0.25rem 0.25rem 0.25rem 0; }
+button { min-height: 44px; min-width: 44px; box-sizing: border-box; border-radius: var(--radius-control); padding: 0 0.875rem;
+  border: 1px solid var(--control); background: var(--card); cursor: pointer; margin: 0.25rem 0.25rem 0.25rem 0;
+  transition: background-color 0.12s, box-shadow 0.12s, transform 0.12s; }
+button:not(:disabled):active, .btn:active { transform: translateY(1px); }
 button:disabled { cursor: default; opacity: 0.6; }
 /* One rule for emphasis: the action that completes a form is filled, every other button is outlined. */
-button[type='submit']:not(.quiet):not(.danger-quiet) { background: var(--club); border-color: var(--club); color: #fff; font-weight: 700; }
+button[type='submit']:not(.quiet):not(.danger-quiet) { background: var(--club); border-color: var(--club); color: #fff; font-weight: 700;
+  box-shadow: 0 1px 2px rgb(16 40 34 / 0.2); }
+button[type='submit']:not(.quiet):not(.danger-quiet):hover { background: var(--club-dark); border-color: var(--club-dark); }
 .search button[type='submit'] { background: var(--card); border-color: var(--control); color: var(--ink); font-weight: 400; }
-button[aria-pressed='true'] { background: var(--accent); border-color: var(--ink); color: var(--accent-text); font-weight: 700; }
+button[aria-pressed='true'] { background: var(--accent); border-color: var(--ink); color: var(--accent-text); font-weight: 700;
+  box-shadow: 0 1px 2px rgb(16 40 34 / 0.2); }
 ul { padding-left: 1.25rem; }
 li { margin: 0.25rem 0; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -86,22 +95,26 @@ li { margin: 0.25rem 0; }
 .stack { display: flex; flex-direction: column; gap: 0.75rem; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 44px;
-  box-sizing: border-box; padding: 0 0.875rem; border-radius: 10px; border: 1px solid var(--control);
-  background: var(--card); color: var(--ink); text-decoration: none; margin: 0; }
-.btn.primary { background: var(--club); border-color: var(--club); color: #fff; font-weight: 700; }
-.btn.on { background: var(--accent); border-color: var(--ink); color: var(--accent-text); font-weight: 700; }
+  box-sizing: border-box; padding: 0 0.875rem; border-radius: var(--radius-control); border: 1px solid var(--control);
+  background: var(--card); color: var(--ink); text-decoration: none; margin: 0;
+  transition: background-color 0.12s, box-shadow 0.12s, transform 0.12s; }
+.btn:hover { background: var(--club-soft); }
+.btn.primary { background: var(--club); border-color: var(--club); color: #fff; font-weight: 700; box-shadow: 0 1px 2px rgb(16 40 34 / 0.2); }
+.btn.primary:hover { background: var(--club-dark); border-color: var(--club-dark); }
+.btn.on { background: var(--accent); border-color: var(--ink); color: var(--accent-text); font-weight: 700; box-shadow: 0 1px 2px rgb(16 40 34 / 0.2); }
+.btn.on:hover { background: var(--accent-dark); }
 .btn.big { min-height: 52px; font-size: 1.125rem; }
 /* The club's style (1.50.0): the page carries data-heading="slab" and data-button="pill"; the classes are the same look for
  * the previews in Settings. Digits stay Inter (Club Digits), as everywhere. */
 :root[data-heading='slab'] :is(h1, h2, h3, .club), .is-slab { font-family: 'Club Digits', 'Zilla Slab', Georgia, serif; font-weight: 500; }
 :root[data-button='pill'] :is(button, .btn), .is-pill { border-radius: 999px; }
-.open { display: inline-block; background: var(--attention-soft); color: var(--attention); border-radius: 6px;
-  padding: 0 0.5rem; font-size: 0.875rem; font-weight: 700; }
+.open { display: inline-block; background: var(--attention-soft); color: var(--attention); border-radius: 999px;
+  padding: 0.0625rem 0.625rem; font-size: 0.875rem; font-weight: 700; }
 
 /* Shell */
 .top { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; background: var(--card);
-  border-bottom: 1px solid var(--line); box-shadow: inset 0 -4px 0 var(--accent); position: sticky; top: 0; z-index: 2; }
-.club { font-weight: 700; font-size: 1.125rem; flex-grow: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: 0 1px 0 var(--line), 0 4px 16px rgb(16 40 34 / 0.06); position: sticky; top: 0; z-index: 2; }
+.club { font-weight: 800; font-size: 1.1875rem; letter-spacing: -0.01em; flex-grow: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; color: var(--ink); text-decoration: none; }
 /* Answers given, under an event's title in a list (Start → next 7 days). */
 .answered { font-size: 0.875rem; color: var(--club-dark); }
@@ -109,7 +122,7 @@ li { margin: 0.25rem 0; }
 /* A button that reads like a link (e.g. "New announcement: …" at the top of Start). */
 button.link { background: none; border: 0; padding: 0; min-height: 44px; font: inherit; color: var(--club-dark);
   text-decoration: underline; text-align: left; cursor: pointer; }
-.news { background: var(--attention-soft); border-radius: 8px; padding: 0 0.875rem; margin: 0 0 1rem; }
+.news { background: var(--attention-soft); border-radius: var(--radius-control); padding: 0 0.875rem; margin: 0 0 1rem; }
 .news button.link { color: var(--ink); font-weight: 700; }
 /* The club's logo before its name in the header (1.48.0); decorative, the name says who it is. */
 .top .logo { height: 32px; width: auto; max-width: 96px; object-fit: contain; flex-shrink: 0; }
@@ -123,7 +136,8 @@ input[type='color'] { width: 56px; min-height: 44px; padding: 2px; }
 .tabs li { flex: 1; margin: 0; }
 .tabs a { display: flex; align-items: center; justify-content: center; min-height: 52px; text-decoration: none;
   color: var(--muted); font-size: 0.9375rem; text-align: center; }
-.tabs a[aria-current='page'] { color: var(--club); font-weight: 700; box-shadow: inset 0 3px 0 var(--accent), inset 0 4px 0 var(--ink); }
+.tabs a { transition: background-color 0.12s, color 0.12s; }
+.tabs a[aria-current='page'] { color: var(--club-dark); font-weight: 700; }
 .tabs svg { flex-shrink: 0; }
 .page { max-width: 44rem; margin: 0 auto; padding: 1rem 1rem 6rem; display: flex; flex-direction: column; gap: 1rem; }
 .page > section, .admin-main > section { display: flex; flex-direction: column; gap: 0.75rem; }
@@ -132,8 +146,11 @@ input[type='color'] { width: 56px; min-height: 44px; padding: 2px; }
 /* Phones: tabs at the bottom, in thumb reach. */
 @media (max-width: 899px) {
   .signed-in .tabs { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card);
-    border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 2; }
-  .tabs a[aria-current='page'] { box-shadow: inset 0 3px 0 var(--accent), inset 0 4px 0 var(--ink); }
+    box-shadow: 0 -1px 0 var(--line), 0 -6px 20px rgb(16 40 34 / 0.07); padding-bottom: env(safe-area-inset-bottom); z-index: 2; }
+  /* The current tab: its icon sits in a soft club-coloured pill, and its label is bold. */
+  .tabs a svg { width: 3.5rem; height: 2rem; padding: 0.25rem 1rem; box-sizing: border-box; border-radius: 999px;
+    transition: background-color 0.12s; }
+  .tabs a[aria-current='page'] svg { background: var(--club-soft); }
   /* Five tabs (coaches and administrators) must fit a 360 px phone: «Verwaltung» in bold is the longest label. */
   .tabs ul { padding: 0.25rem 0; }
   .tabs a { font-size: clamp(0.8125rem, 3.6vw, 0.9375rem); padding: 0 1px; flex-direction: column; gap: 2px;
@@ -151,32 +168,35 @@ input[type='color'] { width: 56px; min-height: 44px; padding: 2px; }
   .signed-in { display: grid; grid-template-columns: 14rem 1fr; grid-template-rows: auto 1fr; }
   .signed-in .top { grid-column: 1 / -1; }
   .signed-in .tabs ul { flex-direction: column; padding: 1rem 0.75rem; position: sticky; top: 4rem; }
-  .signed-in .tabs a { justify-content: flex-start; gap: 0.625rem; padding: 0 0.75rem; border-radius: 10px; color: var(--ink); }
-  .signed-in .tabs a[aria-current='page'] { background: var(--club-soft); color: var(--club); box-shadow: inset 4px 0 0 var(--accent), inset 5px 0 0 var(--ink); }
+  .signed-in .tabs a { justify-content: flex-start; gap: 0.625rem; padding: 0 0.75rem; border-radius: var(--radius-control); color: var(--ink); }
+  .signed-in .tabs a:hover { background: rgb(16 40 34 / 0.05); }
+  .signed-in .tabs a[aria-current='page'] { background: var(--club-soft); color: var(--club-dark); }
   .page { padding-bottom: 3rem; max-width: 60rem; margin: 0; }
 }
 
 /* Cards and events */
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
-.list-card h2 { padding: 0.75rem 0.875rem 0.25rem; }
-.event-card { padding: 0.875rem; display: flex; flex-direction: column; gap: 0.75rem; }
+.card { background: var(--card); border-radius: var(--radius); box-shadow: var(--lift); }
+.list-card h2 { padding: 0.875rem 1rem 0.25rem; }
+.event-card { padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
 .event-link, .row { display: flex; gap: 0.75rem; align-items: center; color: inherit; text-decoration: none; }
-.row { padding: 0.625rem 0.875rem; min-height: 44px; border-top: 1px solid #e6eae7; }
+.row { padding: 0.625rem 1rem; min-height: 44px; border-top: 1px solid var(--line); transition: background-color 0.12s; }
+a.row:hover { background: var(--club-soft); }
 .rows { list-style: none; margin: 0; padding: 0; }
 .rows li { margin: 0; }
 .event-text { display: flex; flex-direction: column; gap: 0.125rem; flex-grow: 1; min-width: 0; }
-.event-text b { font-size: 1.0625rem; }
+.event-text b { font-size: 1.0625rem; line-height: 1.25; }
 .tags { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
-.date { width: 3.25rem; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
-.date span { font-size: 0.875rem; color: var(--muted); }
-.date b { font-size: 1.25rem; }
+.date { width: 3.5rem; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.1;
+  padding: 0.5rem 0; border-radius: var(--radius-control); background: var(--club-soft); align-self: flex-start; }
+.date span { font-size: 0.75rem; color: var(--club-dark); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
+.date b { font-size: 1.1875rem; margin-top: 0.125rem; }
 .day { font-size: 1rem; color: var(--muted); margin-top: 0.5rem; }
 .answer { display: flex; flex-direction: column; gap: 0.375rem; }
-.answer-label { font-weight: 700; }
+.answer-label { font-weight: 700; color: var(--muted); font-size: 0.9375rem; }
 .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.375rem; }
-.seg button { margin: 0; padding: 0 0.25rem; }
+.seg button { margin: 0; padding: 0 0.25rem; min-height: 48px; font-weight: 600; }
 .chips { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.chip, .chips button { border-radius: 22px; margin: 0; }
+.chip, .chips button { border-radius: 999px; margin: 0; }
 .notes { white-space: pre-line; }
 .notice { color: #8e2a1e; font-weight: 700; }
 .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
@@ -187,7 +207,9 @@ input[type='color'] { width: 56px; min-height: 44px; padding: 2px; }
 .admin-nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.375rem; }
 .admin-nav li { margin: 0; }
 .admin-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.75rem; border-radius: 22px;
-  border: 1px solid var(--control); text-decoration: none; color: var(--ink); background: var(--card); }
+  border: 1px solid var(--control); text-decoration: none; color: var(--ink); background: var(--card);
+  transition: background-color 0.12s; }
+.admin-nav a:hover { background: var(--club-soft); }
 .admin-nav a[aria-current='page'] { background: var(--club); border-color: var(--club); color: #fff; font-weight: 700; }
 .admin-main { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 /* A name with two small numbers fits a phone as a plain table (Administration → Fees → helper duty). */
@@ -195,7 +217,7 @@ table.counts { width: 100%; }
 table.counts caption { text-align: left; font-weight: 700; margin-bottom: 0.25rem; }
 table.counts th[scope='row'] { font-weight: 400; }
 table.counts td, table.counts thead th + th { text-align: right; font-variant-numeric: tabular-nums; }
-table.counts tbody tr { border-top: 1px solid #e6eae7; }
+table.counts tbody tr { border-top: 1px solid var(--line); }
 /* Wide tables become one card per row on phones: the column name is repeated as a label, nothing scrolls sideways. */
 table { border-collapse: collapse; }
 th, td { text-align: left; padding: 0.375rem 0.5rem; vertical-align: top; }
@@ -203,7 +225,7 @@ th, td { text-align: left; padding: 0.375rem 0.5rem; vertical-align: top; }
   table.cards, table.cards tbody, table.cards tfoot, table.cards tr, table.cards th, table.cards td { display: block; }
   table.cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   table.cards caption { display: block; text-align: left; font-weight: 700; margin-bottom: 0.5rem; }
-  table.cards tr { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 0.5rem 0.75rem;
+  table.cards tr { background: var(--card); box-shadow: var(--lift); border-radius: var(--radius); padding: 0.5rem 0.75rem;
     margin-bottom: 0.5rem; }
   table.cards th[scope='row'] { font-size: 1.0625rem; padding: 0.25rem 0; }
   table.cards td { padding: 0.125rem 0; }
@@ -213,7 +235,8 @@ th, td { text-align: left; padding: 0.375rem 0.5rem; vertical-align: top; }
   /* Laptop: administration areas as tabs above the content, so the page keeps its width next to the main menu. */
   .admin-nav ul { gap: 0 0.25rem; border-bottom: 1px solid var(--line); }
   .admin-nav a { border: 0; border-radius: 0; background: transparent; border-bottom: 3px solid transparent; padding: 0 0.75rem; }
-  .admin-nav a[aria-current='page'] { background: transparent; color: var(--club); border-bottom-color: var(--club); }
+  .admin-nav a:hover { background: var(--club-soft); }
+  .admin-nav a[aria-current='page'] { background: transparent; color: var(--club-dark); border-bottom-color: var(--club); }
   .admin-main { max-width: 60rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
@@ -235,7 +258,7 @@ th, td { text-align: left; padding: 0.375rem 0.5rem; vertical-align: top; }
 .team-list .rows li:first-child .row { border-top: 0; }
 .team-row { min-height: 3.5rem; padding-top: 0.75rem; padding-bottom: 0.75rem; }
 .team-row .event-text > span, .team-events .event-text > span { overflow-wrap: anywhere; }
-.team-events > li + li { border-top: 1px solid #e6eae7; }
+.team-events > li + li { border-top: 1px solid var(--line); }
 .team-events > li > .row { border-top: 0; }
 .team-add h2 { margin-bottom: 0.25rem; }
 .team-create { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 0.5rem; }
