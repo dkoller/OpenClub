@@ -51,7 +51,7 @@ h1, h2, h3, p { margin: 0; }
 h1 { font-size: 1.75rem; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; }
 h2 { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.01em; }
 h3 { font-size: 1.0625rem; }
-a { color: var(--club); }
+a { color: var(--club); text-underline-offset: 0.2em; }
 a:hover { color: var(--club-dark); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -70,6 +70,9 @@ dl > div { display: contents; }
 dt { color: var(--muted); }
 dd { margin: 0; }
 caption { text-align: left; font-weight: 700; padding-bottom: 0.5rem; }
+/* Groups of choices: a quiet rounded frame instead of the browser's grooved box. */
+fieldset { border: 1px solid var(--line); border-radius: var(--radius-control); padding: 0.5rem 0.875rem; margin: 0; }
+legend { font-weight: 700; padding: 0 0.375rem; }
 .shift-rows { list-style: none; padding: 0; }
 .shift-rows li { margin: 0; border-top: 1px solid var(--line); }
 .shift-rows li:first-child { border-top: 0; }
@@ -79,6 +82,7 @@ button { min-height: 44px; min-width: 44px; box-sizing: border-box; border-radiu
   transition: background-color 0.12s, box-shadow 0.12s, transform 0.12s; }
 button:not(:disabled):active, .btn:active { transform: translateY(1px); }
 button:disabled { cursor: default; opacity: 0.6; }
+input:focus, select:focus, textarea:focus { border-color: var(--club); }
 /* One rule for emphasis: the action that completes a form is filled, every other button is outlined. */
 button[type='submit']:not(.quiet):not(.danger-quiet) { background: var(--club); border-color: var(--club); color: #fff; font-weight: 700;
   box-shadow: 0 1px 2px rgb(16 40 34 / 0.2); }
@@ -230,7 +234,9 @@ table.counts td, table.counts thead th + th { text-align: right; font-variant-nu
 table.counts tbody tr { border-top: 1px solid var(--line); }
 /* Wide tables become one card per row on phones: the column name is repeated as a label, nothing scrolls sideways. */
 table { border-collapse: collapse; }
-th, td { text-align: left; padding: 0.375rem 0.5rem; vertical-align: top; }
+th, td { text-align: left; padding: 0.5rem; vertical-align: top; }
+thead th { color: var(--muted); font-size: 0.875rem; font-weight: 700; border-bottom: 1px solid var(--line); }
+tbody tr + tr { border-top: 1px solid var(--line); }
 @media (max-width: 599px) {
   table.cards, table.cards tbody, table.cards tfoot, table.cards tr, table.cards th, table.cards td { display: block; }
   table.cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -284,6 +290,7 @@ th, td { text-align: left; padding: 0.375rem 0.5rem; vertical-align: top; }
 .member-rows { list-style: none; padding: 0; }
 .member-rows li { margin: 0; border-top: 1px solid var(--line); }
 .member-rows li:first-child { border-top: 0; }
+.row-toggle:hover { background: var(--club-soft); }
 .row-toggle { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between;
   border: 0; background: none; padding: 0; text-align: left; font: inherit; font-weight: 600; color: inherit; }
 .row-toggle::after { content: '›'; color: var(--muted); transition: transform 0.15s; }
@@ -352,7 +359,7 @@ ul.plain { list-style: none; padding: 0; margin: 0; }
 .period-open { font-size: 1.125rem; font-weight: 700; }
 /* The accent may be any colour, also a pale one: marks drawn in it carry a thin ink edge (WCAG 1.4.11). */
 /* Share paid: decorative, the sentence below says the numbers. */
-.bar { height: 8px; border-radius: 4px; background: var(--club-soft); overflow: hidden; }
+.bar { height: 10px; border-radius: 5px; background: var(--club-soft); overflow: hidden; }
 .bar span { display: block; height: 100%; background: var(--accent); box-shadow: inset 0 0 0 1px var(--ink); }
 .open-note { background: var(--attention-soft); color: var(--attention); border-radius: 8px; padding: 0.5rem 0.75rem; margin: 0; }
 dl.summary { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0; }
@@ -402,6 +409,11 @@ input[type='file']::file-selector-button { min-height: 44px; padding: 0 1rem; ma
 }
 .field.stack { gap: 0.25rem; align-items: flex-start; }
 
+/* Signed out: the welcome is one card with the way in. */
+.hero { padding: 1.5rem 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
+.hero h1 { font-size: 2rem; }
+.hero .btn { align-self: stretch; }
+
 /* Fields and halls: the week plan. One card per day; today is marked by a bar and aria-current, not by colour alone. */
 .week-nav { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .week-nav h2 { margin: 0; font-size: 1.125rem; flex-grow: 1; text-align: center; }
@@ -415,8 +427,8 @@ input[type='file']::file-selector-button { min-height: 44px; padding: 0 1rem; ma
 .week-plan > li.free h3, .week-plan > li.free > p { padding-bottom: 0; }
 .week-plan > li.free h3 { flex: none; min-width: 6.75rem; }
 .week-plan > li.past h3 { color: var(--muted); font-weight: 600; }
-.week-plan .today { box-shadow: inset 1px 0 0 var(--ink), inset 4px 0 0 var(--accent), inset 5px 0 0 var(--ink); }
-.week-plan .today h3::after { content: ' ●'; color: var(--accent); -webkit-text-stroke: 1px var(--ink); }
+.week-plan .today { box-shadow: var(--lift), inset 4px 0 0 var(--club); }
+.week-plan .today h3::after { content: ' ●'; color: var(--club); }
 .booking { align-items: baseline; }
 .booking > b { flex: none; min-width: 6.75rem; font-variant-numeric: tabular-nums; }
 .venue-name { font-weight: 700; }
