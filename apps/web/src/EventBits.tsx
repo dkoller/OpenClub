@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Language } from './language'
-import { answerable, type AttendanceResponse, type MyEvent } from './events'
+import { answerable, type AttendanceResponse, type EventKind, type MyEvent } from './events'
 import type { Notice } from './useMyEvents'
 
 /** Shown when the server answers 404: the event, ride, shift or team was deleted meanwhile (api.ts refusal). */
@@ -31,12 +31,15 @@ export function shortWhen(instant: string, language: Language): string {
   return `${day} ${dm}, ${time}`
 }
 
-export function DateBlock({ instant, language }: { instant: string; language: Language }) {
+/** The date tile. Matches and other events are told apart from trainings by a filled tile and a word under the date. */
+export function DateBlock({ instant, language, kind }: { instant: string; language: Language; kind?: EventKind }) {
   const date = new Date(instant)
   const locale = { de: 'de-CH', en: 'en-GB', fr: 'fr-CH', it: 'it-CH' }[language]
-  return <span className="date" aria-hidden="true">
+  const named = kind && kind !== 'TRAINING' ? kind : null
+  return <span className={named ? 'date date-' + named.toLowerCase() : 'date'} aria-hidden="true">
     <span>{new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(date).replace('.', '')}</span>
     <b>{String(date.getDate()).padStart(2, '0')}.{String(date.getMonth() + 1).padStart(2, '0')}.</b>
+    {named && <small>{eventWords[language][named]}</small>}
   </span>
 }
 

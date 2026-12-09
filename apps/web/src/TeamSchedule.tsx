@@ -191,7 +191,7 @@ export function TeamSchedule({ teamId, teamName, memberCount, language, csrfToke
       {state === 'ready' && events && events.length > 0 && <ul className="rows card team-events">{events.map(item => <li key={item.id}>
         {/* Edit, cancel and delete are on the event's own page, so the list stays a list (design rule, 2026-11-26). */}
         <a className="row" href={routeHash({ page: 'team-event', teamId, eventId: item.id })}>
-          <DateBlock instant={item.startsAt} language={language} />
+          <DateBlock instant={item.startsAt} language={language} kind={item.kind} />
           <span className="event-text"><b>{item.title}</b>
             <span className="muted">{item.title !== t[item.kind] ? t[item.kind] + ' · ' : ''}{formatWhen(item, language, false)}{item.location && <> · {item.location}</>}{item.venueName && <> · {item.venueName}</>}</span>
             {item.cancelled ? <span><span className="open">{t.cancelled}</span></span>

@@ -78,7 +78,7 @@ export function Announcements({ language, csrfToken, onItems }:
       <h2 id="announcements" tabIndex={-1}>{t.title}</h2>
       {state === 'loading' && <p role="status">…</p>}
       {state === 'error' && <p role="alert">{t.error}</p>}
-      {state === 'ready' && items?.length === 0 && <p>{t.empty}</p>}
+      {state === 'ready' && items?.length === 0 && <p className="empty card">{t.empty}</p>}
       {state === 'ready' && items && items.length > 0 && <ul className="news">{items.map(item => <li key={item.id} className="card pad">
         {editing?.id === item.id ? <form onSubmit={event => {
           event.preventDefault()

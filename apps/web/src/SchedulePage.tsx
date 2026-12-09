@@ -2,16 +2,25 @@ import { useState } from 'react'
 import type { Language } from './language'
 import { AnswerButtons, DateBlock, NoticeLine, eventWords, fill, shortWhen } from './EventBits'
 import { answerable, answerOpenEvents, formatWhen } from './events'
-import { byDay, forPerson, openTrainings, people } from './schedule'
+import { byWeek, forPerson, mondayOf, openTrainings, people } from './schedule'
 import { routeHash } from './routes'
 import { useMyEvents } from './useMyEvents'
 
 const words = {
-  de: { open: '{name} · {team}: {count} Trainings ohne Antwort', allYes: 'Bei allen Ja', allYesDone: '{count} Trainings mit Ja beantwortet.', allYesHint: 'Bereits beantwortete Trainings und Abwesenheiten bleiben, wie sie sind.', venues: 'Belegung der Plätze und Hallen', called: 'Aufgeboten', title: 'Termine', who: 'Für wen', everyone: 'Alle', empty: 'Keine Termine in den nächsten acht Wochen.', emptyFor: 'Für {name} keine Termine in den nächsten acht Wochen.', more: 'Weitere Termine folgen später.' },
-  en: { open: '{name} · {team}: {count} trainings without an answer', allYes: 'Yes to all', allYesDone: 'Answered Yes to {count} trainings.', allYesHint: 'Trainings already answered and absences stay as they are.', venues: 'When fields and halls are booked', called: 'Called up', title: 'Schedule', who: 'For whom', everyone: 'Everyone', empty: 'No events in the next eight weeks.', emptyFor: 'No events for {name} in the next eight weeks.', more: 'More events follow later.' },
-  fr: { open: '{name} · {team} : {count} entraînements sans réponse', allYes: 'Oui à tous', allYesDone: 'Oui répondu à {count} entraînements.', allYesHint: 'Les entraînements déjà répondus et les absences restent inchangés.', venues: 'Occupation des terrains et salles', called: 'Convoqué', title: 'Agenda', who: 'Pour qui', everyone: 'Tous', empty: 'Aucun événement dans les huit prochaines semaines.', emptyFor: 'Aucun événement pour {name} dans les huit prochaines semaines.', more: 'D’autres événements suivent plus tard.' },
-  it: { open: '{name} · {team}: {count} allenamenti senza risposta', allYes: 'Sì a tutti', allYesDone: 'Risposto sì a {count} allenamenti.', allYesHint: 'Gli allenamenti già risposti e le assenze restano invariati.', venues: 'Occupazione di campi e palestre', called: 'Convocato', title: 'Calendario', who: 'Per chi', everyone: 'Tutti', empty: 'Nessun evento nelle prossime otto settimane.', emptyFor: 'Nessun evento per {name} nelle prossime otto settimane.', more: 'Altri eventi seguiranno.' },
+  de: { open: '{name} · {team}: {count} Trainings ohne Antwort', allYes: 'Bei allen Ja', allYesDone: '{count} Trainings mit Ja beantwortet.', allYesHint: 'Bereits beantwortete Trainings und Abwesenheiten bleiben, wie sie sind.', venues: 'Belegung der Plätze und Hallen', called: 'Aufgeboten', title: 'Termine', who: 'Für wen', everyone: 'Alle', empty: 'Keine Termine in den nächsten acht Wochen.', emptyFor: 'Für {name} keine Termine in den nächsten acht Wochen.', more: 'Weitere Termine folgen später.', thisWeek: 'Diese Woche', nextWeek: 'Nächste Woche', weekOf: 'Woche ab {date}' },
+  en: { open: '{name} · {team}: {count} trainings without an answer', allYes: 'Yes to all', allYesDone: 'Answered Yes to {count} trainings.', allYesHint: 'Trainings already answered and absences stay as they are.', venues: 'When fields and halls are booked', called: 'Called up', title: 'Schedule', who: 'For whom', everyone: 'Everyone', empty: 'No events in the next eight weeks.', emptyFor: 'No events for {name} in the next eight weeks.', more: 'More events follow later.', thisWeek: 'This week', nextWeek: 'Next week', weekOf: 'Week of {date}' },
+  fr: { open: '{name} · {team} : {count} entraînements sans réponse', allYes: 'Oui à tous', allYesDone: 'Oui répondu à {count} entraînements.', allYesHint: 'Les entraînements déjà répondus et les absences restent inchangés.', venues: 'Occupation des terrains et salles', called: 'Convoqué', title: 'Agenda', who: 'Pour qui', everyone: 'Tous', empty: 'Aucun événement dans les huit prochaines semaines.', emptyFor: 'Aucun événement pour {name} dans les huit prochaines semaines.', more: 'D’autres événements suivent plus tard.', thisWeek: 'Cette semaine', nextWeek: 'Semaine prochaine', weekOf: 'Semaine du {date}' },
+  it: { open: '{name} · {team}: {count} allenamenti senza risposta', allYes: 'Sì a tutti', allYesDone: 'Risposto sì a {count} allenamenti.', allYesHint: 'Gli allenamenti già risposti e le assenze restano invariati.', venues: 'Occupazione di campi e palestre', called: 'Convocato', title: 'Calendario', who: 'Per chi', everyone: 'Tutti', empty: 'Nessun evento nelle prossime otto settimane.', emptyFor: 'Nessun evento per {name} nelle prossime otto settimane.', more: 'Altri eventi seguiranno.', thisWeek: 'Questa settimana', nextWeek: 'Settimana prossima', weekOf: 'Settimana dal {date}' },
 } satisfies Record<Language, Record<string, string>>
+
+/** The heading of a week: "This week", "Next week", then "Week of 21.12." (Swiss date). */
+function weekTitle(monday: string, t: { thisWeek: string; nextWeek: string; weekOf: string }): string {
+  const days = Math.round((Date.parse(monday) - Date.parse(mondayOf(new Date().toISOString()))) / 86400000)
+  if (days === 0) return t.thisWeek
+  if (days === 7) return t.nextWeek
+  const [, month, day] = monday.split('-')
+  return fill(t.weekOf, { date: `${day}.${month}.` })
+}
 
 /** The next eight weeks by day, filtered by family member, with answers in place. */
 export function SchedulePage({ language, csrfToken, self }: { language: Language; csrfToken: string; self: string | null }) {
@@ -56,13 +65,14 @@ export function SchedulePage({ language, csrfToken, self }: { language: Language
       <p className="muted small">{t.allYesHint}</p>
     </section>}
     {filled && <p role={filled.ok ? 'status' : 'alert'}>{filled.text}</p>}
-    {state === 'ready' && shown.length === 0 && <p className="muted">{chosen ? fill(t.emptyFor, { name: chosen.firstName }) : t.empty}</p>}
-    {/* One list: each card's date block already names the day, so there are no day headings. */}
-    {shown.length > 0 && <div className="stack">
-      {byDay(shown).flatMap(group => group.events).map(event => {
+    {state === 'ready' && shown.length === 0 && <p className="empty card">{chosen ? fill(t.emptyFor, { name: chosen.firstName }) : t.empty}</p>}
+    {/* One list per week: each card's date block already names the day, so the headings are weeks only. */}
+    {byWeek(shown).map(week => <section key={week.monday} className="week stack" aria-labelledby={'week-' + week.monday}>
+      <h2 id={'week-' + week.monday} className="week-head">{weekTitle(week.monday, t)}</h2>
+      {week.events.map(event => {
         return <article key={event.id} className="card event-card" aria-label={event.title}>
           <a className="event-link" href={routeHash({ page: 'event', eventId: event.id })}>
-            <DateBlock instant={event.startsAt} language={language} />
+            <DateBlock instant={event.startsAt} language={language} kind={event.kind} />
             <span className="event-text">
               <span className="tags"><span className="muted small">{event.title !== t[event.kind] ? t[event.kind] + ' · ' : ''}{event.teamName}</span>
                 {event.cancelled && <span className="open">{t.cancelled}</span>}
@@ -76,7 +86,7 @@ export function SchedulePage({ language, csrfToken, self }: { language: Language
             language={language} busy={busy} compact onAnswer={(e, id, current, next) => { void respond(e, id, current, next) }} />)}
         </article>
       })}
-    </div>}
+    </section>)}
     {truncated && <p className="muted">{t.more}</p>}
     <p><a href={routeHash({ page: 'venues' })}>{t.venues}</a></p>
     <NoticeLine notice={notice} language={language} />

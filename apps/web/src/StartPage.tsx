@@ -79,10 +79,10 @@ export function StartPage({ language, csrfToken, self }: { language: Language; c
       <h2 id="todo">{t.todo}{todo.length > 0 && <> <span className="open">{todo.length}</span></>}</h2>
       {state === 'loading' && <p role="status">{t.loading}</p>}
       {state === 'error' && <p role="alert">{t.error}</p>}
-      {state === 'ready' && todo.length === 0 && <p className="muted">{t.none}</p>}
+      {state === 'ready' && todo.length === 0 && <p className="empty card done">{t.none}</p>}
       {(showAll ? todo : todo.slice(0, FIRST)).map(({ event, person }) => <article key={event.id + person.id} className="card event-card" aria-label={`${person.firstName}: ${event.title}`}>
         <a className="event-link" href={routeHash({ page: 'event', eventId: event.id })}>
-          <DateBlock instant={event.startsAt} language={language} />
+          <DateBlock instant={event.startsAt} language={language} kind={event.kind} />
           <span className="event-text"><b>{event.title}</b>
             <span className="muted">{formatTime(event.startsAt)}{event.location ? ' · ' + event.location : ''} · {event.teamName}</span></span>
         </a>
@@ -107,9 +107,9 @@ export function StartPage({ language, csrfToken, self }: { language: Language; c
     </section>}
     {state === 'ready' && <section aria-labelledby="week" className="card list-card">
       <h2 id="week">{t.week}</h2>
-      {week.length === 0 ? <p className="muted pad">{t.weekEmpty}</p> : <ul className="rows">{week.map(event => <li key={event.id}>
+      {week.length === 0 ? <p className="empty">{t.weekEmpty}</p> : <ul className="rows">{week.map(event => <li key={event.id}>
         <a href={routeHash({ page: 'event', eventId: event.id })} className="row">
-          <DateBlock instant={event.startsAt} language={language} />
+          <DateBlock instant={event.startsAt} language={language} kind={event.kind} />
           <span className="event-text"><b>{event.title}</b>
             <span className="muted">{formatTime(event.startsAt)}{event.location ? ' · ' + event.location : ''} · {event.teamName}</span>
             {/* The answers under the title, not squeezed into a narrow column beside it (design critique 2026-12-05). */}
