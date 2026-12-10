@@ -75,6 +75,7 @@ export function StartPage({ language, csrfToken, self }: { language: Language; c
       <button type="button" className="link" onClick={showAnnouncements}>
         {fill(recent.length === 1 ? t.newOne : t.newMany, { title: recent[0].title, n: recent.length })}
       </button></p>}
+    <div className="columns">
     {state !== 'denied' && <section aria-labelledby="todo" className="stack">
       <h2 id="todo">{t.todo}{todo.length > 0 && <> <span className="open">{todo.length}</span></>}</h2>
       {state === 'loading' && <p role="status">{t.loading}</p>}
@@ -105,6 +106,7 @@ export function StartPage({ language, csrfToken, self }: { language: Language; c
       </article>)}
       {rideNotice && <p role={rideNotice.ok ? 'status' : 'alert'} className={rideNotice.ok ? undefined : 'notice'}>{rideNotice.text}</p>}
     </section>}
+    <div className="stack">
     {state === 'ready' && <section aria-labelledby="week" className="card list-card">
       <h2 id="week">{t.week}</h2>
       {week.length === 0 ? <p className="empty">{t.weekEmpty}</p> : <ul className="rows">{week.map(event => <li key={event.id}>
@@ -121,5 +123,7 @@ export function StartPage({ language, csrfToken, self }: { language: Language; c
     </section>}
     <Announcements language={language} csrfToken={csrfToken}
       onItems={items => setRecent(items.filter(item => Date.now() - Date.parse(item.createdAt) < 7 * 24 * 3600 * 1000))} />
+    </div>
+    </div>
   </>
 }
