@@ -248,7 +248,10 @@ a.row:hover { background: var(--club-soft); }
 .notes { white-space: pre-line; }
 .notice { color: var(--notice); font-weight: 700; }
 .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.todo { display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+/* "Yes to all": one line per person, the text left and its button right. */
+.todo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem; align-items: center; }
+.todo + .todo { border-top: 1px solid var(--line); padding-top: 0.75rem; }
+.todo .btn { white-space: nowrap; }
 
 /* Administration: its own sidebar of sections; on phones a wrapping row above the content. */
 .admin { display: flex; flex-direction: column; gap: 1rem; }
@@ -476,3 +479,24 @@ input[type='file']::file-selector-button { min-height: 44px; padding: 0 1rem; ma
 
 /* A newer version was deployed (network.ts): one line under the header with the reload button. */
 .update-banner { margin: 0; padding: 0.5rem 1rem; background: var(--club-soft); border-bottom: 1px solid var(--line); display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+
+/* Answer rows: on wider screens the question sits beside its three buttons, so a family's answers take one line each. */
+@media (min-width: 600px) {
+  .answer:not(.answered) { display: grid; grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr); align-items: center; gap: 0 0.75rem; }
+  .answer > :not(.answer-label):not(.seg) { grid-column: 1 / -1; }
+}
+@media (max-width: 599px) { .event-card { gap: 0.5rem; } }
+
+/* Laptops: Start in two columns (what to answer, then the week and announcements) and the schedule's weeks in a grid. */
+.columns { display: flex; flex-direction: column; gap: 1rem; }
+@media (min-width: 1100px) {
+  .page:has(.columns, .week) { max-width: 74rem; }
+  .columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.5rem; align-items: start; }
+  .page > .week { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .week > .week-head { grid-column: 1 / -1; }
+}
+
+/* A club logo is made for a light page: in dark it sits on a light plate so it never disappears. */
+@media (prefers-color-scheme: dark) {
+  .top .logo, .logo-preview { background: #fff; border-radius: 8px; padding: 3px; box-sizing: content-box; }
+}
