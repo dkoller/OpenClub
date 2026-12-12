@@ -302,6 +302,23 @@ only way back is that fresh start without `--restore`, with new secrets and no d
 names. Run `demo-compose.sh down -v`, delete `envDirectory`, update DNS and the settings file, and deploy again; the
 script refuses to reuse secrets generated for other names.
 
+## Running it from GitHub (optional)
+
+The workflow *Deploy to acceptance VPS* (`.github/workflows/deploy-acpt.yml`) reaches the server over SSH with the
+repository secrets `ACPT_VPS_HOST` and `ACPT_VPS_SSH_KEY` (user `ubuntu` with sudo). Every green push to `main`
+deploys. Under *Actions* → *Deploy to acceptance VPS* → *Run workflow* you can pick:
+
+- **deploy**: update to `main` (the same as a push).
+- **reset**: `demo-compose.sh down -v`, which **deletes all demo data and every Rauthy account**, then a fresh deploy.
+  The other generated secrets stay. The Rauthy administrator (`adminEmail`) gets the password from the repository
+  secret `DEMO_RAUTHY_ADMIN_PASSWORD` (14 to 128 letters, digits or simple symbols; no spaces, quotes, `$`, `\` or
+  `#`), because the log of this public repository must not show a generated one. Without that secret the run stops
+  before deleting anything.
+- **setup-club** with `account_id`: section 6 step 3, the demo data of section 7 and the colour and logo, in one run.
+  Sign in to the club once first and copy `accountId` from `/api/v1/auth/me`.
+
+After a reset: sign in to the club with the Rauthy administrator, copy `accountId`, run **setup-club**, reload.
+
 ## Troubleshooting
 
 - **DNS check fails:** the A records are missing or not yet propagated; `getent ahostsv4 club.example.ch` must show
