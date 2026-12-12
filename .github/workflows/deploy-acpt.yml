@@ -4,6 +4,16 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      action:
+        description: "deploy: update to main. reset: delete ALL demo data and Rauthy accounts, then deploy fresh. setup-club: create the club for account_id, add the demo data and the look."
+        type: choice
+        options: [deploy, reset, setup-club]
+        default: deploy
+      account_id:
+        description: "setup-club only: accountId from /api/v1/auth/me after signing in once (synthetic account)"
+        required: false
+        default: ""
 
 concurrency:
   group: deploy-acpt
@@ -57,9 +67,26 @@ jobs:
           host: ${{ secrets.ACPT_VPS_HOST }}
           username: ubuntu
           key: ${{ secrets.ACPT_VPS_SSH_KEY }}
+        env:
+          ACTION: ${{ inputs.action || 'deploy' }}
+          ACCOUNT_ID: ${{ inputs.account_id }}
+          NEW_RAUTHY_PASSWORD: ${{ inputs.action == 'reset' && secrets.DEMO_RAUTHY_ADMIN_PASSWORD || '' }}
           command_timeout: 25m
+          # A push always deploys. reset sets the Rauthy administrator password from a repository secret, because this
+          # public run's log cannot show a generated one.
+          envs: ACTION,ACCOUNT_ID,NEW_RAUTHY_PASSWORD
           script: |
             set -euo pipefail
+            case "$ACTION" in deploy|reset|setup-club) ;; *) echo "Unknown action $ACTION" >&2; exit 2 ;; esac
+            if [ "$ACTION" = reset ]; then
+              [ -n "$NEW_RAUTHY_PASSWORD" ] || { echo "Add the repository secret DEMO_RAUTHY_ADMIN_PASSWORD first. Nothing was deleted." >&2; exit 1; }
+              printf '%s' "$NEW_RAUTHY_PASSWORD" | grep -Eq '^[A-Za-z0-9!%&()*+,./:;<=>?@^_{|}~-]{14,128}$' ||
+                { echo "DEMO_RAUTHY_ADMIN_PASSWORD must be 14 to 128 letters, digits or simple symbols (no spaces, quotes, \$, \\ or #). Nothing was deleted." >&2; exit 1; }
+            fi
+            if [ "$ACTION" = setup-club ]; then
+              printf '%s' "$ACCOUNT_ID" | grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' ||
+                { echo "account_id must be the lowercase accountId from /api/v1/auth/me" >&2; exit 2; }
+            fi
 
             # Clone or pull
             if [ -d /opt/openclub ]; then
@@ -79,7 +106,28 @@ jobs:
             YAML
             fi
 
-            sudo bash dev/deployment/deploy-demo.sh --synthetic-only
+            if [ "$ACTION" = reset ]; then
+              env_dir="$(sudo python3 dev/deployment/demo-config.py get envDirectory)"
+              sudo bash dev/deployment/demo-compose.sh down -v
+              # Keep the other secrets; Rauthy starts empty, so fetch its new client secret and give it the known password.
+              printf '%s' "$NEW_RAUTHY_PASSWORD" | sudo python3 -c '
+            import sys
+            path, pw = sys.argv[1], sys.stdin.read()
+            lines = [l for l in open(path).read().splitlines()
+                     if not l.startswith(("RAUTHY_ADMIN_PASSWORD=", "OPENCLUB_OIDC_CLIENT_SECRET="))]
+            lines += ["RAUTHY_ADMIN_PASSWORD=" + pw, "OPENCLUB_OIDC_CLIENT_SECRET=pending-run-fetch-demo-client-secret-sh"]
+            open(path, "w").write("\n".join(lines) + "\n")
+            ' "$env_dir/.env"
+              echo "Demo data and Rauthy accounts deleted; deploying fresh."
+            fi
+
+            if [ "$ACTION" = setup-club ]; then
+              sudo bash dev/deployment/bootstrap-demo-club.sh --synthetic-only "$ACCOUNT_ID"
+              sudo bash dev/deployment/seed-demo-data.sh --synthetic-only
+              sudo bash dev/deployment/apply-demo-look.sh --synthetic-only
+            else
+              sudo bash dev/deployment/deploy-demo.sh --synthetic-only
+            fi
 
       # What is live after the run, readable on the run page: the commit and what the public endpoints answer.
       - name: Summarize what is live
