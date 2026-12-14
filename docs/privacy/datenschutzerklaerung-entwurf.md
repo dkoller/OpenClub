@@ -9,8 +9,8 @@
 
 ## Wer ist verantwortlich?
 
-[Vereinsname], [Adresse] ist für die Bearbeitung Ihrer Personendaten in OpenClub verantwortlich. Kontakt für
-Datenschutzfragen: [Name], [E-Mail-Adresse].
+Kloten-Dietlikon Jets, heja Sporthalle Stighag, Sportweg 1, 8302 Kloten, ist für die Bearbeitung Ihrer Personendaten in OpenClub verantwortlich. Kontakt für
+Datenschutzfragen: [Name], info@jets.ch.
 
 ## Welche Daten bearbeiten wir, und wozu?
 
@@ -111,7 +111,7 @@ Monaten gelöscht. Sicherungskopien werden nach 30 Tagen überschrieben.
 Sie können jederzeit Auskunft über Ihre Daten verlangen, eine Kopie in einem gängigen Format erhalten, falsche Daten
 berichtigen und Daten löschen lassen, soweit der Verein sie nicht noch braucht oder aufbewahren muss. Ihre E-Mail
 und Telefonnummer können Sie in OpenClub unter «Mein Profil» selbst ändern. Wir antworten innerhalb von 30 Tagen.
-Wenden Sie sich an [E-Mail-Adresse]. Sie können sich auch an den Eidgenössischen Datenschutz- und
+Wenden Sie sich an info@jets.ch. Sie können sich auch an den Eidgenössischen Datenschutz- und
 Öffentlichkeitsbeauftragten (EDÖB) wenden.
 
 ## Sicherheit
