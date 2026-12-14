@@ -6,8 +6,8 @@ advice. Placeholders are in square brackets.
 
 | Field | Content |
 | --- | --- |
-| Controller | Kloten-Dietlikon Jets, heja Sporthalle Stighag, Sportweg 1, 8302 Kloten; represented by [name of the owner], info@jets.ch |
-| Contact for data protection requests | [name], info@jets.ch |
+| Controller | Kloten-Dietlikon Jets, an association (Verein, Art. 60 ff. ZGB), heja Sporthalle Stighag, Sportweg 1, 8302 Kloten; represented by Daniel Koller, info@jets.ch |
+| Contact for data protection requests | Daniel Koller, info@jets.ch |
 | Processors | Infomaniak Network SA, Switzerland: server hosting (VPS) and, if configured, email sending. Data processing agreement: [date concluded] |
 | Disclosure abroad | None intended (hosting in Switzerland; verify the data-centre location in the Infomaniak contract) |
 | Software | OpenClub (open source, self-hosted), with Keycloak or Rauthy on the same server for sign-in |
