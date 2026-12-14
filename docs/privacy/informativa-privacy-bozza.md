@@ -7,8 +7,8 @@
 
 ## Chi è responsabile?
 
-[Nome del club], [indirizzo] è responsabile del trattamento dei vostri dati personali in OpenClub. Contatto per
-domande sulla protezione dei dati: [nome], [indirizzo e-mail].
+Kloten-Dietlikon Jets, heja Sporthalle Stighag, Sportweg 1, 8302 Kloten, è responsabile del trattamento dei vostri dati personali in OpenClub. Contatto per
+domande sulla protezione dei dati: [nome], info@jets.ch.
 
 ## Quali dati trattiamo e perché?
 
@@ -107,7 +107,7 @@ giorni.
 Potete chiedere in qualsiasi momento quali dati abbiamo su di voi, riceverne una copia in un formato comune, far
 correggere dati errati e far cancellare dati, nella misura in cui il club non ne abbia più bisogno o non debba
 conservarli. Potete modificare voi stessi email e telefono in OpenClub sotto «Il mio profilo». Rispondiamo entro 30
-giorni. Rivolgetevi a [indirizzo e-mail]. Potete anche rivolgervi all'Incaricato federale della protezione dei dati e
+giorni. Rivolgetevi a info@jets.ch. Potete anche rivolgervi all'Incaricato federale della protezione dei dati e
 della trasparenza (IFPDT).
 
 ## Sicurezza
