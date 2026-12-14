@@ -6,7 +6,7 @@ OpenClub uses a PR-size gate on every pull request (maximum **5,000** added + de
 
 | Changed paths | API tests + jOOQ | Web tests/build | Compose smoke |
 | --- | --- | --- | --- |
-| `docs/**`, `README.md`, `.gitignore`, agent instructions, PR template | Skip | Skip | Skip |
+| `docs/**`, `README.md`, `.gitignore`, agent instructions (`AGENTS.md`, `CLAUDE.md`, `.claude/**`), PR template | Skip | Skip | Skip |
 | `docs/contracts/**` (OpenAPI only) | Skip; OpenAPI validator runs | Skip | Skip |
 | `apps/api/**` | Run | Skip | Skip |
 | `apps/web/**` | Skip | Run | Skip |
@@ -22,7 +22,7 @@ The path classifier is duplicated in the build and smoke workflows to keep each 
 
 ## Browser authentication workflow scope
 
-The expensive `Keycloak browser authentication` workflow runs for application API changes, browser fixtures, Keycloak fixtures and changes to its workflow. API unit/integration **test-only** changes under `apps/api/src/test/**`, and API contributor instructions in `apps/api/AGENTS.md`, do not rerun Chromium or Keycloak: the API build/test workflow still runs PostgreSQL tests. A mixed PR that also changes runtime API code still triggers the browser check. The workflow remains manually dispatchable. This saves unnecessary free-tier Actions minutes without excluding production authentication, club authorization, migration, build or configuration changes. Treat changes to test-runner dependencies and auth browser fixtures conservatively: the API root and `dev/auth-e2e/**` still trigger it. If branch protection requires a check that GitHub leaves pending when path-skipped, adjust the branch-rule configuration or use a continuously reported classifier; do not bypass protection.
+The expensive `Keycloak browser authentication` workflow runs for application API changes, browser fixtures, Keycloak fixtures and changes to its workflow. API unit/integration **test-only** changes under `apps/api/src/test/**`, and API contributor instructions in `apps/api/AGENTS.md` and `apps/api/CLAUDE.md`, do not rerun Chromium or Keycloak: the API build/test workflow still runs PostgreSQL tests. A mixed PR that also changes runtime API code still triggers the browser check. The workflow remains manually dispatchable. This saves unnecessary free-tier Actions minutes without excluding production authentication, club authorization, migration, build or configuration changes. Treat changes to test-runner dependencies and auth browser fixtures conservatively: the API root and `dev/auth-e2e/**` still trigger it. If branch protection requires a check that GitHub leaves pending when path-skipped, adjust the branch-rule configuration or use a continuously reported classifier; do not bypass protection.
 
 ## Cancellation and caching
 
