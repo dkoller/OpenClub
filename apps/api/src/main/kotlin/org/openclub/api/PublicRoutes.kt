@@ -15,10 +15,10 @@ import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.members.PublicMemberNames
 
 /**
- * What needs no session: the member display names, the club's name and look, and the liveness and readiness probes.
- * Nothing here carries IDs, dates of birth or contact data.
+ * What needs no session: the member display names, the club's name and look, the liveness and readiness probes, and
+ * the build ID. Nothing here carries IDs, dates of birth or contact data.
  */
-internal fun Application.installPublicRoutes(database: DatabaseRuntime?) {
+internal fun Application.installPublicRoutes(database: DatabaseRuntime?, buildId: String = "") {
     routing {
         // Anonymous names are deliberately separate from authenticated member administration.
         get("/api/v1/public/members") {
@@ -57,6 +57,12 @@ internal fun Application.installPublicRoutes(database: DatabaseRuntime?) {
         get("/health") { call.respondText("""{"status":"ok"}""", ContentType.Application.Json) }
         // The web proxy keeps /api; Docker health checks use the direct route.
         get("/api/health") { call.respondText("""{"status":"ok"}""", ContentType.Application.Json) }
+        // The commit this API image was built from (OPENCLUB_BUILD_ID, set at image build), like the web's /version.json,
+        // so a deploy can prove the running API is the new one. Empty when the build did not pass one.
+        get("/api/version") {
+            call.response.headers.append(HttpHeaders.CacheControl, "no-store")
+            call.respondText(buildJsonObject { put("build", JsonPrimitive(buildId)) }.toString(), ContentType.Application.Json)
+        }
         // Database readiness, distinct from the process-only liveness probes.
         get("/api/ready") {
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")

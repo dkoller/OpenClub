@@ -133,18 +133,18 @@ jobs:
               sudo bash dev/deployment/deploy-demo.sh --synthetic-only
             fi
 
-      # The web build ID is the commit the server built (demo-compose.sh), and the server builds exactly this run's
-      # commit, so the live app must report it: anything else means the deploy did not update the app.
+      # The web's /version.json and the API's /api/version report the commit their images were built from
+      # (demo-compose.sh), and the server builds exactly this run's commit, so both must report it: anything else means
+      # the deploy did not update that part.
       - name: Check that the live app is this build
         if: ${{ steps.deploy.outcome == 'success' && (inputs.action || 'deploy') != 'setup-club' }}
         run: |
           set -euo pipefail
-          live="$(curl -s --max-time 15 -H 'Cache-Control: no-cache' https://openclub.danielkoller82.ch/version.json | jq -r '.build // empty' || true)"
-          if [[ "$live" == "${GITHUB_SHA::12}" ]]; then
-            echo "The live app is build $live."; exit 0
-          fi
-          echo "The live app reports build '${live:-none}', not ${GITHUB_SHA::12}: the deploy did not update it." >&2
-          exit 1
+          build() { curl -s --max-time 15 -H 'Cache-Control: no-cache' "https://openclub.danielkoller82.ch$1" | jq -r '.build // empty' || true; }
+          web="$(build /version.json)"; api="$(build /api/version)"
+          echo "Live web build '${web:-none}', API build '${api:-none}', expected ${GITHUB_SHA::12}."
+          [[ "$web" == "${GITHUB_SHA::12}" ]] || { echo "The web app was not updated." >&2; exit 1; }
+          [[ "$api" == "${GITHUB_SHA::12}" ]] || { echo "The API was not updated." >&2; exit 1; }
 
       # What is live after the run, readable on the run page: the commit and what the public endpoints answer.
       - name: Summarize what is live
@@ -162,4 +162,5 @@ jobs:
             echo "| Signed-out session (\`/api/v1/auth/me\`) | 401 | $(code $app/api/v1/auth/me) |"
             echo "| Identity provider discovery | 200 | $(code $id/.well-known/openid-configuration) |"
             echo "| Web build (\`$app/version.json\`) | ${GITHUB_SHA::12} | $(curl -s --max-time 15 $app/version.json | jq -r '.build // "none"' 2>/dev/null || echo none) |"
+            echo "| API build (\`$app/api/version\`) | ${GITHUB_SHA::12} | $(curl -s --max-time 15 $app/api/version | jq -r '.build // "none"' 2>/dev/null || echo none) |"
           } >> "$GITHUB_STEP_SUMMARY"

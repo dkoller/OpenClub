@@ -32,6 +32,21 @@ class HealthTest {
     }
 
     @Test
+    fun versionReportsTheBuildId() = testApplication {
+        application { checkContract(); module(buildId = "0123456789ab") }
+        val version = client.get("/api/version")
+        assertEquals(HttpStatusCode.OK, version.status)
+        assertEquals("""{"build":"0123456789ab"}""", version.bodyAsText())
+        assertEquals("no-store", version.headers["Cache-Control"])
+    }
+
+    @Test
+    fun versionIsEmptyWithoutABuildId() = testApplication {
+        application { checkContract(); module() }
+        assertEquals("""{"build":""}""", client.get("/api/version").bodyAsText())
+    }
+
+    @Test
     fun readinessChecksLivePostgresWhenConfigured() {
         val env = System.getenv()
         assumeTrue(!env["DB_URL"].isNullOrBlank(), "Requires PostgreSQL")
