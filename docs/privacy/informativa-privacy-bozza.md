@@ -116,4 +116,4 @@ della trasparenza (IFPDT).
 Connessioni cifrate, l'accesso tramite il servizio proprio del club, diritti di accesso secondo il compito e un
 registro senza nomi proteggono i vostri dati.
 
-Stato: [data]
+Stato: 14.12.2026
