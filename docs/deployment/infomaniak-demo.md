@@ -306,8 +306,8 @@ script refuses to reuse secrets generated for other names.
 
 The workflow *Deploy to acceptance VPS* (`.github/workflows/deploy-acpt.yml`) reaches the server over SSH with the
 repository secrets `ACPT_VPS_HOST` and `ACPT_VPS_SSH_KEY` (user `ubuntu` with sudo). Every green push to `main`
-deploys. After a deploy or reset, the run checks that `/version.json` on the live app reports the commit it built
-and fails otherwise; the run page also shows the live build. (From #598 on 2026-12-12 until this check was added, the
+deploys. The server checks out exactly the run's commit (not whatever `main` is by then), and after a deploy or reset the
+run checks that `/version.json` on the live app reports that commit and fails otherwise; the run page also shows the live build. (From #598 on 2026-12-12 until this check was added, the
 workflow's script sat under the wrong key, so runs passed without deploying anything.) Under *Actions* → *Deploy to
 acceptance VPS* → *Run workflow* you can pick:
 

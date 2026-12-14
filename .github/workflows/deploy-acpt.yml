@@ -65,6 +65,8 @@ jobs:
         uses: appleboy/ssh-action@v1
         env:
           ACTION: ${{ inputs.action || 'deploy' }}
+          # The exact commit of this run, so the server builds what the gate checked and the live check can demand it.
+          DEPLOY_SHA: ${{ github.sha }}
           ACCOUNT_ID: ${{ inputs.account_id }}
           NEW_RAUTHY_PASSWORD: ${{ inputs.action == 'reset' && secrets.DEMO_RAUTHY_ADMIN_PASSWORD || '' }}
         # command_timeout, envs and script are inputs of the action and must stay under `with`: under `env` the action
@@ -76,10 +78,11 @@ jobs:
           command_timeout: 25m
           # A push always deploys. reset sets the Rauthy administrator password from a repository secret, because this
           # public run's log cannot show a generated one.
-          envs: ACTION,ACCOUNT_ID,NEW_RAUTHY_PASSWORD
+          envs: ACTION,DEPLOY_SHA,ACCOUNT_ID,NEW_RAUTHY_PASSWORD
           script: |
             set -euo pipefail
             case "$ACTION" in deploy|reset|setup-club) ;; *) echo "Unknown action $ACTION" >&2; exit 2 ;; esac
+            printf '%s' "$DEPLOY_SHA" | grep -Eq '^[0-9a-f]{40}$' || { echo "DEPLOY_SHA must be a full commit SHA" >&2; exit 2; }
             if [ "$ACTION" = reset ]; then
               [ -n "$NEW_RAUTHY_PASSWORD" ] || { echo "Add the repository secret DEMO_RAUTHY_ADMIN_PASSWORD first. Nothing was deleted." >&2; exit 1; }
               printf '%s' "$NEW_RAUTHY_PASSWORD" | grep -Eq '^[A-Za-z0-9!%&()*+,./:;<=>?@^_{|}~-]{14,128}$' ||
@@ -90,13 +93,12 @@ jobs:
                 { echo "account_id must be the lowercase accountId from /api/v1/auth/me" >&2; exit 2; }
             fi
 
-            # Clone or pull
-            if [ -d /opt/openclub ]; then
-              cd /opt/openclub && sudo git fetch origin main && sudo git reset --hard origin/main
-            else
+            # Clone or fetch, then check out exactly this run's commit (not whatever main is by now)
+            if [ ! -d /opt/openclub ]; then
               sudo git clone https://github.com/dkoller/OpenClub.git /opt/openclub
-              cd /opt/openclub
             fi
+            cd /opt/openclub && sudo git fetch origin "$DEPLOY_SHA" && sudo git reset --hard "$DEPLOY_SHA"
+            echo "Deploying commit $(sudo git rev-parse HEAD)"
 
             # Create config on first run
             if [ ! -f /etc/openclub/demo.yaml ]; then
@@ -131,18 +133,14 @@ jobs:
               sudo bash dev/deployment/deploy-demo.sh --synthetic-only
             fi
 
-      # The web build ID is the commit the server built (demo-compose.sh), so the live app proves the deploy happened.
-      # A newer main is fine: the server always builds the newest main, and that push deploys again anyway.
+      # The web build ID is the commit the server built (demo-compose.sh), and the server builds exactly this run's
+      # commit, so the live app must report it: anything else means the deploy did not update the app.
       - name: Check that the live app is this build
         if: ${{ steps.deploy.outcome == 'success' && (inputs.action || 'deploy') != 'setup-club' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          live="$(curl -s --max-time 15 https://openclub.danielkoller82.ch/version.json | jq -r '.build // empty' || true)"
-          main="$(gh api "repos/$REPO/commits/main" --jq .sha)"
-          if [[ -n "$live" && ( "$live" == "${GITHUB_SHA::12}" || "$live" == "${main::12}" ) ]]; then
+          live="$(curl -s --max-time 15 -H 'Cache-Control: no-cache' https://openclub.danielkoller82.ch/version.json | jq -r '.build // empty' || true)"
+          if [[ "$live" == "${GITHUB_SHA::12}" ]]; then
             echo "The live app is build $live."; exit 0
           fi
           echo "The live app reports build '${live:-none}', not ${GITHUB_SHA::12}: the deploy did not update it." >&2
