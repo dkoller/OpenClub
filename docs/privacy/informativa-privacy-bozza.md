@@ -2,7 +2,7 @@
 
 > **Traduzione italiana della [bozza tedesca](datenschutzerklaerung-entwurf.md) (stato OpenAPI 1.46.0, 03.12.2026; verificata il 05.12.2026 fino a 1.47.2, nessuna modifica),
 > non è una consulenza legale.** In caso di divergenze vale il testo tedesco finché il club non ha approvato entrambe
-> le versioni. Aperto (#12): se conservare la presenza effettiva meno di 24 mesi. I campi da completare sono tra
+> le versioni. Responsabile e conservazione della presenza effettiva (10 anni) decisi dal club il 14.12.2026. I campi da completare sono tra
 > parentesi quadre. Da usare solo quando il club ha confermato tutte le decisioni.
 
 ## Chi è responsabile?
@@ -96,8 +96,9 @@ collegamento termina automaticamente quando il figlio diventa maggiorenne ai sen
 ## Per quanto tempo conserviamo i dati?
 
 Finché siete membri. Dopo l'uscita cancelliamo i vostri dati dopo 24 mesi. Cancelliamo le risposte di presenza e le
-iscrizioni ai turni di aiuto 12 mesi dopo l'evento, gli allenamenti e gli eventi con la presenza effettiva e le
-convocazioni 24 mesi dopo, i dati delle quote 24 mesi dopo la scadenza (la contabilità del club conserva i giustificativi
+iscrizioni ai turni di aiuto 12 mesi dopo l'evento, gli allenamenti e gli eventi con le
+convocazioni 24 mesi dopo, la presenza effettiva (chi è venuto) con il suo evento 10 anni dopo, ma dopo un'uscita
+insieme agli altri vostri dati, i dati delle quote 24 mesi dopo la scadenza (la contabilità del club conserva i giustificativi
 10 anni per legge), gli annunci 6 mesi dopo la scadenza. OpenClub cancella questi dati automaticamente. Il registro
 degli accessi non contiene nomi e viene cancellato dopo 12 mesi. Le copie di sicurezza vengono sovrascritte dopo 30
 giorni.

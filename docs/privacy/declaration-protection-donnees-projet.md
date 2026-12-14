@@ -2,7 +2,7 @@
 
 > **Traduction française du [projet allemand](datenschutzerklaerung-entwurf.md) (état OpenAPI 1.46.0, 03.12.2026 ; vérifié le 05.12.2026 jusqu’à 1.47.2, sans changement),
 > pas un conseil juridique.** En cas de divergence, le texte allemand fait foi jusqu'à ce que le club ait validé les
-> deux versions. Ouvert (#12) : conserver la présence effective moins de 24 mois ou non. Les champs à remplir sont
+> deux versions. Responsable et conservation de la présence effective (10 ans) décidés par le club le 14.12.2026. Les champs à remplir sont
 > entre crochets. À n'utiliser qu'une fois toutes les décisions confirmées par le club.
 
 ## Qui est responsable ?
@@ -104,7 +104,8 @@ légaux ; chaque accès est journalisé. Ce lien prend fin automatiquement quand
 
 Tant que vous êtes membre. Après votre départ, nous effaçons vos données après 24 mois. Nous effaçons les réponses de
 présence et les inscriptions aux services de bénévoles 12 mois après l'événement, les entraînements et événements avec
-la présence effective et les convocations 24 mois après, les données de cotisation 24 mois après l'échéance (la
+les convocations 24 mois après, la présence effective (qui est venu) avec son événement 10 ans après, mais après un
+départ avec vos autres données, les données de cotisation 24 mois après l'échéance (la
 comptabilité du club conserve ses pièces 10 ans selon la loi), les annonces 6 mois après leur expiration. OpenClub
 efface ces données automatiquement. Le journal des accès ne contient pas de noms et est effacé après 12 mois. Les
 copies de sauvegarde sont écrasées après 30 jours.

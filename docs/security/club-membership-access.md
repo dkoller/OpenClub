@@ -387,7 +387,7 @@ Controller decision C5 (ADR-0008 addendum 19). `members.listed_publicly` (V28, d
 
 ## Retention of club records (controller decision C10)
 
-The hourly retention job also deletes attendance answers 12 months after the event, events 24 months after they end, fee periods with their fees 24 months after the due date and announcements 6 months after show-until, in bounded `SKIP LOCKED` batches ([retention cleanup](retention-cleanup.md)). These deletions are not audited: they are routine expiry, not decisions about a member.
+The hourly retention job also deletes attendance answers 12 months after the event, events 24 months after they end (10 years for an event with recorded actual attendance, ADR-0008 decision 111), fee periods with their fees 24 months after the due date and announcements 6 months after show-until, in bounded `SKIP LOCKED` batches ([retention cleanup](retention-cleanup.md)). These deletions are not audited: they are routine expiry, not decisions about a member.
 
 ## Volunteer shifts (OpenAPI 1.16.0)
 

@@ -23,16 +23,20 @@ import org.openclub.api.logFailure
  *
  * Since 2026-12-03 also invitation records, 30 days after they were accepted, revoked or expired: until then they
  * help answer "did my invitation work?"; the audit events keep the history for 12 months.
+ *
+ * Since 2026-12-14 (ADR-0008 addendum 59, decision 111) an event with recorded actual attendance (who came, for J+S)
+ * stays for 10 years after it ends, so its attendance does; every other event still goes after 24 months, and a
+ * kept event's match squad goes after 24 months as before. An erased member's attendance still goes with them.
  */
 internal object RetentionCleanup {
     internal data class Counts(
         val auditEvents: Int, val orphanAccounts: Int, val erasedMembers: Int,
         val attendance: Int = 0, val events: Int = 0, val feePeriods: Int = 0, val announcements: Int = 0,
         val volunteers: Int = 0, val absences: Int = 0, val rides: Int = 0, val joinRequests: Int = 0, val rideRequests: Int = 0,
-        val invitations: Int = 0,
+        val invitations: Int = 0, val squads: Int = 0,
     ) {
         /** True when any rule filled its batch, so another batch may find more. */
-        fun full(batchSize: Int) = listOf(auditEvents, orphanAccounts, erasedMembers, attendance, events, feePeriods, announcements, volunteers, absences, rides, joinRequests, rideRequests, invitations)
+        fun full(batchSize: Int) = listOf(auditEvents, orphanAccounts, erasedMembers, attendance, events, feePeriods, announcements, volunteers, absences, rides, joinRequests, rideRequests, invitations, squads)
             .any { it >= batchSize }
     }
 
@@ -41,7 +45,7 @@ internal object RetentionCleanup {
         return Counts(pruneAuditEvents(db, batchSize), pruneOrphanAccounts(db, batchSize), eraseArchivedMembers(db, batchSize),
             pruneAttendance(db, batchSize), pruneEvents(db, batchSize), pruneFeePeriods(db, batchSize),
             pruneAnnouncements(db, batchSize), pruneVolunteers(db, batchSize), pruneAbsences(db, batchSize), pruneRides(db, batchSize), pruneJoinRequests(db, batchSize),
-            pruneRideRequests(db, batchSize), pruneInvitations(db, batchSize))
+            pruneRideRequests(db, batchSize), pruneInvitations(db, batchSize), pruneSquads(db, batchSize))
     }
 
     /**
@@ -69,13 +73,40 @@ internal object RetentionCleanup {
         batchSize,
     )
 
-    /** Events 24 months after they ended (any remaining answers go with them). */
-    private fun pruneEvents(db: DSLContext, batchSize: Int): Int = db.execute(
-        """WITH batch AS MATERIALIZED (
-            SELECT id FROM team_events WHERE ends_at < CURRENT_TIMESTAMP - INTERVAL '24 months'
-            ORDER BY ends_at LIMIT ? FOR UPDATE SKIP LOCKED
+    /**
+     * Events 24 months after they ended (any remaining answers go with them); an event with recorded actual
+     * attendance 10 years after it ended, and its attendance with it (decision 111).
+     *
+     * Two statements in one transaction, as in [pruneOrphanAccounts]: the first locks the candidates; the second
+     * re-checks the attendance with a fresh snapshot, so attendance a coach saved just after the first statement's
+     * snapshot (saving locks the event row first) keeps its event instead of going with it.
+     */
+    private fun pruneEvents(db: DSLContext, batchSize: Int): Int = db.transactionResult { configuration ->
+        val tx = DSL.using(configuration)
+        val keptFor = """(e.ends_at < CURRENT_TIMESTAMP - INTERVAL '10 years'
+                   OR NOT EXISTS (SELECT 1 FROM event_presence p WHERE p.event_id = e.id))"""
+        val candidates = tx.fetch(
+            """SELECT e.id FROM team_events e
+               WHERE e.ends_at < CURRENT_TIMESTAMP - INTERVAL '24 months' AND $keptFor
+               ORDER BY e.ends_at LIMIT ? FOR UPDATE OF e SKIP LOCKED""",
+            batchSize,
+        ).map { it.get(0, UUID::class.java) }
+        if (candidates.isEmpty()) return@transactionResult 0
+        tx.execute(
+            """DELETE FROM team_events e WHERE e.id = ANY(?::uuid[]) AND $keptFor""",
+            candidates.toTypedArray(),
         )
-        DELETE FROM team_events WHERE id IN (SELECT id FROM batch)""",
+        candidates.size
+    }
+
+    /** Match squads 24 months after the event ended, for events kept longer for their attendance (decision 111). */
+    private fun pruneSquads(db: DSLContext, batchSize: Int): Int = db.execute(
+        """WITH batch AS MATERIALIZED (
+            SELECT s.event_id FROM event_squads s JOIN team_events e ON e.id = s.event_id
+            WHERE e.ends_at < CURRENT_TIMESTAMP - INTERVAL '24 months'
+            ORDER BY e.ends_at LIMIT ? FOR UPDATE OF s SKIP LOCKED
+        )
+        DELETE FROM event_squads WHERE event_id IN (SELECT event_id FROM batch)""",
         batchSize,
     )
 

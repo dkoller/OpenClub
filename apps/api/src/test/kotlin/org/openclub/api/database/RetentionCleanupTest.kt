@@ -249,6 +249,77 @@ class RetentionCleanupTest {
     }
 
     @Test
+    fun recordedAttendanceKeepsItsEventForTenYears() {
+        // Decision 111 (2026-12-14): an event with recorded actual attendance stays 10 years after it ends, with
+        // the attendance; its match squad still goes after 24 months; an event without attendance still goes after
+        // 24 months.
+        val team = UUID.randomUUID()
+        val member = UUID.randomUUID().also { members += it }
+        db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "Presence team ${team.toString().take(8)}")
+        db.insertMember(member, "Retention", "Presence", "DATE '2012-01-01'")
+        db.execute("INSERT INTO member_team_assignments VALUES (?, ?)", team, member)
+        fun event(monthsAgo: Int, present: Boolean): UUID = UUID.randomUUID().also {
+            db.execute(
+                """INSERT INTO team_events (id, team_id, kind, title, starts_at, ends_at)
+                   VALUES (?, ?, 'MATCH', 'Retention', now() - make_interval(months => ?, days => 1, hours => 2),
+                           now() - make_interval(months => ?, days => 1))""", it, team, monthsAgo, monthsAgo)
+            db.execute("INSERT INTO event_squads (event_id) VALUES (?)", it)
+            db.execute("INSERT INTO squad_members (event_id, member_id) VALUES (?, ?)", it, member)
+            if (present) db.execute("INSERT INTO event_presence (event_id, member_id, role) VALUES (?, ?, 'PARTICIPANT')", it, member)
+        }
+        val keptWithPresence = event(25, present = true)
+        val lastKeptMonth = event(119, present = true)
+        val expiredWithPresence = event(120, present = true)
+        val expiredWithout = event(25, present = false)
+        val recentSquad = event(23, present = true)
+        fun count(table: String, id: UUID) = db.fetchCount(DSL.table(table), DSL.field("event_id").eq(id))
+        fun eventRows(id: UUID) = db.fetchCount(DSL.table("team_events"), DSL.field("id").eq(id))
+
+        try {
+            repeat(3) { RetentionCleanup.pruneBatch(db) }
+            assertEquals(1, eventRows(keptWithPresence), "an event with attendance stays past 24 months")
+            assertEquals(1, count("event_presence", keptWithPresence), "and its attendance with it")
+            assertEquals(0, count("event_squads", keptWithPresence), "its squad still goes after 24 months")
+            assertEquals(0, count("squad_members", keptWithPresence))
+            assertEquals(1, eventRows(lastKeptMonth))
+            assertEquals(1, count("event_presence", lastKeptMonth))
+            assertEquals(0, eventRows(expiredWithPresence), "after 10 years the event goes")
+            assertEquals(0, count("event_presence", expiredWithPresence), "with its attendance")
+            assertEquals(0, eventRows(expiredWithout), "an event without attendance still goes after 24 months")
+            assertEquals(1, count("event_squads", recentSquad), "a squad inside 24 months stays")
+            assertEquals(1, db.fetchCount(DSL.table("members"), DSL.field("id").eq(member)), "the member is untouched")
+        } finally {
+            db.deleteTeams(team)
+        }
+    }
+
+    @Test
+    fun anErasedMembersAttendanceGoesAndThenItsEvent() {
+        // Decision 111: the 10 years end early when the member is erased (here 24 months after archiving); a kept
+        // event over 24 months old that is left without attendance goes in the same run.
+        val team = UUID.randomUUID()
+        val leaver = UUID.randomUUID().also { members += it }
+        db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "Erased team ${team.toString().take(8)}")
+        db.insertMember(leaver, "Retention", "Leaver", "DATE '2012-01-01'", archivedAt = "now() - INTERVAL '25 months'")
+        val event = UUID.randomUUID()
+        db.execute(
+            """INSERT INTO team_events (id, team_id, kind, title, starts_at, ends_at)
+               VALUES (?, ?, 'TRAINING', 'Retention', now() - INTERVAL '30 months 2 hours', now() - INTERVAL '30 months')""",
+            event, team)
+        db.execute("INSERT INTO event_presence (event_id, member_id, role) VALUES (?, ?, 'PARTICIPANT')", event, leaver)
+
+        try {
+            RetentionCleanup.pruneBatch(db)
+            assertEquals(0, db.fetchCount(DSL.table("members"), DSL.field("id").eq(leaver)), "the member is erased")
+            assertEquals(0, db.fetchCount(DSL.table("event_presence"), DSL.field("member_id").eq(leaver)), "with their attendance")
+            assertEquals(0, db.fetchCount(DSL.table("team_events"), DSL.field("id").eq(event)), "the event, now without attendance, goes")
+        } finally {
+            db.execute("DELETE FROM audit_events WHERE target_member_id = ?", leaver)
+            db.deleteTeams(team)
+        }
+    }
+
+    @Test
     fun invitationRecordsGoThirtyDaysAfterTheyEnded() {
         // 2026-12-03: accepted, revoked or expired more than 30 days ago is deleted (with the children it names); an
         // open invitation and one that ended 29 days ago stay.

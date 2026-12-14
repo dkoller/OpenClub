@@ -66,6 +66,9 @@ Added 2026-12-03 for finding a decision by number; the addenda below are unchang
 | [54](#addendum-54--whom-a-team-coach-may-add-2026-12-04) | whom a team coach may add (2026-12-04) | 102 |
 | [55](#addendum-55--attendance-statistics-by-the-clubs-days-2026-12-04) | attendance statistics by the club's days (2026-12-04) | 103 |
 | [56](#addendum-56--club-colour-and-logo-2026-12-05) | club colour and logo (2026-12-05) | 104, 105, 106 |
+| [57](#addendum-57--m1-hosted-acceptance-2026-12-09) | M1 hosted acceptance (2026-12-09) | 107 |
+| [58](#addendum-58--hosting-cost-and-pilot-feedback-2026-12-09) | hosting cost and pilot feedback (2026-12-09) | 108–110 |
+| [59](#addendum-59--privacy-notice-details-and-attendance-retention-2026-12-14) | privacy notice details and attendance retention (2026-12-14) | 111–112 |
 
 ## Decisions
 
@@ -625,4 +628,14 @@ decision; asked how to record it, the owner chose "Raise the cap to CHF 20".
 | --- | --- | --- |
 | 108 | Demo hosting cost | The monthly cost of the hosted synthetic demo is **CHF 20** (walkthrough F4, as reported by the owner; the split between plan, domain and VAT was not given). The approved cap for the synthetic demo is raised from €10 to **CHF 20 per month**; anything above needs a new decision. This replaces decision 1b of ADR-0007 for the demo only. Production hosting cost (M2) is not decided. |
 | 109 | Pilot feedback | The owner's feedback on the walkthrough: "It was great". No rough edges were reported, so no fix work follows from it. |
-| 110 | Privacy notice details | The club name, address and data-protection contact (#12), and the retention of actual-attendance records, were answered "unknown, depends on the club". They stay open for M2 and are decided per club; the draft keeps its placeholders. |
+| 110 | Privacy notice details | The club name, address and data-protection contact (#12), and the retention of actual-attendance records, were answered "unknown, depends on the club". They stay open for M2 and are decided per club; the draft keeps its placeholders. *Replaced on 2026-12-14 by addendum 59 (decisions 111 and 112).* |
+
+## Addendum 59 — privacy notice details and attendance retention (2026-12-14)
+
+The owner gave the details that decision 110 had left open, for the club piloting OpenClub (#12). This replaces
+decision 110. The notices stay drafts; none of this authorizes real data (M2 gates #12, #180, #27).
+
+| # | Topic | Recorded decision |
+| --- | --- | --- |
+| 111 | Actual-attendance retention | Asked whether to keep actual-attendance records (who came, for J+S) in OpenClub for 10 years or to keep 24 months and archive the J+S file outside it, the owner chose **10 years in OpenClub**. An event with recorded attendance is kept 10 years after it ends, so its attendance stays with it; its match squad still goes after 24 months, and every other event still goes after 24 months (C10). An erased member's attendance still goes with them (24 months after archiving, or on request). Implemented in the hourly retention job; no API change. |
+| 112 | Controller and contact | Controller: **Kloten-Dietlikon Jets**, a Verein, heja Sporthalle Stighag, Sportweg 1, 8302 Kloten, info@jets.ch (from the club's public Impressum, pointed to by the owner). Represented by, and contact for data protection questions: **Daniel Koller**. Recorded in the DE, FR and IT notice drafts and the processing record (#604, #605). |
