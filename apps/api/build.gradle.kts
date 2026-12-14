@@ -12,7 +12,7 @@ repositories {
 
 val ktorVersion = "3.6.2"
 val jooqVersion = "3.21.10"
-val flywayVersion = "13.13.0"
+val flywayVersion = "13.14.0"
 
 dependencies {
     implementation("io.ktor:ktor-server-core:$ktorVersion")
