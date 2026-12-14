@@ -89,7 +89,8 @@ Details and the confirmation variables of each command are in [single-club.md](.
 The API deletes on its own, in small batches: audit events after 12 months; sign-in accounts without a member after
 2 years without sign-in; archived members 24 months after archiving; attendance answers, volunteer sign-ups, rides
 and absences 12 months after the event or day; events (with their squads, attendance ticks and coach-message log)
-24 months after they end; fee periods 24 months after the due date; announcements 6 months after show-until; join
+24 months after they end, but an event with recorded attendance ticks 10 years after it ends, with its shifts and
+coach-message log (no names), while its squad still goes after 24 months; fee periods 24 months after the due date; announcements 6 months after show-until; join
 requests after 60 days. Expired sessions and unfinished sign-ins go every minute; the email outbox as described above.
 An invitation is valid 7 days; its record (a hash of the secret, times and who created and accepted it) is deleted 30
 days after it was accepted, revoked or expired. See [retention cleanup](../security/retention-cleanup.md). Nothing here replaces

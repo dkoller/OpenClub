@@ -1,8 +1,8 @@
 # Datenschutzerklärung — ENTWURF
 
 > **Entwurf vom 19.11.2026, Fristen und Ausblenden der öffentlichen Liste am 20.11.2026 vom Verein entschieden,
-> ergänzt am 26.11.2026 bis OpenAPI 1.33.1 und am 03.12.2026 bis OpenAPI 1.46.0, am 05.12.2026 bis 1.47.2 geprüft (keine Änderung), keine Rechtsberatung.** Offen (#12): ob die tatsächliche Anwesenheit kürzer
-> als 24 Monate aufbewahrt wird. Grundlage: [Entscheidungsblatt](controller-decisions.md) und
+> ergänzt am 26.11.2026 bis OpenAPI 1.33.1 und am 03.12.2026 bis OpenAPI 1.46.0, am 05.12.2026 bis 1.47.2 geprüft (keine Änderung), am 14.12.2026 Verantwortlicher und Aufbewahrung der tatsächlichen
+> Anwesenheit (10 Jahre) vom Verein entschieden, keine Rechtsberatung.** Grundlage: [Entscheidungsblatt](controller-decisions.md) und
 > [Bearbeitungsverzeichnis](processing-record.md). Platzhalter stehen in eckigen Klammern. Erst verwenden, wenn der
 > Verein alle Entscheide bestätigt hat. Übersetzungen: [französisch](declaration-protection-donnees-projet.md),
 > [italienisch](informativa-privacy-bozza.md); bei jeder Änderung hier mit anpassen.
@@ -101,7 +101,8 @@ Zugriff wird protokolliert. Diese Zuordnung endet automatisch, wenn das Kind vol
 
 Solange Sie Mitglied sind. Nach dem Austritt löschen wir Ihre Daten nach 24 Monaten. Antworten zur Anwesenheit
 und Eintragungen für Helfereinsätze löschen wir 12 Monate nach dem Anlass, Trainings und Anlässe samt
-tatsächlicher Anwesenheit und Aufgebot 24 Monate danach, Beitragsdaten 24 Monate nach der
+Aufgebot 24 Monate danach, die tatsächliche Anwesenheit (wer gekommen ist) mit ihrem Anlass 10 Jahre danach, nach
+einem Austritt aber mit Ihren übrigen Daten, Beitragsdaten 24 Monate nach der
 Fälligkeit (die Buchhaltung des Vereins bewahrt ihre Belege gesetzlich 10 Jahre auf), Mitteilungen 6 Monate nach
 Ablauf. OpenClub löscht diese Daten automatisch. Das Protokoll der Zugriffe enthält keine Namen und wird nach 12
 Monaten gelöscht. Sicherungskopien werden nach 30 Tagen überschrieben.
