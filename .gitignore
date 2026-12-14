@@ -35,3 +35,6 @@ dev/auth-e2e/playwright-report/
 *.dump
 *.pgdump
 *.backup
+
+# Claude Code personal settings
+.claude/settings.local.json
