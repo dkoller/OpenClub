@@ -2,8 +2,8 @@
 
 > **Traduzione italiana della [bozza tedesca](datenschutzerklaerung-entwurf.md) (stato OpenAPI 1.46.0, 03.12.2026; verificata il 05.12.2026 fino a 1.47.2, nessuna modifica),
 > non è una consulenza legale.** In caso di divergenze vale il testo tedesco finché il club non ha approvato entrambe
-> le versioni. Responsabile e conservazione della presenza effettiva (10 anni) decisi dal club il 14.12.2026. I campi da completare sono tra
-> parentesi quadre. Da usare solo quando il club ha confermato tutte le decisioni.
+> le versioni. Responsabile e conservazione della presenza effettiva (10 anni) decisi dal club il 14.12.2026. Confermata dal club il 14.12.2026
+> (ADR-0008 decisione 114). Prima di pubblicare, adattare le parti tra parentesi quadre (maggiore età, invio delle email) alle impostazioni dell'installazione.
 
 ## Chi è responsabile?
 

@@ -32,7 +32,7 @@ With fictional data, in German, English, French and Italian:
 ## Not yet accepted
 
 - **M1, hosted synthetic demo:** the owner runs the [deploy script and acceptance walkthrough](deployment/m1-acceptance-walkthrough.md) on the real host ([#27](https://github.com/dkoller/OpenClub/issues/27), [#28](https://github.com/dkoller/OpenClub/issues/28)).
-- **M2, real member data:** needs the controller's privacy and legal decisions, including the lawful basis for guardian access ([#12](https://github.com/dkoller/OpenClub/issues/12)), production backups and a witnessed recovery drill ([#180](https://github.com/dkoller/OpenClub/issues/180)).
+- **M2, real member data:** approved for the pilot club on 2026-12-14 ([ADR-0008 addendum 60](decisions/0008-owner-decisions-2026-11-18.md#addendum-60--m2-real-member-data-approved-2026-12-14)): the controller's decisions ([#12](https://github.com/dkoller/OpenClub/issues/12)), production backups ([#27](https://github.com/dkoller/OpenClub/issues/27)) and a witnessed recovery drill ([#180](https://github.com/dkoller/OpenClub/issues/180)).
 
 ## The first vertical slice (pilot scope)
 

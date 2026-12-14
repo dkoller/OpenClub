@@ -3,8 +3,8 @@
 **Status: DECIDED by the controller on 2026-11-20** (owner for the club: C1–C16 approved as written; C5 "keep with
 the right to object"; C10 as proposed; C2 membership-based, no consent). Recorded in
 [ADR-0008 addendum 19](../decisions/0008-owner-decisions-2026-11-18.md#addendum-19--controller-decisions-for-real-member-data-2026-11-20).
-Not legal advice. Real member data still waits for the M2 gates (#180 recovery drill, production backups, the
-Infomaniak data processing agreement of C8) and the club's own entries in the privacy notice (name, address, contact).
+Not legal advice. *2026-12-14: the club's entries in the notice, the Infomaniak agreement (C8) and the other M2 gates
+are done; real member data is approved (ADR-0008 decisions 111–114).*
 
 - **Controller:** the pilot club (Verein). The owner decides for the club as its authorized representative (owner
   answer of 2026-11-19, "I decide for the club").

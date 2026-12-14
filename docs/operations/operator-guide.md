@@ -2,7 +2,7 @@
 
 For the person who installs and runs the server of one club, not for club members (they read the
 [guides](../guides/README.md)). This page is the map of everything an operator does; each step links to its detailed
-runbook. **Pre-production:** use synthetic data only until the M2 gates in the [roadmap](../roadmap.md) are met.
+runbook. **Real member data** is approved for the pilot club's production installation since 2026-12-14 (M2, [roadmap](../roadmap.md)); the demo and every test stay synthetic.
 
 ## What runs
 
