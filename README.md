@@ -4,10 +4,10 @@ An open-source, free-to-use platform for clubs, starting with sports clubs and a
 
 ## Status
 
-Pre-production and **synthetic-data only** (do not enter real personal data). Each installation serves **one club** with its own PostgreSQL database ([ADR-0005](docs/decisions/0005-single-club-installation.md)), in German, English, French and Italian.
+**Real member data approved for the pilot club** since 2026-12-14 (M2, [ADR-0008 addendum 60](docs/decisions/0008-owner-decisions-2026-11-18.md#addendum-60--m2-real-member-data-approved-2026-12-14)); the hosted demo stays synthetic. Each installation serves **one club** with its own PostgreSQL database ([ADR-0005](docs/decisions/0005-single-club-installation.md)), in German, English, French and Italian.
 
 - **What it does today:** [docs/features.md](docs/features.md). How to use it: the [guides](docs/guides/README.md) for members and parents, coaches, the treasurer and administrators.
-- **Not yet accepted:** M1 (the hosted synthetic demo, [#27](https://github.com/dkoller/OpenClub/issues/27), [#28](https://github.com/dkoller/OpenClub/issues/28)) and M2 (real member data, [#12](https://github.com/dkoller/OpenClub/issues/12), [#180](https://github.com/dkoller/OpenClub/issues/180)).
+- **Accepted:** M1, the hosted synthetic demo (2026-12-09, addendum 57), and M2, real member data for the pilot club (2026-12-14, addendum 60; [#12](https://github.com/dkoller/OpenClub/issues/12), [#27](https://github.com/dkoller/OpenClub/issues/27), [#180](https://github.com/dkoller/OpenClub/issues/180)).
 - **Authoritative status:** the [roadmap](docs/roadmap.md#delivery-gates), the [decision log](docs/decisions/0008-owner-decisions-2026-11-18.md) and the [open issues](https://github.com/dkoller/OpenClub/issues).
 
 ## Documentation

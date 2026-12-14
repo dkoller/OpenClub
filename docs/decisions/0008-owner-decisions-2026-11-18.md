@@ -69,6 +69,7 @@ Added 2026-12-03 for finding a decision by number; the addenda below are unchang
 | [57](#addendum-57--m1-hosted-acceptance-2026-12-09) | M1 hosted acceptance (2026-12-09) | 107 |
 | [58](#addendum-58--hosting-cost-and-pilot-feedback-2026-12-09) | hosting cost and pilot feedback (2026-12-09) | 108–110 |
 | [59](#addendum-59--privacy-notice-details-and-attendance-retention-2026-12-14) | privacy notice details and attendance retention (2026-12-14) | 111–113 |
+| [60](#addendum-60--m2-real-member-data-approved-2026-12-14) | M2: real member data approved (2026-12-14) | 114 |
 
 ## Decisions
 
@@ -640,3 +641,13 @@ decision 110. The notices stay drafts; none of this authorizes real data (M2 gat
 | 111 | Actual-attendance retention | Asked whether to keep actual-attendance records (who came, for J+S) in OpenClub for 10 years or to keep 24 months and archive the J+S file outside it, the owner chose **10 years in OpenClub**. An event with recorded attendance is kept 10 years after it ends, so its attendance stays with it; its match squad still goes after 24 months, and every other event still goes after 24 months (C10). An erased member's attendance still goes with them (24 months after archiving, or on request). Implemented in the hourly retention job; no API change. |
 | 112 | Controller and contact | Controller: **Kloten-Dietlikon Jets**, a Verein, heja Sporthalle Stighag, Sportweg 1, 8302 Kloten, info@jets.ch (from the club's public Impressum, pointed to by the owner). Represented by, and contact for data protection questions: **Daniel Koller**. Recorded in the DE, FR and IT notice drafts and the processing record (#604, #605). |
 | 113 | Processing agreement and notice date | The owner reports that the data processing agreement with Infomaniak (C8) was concluded on **2026-12-14**, and dates the notice drafts **14.12.2026**. The agreement itself is not kept in the repository. |
+
+## Addendum 60 — M2: real member data approved (2026-12-14)
+
+The owner reported the three M2 gates done and, asked to confirm each point before anything was recorded, answered
+"Yes". The evidence is the owner's report; the drill record and signatures are kept in the club's private register, as
+the [recovery procedure](../security/admin-recovery-procedure.md) requires, and not in this repository.
+
+| # | Topic | Recorded decision |
+| --- | --- | --- |
+| 114 | M2 sign-off | **M2 is approved: the pilot club (Kloten-Dietlikon Jets) may use OpenClub with real member data.** Joint sign-off of: **#180**, the operator and an independent approver were appointed (names in the private register only) and ran the witnessed synthetic recovery drill, with the evidence and both signatures kept privately; **#27**, production backups are set up and a restore was witnessed, and the owner accepts that the host's memory, swap and disk figures (walkthrough F3) were not recorded; **#12**, every controller decision and notice detail is decided (decisions 111–113). Not legal advice. Each later version that changes personal data still needs its own owner approval, and the notices and processing record must be kept current with it. |

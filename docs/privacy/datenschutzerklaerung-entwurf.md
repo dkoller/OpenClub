@@ -3,8 +3,8 @@
 > **Entwurf vom 19.11.2026, Fristen und Ausblenden der öffentlichen Liste am 20.11.2026 vom Verein entschieden,
 > ergänzt am 26.11.2026 bis OpenAPI 1.33.1 und am 03.12.2026 bis OpenAPI 1.46.0, am 05.12.2026 bis 1.47.2 geprüft (keine Änderung), am 14.12.2026 Verantwortlicher und Aufbewahrung der tatsächlichen
 > Anwesenheit (10 Jahre) vom Verein entschieden, keine Rechtsberatung.** Grundlage: [Entscheidungsblatt](controller-decisions.md) und
-> [Bearbeitungsverzeichnis](processing-record.md). Platzhalter stehen in eckigen Klammern. Erst verwenden, wenn der
-> Verein alle Entscheide bestätigt hat. Übersetzungen: [französisch](declaration-protection-donnees-projet.md),
+> [Bearbeitungsverzeichnis](processing-record.md). Am 14.12.2026 vom Verein bestätigt (ADR-0008 Entscheid 114). Die Teile in eckigen Klammern
+> (Mündigkeitsalter, E-Mail-Versand) vor dem Veröffentlichen an die Einstellungen der Installation anpassen. Übersetzungen: [französisch](declaration-protection-donnees-projet.md),
 > [italienisch](informativa-privacy-bozza.md); bei jeder Änderung hier mit anpassen.
 
 ## Wer ist verantwortlich?
