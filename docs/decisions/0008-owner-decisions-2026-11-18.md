@@ -69,7 +69,7 @@ Added 2026-12-03 for finding a decision by number; the addenda below are unchang
 | [57](#addendum-57--m1-hosted-acceptance-2026-12-09) | M1 hosted acceptance (2026-12-09) | 107 |
 | [58](#addendum-58--hosting-cost-and-pilot-feedback-2026-12-09) | hosting cost and pilot feedback (2026-12-09) | 108–110 |
 | [59](#addendum-59--privacy-notice-details-and-attendance-retention-2026-12-14) | privacy notice details and attendance retention (2026-12-14) | 111–113 |
-| [60](#addendum-60--m2-real-member-data-approved-2026-12-14) | M2: real member data approved (2026-12-14) | 114 |
+| [60](#addendum-60--m2-real-member-data-approved-2026-12-14) | M2: real member data approved (2026-12-14) | 114–115 |
 
 ## Decisions
 
@@ -651,3 +651,4 @@ the [recovery procedure](../security/admin-recovery-procedure.md) requires, and 
 | # | Topic | Recorded decision |
 | --- | --- | --- |
 | 114 | M2 sign-off | **M2 is approved: the pilot club (Kloten-Dietlikon Jets) may use OpenClub with real member data.** Joint sign-off of: **#180**, the operator and an independent approver were appointed (names in the private register only) and ran the witnessed synthetic recovery drill, with the evidence and both signatures kept privately; **#27**, production backups are set up and a restore was witnessed, and the owner accepts that the host's memory, swap and disk figures (walkthrough F3) were not recorded; **#12**, every controller decision and notice detail is decided (decisions 111–113). Not legal advice. Each later version that changes personal data still needs its own owner approval, and the notices and processing record must be kept current with it. |
+| 115 | Notice settings | For the pilot club's installation: adult age **18** (the default, ADR-0007), and Infomaniak **also sends the email**. The DE, FR and IT notices now state both, so they have no placeholders left. |

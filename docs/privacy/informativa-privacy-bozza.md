@@ -3,7 +3,7 @@
 > **Traduzione italiana della [bozza tedesca](datenschutzerklaerung-entwurf.md) (stato OpenAPI 1.46.0, 03.12.2026; verificata il 05.12.2026 fino a 1.47.2, nessuna modifica),
 > non è una consulenza legale.** In caso di divergenze vale il testo tedesco finché il club non ha approvato entrambe
 > le versioni. Responsabile e conservazione della presenza effettiva (10 anni) decisi dal club il 14.12.2026. Confermata dal club il 14.12.2026
-> (ADR-0008 decisione 114). Prima di pubblicare, adattare le parti tra parentesi quadre (maggiore età, invio delle email) alle impostazioni dell'installazione.
+> (ADR-0008 decisione 114). Maggiore età 18 anni e invio delle email tramite Infomaniak confermati il 14.12.2026 (decisione 115).
 
 ## Chi è responsabile?
 
@@ -76,7 +76,7 @@ neppure negli annunci o nelle note, alcuna informazione sanitaria.
 
 ## Bambini e ragazzi
 
-I minori di [18] anni non accedono da soli. Il club può registrare fino a due genitori o tutori (direttamente, tramite
+I minori di 18 anni non accedono da soli. Il club può registrare fino a due genitori o tutori (direttamente, tramite
 un invito o una domanda di ammissione), che gestiscono poi i contatti e le risposte del figlio. Allenatrici e
 allenatori del figlio vedono nome, email e telefono dei genitori o tutori; ogni accesso è registrato. Questo
 collegamento termina automaticamente quando il figlio diventa maggiorenne ai sensi del club.
@@ -90,7 +90,7 @@ collegamento termina automaticamente quando il figlio diventa maggiorenne ai sen
   contatti dei membri della loro squadra e, per i minori, quelli dei genitori o tutori, con ogni accesso registrato; la cassiera o il cassiere le quote).
 - **Altri membri:** non vedono i vostri contatti, la vostra data di nascita o le vostre risposte, solo totali come
   «12 sì, 3 no».
-- **Fornitori:** Infomaniak (Svizzera) gestisce il server [e l'invio delle email] su nostro incarico. Non trasmettiamo
+- **Fornitori:** Infomaniak (Svizzera) gestisce il server e l'invio delle email su nostro incarico. Non trasmettiamo
   i vostri dati all'estero né a scopi pubblicitari.
 
 ## Per quanto tempo conserviamo i dati?
