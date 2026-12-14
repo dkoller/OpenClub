@@ -63,14 +63,16 @@ jobs:
       - name: Deploy via SSH
         id: deploy
         uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.ACPT_VPS_HOST }}
-          username: ubuntu
-          key: ${{ secrets.ACPT_VPS_SSH_KEY }}
         env:
           ACTION: ${{ inputs.action || 'deploy' }}
           ACCOUNT_ID: ${{ inputs.account_id }}
           NEW_RAUTHY_PASSWORD: ${{ inputs.action == 'reset' && secrets.DEMO_RAUTHY_ADMIN_PASSWORD || '' }}
+        # command_timeout, envs and script are inputs of the action and must stay under `with`: under `env` the action
+        # gets no script, runs nothing and still reports success (every deploy from #598 until the fix did that).
+        with:
+          host: ${{ secrets.ACPT_VPS_HOST }}
+          username: ubuntu
+          key: ${{ secrets.ACPT_VPS_SSH_KEY }}
           command_timeout: 25m
           # A push always deploys. reset sets the Rauthy administrator password from a repository secret, because this
           # public run's log cannot show a generated one.
@@ -129,6 +131,23 @@ jobs:
               sudo bash dev/deployment/deploy-demo.sh --synthetic-only
             fi
 
+      # The web build ID is the commit the server built (demo-compose.sh), so the live app proves the deploy happened.
+      # A newer main is fine: the server always builds the newest main, and that push deploys again anyway.
+      - name: Check that the live app is this build
+        if: ${{ steps.deploy.outcome == 'success' && (inputs.action || 'deploy') != 'setup-club' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          live="$(curl -s --max-time 15 https://openclub.danielkoller82.ch/version.json | jq -r '.build // empty' || true)"
+          main="$(gh api "repos/$REPO/commits/main" --jq .sha)"
+          if [[ -n "$live" && ( "$live" == "${GITHUB_SHA::12}" || "$live" == "${main::12}" ) ]]; then
+            echo "The live app is build $live."; exit 0
+          fi
+          echo "The live app reports build '${live:-none}', not ${GITHUB_SHA::12}: the deploy did not update it." >&2
+          exit 1
+
       # What is live after the run, readable on the run page: the commit and what the public endpoints answer.
       - name: Summarize what is live
         if: ${{ always() && steps.deploy.conclusion != 'skipped' }}
@@ -144,4 +163,5 @@ jobs:
             echo "| API ready (\`$app/api/ready\`) | 200 | $(code $app/api/ready) |"
             echo "| Signed-out session (\`/api/v1/auth/me\`) | 401 | $(code $app/api/v1/auth/me) |"
             echo "| Identity provider discovery | 200 | $(code $id/.well-known/openid-configuration) |"
+            echo "| Web build (\`$app/version.json\`) | ${GITHUB_SHA::12} | $(curl -s --max-time 15 $app/version.json | jq -r '.build // "none"' 2>/dev/null || echo none) |"
           } >> "$GITHUB_STEP_SUMMARY"
