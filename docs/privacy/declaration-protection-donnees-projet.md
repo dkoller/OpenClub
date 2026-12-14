@@ -3,7 +3,7 @@
 > **Traduction française du [projet allemand](datenschutzerklaerung-entwurf.md) (état OpenAPI 1.46.0, 03.12.2026 ; vérifié le 05.12.2026 jusqu’à 1.47.2, sans changement),
 > pas un conseil juridique.** En cas de divergence, le texte allemand fait foi jusqu'à ce que le club ait validé les
 > deux versions. Responsable et conservation de la présence effective (10 ans) décidés par le club le 14.12.2026. Confirmé par le club le 14.12.2026
-> (ADR-0008 décision 114). Avant de publier, adapter les parties entre crochets (âge de la majorité, envoi des e-mails) aux réglages de l'installation.
+> (ADR-0008 décision 114). Âge de la majorité 18 ans et envoi des e-mails par Infomaniak confirmés le 14.12.2026 (décision 115).
 
 ## Qui est responsable ?
 
@@ -82,7 +82,7 @@ pas plus que dans les annonces ou les notes, aucune information de santé.
 
 ## Enfants et adolescents
 
-Les enfants de moins de [18] ans ne se connectent pas eux-mêmes. Le club peut enregistrer jusqu'à deux représentants
+Les enfants de moins de 18 ans ne se connectent pas eux-mêmes. Le club peut enregistrer jusqu'à deux représentants
 légaux (directement, par une invitation ou par une demande d'adhésion), qui gèrent alors les coordonnées et les
 réponses de leur enfant. Les entraîneur·es de l'enfant voient le nom, l'e-mail et le téléphone des représentants
 légaux ; chaque accès est journalisé. Ce lien prend fin automatiquement quand l'enfant devient majeur au sens du club.
@@ -97,7 +97,7 @@ légaux ; chaque accès est journalisé. Ce lien prend fin automatiquement quand
   journalisé ; la ou le trésorier·ère les cotisations).
 - **Autres membres :** ne voient ni vos coordonnées, ni votre date de naissance, ni vos réponses, seulement des totaux
   comme « 12 oui, 3 non ».
-- **Prestataires :** Infomaniak (Suisse) exploite le serveur [et l'envoi des e-mails] sur notre mandat. Nous ne
+- **Prestataires :** Infomaniak (Suisse) exploite le serveur et l'envoi des e-mails sur notre mandat. Nous ne
   transmettons pas vos données à l'étranger ni à des fins publicitaires.
 
 ## Combien de temps conservons-nous les données ?

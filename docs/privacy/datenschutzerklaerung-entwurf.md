@@ -3,8 +3,8 @@
 > **Entwurf vom 19.11.2026, Fristen und Ausblenden der öffentlichen Liste am 20.11.2026 vom Verein entschieden,
 > ergänzt am 26.11.2026 bis OpenAPI 1.33.1 und am 03.12.2026 bis OpenAPI 1.46.0, am 05.12.2026 bis 1.47.2 geprüft (keine Änderung), am 14.12.2026 Verantwortlicher und Aufbewahrung der tatsächlichen
 > Anwesenheit (10 Jahre) vom Verein entschieden, keine Rechtsberatung.** Grundlage: [Entscheidungsblatt](controller-decisions.md) und
-> [Bearbeitungsverzeichnis](processing-record.md). Am 14.12.2026 vom Verein bestätigt (ADR-0008 Entscheid 114). Die Teile in eckigen Klammern
-> (Mündigkeitsalter, E-Mail-Versand) vor dem Veröffentlichen an die Einstellungen der Installation anpassen. Übersetzungen: [französisch](declaration-protection-donnees-projet.md),
+> [Bearbeitungsverzeichnis](processing-record.md). Am 14.12.2026 vom Verein bestätigt (ADR-0008 Entscheid 114). Mündigkeitsalter 18 und E-Mail-Versand über
+> Infomaniak am 14.12.2026 vom Verein bestätigt (ADR-0008 Entscheid 115). Übersetzungen: [französisch](declaration-protection-donnees-projet.md),
 > [italienisch](informativa-privacy-bozza.md); bei jeder Änderung hier mit anpassen.
 
 ## Wer ist verantwortlich?
@@ -78,7 +78,7 @@ Sie dort, in Mitteilungen oder Notizen keine Gesundheitsangaben.
 
 ## Kinder und Jugendliche
 
-Kinder unter [18] Jahren melden sich nicht selbst an. Der Verein kann bis zu zwei Erziehungsberechtigte erfassen
+Kinder unter 18 Jahren melden sich nicht selbst an. Der Verein kann bis zu zwei Erziehungsberechtigte erfassen
 (direkt, über eine Einladung oder ein Aufnahmegesuch), die dann die Kontaktdaten und Antworten ihres Kindes pflegen.
 Die Trainerinnen und Trainer des Kindes sehen Namen, E-Mail und Telefon der Erziehungsberechtigten; jeder solche
 Zugriff wird protokolliert. Diese Zuordnung endet automatisch, wenn das Kind volljährig im Sinne des Vereins wird.
@@ -94,7 +94,7 @@ Zugriff wird protokolliert. Diese Zuordnung endet automatisch, wenn das Kind vol
   Beiträge).
 - **Andere Mitglieder:** sehen Ihre Kontaktdaten, Ihr Geburtsdatum oder Ihre Antworten nicht, nur Summen wie
   «12 Ja, 3 Nein».
-- **Dienstleister:** Infomaniak (Schweiz) betreibt den Server [und den E-Mail-Versand] in unserem Auftrag. Wir geben
+- **Dienstleister:** Infomaniak (Schweiz) betreibt den Server und den E-Mail-Versand in unserem Auftrag. Wir geben
   Ihre Daten nicht ins Ausland und nicht zu Werbezwecken weiter.
 
 ## Wie lange bewahren wir Daten auf?
