@@ -7,8 +7,8 @@
 
 ## Chi è responsabile?
 
-Kloten-Dietlikon Jets, heja Sporthalle Stighag, Sportweg 1, 8302 Kloten, è responsabile del trattamento dei vostri dati personali in OpenClub. Contatto per
-domande sulla protezione dei dati: [nome], info@jets.ch.
+L'associazione Kloten-Dietlikon Jets, heja Sporthalle Stighag, Sportweg 1, 8302 Kloten, è responsabile del trattamento dei vostri dati personali in OpenClub. Contatto per
+domande sulla protezione dei dati: Daniel Koller, info@jets.ch.
 
 ## Quali dati trattiamo e perché?
 
