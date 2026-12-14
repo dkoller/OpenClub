@@ -68,7 +68,7 @@ Added 2026-12-03 for finding a decision by number; the addenda below are unchang
 | [56](#addendum-56--club-colour-and-logo-2026-12-05) | club colour and logo (2026-12-05) | 104, 105, 106 |
 | [57](#addendum-57--m1-hosted-acceptance-2026-12-09) | M1 hosted acceptance (2026-12-09) | 107 |
 | [58](#addendum-58--hosting-cost-and-pilot-feedback-2026-12-09) | hosting cost and pilot feedback (2026-12-09) | 108–110 |
-| [59](#addendum-59--privacy-notice-details-and-attendance-retention-2026-12-14) | privacy notice details and attendance retention (2026-12-14) | 111–112 |
+| [59](#addendum-59--privacy-notice-details-and-attendance-retention-2026-12-14) | privacy notice details and attendance retention (2026-12-14) | 111–113 |
 
 ## Decisions
 
@@ -639,3 +639,4 @@ decision 110. The notices stay drafts; none of this authorizes real data (M2 gat
 | --- | --- | --- |
 | 111 | Actual-attendance retention | Asked whether to keep actual-attendance records (who came, for J+S) in OpenClub for 10 years or to keep 24 months and archive the J+S file outside it, the owner chose **10 years in OpenClub**. An event with recorded attendance is kept 10 years after it ends, so its attendance stays with it; its match squad still goes after 24 months, and every other event still goes after 24 months (C10). An erased member's attendance still goes with them (24 months after archiving, or on request). Implemented in the hourly retention job; no API change. |
 | 112 | Controller and contact | Controller: **Kloten-Dietlikon Jets**, a Verein, heja Sporthalle Stighag, Sportweg 1, 8302 Kloten, info@jets.ch (from the club's public Impressum, pointed to by the owner). Represented by, and contact for data protection questions: **Daniel Koller**. Recorded in the DE, FR and IT notice drafts and the processing record (#604, #605). |
+| 113 | Processing agreement and notice date | The owner reports that the data processing agreement with Infomaniak (C8) was concluded on **2026-12-14**, and dates the notice drafts **14.12.2026**. The agreement itself is not kept in the repository. |

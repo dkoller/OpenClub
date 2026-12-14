@@ -120,4 +120,4 @@ Wenden Sie sich an info@jets.ch. Sie können sich auch an den Eidgenössischen D
 Verschlüsselte Verbindungen, Anmeldung über den eigenen Anmeldedienst des Vereins, Zugriffsrechte nach Aufgabe und
 ein Protokoll ohne Namen schützen Ihre Daten.
 
-Stand: [Datum]
+Stand: 14.12.2026

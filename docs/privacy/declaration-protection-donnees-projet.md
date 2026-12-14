@@ -123,4 +123,4 @@ Préposé fédéral à la protection des données et à la transparence (PFPDT).
 Des connexions chiffrées, la connexion par le service propre au club, des droits d'accès selon la tâche et un journal
 sans noms protègent vos données.
 
-État : [date]
+État : 14.12.2026
