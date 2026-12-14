@@ -14,7 +14,10 @@ services:
       interval: 3s
       retries: 20
   api:
-    build: ./apps/api
+    build:
+      context: ./apps/api
+      args:
+        OPENCLUB_BUILD_ID: ${OPENCLUB_BUILD_ID:-}
     environment:
       PORT: "8080"
       DB_URL: jdbc:postgresql://postgres:5432/openclub

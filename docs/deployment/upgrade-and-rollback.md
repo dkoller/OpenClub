@@ -54,6 +54,7 @@ Deploy the new API image (for the Compose reference: `docker compose up -d --bui
 log for the Flyway messages. Then confirm:
 
 - `/api/ready` answers 200 (the readiness check queries PostgreSQL).
+- `/version.json` and `/api/version` report the commit you deployed (when the build passed `OPENCLUB_BUILD_ID`, as `demo-compose.sh` does).
 - `flyway_schema_history` shows the newest version with `success = true`.
 - Row counts for `clubs`, `members`, `teams` and the grant tables match the numbers you noted before.
 - An administrator can sign in and the member list loads.

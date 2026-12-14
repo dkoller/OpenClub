@@ -45,8 +45,9 @@ internal fun Application.module(
     authAdmission: AuthAdmissionLimiter = AuthAdmissionLimiter(),
     database: DatabaseRuntime? = null,
     notifier: Notifier = Notifier.DISABLED,
+    buildId: String = "",
 ) {
-    installPublicRoutes(database)
+    installPublicRoutes(database, buildId)
     if (login != null) installBrowserLogin(login, requireNotNull(cookiePolicy), authAdmission)
     if (sessions != null) installSessionRoutes(sessions, requireNotNull(cookiePolicy), requireNotNull(publicOrigin))
     if (sessions != null && database != null) {

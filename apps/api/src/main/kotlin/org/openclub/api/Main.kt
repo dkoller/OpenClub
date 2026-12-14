@@ -67,7 +67,7 @@ fun main() {
             module(login, authConfig?.cookies,
                 authConfig?.let { PostgresBrowserSessions(requireNotNull(database)) },
                 authConfig?.browserOrigin,
-                database = database, notifier = notifier)
+                database = database, notifier = notifier, buildId = environment["OPENCLUB_BUILD_ID"].orEmpty())
         }.start(wait = true)
     } finally {
         runBlocking { cleanup?.cancelAndJoin(); retention?.cancelAndJoin(); mailer?.cancelAndJoin() }
