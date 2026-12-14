@@ -307,7 +307,13 @@ script refuses to reuse secrets generated for other names.
 The workflow *Deploy to acceptance VPS* (`.github/workflows/deploy-acpt.yml`) reaches the server over SSH with the
 repository secrets `ACPT_VPS_HOST` and `ACPT_VPS_SSH_KEY` (user `ubuntu` with sudo). Every green push to `main`
 deploys. The server checks out exactly the run's commit (not whatever `main` is by then), and after a deploy or reset the
-run checks that the web's `/version.json` and the API's `/api/version` both report that commit and fails otherwise; the run page also shows the live build. (From #598 on 2026-12-12 until this check was added, the
+run checks that the web's `/version.json` and the API's `/api/version` both report that commit and fails otherwise;
+then a browser signs in to the live demo as a member, reads the club and the member's events and signs out
+([`live-demo.spec.js`](../../dev/auth-e2e/live-demo.spec.js), read-only). That last check needs a fictional member
+account once: invite a fictional member to an address you can read (for example a `+demo` alias of your own), accept
+the invitation by registering in Rauthy with a password, then add the address and password as the repository secrets
+`OPENCLUB_LIVE_TEST_EMAIL` and `OPENCLUB_LIVE_TEST_PASSWORD` (*Settings* → *Secrets and variables* → *Actions*). Until
+both exist, the run only warns that the check did not run; the run page also shows the live build. (From #598 on 2026-12-12 until this check was added, the
 workflow's script sat under the wrong key, so runs passed without deploying anything.) Under *Actions* → *Deploy to
 acceptance VPS* → *Run workflow* you can pick:
 

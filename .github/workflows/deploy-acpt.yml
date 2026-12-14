@@ -164,3 +164,42 @@ jobs:
             echo "| Web build (\`$app/version.json\`) | ${GITHUB_SHA::12} | $(curl -s --max-time 15 $app/version.json | jq -r '.build // "none"' 2>/dev/null || echo none) |"
             echo "| API build (\`$app/api/version\`) | ${GITHUB_SHA::12} | $(curl -s --max-time 15 $app/api/version | jq -r '.build // "none"' 2>/dev/null || echo none) |"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # A member signs in to the live demo through its real identity provider and reads their club and events
+  # (dev/auth-e2e/live-demo.spec.js, read-only). Needs a synthetic member account in the demo, stored as the repository
+  # secrets OPENCLUB_LIVE_TEST_EMAIL and OPENCLUB_LIVE_TEST_PASSWORD; until both exist the job only says so.
+  signed-in:
+    needs: deploy
+    if: ${{ !cancelled() && needs.deploy.result == 'success' && (inputs.action || 'deploy') != 'reset' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OPENCLUB_LIVE_TEST_EMAIL: ${{ secrets.OPENCLUB_LIVE_TEST_EMAIL }}
+      OPENCLUB_LIVE_TEST_PASSWORD: ${{ secrets.OPENCLUB_LIVE_TEST_PASSWORD }}
+    steps:
+      - name: Check for the test account
+        id: account
+        run: |
+          if [ -n "$OPENCLUB_LIVE_TEST_EMAIL" ] && [ -n "$OPENCLUB_LIVE_TEST_PASSWORD" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No live test account (secrets OPENCLUB_LIVE_TEST_EMAIL/OPENCLUB_LIVE_TEST_PASSWORD): the signed-in check did not run."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.account.outputs.present == 'true'
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        if: steps.account.outputs.present == 'true'
+        with:
+          version: '10.24.0'
+      - uses: actions/setup-node@v7
+        if: steps.account.outputs.present == 'true'
+        with:
+          node-version: '22'  # Playwright 1.56 cannot install Chromium on Node 26; see dependabot.yml
+      - name: Sign in to the live demo
+        if: steps.account.outputs.present == 'true'
+        run: |
+          set -euo pipefail
+          bash dev/auth-e2e/install-chromium.sh
+          cd dev/auth-e2e
+          pnpm exec playwright test --config live-demo.playwright.config.js
