@@ -9,17 +9,16 @@ COPY gradle ./gradle
 RUN ./gradlew resolveDependencies --no-daemon
 COPY . .
 RUN ./gradlew installDist --no-daemon
-FROM eclipse-temurin:25-jre-alpine
+FROM eclipse-temurin:25-jre-alpine AS runtime
 WORKDIR /app
-# Take the fixed Alpine packages now rather than waiting for a rebuilt base image (image scan).
+# The commit behind /api/version; the deploy script passes it (demo-compose.sh). Declared before the package upgrade,
+# so each deploy takes the fixed Alpine packages again instead of reusing a cached, older layer (image scan).
+ARG OPENCLUB_BUILD_ID=""
 RUN apk upgrade --no-cache && apk add --no-cache wget
 COPY --from=build /src/build/install/openclub-api/ ./
 # The internet-facing process holds the database, OIDC, SMTP and push secrets: it runs without root rights. It
 # writes no files (the JVM's temporary files go to /tmp).
 RUN adduser -D -H -u 10001 openclub
-# The commit behind /api/version; the deploy script passes it (demo-compose.sh). Last, so a new commit reuses every
-# layer above.
-ARG OPENCLUB_BUILD_ID=""
 ENV OPENCLUB_BUILD_ID=$OPENCLUB_BUILD_ID
 USER openclub
 EXPOSE 8080

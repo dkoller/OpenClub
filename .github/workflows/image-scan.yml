@@ -70,6 +70,8 @@ jobs:
           load: true
           tags: openclub-scan:latest
           cache-from: type=gha,scope=compose-${{ matrix.image }}
+          # The build stage comes from the cache; the runtime stage is built fresh, so the scan sees today's packages.
+          no-cache-filters: runtime
       - name: Pull the upstream image
         if: matrix.image != 'api' && matrix.image != 'web'
         shell: bash
