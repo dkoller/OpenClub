@@ -1,0 +1,76 @@
+# Feature Specification: Deployment and operations
+
+**Feature Branch**: `020-deployment-and-operations` (backwards spec; built before Spec Kit)
+
+**Created**: 2026-12-16
+
+**Status**: Implemented
+
+**Input**: [features.md](../../docs/features.md), *Deployment*; [infomaniak-demo.md](../../docs/deployment/infomaniak-demo.md). Describes the behaviour on `main` on 2026-12-16.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - One command on a VPS (Priority: P1)
+
+The operator deploys the whole stack on an Infomaniak VPS with one command driven by one settings file; a green merge
+deploys automatically and the run proves the live build.
+
+**Why this priority**: a volunteer must be able to run it.
+
+**Independent Test**: run the deploy and check the live versions.
+
+**Acceptance Scenarios**:
+
+1. **Given** the one-host kit, **When** CI validates it, **Then** the demo kit and the sign-in service's discovery work. Test: `.github/workflows/compose-smoke.yml::Validate one-host demo kit (Infomaniak runbook) and production Rauthy discovery`
+2. **Given** a green merge, **When** it deploys, **Then** the web app and the API report exactly the deployed commit. Test: `.github/workflows/deploy-acpt.yml::Check that the live app is this build`, `apps/api/src/test/kotlin/org/openclub/api/HealthTest.kt::versionReportsTheBuildId`
+3. **Given** the live demo, **When** a deploy finishes, **Then** a member can sign in and read their events. Test: `.github/workflows/deploy-acpt.yml::Sign in to the live demo`
+4. **Given** the stack, **When** it starts, **Then** readiness needs the database and liveness does not. Test: `apps/api/src/test/kotlin/org/openclub/api/HealthTest.kt::readinessRequiresDatabaseButLivenessDoesNot`, `.github/workflows/compose-smoke.yml::Verify failed database readiness does not masquerade as liveness`
+
+---
+
+### User Story 2 - Backup and restore (Priority: P1)
+
+An encrypted backup holds the database, the sign-in service's data and the secrets, and restores onto a new server.
+
+**Why this priority**: required for real data (M2).
+
+**Independent Test**: back up, check, restore onto a fresh stack.
+
+**Acceptance Scenarios**:
+
+1. **Given** a backup, **When** CI runs the drill, **Then** an isolated backup restores. Test: `.github/workflows/synthetic-restore.yml::Run isolated synthetic backup and restore`
+2. **Given** data, **When** services restart, **Then** it persists. Test: `.github/workflows/compose-smoke.yml::Prove synthetic Flyway club persistence across service restart`
+
+---
+
+### User Story 3 - Upgrades and operator commands (Priority: P2)
+
+Upgrades migrate any older schema with its data; the operator bootstraps the first club, recovers the sole administrator
+and reads the audit trail from the command line.
+
+**Why this priority**: keeps an installation alive across versions.
+
+**Independent Test**: upgrade a version-1 database; bootstrap a club.
+
+**Acceptance Scenarios**:
+
+1. **Given** an older installation, **When** it upgrades, **Then** schema and data reach the current version intact, and a changed applied migration is refused. Test: `apps/api/src/test/kotlin/org/openclub/api/database/MigrationUpgradeTest.kt::anInstallationAtSchemaVersion5WithDataUpgradesToTheCurrentSchemaIntact`, `apps/api/src/test/kotlin/org/openclub/api/database/MigrationUpgradeTest.kt::aMigrationWhoseChecksumChangedAfterItWasAppliedIsRefused`
+2. **Given** a fresh installation, **When** the operator bootstraps, **Then** a verified account becomes the only first administrator, atomically, with an exact confirmation phrase. Test: `apps/api/src/test/kotlin/org/openclub/api/club/FirstClubBootstrapTest.kt::verifiedAccountBecomesOnlyFirstAdminAtomically`, `apps/api/src/test/kotlin/org/openclub/api/club/OperatorCliInputTest.kt::bootstrapRequiresTheExactConfirmationPhrase`, `dev/auth-e2e/club-setup.spec.js::verified login gains club access only after restricted operator bootstrap`
+3. **Given** a lost sole administrator, **When** the operator recovers, **Then** only that administrator is rebound to a verified unlinked account and old sessions end. Test: `apps/api/src/test/kotlin/org/openclub/api/club/AdminRecoveryTest.kt::rebindsOnlySoleAdminToVerifiedUnlinkedAccountAndRevokesOldSessions`, `apps/api/src/test/kotlin/org/openclub/api/club/AdminRecoveryTest.kt::competingRecoveriesCannotBothReplaceTheSameAdministrator`
+4. **Given** the audit trail, **When** the operator reads it, **Then** it is newest first, filterable, identifiers only, and reading changes nothing. Test: `apps/api/src/test/kotlin/org/openclub/api/database/AuditTrailTest.kt::theTrailIsReadNewestFirstAndCanBeFiltered`, `apps/api/src/test/kotlin/org/openclub/api/database/AuditTrailTest.kt::readingChangesNothing`
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: One settings file and one command deploy the stack; a green merge deploys automatically and the run fails unless both web and API report the deployed commit.
+- **FR-002**: Backups are encrypted to a key kept off the server and restore onto a new server.
+- **FR-003**: Operator commands validate their input before connecting and need explicit confirmation.
+
+### Key Entities
+
+- **Settings file**, **Backup** (encrypted archive), **Schema version**.
+
+## Success Criteria *(mandatory)*
+
+- **SC-001**: Every acceptance scenario above names at least one passing test (checked by `dev/check-spec-tests.py`).
