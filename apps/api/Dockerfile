@@ -1,10 +1,14 @@
 FROM gradle:9.9.4-jdk21 AS build
 WORKDIR /src
+# Gradle's downloads (the wrapper distribution, the plugins and every dependency) go into a layer of their own that
+# depends only on the build files. A source change reuses it, on the deploy host and from the CI layer cache, instead
+# of downloading everything again (repeated downloads ran into Maven Central's 429 limit, 2026-12-16).
+ENV GRADLE_USER_HOME=/gradle-home
+COPY gradlew settings.gradle.kts build.gradle.kts gradle.properties ./
+COPY gradle ./gradle
+RUN ./gradlew resolveDependencies --no-daemon
 COPY . .
-# Gradle's downloads (the wrapper distribution and every dependency) stay in a build cache between builds on the
-# same host, so a deploy compiles instead of downloading again.
-ENV GRADLE_USER_HOME=/gradle-cache
-RUN --mount=type=cache,target=/gradle-cache ./gradlew installDist --no-daemon
+RUN ./gradlew installDist --no-daemon
 FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 # Take the fixed Alpine packages now rather than waiting for a rebuilt base image (image scan).

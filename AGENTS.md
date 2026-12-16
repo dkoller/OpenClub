@@ -82,7 +82,7 @@ These rules apply to humans and coding agents running the controlled loop; they 
 2. Define the smallest observable outcome; estimate PR size before coding.
 3. Work in a scoped branch or separate worktree. Do not rewrite `main`.
 4. Update relevant docs, contracts and tests alongside implementation (see [documentation maintenance](docs/contributing/documentation.md)); limit each PR to one coherent change. Verify that documented commands still match the code and CI.
-5. Run applicable checks and report actual results. Never claim tests passed without running them.
+5. Run applicable checks and report actual results; before every push run `dev/preflight.sh`, which runs every check that needs no database, browser or Docker. Never claim tests passed without running them.
 6. Inspect the final diff for errors, unnecessary code, secrets and the size limit.
 7. Open a PR and record unresolved decisions or blockers.
 
