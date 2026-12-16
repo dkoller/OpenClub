@@ -85,3 +85,32 @@ test('an administrator invites a member, a second synthetic user accepts, and un
     await context.clearCookies();
   }
 });
+
+test('a person who signs in but is not a member is offered the open join form', async ({ browser }) => {
+  // Spec 012-join-the-club, story 1: when the public form is open, someone who signed in but has no member record
+  // (and no invitation in the address) sees the same form as a visitor, next to the not-a-member notice.
+  test.skip(process.env.OPENCLUB_E2E_DISPOSABLE !== 'true',
+    'Opens the join form and must only run against the disposable CI database');
+  const password = process.env.OPENCLUB_E2E_USER_PASSWORD;
+  if (!password) throw new Error('Disposable synthetic login password required');
+  fixtureSql('UPDATE clubs SET join_requests_open = TRUE');
+  const outsider = await browser.newContext({ baseURL: 'http://localhost:5173' });
+  try {
+    const page = await outsider.newPage();
+    await page.goto('/');
+    await page.locator('#language').selectOption('en');
+    await page.getByRole('link', { name: 'Sign in' }).click();
+    await page.locator('#username').fill('openclub-ci-invitee');
+    await page.locator('#password').fill(password);
+    await Promise.all([
+      page.waitForURL(/^http:\/\/localhost:5173\//),
+      page.locator('#kc-login').click(),
+    ]);
+    await expect(page.getByText('This account is not yet a club member.', { exact: true })).toBeVisible();
+    const form = page.getByRole('region', { name: 'Membership application' });
+    await expect(form.getByRole('button', { name: 'Join the club' })).toBeVisible();
+  } finally {
+    fixtureSql('UPDATE clubs SET join_requests_open = FALSE');
+    await outsider.close();
+  }
+});

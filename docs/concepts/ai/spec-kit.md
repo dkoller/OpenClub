@@ -56,7 +56,7 @@ CI workflow step (for what only CI exercises, such as the deployment scripts). G
 no test covers yet; the owner decided on 2026-12-16 that these gaps get tests too. The *Spec test links* workflow
 (`.github/workflows/spec-tests.yml`) runs [`dev/check-spec-tests.py`](../../dev/check-spec-tests.py) on every change: it
 fails when a scenario has no `Test:`, or when a named file or test no longer exists, so a renamed or deleted test cannot
-silently leave a spec unproven. It lists the gaps; `--no-gaps` makes them fail too.
+silently leave a spec unproven. Since every gap got its test (2026-12-16), CI runs it with `--no-gaps`: a new scenario needs a test before it merges.
 
 ## Updating
 

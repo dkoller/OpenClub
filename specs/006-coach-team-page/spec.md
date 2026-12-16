@@ -36,7 +36,7 @@ Each event lists names by answer, open ones first; minors appear by first name a
 **Acceptance Scenarios**:
 
 1. **Given** an event, **When** the coach opens it, **Then** names are grouped by answer with the open ones first. Test: `apps/web/src/coach.test.ts::groups names by answer with the open ones first`
-2. **Given** a minor in the team, **When** another member sees the event's names, **Then** the minor appears by first name and surname initial only. Test: GAP
+2. **Given** a minor in the team, **When** the team's viewers or managers list the event's answers, **Then** the minor appears by first name and surname initial only, an adult with the full name. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/TeamEventHttpTest.kt::theAnswerListShowsAMinorByFirstNameAndInitialAndAnAdultInFull`
 3. **Given** an absence, **When** it is entered and shown, **Then** it answers No where nobody answered, an explicit answer wins, and no reason can be stored. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/AbsenceHttpTest.kt::anAbsenceAnswersNoWhereNobodyAnsweredAndAnExplicitAnswerWins`, `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerNotesHttpTest.kt::anAbsenceNoteStandsNextToTheImpliedNo`
 
 ---
