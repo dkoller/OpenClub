@@ -1,0 +1,59 @@
+# Feature Specification: Absences and calendar
+
+**Feature Branch**: `011-absences-and-calendar` (backwards spec; built before Spec Kit)
+
+**Created**: 2026-12-16
+
+**Status**: Implemented
+
+**Input**: [features.md](../../docs/features.md), *Absences and calendar*. Describes the behaviour on `main` on 2026-12-16.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Days away (Priority: P1)
+
+Members, or parents for a child, enter days away, which count as *No*; an explicit answer wins.
+
+**Why this priority**: saves answering every event during holidays.
+
+**Independent Test**: enter an absence for today and see today's event answered No.
+
+**Acceptance Scenarios**:
+
+1. **Given** members and guardians, **When** they enter and delete absences, **Then** the rules apply (own or child, dates, no reason). Test: `apps/api/src/test/kotlin/org/openclub/api/teams/AbsenceHttpTest.kt::membersAndGuardiansEnterAndDeleteAbsencesWithinTheRules`, `apps/web/src/absences.test.ts::reads, creates and deletes with the documented requests`
+2. **Given** an absence, **When** events fall in it, **Then** it answers No where nobody answered and an explicit answer wins. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/AbsenceHttpTest.kt::anAbsenceAnswersNoWhereNobodyAnsweredAndAnExplicitAnswerWins`
+3. **Given** an absence for today in the browser, **When** it is entered, **Then** it is listed and can be deleted. Test: `dev/auth-e2e/club-e-teams-events.spec.js::an absence for today is listed and deleted`
+
+---
+
+### User Story 2 - Private calendar link (Priority: P2)
+
+A private calendar link shows one's own and the children's events in any phone calendar; it ends when replaced,
+revoked, archived or unlinked.
+
+**Why this priority**: families live in their phone calendar.
+
+**Independent Test**: create a link, read it, revoke it.
+
+**Acceptance Scenarios**:
+
+1. **Given** a member, **When** they create a feed, **Then** it holds their own and their children's events. Test: `apps/api/src/test/kotlin/org/openclub/api/calendar/CalendarFeedHttpTest.kt::aMemberCreatesAFeedWithTheirOwnAndTheirChildrensEvents`, `dev/auth-e2e/club-e-teams-events.spec.js::my schedule and a calendar link that ends when revoked`
+2. **Given** a feed, **When** it is replaced, revoked, or the member is archived or unlinked, **Then** it stops working. Test: `apps/api/src/test/kotlin/org/openclub/api/calendar/CalendarFeedHttpTest.kt::aFeedEndsWhenReplacedRevokedArchivedOrUnlinked`, `apps/web/src/calendarFeed.test.ts::revokes with CSRF`
+3. **Given** a refused feed request, **When** it is answered, **Then** it reveals nothing. Test: `apps/api/src/test/kotlin/org/openclub/api/calendar/CalendarFeedHttpTest.kt::refusalsRevealNothing`
+4. **Given** events, **When** the feed is written, **Then** they are in UTC with escaped text, without answer counts, and long lines are folded correctly. Test: `apps/api/src/test/kotlin/org/openclub/api/calendar/IcalTest.kt::eventsAreWrittenInUtcWithEscapedTextAndNoCounts`, `apps/api/src/test/kotlin/org/openclub/api/calendar/IcalTest.kt::longLinesAreFoldedAt75OctetsWithoutSplittingCharacters`
+5. **Given** a feed secret, **When** it is created, **Then** it is long and random and only its hash is kept. Test: `apps/api/src/test/kotlin/org/openclub/api/calendar/IcalTest.kt::secretsAreLongRandomAndOnlyTheirHashIsKept`
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: Absences count as No unless an explicit answer exists; they never carry a reason.
+- **FR-002**: A calendar feed shows only the owner's and their children's events and ends on revoke, replacement, archive or unlink.
+
+### Key Entities
+
+- **Absence** (member, from, to), **Calendar feed** (member, hashed secret).
+
+## Success Criteria *(mandatory)*
+
+- **SC-001**: Every acceptance scenario above names at least one passing test (checked by `dev/check-spec-tests.py`).

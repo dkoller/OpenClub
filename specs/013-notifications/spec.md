@@ -1,0 +1,81 @@
+# Feature Specification: Email and push notifications
+
+**Feature Branch**: `013-notifications` (backwards spec; built before Spec Kit)
+
+**Created**: 2026-12-16
+
+**Status**: Implemented
+
+**Input**: [features.md](../../docs/features.md), *Email and push notifications*. Describes the behaviour on `main` on 2026-12-16.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Email about what concerns me (Priority: P1)
+
+When the club configures its SMTP server, members get email about changed or new events, announcements, shift
+reminders, *Helpers wanted*, missing answers, squad calls and coach messages, each with their own switch.
+
+**Why this priority**: members don't open the app daily.
+
+**Independent Test**: change an event and check who is emailed once.
+
+**Acceptance Scenarios**:
+
+1. **Given** a new event, **When** it is created, **Then** the team and guardians who want it are emailed. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationQueueingTest.kt::newEventsReachTheTeamAndGuardiansWhoWantThem`
+2. **Given** a change, cancellation or deletion, **When** it happens, **Then** it is reported once. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationQueueingTest.kt::changesCancellationsAndDeletionsAreReportedOnce`
+3. **Given** a club-wide announcement, **When** it is posted, **Then** everyone who wants it gets it. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationQueueingTest.kt::clubWideAnnouncementsReachEveryoneWhoWantsThem`
+4. **Given** a shift, **When** its reminder runs, **Then** it goes once to the volunteer or the child's guardian. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationQueueingTest.kt::shiftRemindersGoOnceToTheVolunteerOrTheChildsGuardian`
+5. **Given** missing answers, **When** reminders run, **Then** they go once two days ahead or the day before the deadline, and a coach's reminder at most every twelve hours. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationRemindersTest.kt::automaticAnswerRemindersGoOnceTwoDaysAheadToThoseWithoutAnswer`, `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationRemindersTest.kt::withADeadlineTheAutomaticReminderGoesInTheDayBeforeIt`, `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationRemindersTest.kt::coachesRemindThoseWithoutAnswerAtMostEveryTwelveHours`
+6. **Given** a member's switches, **When** they change them, **Then** only their own settings change. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationSettingsHttpTest.kt::membersReadAndChangeOnlyTheirOwnSettings`, `apps/web/src/notifications.test.ts::sends only the seven settings with CSRF`
+
+---
+
+### User Story 2 - Push without content (Priority: P2)
+
+Push sends only empty wake-ups; the phone fetches the text from the club's server.
+
+**Why this priority**: no message content passes through the push providers.
+
+**Independent Test**: subscribe a device, trigger a message, read the inbox.
+
+**Acceptance Scenarios**:
+
+1. **Given** a device, **When** it subscribes, **Then** only the operator's allowed push hosts are accepted. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/PushHttpTest.kt::aDeviceSubscribesOnlyOnTheOperatorsPushHosts`, `apps/web/src/push.test.ts::sends the endpoint to subscribe and unsubscribe`
+2. **Given** a message, **When** it is sent, **Then** it wakes the device once and the device reads only its own inbox. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/PushHttpTest.kt::aMessageWakesTheDeviceOnceAndTheDeviceReadsOnlyItsOwnInbox`
+3. **Given** a subscribed device, **When** it unsubscribes or push is off, **Then** nothing is sent. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/PushHttpTest.kt::unsubscribingAndPushOff`
+
+---
+
+### User Story 3 - Undelivered email (Priority: P3)
+
+Emails that cannot be delivered are shown to editors so they can check the address.
+
+**Why this priority**: wrong addresses otherwise go unnoticed.
+
+**Independent Test**: let an email bounce and look at the overview.
+
+**Acceptance Scenarios**:
+
+1. **Given** an undelivered email, **When** an editor opens the overview, **Then** it waits there until dismissed. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/EmailFailureHttpTest.kt::editorsSeeAndDismissUndeliveredEmails`, `dev/auth-e2e/club-f-administration.spec.js::an undelivered email waits on the overview until it is dismissed`
+
+### Edge Cases
+
+- Without an SMTP host, email is off; partial or invalid settings are rejected; subjects never carry line breaks. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/MailConfigTest.kt::withoutAHostEmailIsOff`, `apps/api/src/test/kotlin/org/openclub/api/notifications/MailConfigTest.kt::partialOrInvalidSettingsAreRejected`, `apps/api/src/test/kotlin/org/openclub/api/notifications/MailConfigTest.kt::subjectsNeverCarryLineBreaks`
+- The outbox sends in parallel up to a limit, retries, skips and cleans up. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationDeliveryTest.kt::sendDueSendsInParallelButNeverMoreThanTheLimitAndSettlesEveryMessage`, `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationDeliveryTest.kt::theOutboxSendsRetriesSkipsAndCleansUp`
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: Each kind of notification has the member's own switch; members change only their own.
+- **FR-002**: Each change is reported once; reminders are rate-limited.
+- **FR-003**: Push payloads are empty; content is fetched from the club's server by the device itself.
+- **FR-004**: Sent message text is kept 7 days, unsent 2 days; undelivered (subject only) 30 days for editors.
+
+### Key Entities
+
+- **Notification settings**, **Outbox message**, **Push subscription**, **Email failure**.
+
+## Success Criteria *(mandatory)*
+
+- **SC-001**: Every acceptance scenario above names at least one passing test (checked by `dev/check-spec-tests.py`).
