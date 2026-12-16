@@ -33,10 +33,13 @@ test('Rauthy: a new person registers on the sign-in page and receives the email 
   await expect.poll(() => messagesFor(request, address), {
     timeout: 20000, message: 'no confirmation email for the new address',
   }).toBeGreaterThan(0);
-  // The email is the one that sets the password: its link to the sign-in service opens a page with a password field.
+  // The email is the one that sets the password: its link opens Rauthy's "New Account" page, where choosing a
+  // password account shows the field to set it.
   const link = await signInLink(request, address);
   expect(link, 'the email links to the sign-in service').toBeTruthy();
   await page.goto(link);
+  await expect(page.getByRole('heading', { name: 'New Account', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: 'Password', exact: true }).click();
   await expect(page.locator('input[type="password"]').first()).toBeVisible();
 });
 
