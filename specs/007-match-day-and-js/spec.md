@@ -1,0 +1,68 @@
+# Feature Specification: Match day and J+S
+
+**Feature Branch**: `007-match-day-and-js` (backwards spec; built before Spec Kit)
+
+**Created**: 2026-12-16
+
+**Status**: Implemented
+
+**Input**: [features.md](../../docs/features.md), *Match day and J+S*. Describes the behaviour on `main` on 2026-12-16.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Call up a squad (Priority: P1)
+
+Coaches call up a squad for a match with meeting time and place; each player or guardian sees only their own call-up,
+and the called are emailed once.
+
+**Why this priority**: match day organisation.
+
+**Independent Test**: call up three players and read the call-up as one of them.
+
+**Acceptance Scenarios**:
+
+1. **Given** a match, **When** the team's manager calls up team members before the match, **Then** it is saved, and only managers may do it. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventSquadHttpTest.kt::onlyTheTeamsManagersCallUpTeamMembersBeforeTheMatch`, `apps/web/src/squads.test.ts::saves the called members with the meeting details`
+2. **Given** a call-up, **When** it is saved, **Then** the called are emailed once, and the switch turns the email off. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventSquadHttpTest.kt::theCoachCallsUpAndTheCalledAreEmailedOnce`, `apps/api/src/test/kotlin/org/openclub/api/teams/EventSquadHttpTest.kt::theSwitchStopsTheEmailAndLeavingTheTeamLeavesTheSquad`
+3. **Given** a squad, **When** members and guardians look, **Then** each sees only their own status. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventSquadHttpTest.kt::membersAndGuardiansSeeOnlyTheirOwnStatus`
+4. **Given** a meeting time after kick-off, **When** it is entered, **Then** it moves to the evening before and the match day stays. Test: `apps/web/src/squads.test.ts::keeps the match day and moves a time after kick-off to the evening before`
+
+---
+
+### User Story 2 - Tick who came and export for J+S (Priority: P1)
+
+Once the event started, the coach ticks who actually came and downloads the file for the J+S attendance import (NDS);
+editors keep each member's J+S person number. Records are kept 10 years (decision 111).
+
+**Why this priority**: J+S subsidies depend on it.
+
+**Independent Test**: tick attendance, download the J+S file.
+
+**Acceptance Scenarios**:
+
+1. **Given** an event that started, **When** the coach records who came, **Then** it is saved. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventPresenceHttpTest.kt::theCoachRecordsWhoCameOnceTheEventStarted`, `apps/web/src/presence.test.ts::saves the ticked IDs with the CSRF token and maps the answers`
+2. **Given** presence records, **When** someone reads or records them, **Then** only the team's managers can, and only for the event's people. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventPresenceHttpTest.kt::onlyTheTeamsManagersMayReadOrRecordAndOnlyTheEventsPeople`, `apps/web/src/presence.test.ts::reads exactly the documented shape and hides itself without the right`
+3. **Given** a date range, **When** the coach downloads the J+S file, **Then** it lists the people with a J+S number and the check names the rest. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventPresenceHttpTest.kt::theJsFileListsNumberedPeopleAndTheCheckNamesTheRest`, `apps/web/src/presence.test.ts::checks the J+S file and builds its address for the same range`
+4. **Given** a member, **When** an editor sets the J+S number, **Then** it applies at the member's version. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventPresenceHttpTest.kt::editorsSetTheJsNumberWithTheMembersVersion`
+5. **Given** a recorded presence, **When** the member leaves the team, **Then** the record stays, and it is kept 10 years with its event. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventPresenceHttpTest.kt::aRecordOutlivesTheTeamAssignment`, `apps/api/src/test/kotlin/org/openclub/api/database/RetentionCleanupTest.kt::recordedAttendanceKeepsItsEventForTenYears`
+
+### Edge Cases
+
+- A squad save waiting on a concurrent unassignment then refuses the member. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventSquadHttpTest.kt::aSquadSaveWaitsForAConcurrentUnassignAndThenRefusesTheMember`
+- The squad panel hides itself for non-matches and non-managers. Test: `apps/web/src/squads.test.ts::reads strictly and hides itself for non-matches and non-managers`
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: Only a team's managers call up a squad and record presence.
+- **FR-002**: Each called player or guardian sees only their own call-up.
+- **FR-003**: Presence is kept 10 years with its event, earlier only with the member's erasure.
+- **FR-004**: The J+S file contains only people with a J+S number; the check names the others.
+
+### Key Entities
+
+- **Squad** (event, meeting time and place, members), **Presence** (event, member, role), **J+S number** (member).
+
+## Success Criteria *(mandatory)*
+
+- **SC-001**: Every acceptance scenario above names at least one passing test (checked by `dev/check-spec-tests.py`).
