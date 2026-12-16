@@ -58,6 +58,16 @@ no test covers yet; the owner decided on 2026-12-16 that these gaps get tests to
 fails when a scenario has no `Test:`, or when a named file or test no longer exists, so a renamed or deleted test cannot
 silently leave a spec unproven. Since every gap got its test (2026-12-16), CI runs it with `--no-gaps`: a new scenario needs a test before it merges.
 
+Every requirement names the scenarios that show it, so a requirement cannot drift away from its tests:
+
+```markdown
+- **FR-002**: Archiving ends the member's sign-in and access atomically; archived members leave every list. → US1-4, US1-5
+```
+
+`US1-4` is the fourth numbered scenario of user story 1, `EC-2` the second edge case with a test. The same checker fails
+when a requirement names no scenario or one that does not exist, and reports how many scenarios no requirement names
+(detail that refines a requirement rather than a gap).
+
 Each spec also names its code on a `**Code**:` line of backtick globs (`{a,b}` lists alternatives). On a pull
 request the same workflow runs [`dev/check-spec-drift.py`](../../dev/check-spec-drift.py) over the changed files: it
 **warns** (it does not fail) for every spec whose code changed while its `spec.md` did not, so a behaviour change cannot

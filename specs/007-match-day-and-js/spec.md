@@ -56,10 +56,10 @@ editors keep each member's J+S person number. Records are kept 10 years (decisio
 
 ### Functional Requirements
 
-- **FR-001**: Only a team's managers call up a squad and record presence.
-- **FR-002**: Each called player or guardian sees only their own call-up.
-- **FR-003**: Presence is kept 10 years with its event, earlier only with the member's erasure.
-- **FR-004**: The J+S file contains only people with a J+S number; the check names the others.
+- **FR-001**: Only a team's managers call up a squad and record presence. → US1-1, US2-2
+- **FR-002**: Each called player or guardian sees only their own call-up. → US1-3
+- **FR-003**: Presence is kept 10 years with its event, earlier only with the member's erasure. → US2-5
+- **FR-004**: The J+S file contains only people with a J+S number; the check names the others. → US2-3
 
 ### Key Entities
 

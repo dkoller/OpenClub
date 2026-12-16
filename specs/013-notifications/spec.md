@@ -69,10 +69,10 @@ Emails that cannot be delivered are shown to editors so they can check the addre
 
 ### Functional Requirements
 
-- **FR-001**: Each kind of notification has the member's own switch; members change only their own.
-- **FR-002**: Each change is reported once; reminders are rate-limited.
-- **FR-003**: Push payloads are empty; content is fetched from the club's server by the device itself.
-- **FR-004**: Sent message text is kept 7 days, unsent 2 days; undelivered (subject only) 30 days for editors.
+- **FR-001**: Each kind of notification has the member's own switch; members change only their own. → US1-6
+- **FR-002**: Each change is reported once; reminders are rate-limited. → US1-2, US1-5
+- **FR-003**: Push payloads are empty; content is fetched from the club's server by the device itself. → US2-2
+- **FR-004**: Sent message text is kept 7 days, unsent 2 days; undelivered (subject only) 30 days for editors. → US3-1, EC-2
 
 ### Key Entities
 

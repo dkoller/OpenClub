@@ -14,6 +14,10 @@ JavaScript/TypeScript `test(...)` / `it(...)`, or the exact `name:` of a step in
 
     python3 dev/check-spec-tests.py            fail on a missing link, file or test; list GAPs
     python3 dev/check-spec-tests.py --no-gaps  also fail on any GAP
+
+Every requirement line ("- **FR-001**: ...") ends with the scenarios that show it, "→ US1-2, US2-1, EC-3": scenario 2
+of user story 1, and so on; EC-n is the n-th edge case with a test. A reference to a scenario that does not exist, or a
+requirement without references, fails.
 """
 import glob
 import os
@@ -24,6 +28,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCENARIO = re.compile(r"^\s*\d+\.\s+\*\*Given\*\*")
 TEST = re.compile(r"Test:\s*(.+)$")
 REF = re.compile(r"`([^`]+?)::([^`]+)`")
+STORY = re.compile(r"^### User Story (\d+)")
+NUMBERED = re.compile(r"^\s*(\d+)\.\s")
+REQUIREMENT = re.compile(r"^- \*\*(FR-\d+)\*\*")
+SCENARIO_ID = re.compile(r"^(US\d+-\d+|EC-\d+)$")
 
 
 def name_in(path, name):
@@ -38,14 +46,35 @@ def name_in(path, name):
 
 def main():
     no_gaps = "--no-gaps" in sys.argv[1:]
-    errors, gaps, links = [], [], 0
+    errors, gaps, links, requirements, unshown = [], [], 0, 0, 0
     specs = sorted(glob.glob(os.path.join(ROOT, "specs", "*", "spec.md")))
     for spec in specs:
         relative = os.path.relpath(spec, ROOT)
+        scenarios, references, story, section, edge = set(), [], 0, None, 0
         with open(spec, encoding="utf-8") as handle:
             for number, line in enumerate(handle, 1):
                 where = f"{relative}:{number}"
+                heading = STORY.match(line)
+                if heading:
+                    story, section = int(heading.group(1)), "story"
+                elif line.startswith("### Edge Cases"):
+                    section = "edge"
+                elif line.startswith("## "):
+                    section = None
+                requirement = REQUIREMENT.match(line)
+                if requirement:
+                    requirements += 1
+                    named = line.split("→", 1)[1].split(",") if "→" in line else []
+                    named = [n.strip() for n in named if n.strip()]
+                    if not named or not all(SCENARIO_ID.match(n) for n in named):
+                        errors.append(f"{where}: {requirement.group(1)} needs '→ US1-2, EC-1' naming its scenarios")
+                    references += [(where, n) for n in named]
                 found = TEST.search(line)
+                if found and section == "story" and NUMBERED.match(line):
+                    scenarios.add(f"US{story}-{NUMBERED.match(line).group(1)}")
+                elif found and section == "edge":
+                    edge += 1
+                    scenarios.add(f"EC-{edge}")
                 if not found:
                     if SCENARIO.match(line):
                         errors.append(f"{where}: scenario without 'Test:'")
@@ -63,11 +92,16 @@ def main():
                         errors.append(f"{where}: {path} does not exist")
                     elif not name_in(path, name.strip()):
                         errors.append(f"{where}: no test '{name.strip()}' in {path}")
+        for where, name in references:
+            if name not in scenarios:
+                errors.append(f"{where}: no scenario {name}")
+        unshown += len(scenarios - {name for _, name in references})
     for error in errors:
         print(f"error: {error}", file=sys.stderr)
     for gap in gaps:
         print(f"gap: {gap}", file=sys.stderr if no_gaps else sys.stdout)
-    print(f"{len(specs)} specs, {links} test links, {len(gaps)} gaps, {len(errors)} errors")
+    print(f"{len(specs)} specs, {links} test links, {len(gaps)} gaps, {requirements} requirements, "
+          f"{unshown} scenarios no requirement names, {len(errors)} errors")
     sys.exit(1 if errors or (no_gaps and gaps) else 0)
 
 

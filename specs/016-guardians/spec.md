@@ -61,9 +61,9 @@ Guardian access ends at the club's adult age, on archive, on unlink and with a r
 
 ### Functional Requirements
 
-- **FR-001**: A minor has at most two guardians; only editors record them; every change is logged.
-- **FR-002**: Guardians read their minors' details and change only their contacts.
-- **FR-003**: Guardian access ends at the adult age (13 to 25, default 18), on archive, unlink or revoked identity, and is never revived.
+- **FR-001**: A minor has at most two guardians; only editors record them; every change is logged. → US1-1
+- **FR-002**: Guardians read their minors' details and change only their contacts. → US2-1
+- **FR-003**: Guardian access ends at the adult age (13 to 25, default 18), on archive, unlink or revoked identity, and is never revived. → US3-1, US3-2
 
 ### Key Entities
 
