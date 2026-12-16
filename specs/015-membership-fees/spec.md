@@ -65,9 +65,9 @@ Swiss QR bill (A4 PDF) for each open fee.
 
 ### Functional Requirements
 
-- **FR-001**: Only treasurers (`MANAGE_FEES`) manage periods, fees and payment details; every change is logged.
-- **FR-002**: The bank file is read in the browser only and never uploaded; OpenClub tracks payments and processes none.
-- **FR-003**: Members see their own and their children's fees and download a QR bill for each open fee.
+- **FR-001**: Only treasurers (`MANAGE_FEES`) manage periods, fees and payment details; every change is logged. → US1-1, US3-2
+- **FR-002**: The bank file is read in the browser only and never uploaded; OpenClub tracks payments and processes none. → US2-1
+- **FR-003**: Members see their own and their children's fees and download a QR bill for each open fee. → US3-1, US3-3
 
 ### Key Entities
 

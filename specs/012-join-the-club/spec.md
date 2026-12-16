@@ -51,9 +51,9 @@ a child the parent is found by email or created and invited as guardian, and the
 
 ### Functional Requirements
 
-- **FR-001**: The public form is off by default; only editors open it and decide on applications.
-- **FR-002**: The public form is rate-limited, has a honeypot and never reveals whether someone is a member.
-- **FR-003**: Accepting a child's application links the parent as guardian.
+- **FR-001**: The public form is off by default; only editors open it and decide on applications. → US1-1, US2-1
+- **FR-002**: The public form is rate-limited, has a honeypot and never reveals whether someone is a member. → US1-2, EC-1
+- **FR-003**: Accepting a child's application links the parent as guardian. → US2-2
 
 ### Key Entities
 

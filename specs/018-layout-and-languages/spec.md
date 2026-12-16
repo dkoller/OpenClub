@@ -65,9 +65,9 @@ An ended session sends the app back to sign-in once; a new deployment is noticed
 
 ### Functional Requirements
 
-- **FR-001**: Menu entries show only to people who can use them; admin areas are never revealed to members.
-- **FR-002**: Every page fits 390 px in German, works with the keyboard and in DE, FR, IT and EN.
-- **FR-003**: Fonts and the manifest are served by the app itself.
+- **FR-001**: Menu entries show only to people who can use them; admin areas are never revealed to members. → US1-1
+- **FR-002**: Every page fits 390 px in German, works with the keyboard and in DE, FR, IT and EN. → US2-1, US2-2
+- **FR-003**: Fonts and the manifest are served by the app itself. → US2-3
 
 ### Key Entities
 

@@ -30,8 +30,8 @@ The treasurer sets a number of helper shifts per season and sees who still owes 
 
 ### Functional Requirements
 
-- **FR-001**: Only treasurers set the quota and read the overview; each person sees only their own count.
-- **FR-002**: A shift counts once it has started and falls in the current season.
+- **FR-001**: Only treasurers set the quota and read the overview; each person sees only their own count. → US1-1, US1-3
+- **FR-002**: A shift counts once it has started and falls in the current season. → US1-2
 
 ### Key Entities
 

@@ -95,11 +95,11 @@ such read is logged.
 
 ### Functional Requirements
 
-- **FR-001**: Team management and assignments require an explicit club- or team-scoped permission, checked on the server on every request.
-- **FR-002**: The club always keeps at least one administrator and one permission manager, also under concurrent changes.
-- **FR-003**: Nobody grants themselves a permission they do not hold; revocation applies immediately to live sessions.
-- **FR-004**: Team managers read contacts only of active members of their teams and of those children's guardians; every read is logged.
-- **FR-005**: Moving or copying members between teams handles at most 200 members and needs management of both teams.
+- **FR-001**: Team management and assignments require an explicit club- or team-scoped permission, checked on the server on every request. → US1-4, US1-6, US3-3, EC-3
+- **FR-002**: The club always keeps at least one administrator and one permission manager, also under concurrent changes. → US2-1, US2-2
+- **FR-003**: Nobody grants themselves a permission they do not hold; revocation applies immediately to live sessions. → US3-1, US3-2, US3-3
+- **FR-004**: Team managers read contacts only of active members of their teams and of those children's guardians; every read is logged. → US4-1, US4-2
+- **FR-005**: Moving or copying members between teams handles at most 200 members and needs management of both teams. → US1-5
 
 ### Key Entities
 

@@ -115,13 +115,13 @@ An archived member is erased completely by the operator command (no button, owne
 
 ### Functional Requirements
 
-- **FR-001**: Only members with the member-editing permission create, edit, archive, reactivate, import, export or erase members; the server checks this on every request.
-- **FR-002**: Archiving ends the member's sign-in and access atomically; archived members leave every list.
-- **FR-003**: An edit applies only to the version the editor read.
-- **FR-004**: Adults need an email or phone; members without a sign-in need a birth date; a club may require a player's gender.
-- **FR-005**: The JSON export holds the member's own stored data only, and every export is logged.
-- **FR-006**: A CSV import is checked as a whole before anything is created and never changes existing members.
-- **FR-007**: Erasure removes an archived member completely, only through the operator command; the log keeps the identifier.
+- **FR-001**: Only members with the member-editing permission create, edit, archive, reactivate, import, export or erase members; the server checks this on every request. → US1-1, US3-1, EC-1, EC-2, EC-4
+- **FR-002**: Archiving ends the member's sign-in and access atomically; archived members leave every list. → US1-4, US1-5
+- **FR-003**: An edit applies only to the version the editor read. → US1-3
+- **FR-004**: Adults need an email or phone; members without a sign-in need a birth date; a club may require a player's gender. → US2-3, US2-4, US2-5
+- **FR-005**: The JSON export holds the member's own stored data only, and every export is logged. → US3-3, US4-5
+- **FR-006**: A CSV import is checked as a whole before anything is created and never changes existing members. → US4-2, US4-3
+- **FR-007**: Erasure removes an archived member completely, only through the operator command; the log keeps the identifier. → US5-1, US5-2
 
 ### Key Entities
 

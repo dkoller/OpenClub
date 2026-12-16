@@ -30,9 +30,9 @@ them and their children until the show-until date.
 
 ### Functional Requirements
 
-- **FR-001**: Club-wide posts need `POST_ANNOUNCEMENTS`; team posts need management of that team.
-- **FR-002**: Members see announcements for the club, their teams and their children's teams, until the show-until date.
-- **FR-003**: Announcement text is shown as plain text, never as HTML.
+- **FR-001**: Club-wide posts need `POST_ANNOUNCEMENTS`; team posts need management of that team. → US1-1
+- **FR-002**: Members see announcements for the club, their teams and their children's teams, until the show-until date. → US1-1
+- **FR-003**: Announcement text is shown as plain text, never as HTML. → US1-2
 
 ### Key Entities
 

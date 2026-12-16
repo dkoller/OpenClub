@@ -65,9 +65,9 @@ and reads the audit trail from the command line.
 
 ### Functional Requirements
 
-- **FR-001**: One settings file and one command deploy the stack; a green merge deploys automatically and the run fails unless both web and API report the deployed commit.
-- **FR-002**: Backups are encrypted to a key kept off the server and restore onto a new server.
-- **FR-003**: Operator commands validate their input before connecting and need explicit confirmation.
+- **FR-001**: One settings file and one command deploy the stack; a green merge deploys automatically and the run fails unless both web and API report the deployed commit. → US1-2
+- **FR-002**: Backups are encrypted to a key kept off the server and restore onto a new server. → US2-1
+- **FR-003**: Operator commands validate their input before connecting and need explicit confirmation. → US3-2, US3-3
 
 ### Key Entities
 

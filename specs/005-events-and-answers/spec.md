@@ -75,10 +75,10 @@ trainings; the team's coaches see who comes, everyone sees the totals.
 
 ### Functional Requirements
 
-- **FR-001**: Only a team's managers create, change, cancel or delete its events.
-- **FR-002**: Members answer for themselves and guardians for their children, until the event starts; cancelled events take no answers.
-- **FR-003**: A note is visible to the team's viewers and managers and its author only (OpenAPI 1.39.0).
-- **FR-004**: Weekly series keep their local time and every copy its own deadline.
+- **FR-001**: Only a team's managers create, change, cancel or delete its events. → US1-1
+- **FR-002**: Members answer for themselves and guardians for their children, until the event starts; cancelled events take no answers. → US3-1, US3-2
+- **FR-003**: A note is visible to the team's viewers and managers and its author only (OpenAPI 1.39.0). → US3-3
+- **FR-004**: Weekly series keep their local time and every copy its own deadline. → US1-2, US1-3
 
 ### Key Entities
 

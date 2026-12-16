@@ -51,9 +51,9 @@ A member sees where they are signed in, with a rough device name, and signs out 
 
 ### Functional Requirements
 
-- **FR-001**: A member reads only their own record through *My profile*.
-- **FR-002**: A member changes only their own email and phone, at the version they read.
-- **FR-003**: A member lists and ends only their own sign-ins.
+- **FR-001**: A member reads only their own record through *My profile*. → US1-1
+- **FR-002**: A member changes only their own email and phone, at the version they read. → US1-2
+- **FR-003**: A member lists and ends only their own sign-ins. → US2-1, US2-2
 
 ### Key Entities
 
