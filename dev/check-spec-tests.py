@@ -8,8 +8,9 @@ Each numbered acceptance scenario ("1. **Given** ...") must end with a test link
     ... Test: `dev/auth-e2e/club-b-members.spec.js::archive and undo`, `apps/web/src/members.test.ts::maps 409`
     ... Test: GAP
 
-`path::name` is a test file and the test's name: a Kotlin `fun name(` or `` fun `name`( ``, or the exact title of a
-JavaScript/TypeScript `test(...)` / `it(...)`. GAP marks a scenario without a test yet.
+`path::name` is a test file and the test's name: a Kotlin `fun name(` or `` fun `name`( ``, the exact title of a
+JavaScript/TypeScript `test(...)` / `it(...)`, or the exact `name:` of a step in a CI workflow under .github/workflows/
+(for what only CI exercises, such as deployment scripts). GAP marks a scenario without a test yet.
 
     python3 dev/check-spec-tests.py            fail on a missing link, file or test; list GAPs
     python3 dev/check-spec-tests.py --no-gaps  also fail on any GAP
@@ -30,6 +31,8 @@ def name_in(path, name):
         source = handle.read()
     if path.endswith(".kt"):
         return re.search(r"fun\s+`?" + re.escape(name) + r"`?\s*\(", source) is not None
+    if path.startswith(".github/workflows/"):
+        return re.search(r"^\s*-?\s*name:\s*" + re.escape(name) + r"\s*$", source, re.MULTILINE) is not None
     return any(f"{quote}{name}{quote}" in source for quote in ("'", '"', "`"))
 
 

@@ -1,0 +1,76 @@
+# Feature Specification: Layout and languages
+
+**Feature Branch**: `018-layout-and-languages` (backwards spec; built before Spec Kit)
+
+**Created**: 2026-12-16
+
+**Status**: Implemented
+
+**Input**: [features.md](../../docs/features.md), *Layout*. Describes the behaviour on `main` on 2026-12-16.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - One page per task (Priority: P1)
+
+Pages are organised by task: *Start*, *Schedule*, *Family*, and *Team* or *Administration* only for people who can use
+them.
+
+**Why this priority**: members find their top task in one or two taps.
+
+**Independent Test**: sign in as a plain member and as a coach and compare the menu.
+
+**Acceptance Scenarios**:
+
+1. **Given** a plain member, **When** the menu is built, **Then** it shows nothing extra; each permission maps to its entry. Test: `apps/web/src/access.test.ts::shows nothing extra to a plain member`, `apps/web/src/access.test.ts::maps each read-only probe to its entry`
+2. **Given** a failure other than denial, **When** the menu is built, **Then** the entry stays so its page can offer a retry. Test: `apps/web/src/access.test.ts::hides only on denial: other failures keep the entry so its page can offer a retry`
+3. **Given** an address, **When** it is opened, **Then** each page stays under its tab, and unknown or malformed addresses open *Start*. Test: `apps/web/src/routes.test.ts::opens Start for empty, unknown, invitation and malformed fragments`, `apps/web/src/routes.test.ts::keeps every part of Family under the family tab`, `apps/web/src/routes.test.ts::keeps an event under the schedule tab`
+
+---
+
+### User Story 2 - Phone first, in four languages (Priority: P1)
+
+Every page works on a 390 px phone in German, in all four languages and with the keyboard; it can be added to the home
+screen; dates follow Swiss formats.
+
+**Why this priority**: most members use a phone, in German, French or Italian.
+
+**Independent Test**: open every page in German at 390 px.
+
+**Acceptance Scenarios**:
+
+1. **Given** a 390 px phone in German, **When** every page is opened, **Then** none scrolls sideways and no button cuts its text. Test: `dev/auth-e2e/club-h-languages-validation.spec.js::in German on a 390 px phone, no page scrolls sideways and no button cuts its text`
+2. **Given** each language, **When** member, team and permission pages are used, **Then** they work, with the keyboard too. Test: `dev/auth-e2e/club-h-languages-validation.spec.js::member, team and permission pages work in every language, with the keyboard`, `apps/web/src/language.test.ts::accepts the four supported primary language tags`
+3. **Given** any page, **When** it is checked, **Then** it has one main region and heading, named controls and valid references, and the home-screen manifest is served by the app. Test: `dev/auth-e2e/club-h-languages-validation.spec.js::pages have one main region and heading, named controls and valid references`
+4. **Given** dates and times, **When** shown, **Then** they follow the Swiss formats in every language. Test: `apps/web/src/dates.test.ts::formats calendar dates and instants the Swiss way in every language`
+
+---
+
+### User Story 3 - Sessions and updates (Priority: P2)
+
+An ended session sends the app back to sign-in once; a new deployment is noticed; requests time out.
+
+**Why this priority**: members keep the app open for days.
+
+**Independent Test**: expire the session and make a request.
+
+**Acceptance Scenarios**:
+
+1. **Given** an ended session, **When** an API call finds it, **Then** the app is told once. Test: `apps/web/src/network.test.ts::tells the app once when an API call finds the session ended`
+2. **Given** a newer deployed build, **When** the tab returns, **Then** it is seen. Test: `apps/web/src/network.test.ts::sees a newer deployed build`
+3. **Given** a slow request, **When** the timeout passes, **Then** it gives up and honours the caller's own cancel. Test: `apps/web/src/network.test.ts::gives up after the timeout and honours the caller’s own cancel`
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: Menu entries show only to people who can use them; admin areas are never revealed to members.
+- **FR-002**: Every page fits 390 px in German, works with the keyboard and in DE, FR, IT and EN.
+- **FR-003**: Fonts and the manifest are served by the app itself.
+
+### Key Entities
+
+- **Route** (tab, page), **Language** (de, fr, it, en).
+
+## Success Criteria *(mandatory)*
+
+- **SC-001**: Every acceptance scenario above names at least one passing test (checked by `dev/check-spec-tests.py`).

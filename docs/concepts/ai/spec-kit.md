@@ -51,7 +51,8 @@ Every numbered acceptance scenario ends with the tests that prove it, so the exi
 3. **Given** ..., **Then** .... Test: GAP
 ```
 
-`path::name` names a Kotlin test function or the exact title of a JavaScript/TypeScript test. GAP marks a scenario that
+`path::name` names a Kotlin test function, the exact title of a JavaScript/TypeScript test, or the exact `name:` of a
+CI workflow step (for what only CI exercises, such as the deployment scripts). GAP marks a scenario that
 no test covers yet; the owner decided on 2026-12-16 that these gaps get tests too. The *Spec test links* workflow
 (`.github/workflows/spec-tests.yml`) runs [`dev/check-spec-tests.py`](../../dev/check-spec-tests.py) on every change: it
 fails when a scenario has no `Test:`, or when a named file or test no longer exists, so a renamed or deleted test cannot
