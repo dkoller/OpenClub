@@ -64,6 +64,22 @@ statement; changes are kept in an identifier-only audit trail.
 5. **Given** the API, **When** CI runs, **Then** every response matches the frozen OpenAPI contract and the registered routes do not drift. Test: `.github/workflows/m1-contract.yml::Compare registered synthetic M1 routes and draft`
 6. **Given** browser responses, **When** checked, **Then** the security headers are set on web, API and denial responses. Test: `.github/workflows/compose-smoke.yml::Verify browser security headers on web, API and denial responses`
 
+---
+
+### User Story 4 - Privacy rules hold on every read that names people (Priority: P1)
+
+The constitution's non-negotiable privacy principle is checked across routes, not once per route: one minor takes part
+in answers, statistics, shifts, rides, squad and presence, and every read is scanned.
+
+**Why this priority**: a new read that forgets the rule would otherwise go unnoticed.
+
+**Independent Test**: read every name-bearing route as its usual reader and scan the responses.
+
+**Acceptance Scenarios**:
+
+1. **Given** a minor who answered, helps, rides, is called up and came, **When** the answer list, statistics, shifts, rides, squad, presence and the public list are read, **Then** each names them `Mina M.` and none contains their surname, email, phone or birth date. Test: `apps/api/src/test/kotlin/org/openclub/api/PrivacyInvariantsHttpTest.kt::aMinorAppearsByFirstNameAndInitialOnEveryReadThatNamesPeople`
+2. **Given** the same minor, **When** their guardian, a teammate driving them and the team's viewer read, **Then** only the guardian gets the minor's contacts. Test: `apps/api/src/test/kotlin/org/openclub/api/PrivacyInvariantsHttpTest.kt::aMinorsContactsReachOnlyTheirGuardianAmongTheseReaders`
+
 ### Edge Cases
 
 - Request bodies: one JSON content type, at most 4 KiB, objects with the allowed keys only. Test: `apps/api/src/test/kotlin/org/openclub/api/JsonRequestBodiesTest.kt::acceptsOnlyASingleJsonContentType`, `apps/api/src/test/kotlin/org/openclub/api/JsonRequestBodiesTest.kt::parsesOnlyObjectsWithTheAllowedKeySet`
