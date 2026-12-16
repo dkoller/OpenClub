@@ -361,7 +361,7 @@ details.fold > summary .muted { font-weight: 400; }
 .news h3 { margin: 0 0 0.25rem; }
 .news p { margin: 0.25rem 0; }
 /* Members: the team names under the name. */
-.row-toggle .row-name { display: flex; flex-direction: column; }
+.row-toggle .row-name { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .row-teams { font-weight: 400; }
 @media (min-width: 900px) {
   /* Laptop: lower rows, two columns, so a club fits on one screen. */
