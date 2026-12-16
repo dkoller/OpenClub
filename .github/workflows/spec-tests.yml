@@ -17,4 +17,4 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Check the test links in the specs
-        run: python3 dev/check-spec-tests.py
+        run: python3 dev/check-spec-tests.py --no-gaps
