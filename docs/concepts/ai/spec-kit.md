@@ -68,6 +68,10 @@ Every requirement names the scenarios that show it, so a requirement cannot drif
 when a requirement names no scenario or one that does not exist, and reports how many scenarios no requirement names
 (detail that refines a requirement rather than a gap).
 
+The `reviewer` subagent (`.claude/agents/reviewer.md`) runs both checkers on every diff and reads the changed area's
+requirements and scenarios beside it, the way `/speckit-analyze` compares artifacts: it reports behaviour no scenario
+states, a contradicted requirement, and a scenario whose test would still pass if the behaviour broke.
+
 Each spec also names its code on a `**Code**:` line of backtick globs (`{a,b}` lists alternatives). On a pull
 request the same workflow runs [`dev/check-spec-drift.py`](../../dev/check-spec-drift.py) over the changed files: it
 **warns** (it does not fail) for every spec whose code changed while its `spec.md` did not, so a behaviour change cannot
