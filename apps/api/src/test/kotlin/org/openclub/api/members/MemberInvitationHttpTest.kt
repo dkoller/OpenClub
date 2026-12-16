@@ -247,6 +247,13 @@ class MemberInvitationHttpTest {
         assertEquals("60", limited.headers[HttpHeaders.RetryAfter])
         assertEquals("no-store", limited.headers[HttpHeaders.CacheControl])
         assertEquals("""{"code":"rate_limited"}""", limited.bodyAsText())
+        // Before any database work: an unknown session (which only the database could reject with 401) and a request
+        // without origin, CSRF or body are refused by the budget alone, and nothing reaches the invitation tables.
+        val before = sql { it.fetchOne("SELECT count(*), max(used_at) FROM member_invitations")!!.intoList() }
+        assertEquals(HttpStatusCode.TooManyRequests, send(HttpMethod.Post, accept, "ghost", body).status)
+        assertEquals(HttpStatusCode.TooManyRequests,
+            send(HttpMethod.Post, accept, null, null, contentType = null, withOrigin = null, withCsrf = null).status)
+        assertEquals(before, sql { it.fetchOne("SELECT count(*), max(used_at) FROM member_invitations")!!.intoList() })
         // The budget is only for acceptance: other routes are unaffected.
         assertEquals(HttpStatusCode.NotFound, send(HttpMethod.Post, invitation(UUID.randomUUID()), "editor").status)
     }
