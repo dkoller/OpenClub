@@ -1,0 +1,10 @@
+# Privacy checklist: Layout and languages
+
+The constitution's privacy principle for this area. Each answer names the scenarios that prove it (`US1-2` here,
+`021 US1-3` in another spec) or starts with `Not applicable:`. `dev/check-spec-tests.py` checks the references.
+
+- [x] **Personal data**: Not applicable: the layout stores no personal data; the language choice stays in the browser.
+- [x] **Who reads it**: Menu entries show only to people who can use them. → US1-1
+- [x] **Minors**: Not applicable: no personal data.
+- [x] **Retention and erasure**: Not applicable: no personal data.
+- [x] **Export**: Not applicable: no personal data.

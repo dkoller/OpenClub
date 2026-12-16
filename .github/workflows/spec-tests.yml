@@ -20,6 +20,10 @@ jobs:
           fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
       - name: Check the test links in the specs
         run: python3 dev/check-spec-tests.py --no-gaps
+      # Each specs/*/plan.md is generated from its spec's code; a changed route, table, permission or file needs
+      # `python3 dev/spec-plan.py` in the same PR.
+      - name: Check that the generated plans are current
+        run: python3 dev/spec-plan.py --check
       # Warns only: a spec whose code changed in this PR while the spec did not (dev/check-spec-drift.py).
       - name: Warn about code changed without its spec
         if: github.event_name == 'pull_request'
