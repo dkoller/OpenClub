@@ -14,6 +14,7 @@ import com.nimbusds.jwt.JWTClaimsSet
 import com.nimbusds.jwt.PlainJWT
 import com.nimbusds.jwt.SignedJWT
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import java.net.URI
@@ -74,6 +75,14 @@ class OidcIdTokenVerifierTest {
     fun acceptsOnlyTrustedSignedIdentityWithoutEmailLinking() {
         val result = verifier.verify(signed(), nonce)
         assertEquals(VerifiedOidcIdentity(issuer, "provider-subject"), result)
+        // A verified email is carried nowhere: two people with the same email are two identities, told apart by subject.
+        fun withEmail(subject: String) = JWTClaimsSet.Builder(claims(subject = subject))
+            .claim("email", "shared@example.invalid").claim("email_verified", true).build()
+        val first = verifier.verify(signed(withEmail("subject-one")), nonce)
+        val second = verifier.verify(signed(withEmail("subject-two")), nonce)
+        assertEquals(VerifiedOidcIdentity(issuer, "subject-one"), first)
+        assertEquals(VerifiedOidcIdentity(issuer, "subject-two"), second)
+        assertNotEquals(first, second)
     }
 
     @Test

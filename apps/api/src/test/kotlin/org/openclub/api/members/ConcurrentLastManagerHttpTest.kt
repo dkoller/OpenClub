@@ -145,7 +145,8 @@ class ConcurrentLastManagerHttpTest {
      * only while another eligible manager would remain, so afterwards: at least one manager is
      * left, the count equals start minus successes, and every refused action was a clean 403.
      */
-    private fun race(name: String, managers: Set<String>, actions: List<Action>) = testApplication {
+    /** [successes], when given, is how many of the racing requests must succeed in every round. */
+    private fun race(name: String, managers: Set<String>, actions: List<Action>, successes: Int? = null) = testApplication {
         application { checkContract();
             module(sessions = sessions, cookiePolicy = cookies, publicOrigin = origin,
                 database = requireNotNull(database))
@@ -165,6 +166,7 @@ class ConcurrentLastManagerHttpTest {
             val left = eligibleManagers()
             if (succeeded + refused != actions.size) failures += "$name round $round: statuses $statuses"
             if (left < 1) failures += "$name round $round: no eligible manager left (statuses $statuses)"
+            if (successes != null && succeeded != successes) failures += "$name round $round: $succeeded succeeded, expected $successes (statuses $statuses)"
             if (left != managers.size - succeeded) {
                 failures += "$name round $round: $left managers left after $succeeded successes (statuses $statuses)"
             }
@@ -174,15 +176,15 @@ class ConcurrentLastManagerHttpTest {
 
     @Test
     fun twoManagersRevokingEachOthersGrantLeaveExactlyOne() = race("revoke vs revoke", setOf("a", "b"),
-        listOf(Action("a", Kind.REVOKE_GRANT, "b"), Action("b", Kind.REVOKE_GRANT, "a")))
+        listOf(Action("a", Kind.REVOKE_GRANT, "b"), Action("b", Kind.REVOKE_GRANT, "a")), successes = 1)
 
     @Test
     fun twoManagersDemotingEachOtherLeaveExactlyOne() = race("demote vs demote", setOf("a", "b"),
-        listOf(Action("a", Kind.DEMOTE, "b"), Action("b", Kind.DEMOTE, "a")))
+        listOf(Action("a", Kind.DEMOTE, "b"), Action("b", Kind.DEMOTE, "a")), successes = 1)
 
     @Test
     fun aRevocationRacingADemotionLeavesExactlyOne() = race("revoke vs demote", setOf("a", "b"),
-        listOf(Action("a", Kind.REVOKE_GRANT, "b"), Action("b", Kind.DEMOTE, "a")))
+        listOf(Action("a", Kind.REVOKE_GRANT, "b"), Action("b", Kind.DEMOTE, "a")), successes = 1)
 
     @Test
     fun threeManagersRemovingEachOtherInACycleLeaveAtLeastOne() = race("cycle of three", setOf("a", "b", "c"),

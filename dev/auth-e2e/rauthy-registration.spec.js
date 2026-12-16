@@ -33,4 +33,19 @@ test('Rauthy: a new person registers on the sign-in page and receives the email 
   await expect.poll(() => messagesFor(request, address), {
     timeout: 20000, message: 'no confirmation email for the new address',
   }).toBeGreaterThan(0);
+  // The email is the one that sets the password: its link to the sign-in service opens a page with a password field.
+  const link = await signInLink(request, address);
+  expect(link, 'the email links to the sign-in service').toBeTruthy();
+  await page.goto(link);
+  await expect(page.locator('input[type="password"]').first()).toBeVisible();
 });
+
+// The first link in the newest email to [address] that points at the sign-in service (never printed).
+async function signInLink(request, address) {
+  const list = await (await request.get(`${inbox}/api/v1/messages`)).json();
+  const summary = (list.messages ?? []).find(item => item.To?.some(to => to.Address === address));
+  if (!summary) return null;
+  const message = await (await request.get(`${inbox}/api/v1/message/${encodeURIComponent(summary.ID)}`)).json();
+  const found = `${message.Text ?? ''} ${message.HTML ?? ''}`.match(/https?:\/\/[^\s"'<>\/]+\/auth\/v1\/users\/[^\s"'<>]+/);
+  return found ? found[0].replace(/&amp;/g, '&') : null;
+}

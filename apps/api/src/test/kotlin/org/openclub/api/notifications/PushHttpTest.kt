@@ -93,7 +93,7 @@ class PushHttpTest {
         runBlocking {
             db.onDatabaseThread { tx ->
                 tx.execute("DELETE FROM email_outbox WHERE member_id = ANY(?::uuid[])", memberOf.values.toTypedArray())
-                tx.execute("DELETE FROM announcements WHERE title = 'Push news'")
+                tx.execute("DELETE FROM announcements WHERE title IN ('Push news', 'After unsubscribing')")
                 tx.deleteMembers(memberOf.values)
                 tx.deleteAccounts(accounts.values)
                 tx.deleteClub(club)
@@ -176,6 +176,13 @@ class PushHttpTest {
     fun unsubscribingAndPushOff() = app {
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Delete, "/api/v1/me/push-subscriptions", "phone", """{"endpoint":"$endpoint"}""").status)
         assertEquals(0, send(HttpMethod.Get, "/api/v1/me/push", "phone").json().getValue("devices").jsonPrimitive.int)
+        // A message queued afterwards wakes no device of theirs: nothing is sent to the old endpoint.
+        sql { db ->
+            val id = UUID.randomUUID()
+            db.execute("INSERT INTO announcements (id, title, body, show_until) VALUES (?, 'After unsubscribing', 'Synthetic', CURRENT_DATE + 7)", id)
+            Notifier(null, origin, push).announcementPosted(db, id)
+        }
+        assertTrue(sql { MailWorker.dueEndpoints(it, 100_000) }.none { it == endpoint }, "no push goes to the removed device")
     }
 
     @Test

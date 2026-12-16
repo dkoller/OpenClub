@@ -129,6 +129,8 @@ class JoinRequestHttpTest {
 
     @Test
     fun theFormIsClosedUntilAnEditorOpensIt() = app {
+        // A new club starts closed: the column's own default, not only this test's reset.
+        assertEquals("false", sql { it.fetchValue("SELECT column_default FROM information_schema.columns WHERE table_name = 'clubs' AND column_name = 'join_requests_open'") }?.toString()?.lowercase())
         assertFalse(send(HttpMethod.Get, "/api/v1/public/join-requests", null).json().getValue("open").jsonPrimitive.boolean)
         assertTrue(send(HttpMethod.Get, "/api/v1/public/join-requests", null).json().getValue("teams").jsonArray.isEmpty(), "no teams while closed")
         assertEquals(HttpStatusCode.Conflict, send(HttpMethod.Post, "/api/v1/public/join-requests", null, adult()).status)
@@ -180,6 +182,19 @@ class JoinRequestHttpTest {
             "the limit is per client address (the last forwarded entry)")
         assertEquals(0, count("SELECT count(*) FROM information_schema.columns WHERE table_name = 'join_requests' AND column_name ILIKE '%ip%'"),
             "no address is stored")
+
+        // Applying with an existing member's email gets exactly the answer a stranger gets.
+        val editor = memberOf.getValue("editor")
+        val before = sql { it.fetchValue("SELECT email FROM members WHERE id = ?", editor) }
+        sql { it.execute("UPDATE members SET email = 'dora@join.example.invalid' WHERE id = ?", editor) }
+        try {
+            val member = send(HttpMethod.Post, path, null, adult("Dora"), forwardedFor = "203.0.113.21")
+            val stranger = send(HttpMethod.Post, path, null, adult("Edda"), forwardedFor = "203.0.113.22")
+            assertEquals(HttpStatusCode.Accepted, member.status)
+            assertEquals(stranger.status to stranger.bodyAsText(), member.status to member.bodyAsText(), "an existing member's email is not revealed")
+        } finally {
+            sql { it.execute("UPDATE members SET email = ? WHERE id = ?", before, editor) }
+        }
     }
 
     @Test

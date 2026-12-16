@@ -229,6 +229,11 @@ class EventShiftHttpTest {
         check.expect("player deletes", send(HttpMethod.Delete, "/api/v1/shifts/$id", "player"), HttpStatusCode.Forbidden)
         check.expect("unknown shift, team-scoped", send(HttpMethod.Put, "/api/v1/shifts/${UUID.randomUUID()}", "teamManager", shift()), HttpStatusCode.Forbidden)
         check.expect("unknown shift, club-wide", send(HttpMethod.Delete, "/api/v1/shifts/${UUID.randomUUID()}", "clubManager"), HttpStatusCode.NotFound)
+        // A shift of team B, which the team manager of A may neither change nor delete.
+        val foreign = create(other, shift(title = "Kiosk B"), handle = "clubManager")
+        check.expect("other team's shift changed", send(HttpMethod.Put, "/api/v1/shifts/$foreign", "teamManager", shift(title = "Taken")), HttpStatusCode.Forbidden)
+        check.expect("other team's shift deleted", send(HttpMethod.Delete, "/api/v1/shifts/$foreign", "teamManager"), HttpStatusCode.Forbidden)
+        assertEquals("Kiosk B", sql { it.fetchValue("SELECT title FROM event_shifts WHERE id = ?::uuid", foreign) }, "the other team's shift is unchanged")
         check.expect("change", send(HttpMethod.Put, "/api/v1/shifts/$id", "teamManager", shift(title = "Grill", needed = 1)), HttpStatusCode.NoContent)
         check.expect("change too far", send(HttpMethod.Put, "/api/v1/shifts/$id", "teamManager", shift(from = start.minusDays(2))), HttpStatusCode.BadRequest)
         check.expect("sign up", send(HttpMethod.Put, volunteer(id, memberOf.getValue("player")), "player"), HttpStatusCode.NoContent)

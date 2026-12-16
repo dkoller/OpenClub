@@ -208,6 +208,14 @@ class ClubSettingsHttpInputAndEscalationTest {
         c.assertNoFailures()
     }
 
+    /** The adult age accepts both ends of 13 to 25 (the cases above refuse 12 and 26); it ends back at 18. */
+    @Test
+    fun theAdultAgeAcceptsThirteenAndTwentyFive() = app {
+        val c = Cases(this)
+        for (age in listOf(13, 25, 18)) c.patch(HttpStatusCode.NoContent, "age $age", agePath, "{\"adultAgeYears\":$age}")
+        c.assertNoFailures()
+    }
+
     /** Without an ADMIN holding MANAGE_PERMISSIONS the caller must not learn the expected shape: 403. */
     @Test
     fun settingsRequestsFromCallersWithoutTheAdminGrantAre403() = app {

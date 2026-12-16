@@ -1,6 +1,8 @@
 package org.openclub.api.fees
 
 import net.codecrete.qrbill.generator.Payments
+import org.apache.pdfbox.Loader
+import org.apache.pdfbox.text.PDFTextStripper
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -99,9 +101,20 @@ class SwissPaymentsTest {
         val details = QrBills.Details("CH9300762011623852957", "FC Beispiel", "Seeweg", "3", "8000", "Zürich", "CH")
         val bill = QrBills.Payable("Saison 2026", LocalDate.of(2026, 12, 31), 15050, "Anna", "Müller",
             SwissPayments.creditorReference(1, 1), details)
+        // One A4 page (595 x 842 points) with the payment part in the bill's language and the club's account on it.
+        val paymentPart = mapOf("de" to "Zahlteil", "en" to "Payment part", "fr" to "Section paiement", "it" to "Sezione pagamento")
         for (language in QrBillPdf.languages) {
             val pdf = QrBillPdf.render(bill, language)
             assertEquals("%PDF", pdf.copyOfRange(0, 4).toString(Charsets.US_ASCII))
+            Loader.loadPDF(pdf).use { document ->
+                assertEquals(1, document.numberOfPages, language)
+                val page = document.getPage(0).mediaBox
+                assertEquals(595.3, page.width.toDouble(), 1.0, language)
+                assertEquals(841.9, page.height.toDouble(), 1.0, language)
+                val text = PDFTextStripper().getText(document)
+                assertTrue(text.contains(paymentPart.getValue(language)), language)
+                assertTrue(text.contains("CH93 0076 2011 6238 5295 7"), language)
+            }
         }
         val qr = bill.copy(details = details.copy(iban = "CH4431999123000889012"), reference = SwissPayments.qrReference(1, 1))
         assertEquals("%PDF", QrBillPdf.render(qr, "de").copyOfRange(0, 4).toString(Charsets.US_ASCII))
