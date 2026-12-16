@@ -71,6 +71,7 @@ Added 2026-12-03 for finding a decision by number; the addenda below are unchang
 | [59](#addendum-59--privacy-notice-details-and-attendance-retention-2026-12-14) | privacy notice details and attendance retention (2026-12-14) | 111–113 |
 | [60](#addendum-60--m2-real-member-data-approved-2026-12-14) | M2: real member data approved (2026-12-14) | 114–115 |
 | [61](#addendum-61--who-sees-notes-confirmed-2026-12-16) | Who sees notes, confirmed (2026-12-16) | 116 |
+| [62](#addendum-62--notification-settings-and-push-devices-in-the-export-2026-12-16) | Notification settings and push devices in the export (2026-12-16) | 117 |
 
 ## Decisions
 
@@ -663,3 +664,12 @@ and, asked whether people with access to all teams (board, sports director) shou
 | # | Topic | Recorded decision |
 | --- | --- | --- |
 | 116 | Who sees notes | **Decision 77 stands unchanged.** The note on an answer or an absence is seen by the team's coaches and assistants (`MANAGE_TEAMS` or `VIEW_TEAMS` for the team), by holders of those rights for all teams, and by the person it concerns (the member, or the guardian for a minor). No other member sees it. No API or code change; the older "absences never show a reason" wording in the guides is corrected. |
+
+## Addendum 62 — notification settings and push devices in the export (2026-12-16)
+
+The privacy checklists (#633) showed that the member export left out the notification switches and the registered
+push devices. Asked whether to add them, the owner answered "Yes".
+
+| # | Topic | Recorded decision |
+| --- | --- | --- |
+| 117 | Export completeness | Approved as OpenAPI **1.51.0** (no migration). The member export (`GET /v1/members/{memberId}/export` and the operator command) adds `notifications`: the eight switches and the language, the defaults when the member never changed them; and `pushDevices`: per device the push service's host, when it was registered and when it was last woken. The endpoint itself is left out: it works as a secret that lets anyone wake the device, and the export is read by editors. No other change. |

@@ -22,7 +22,7 @@ import org.openclub.api.rfc3339
  * by an editor (`GET /api/v1/members/{id}/export`, owner-approved 2026-11-19, ADR-0008 addendum 10). It contains
  * the member's own stored fields, their team assignments, their invitation timestamps, their grants and their
  * guardianships (the other member only as an ID, with the date), membership fees (since OpenAPI 1.12.0),
- * attendance answers (since 1.14.1), volunteer shifts (since 1.16.0), absences (since 1.20.0), ride offers and bookings (since 1.21.0), ride requests (since 1.41.0), recorded presence (who came) and match call-ups (since 1.34.0). It deliberately leaves out the login binding
+ * attendance answers (since 1.14.1), volunteer shifts (since 1.16.0), absences (since 1.20.0), ride offers and bookings (since 1.21.0), ride requests (since 1.41.0), recorded presence (who came) and match call-ups (since 1.34.0), notification settings and push devices (host and dates only, since 1.51.0). It deliberately leaves out the login binding
  * (issuer and subject), sessions, other people's names and contacts, and the audit trail, whose actor identifiers
  * belong to other people; whether a login is linked is reported only as a yes or no. The read and its
  * `MEMBER_EXPORTED` audit event happen in one transaction, so every export that produced data is audited. Active,
@@ -121,6 +121,17 @@ internal class MemberExport(private val database: DSLContext) {
                    FROM squad_members m JOIN event_squads s ON s.event_id = m.event_id
                    JOIN team_events e ON e.id = m.event_id JOIN teams t ON t.id = e.team_id
                    WHERE m.member_id = ? ORDER BY e.starts_at, e.id""", memberId)
+
+            // Notification switches and language (since OpenAPI 1.51.0, decision 117); the defaults when never changed.
+            val notifications = requireNotNull(db.fetchOne(
+                """SELECT COALESCE(s.event_changes, TRUE), COALESCE(s.new_events, TRUE), COALESCE(s.announcements, TRUE),
+                          COALESCE(s.shift_reminders, TRUE), COALESCE(s.helpers_wanted, TRUE), COALESCE(s.answer_reminders, TRUE),
+                          COALESCE(s.squad_calls, TRUE), COALESCE(s.team_messages, TRUE), COALESCE(s.language, 'de')
+                   FROM members me LEFT JOIN notification_settings s ON s.member_id = me.id WHERE me.id = ?""", memberId))
+
+            // Push devices (since 1.51.0): the service's host and dates only; the endpoint works as a secret.
+            val pushDevices = db.fetch(
+                "SELECT endpoint, created_at, last_pushed_at FROM push_subscriptions WHERE member_id = ? ORDER BY created_at, id", memberId)
 
             val invitations = db.fetch(
                 "SELECT created_at, expires_at, used_at, revoked_at FROM member_invitations WHERE member_id = ? ORDER BY created_at, id",
@@ -232,6 +243,18 @@ internal class MemberExport(private val database: DSLContext) {
                     }) }
                 })
                 put("clubGrants", buildJsonArray { clubGrants.forEach { add(JsonPrimitive(it.get(0).toString())) } })
+                put("notifications", buildJsonObject {
+                    listOf("eventChanges", "newEvents", "announcements", "shiftReminders", "helpersWanted", "answerReminders",
+                        "squadCalls", "teamMessages").forEachIndexed { i, name -> put(name, notifications.get(i, Boolean::class.java)) }
+                    put("language", notifications.get(8, String::class.java))
+                })
+                put("pushDevices", buildJsonArray {
+                    pushDevices.forEach { add(buildJsonObject {
+                        put("service", java.net.URI(it.get(0).toString()).host ?: "")
+                        put("registeredAt", utc(it.get(1, OffsetDateTime::class.java)))
+                        put("lastPushedAt", utc(it.get(2, OffsetDateTime::class.java)))
+                    }) }
+                })
                 put("teamGrants", buildJsonArray {
                     teamGrants.forEach {
                         add(buildJsonObject {
