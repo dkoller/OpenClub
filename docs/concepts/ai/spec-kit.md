@@ -15,7 +15,7 @@ the 5,000-line limit and the merge rules apply to specs and code as before.
 | `.specify/templates/` | Templates for spec, plan, tasks, checklist and constitution |
 | `.specify/scripts/bash/` | Helpers the commands call, for example to create a feature folder and branch |
 | `.specify/workflows/`, `.specify/integrations/`, `.specify/*.json` | Spec Kit's own settings and file lists; leave them to the `specify` tool |
-| `.claude/skills/speckit-*` | The commands for Claude Code (added in the follow-up pull request, because together they exceed the 5,000-line limit) |
+| `.claude/skills/speckit-*` | The `/speckit-*` commands for Claude Code |
 | `specs/<number>-<name>/` | One folder per feature: `spec.md`, `plan.md`, `tasks.md` |
 
 CI treats `.specify/**` and `specs/**` like other agent instructions and docs: they do not start the app test suites.
