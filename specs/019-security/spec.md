@@ -97,6 +97,7 @@ in answers, statistics, shifts, rides, squad and presence, and every read is sca
 - **FR-002**: Sessions are server-side, opaque, hashed, idle- and absolute-limited, and fail closed. → US2-1, US2-2, US2-4
 - **FR-003**: Authorization and the change happen in the same SQL statement; the audit trail holds identifiers only. → US3-1, US3-3
 - **FR-004**: The HTTP API is the frozen, owner-approved OpenAPI contract. → US3-5
+- **FR-005**: Every read that names people shows a minor as first name plus surname initial and gives contacts only to granted roles. → US4-1, US4-2
 
 ### Key Entities
 
