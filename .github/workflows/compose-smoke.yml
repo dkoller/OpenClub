@@ -78,6 +78,19 @@ jobs:
       COMPOSE_PROJECT_NAME: openclub
     steps:
       - uses: actions/checkout@v7
+      # Docker Hub limits anonymous pulls from GitHub's shared runners (429, 2026-12-16). With the repository secrets
+      # DOCKERHUB_USERNAME and DOCKERHUB_TOKEN (a read-only token) pulls are signed in; without them (forks,
+      # Dependabot) they stay anonymous.
+      - name: Sign in to Docker Hub when a read-only token is configured
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [[ -n "$DOCKERHUB_USERNAME" && -n "$DOCKERHUB_TOKEN" ]]; then
+            echo "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+          else
+            echo "No Docker Hub token configured: pulling anonymously."
+          fi
       - name: Validate optional Keycloak dev overlay and realm JSON
         env:
           KEYCLOAK_DEV_ADMIN_PASSWORD: ci-validation-only-not-a-real-credential

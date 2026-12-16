@@ -166,3 +166,22 @@ Approved by the owner on 2026-11-29.
   (`dev/api-types`) and type-checks `apps/web/src/contract-check.ts` against them, so a contract change that the web
   app's types no longer match fails CI. A change to `docs/contracts/openapi-v1.yaml` or `dev/api-types` therefore runs
   the web job. Dependabot keeps `dev/api-types` on TypeScript 5, which the generator needs.
+
+## 2026-12-16 failure review: rate limits and a red deploy for every superseded push
+
+Owner question in chat on 2026-12-16: why did CI fail so often? Runs from 2026-12-14 to 2026-12-16: 403 workflow
+runs, 28 failed jobs (first attempts that a re-run later fixed included).
+
+| Cause | Jobs | Fix |
+| --- | --- | --- |
+| Maven Central `429 Too Many Requests` while building the API image: every image build downloaded the Gradle plugins and all dependencies again (the Dockerfile's cache mount is empty on a fresh runner, and the image scan built without any cache) | 4 | The Dockerfile resolves every dependency in a layer of its own that depends only on the build files (`./gradlew resolveDependencies`); the image scan builds the API and web images with the compose smoke test's layer cache (`compose-api`, `compose-web`), so a source change downloads nothing again |
+| Docker Hub `429` for anonymous pulls from GitHub's shared runners (`postgres`, `caddy`, base images), and one Grype install failing on the network | 6 | The scan, compose and both browser workflows sign in to Docker Hub when the repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (a read-only token) exist, and pull anonymously otherwise. **Needs the owner to create the token.** |
+| *Deploy to acceptance VPS* red because a newer push replaced the commit (its checks were cancelled) | 6 | Normal, not a failure: the gate now ends green with a notice and the deploy job is skipped |
+| *Deploy* red because one of the rate-limited checks above failed | 4 | Follows from the two rows above |
+| Agent mistakes CI caught but a local run would have: a stale generated plan, the frozen contract version not bumped, a test calling a wrong route, a guessed Rauthy page | 4 | `dev/preflight.sh` runs every check that needs no database, browser or Docker (spec, plan, drift, frozen contract, generated web types, web types and unit tests) before a push |
+| Real problems found: a page 463 px wide on a phone, an arrow overflowing its button, a gap in the contract check | 4 | Fixed in #629 and #637: CI doing its job |
+
+Found while fixing this: a cached runtime layer kept the Alpine packages of the day it was built (the first scan with
+the shared cache reported fixed OpenSSL and BusyBox findings). The scan now builds the `runtime` stage without cache
+(`no-cache-filters: runtime`), and both Dockerfiles declare `OPENCLUB_BUILD_ID` before `apk upgrade`, so each deploy,
+which passes a new build ID, upgrades the packages again instead of reusing an older layer on the host.

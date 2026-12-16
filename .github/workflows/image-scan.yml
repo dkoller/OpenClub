@@ -45,7 +45,35 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Build or pull the image
+      # Docker Hub limits anonymous pulls from GitHub's shared runners (429, 2026-12-16). With the repository secrets
+      # DOCKERHUB_USERNAME and DOCKERHUB_TOKEN (a read-only token) pulls are signed in; without them (forks,
+      # Dependabot) they stay anonymous.
+      - name: Sign in to Docker Hub when a read-only token is configured
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [[ -n "$DOCKERHUB_USERNAME" && -n "$DOCKERHUB_TOKEN" ]]; then
+            echo "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+          else
+            echo "No Docker Hub token configured: pulling anonymously."
+          fi
+      # Our images reuse the layers the compose smoke test caches (scope compose-api / compose-web), so a scan does not
+      # download every dependency again (repeated downloads ran into Maven Central's 429 limit, 2026-12-16).
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+        if: matrix.image == 'api' || matrix.image == 'web'
+      - name: Build our image with the shared layer cache
+        if: matrix.image == 'api' || matrix.image == 'web'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: apps/${{ matrix.image }}
+          load: true
+          tags: openclub-scan:latest
+          cache-from: type=gha,scope=compose-${{ matrix.image }}
+          # The build stage comes from the cache; the runtime stage is built fresh, so the scan sees today's packages.
+          no-cache-filters: runtime
+      - name: Pull the upstream image
+        if: matrix.image != 'api' && matrix.image != 'web'
         shell: bash
         env:
           IMAGE: ${{ matrix.image }}
@@ -56,14 +84,9 @@ jobs:
             postgres) ref="$(upstream 'postgres:' compose.yaml)" ;;
             caddy) ref="$(upstream 'caddy:' compose.https.demo.yaml)" ;;
             rauthy) ref="$(upstream 'ghcr.io/sebadob/rauthy:' compose.rauthy.demo.yaml)" ;;
-            *) ref="" ;;
           esac
-          if [[ -n "$ref" ]]; then
-            docker pull "$ref"
-            docker tag "$ref" openclub-scan:latest
-          else
-            docker build -t openclub-scan:latest "apps/$IMAGE"
-          fi
+          docker pull "$ref"
+          docker tag "$ref" openclub-scan:latest
       - name: Scan with Grype
         # anchore/scan-action v7.4.3, pinned by commit
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6

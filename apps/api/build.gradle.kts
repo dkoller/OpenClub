@@ -118,3 +118,12 @@ tasks.register<JavaExec>("recoverSoleAdmin") {
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass.set("org.openclub.api.club.AdminRecoveryCliKt")
 }
+
+// Downloads the plugins and every dependency without compiling, so the API image keeps them in a layer of their own
+// (Dockerfile) and a source change does not download them again.
+tasks.register("resolveDependencies") {
+    doLast {
+        // Every main configuration Gradle can resolve (the Kotlin compiler and its plugins included); not the tests'.
+        configurations.filter { it.isCanBeResolved && !it.name.contains("test", ignoreCase = true) }.forEach { it.resolve() }
+    }
+}
