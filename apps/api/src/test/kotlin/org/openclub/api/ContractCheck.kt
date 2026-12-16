@@ -10,6 +10,7 @@ import com.networknt.schema.SchemaValidatorsConfig
 import com.networknt.schema.SpecVersion
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.OutgoingContent
 import io.ktor.http.content.TextContent
 import io.ktor.server.application.Application
 import io.ktor.server.application.createApplicationPlugin
@@ -101,10 +102,15 @@ internal object ContractCheck {
 }
 
 private val ContractCheckPlugin = createApplicationPlugin("ContractCheck") {
+    // Every response, not only text: an empty 204 and a binary body (the logo, a PDF) get their status checked too.
     on(ResponseBodyReadyForSend) { call, content ->
-        val text = content as? TextContent ?: return@on
-        val status = text.status ?: call.response.status() ?: HttpStatusCode.OK
-        ContractCheck.check(call.request.httpMethod.value, call.request.path(), status.value, text.contentType, text.text)
+        val body = when (content) {
+            is TextContent -> content.text
+            is OutgoingContent.ByteArrayContent -> if (content.contentType?.withoutParameters() == ContentType.Application.Json) content.bytes().decodeToString() else ""
+            else -> ""
+        }
+        val status = content.status ?: call.response.status() ?: HttpStatusCode.OK
+        ContractCheck.check(call.request.httpMethod.value, call.request.path(), status.value, content.contentType, body)
     }
 }
 
