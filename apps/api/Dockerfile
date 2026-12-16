@@ -6,7 +6,8 @@ WORKDIR /src
 ENV GRADLE_USER_HOME=/gradle-home
 COPY gradlew settings.gradle.kts build.gradle.kts gradle.properties ./
 COPY gradle ./gradle
-RUN ./gradlew resolveDependencies --no-daemon
+# Maven Central sometimes answers 429 to GitHub's shared runners: wait and try again, up to four times.
+RUN for attempt in 1 2 3 4; do ./gradlew resolveDependencies --no-daemon && exit 0; sleep $((attempt * 30)); done; exit 1
 COPY . .
 RUN ./gradlew installDist --no-daemon
 FROM eclipse-temurin:25-jre-alpine AS runtime
