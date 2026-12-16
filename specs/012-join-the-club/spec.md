@@ -1,0 +1,62 @@
+# Feature Specification: Join the club
+
+**Feature Branch**: `012-join-the-club` (backwards spec; built before Spec Kit)
+
+**Created**: 2026-12-16
+
+**Status**: Implemented
+
+**Input**: [features.md](../../docs/features.md), *Join the club*. Describes the behaviour on `main` on 2026-12-16.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Apply through the public form (Priority: P2)
+
+An optional public form for adults and parents, closed until an editor opens it; also offered to people who signed in
+but are not members yet.
+
+**Why this priority**: new members find the club without paper forms.
+
+**Independent Test**: open the form, apply as a visitor, decline.
+
+**Acceptance Scenarios**:
+
+1. **Given** a new club, **When** a visitor opens the form, **Then** it is closed until an editor opens it. Test: `apps/api/src/test/kotlin/org/openclub/api/join/JoinRequestHttpTest.kt::theFormIsClosedUntilAnEditorOpensIt`
+2. **Given** an open form, **When** a visitor applies, **Then** the input is validated and limited, and the answer reveals nothing about existing members. Test: `apps/api/src/test/kotlin/org/openclub/api/join/JoinRequestHttpTest.kt::thePublicFormValidatesAndLimitsWithoutRevealingAnything`, `apps/web/src/joinRequests.test.ts::submits with the privacy flag and an empty honeypot, and maps every outcome`
+3. **Given** a person who signed in but is not a member, **When** they open the app, **Then** the join form is offered to them. Test: GAP
+
+---
+
+### User Story 2 - Accept or decline (Priority: P2)
+
+Editors accept or decline applications. Accepting creates the member and, when the club sends email, invites them; for
+a child the parent is found by email or created and invited as guardian, and the list says who would become guardian.
+
+**Why this priority**: turns an application into a member without retyping.
+
+**Independent Test**: accept an adult and a child application.
+
+**Acceptance Scenarios**:
+
+1. **Given** applications, **When** an editor accepts or declines, **Then** the member is created or the application is removed. Test: `apps/api/src/test/kotlin/org/openclub/api/join/JoinRequestHttpTest.kt::editorsAcceptOrDeclineRequests`, `apps/web/src/joinRequests.test.ts::handles the switch, the list, accepting and declining for editors`, `dev/auth-e2e/club-f-administration.spec.js::the join form opens, a visitor applies and the application is declined`
+2. **Given** a child's application, **When** it is accepted, **Then** the parent is created and invited, and the list showed who would become guardian. Test: `apps/api/src/test/kotlin/org/openclub/api/members/InvitationJourneyHttpTest.kt::aChildsJoinRequestCreatesAndInvitesTheParent`, `apps/api/src/test/kotlin/org/openclub/api/members/InvitationJourneyHttpTest.kt::theApplicationsListShowsWhoWouldBecomeTheGuardian`
+
+### Edge Cases
+
+- The rate limiter forgets after its window and stays bounded when flooded. Test: `apps/api/src/test/kotlin/org/openclub/api/join/JoinRequestHttpTest.kt::theLimiterForgetsAfterTheWindow`, `apps/api/src/test/kotlin/org/openclub/api/join/JoinRequestHttpTest.kt::theLimiterRefusesLongKeysAndStaysBoundedWhenFlooded`
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: The public form is off by default; only editors open it and decide on applications.
+- **FR-002**: The public form is rate-limited, has a honeypot and never reveals whether someone is a member.
+- **FR-003**: Accepting a child's application links the parent as guardian.
+
+### Key Entities
+
+- **Join request** (applicant, optional child, consent), **Join setting** (open or closed).
+
+## Success Criteria *(mandatory)*
+
+- **SC-001**: Every acceptance scenario above names at least one passing test (checked by `dev/check-spec-tests.py`).

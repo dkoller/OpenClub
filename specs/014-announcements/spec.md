@@ -1,0 +1,41 @@
+# Feature Specification: Announcements
+
+**Feature Branch**: `014-announcements` (backwards spec; built before Spec Kit)
+
+**Created**: 2026-12-16
+
+**Status**: Implemented
+
+**Input**: [features.md](../../docs/features.md), *Announcements*. Describes the behaviour on `main` on 2026-12-16.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Post to the club or a team (Priority: P2)
+
+The board (permission `POST_ANNOUNCEMENTS`) posts to the whole club, coaches to their team; members see what concerns
+them and their children until the show-until date.
+
+**Why this priority**: replaces the club newsletter for current notices.
+
+**Independent Test**: post club-wide and to one team, read as a guardian and as a stranger.
+
+**Acceptance Scenarios**:
+
+1. **Given** the board and coaches, **When** they post, **Then** the board posts club-wide, coaches to their team, and everyone sees their own, a guardian also the child's team, until the show-until date. Test: `apps/api/src/test/kotlin/org/openclub/api/announcements/AnnouncementHttpTest.kt::theBoardPostsClubWideCoachesTheirTeamAndEveryoneSeesTheirOwn`, `apps/web/src/announcements.test.ts::posts, edits and deletes with CSRF and trimmed text`
+2. **Given** an announcement with line breaks, **When** it is shown, **Then** the breaks stay and it is never rendered as HTML. Test: `dev/auth-e2e/club-f-administration.spec.js::an announcement keeps its line breaks and is never HTML`
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: Club-wide posts need `POST_ANNOUNCEMENTS`; team posts need management of that team.
+- **FR-002**: Members see announcements for the club, their teams and their children's teams, until the show-until date.
+- **FR-003**: Announcement text is shown as plain text, never as HTML.
+
+### Key Entities
+
+- **Announcement** (title, body, team or club-wide, show-until date).
+
+## Success Criteria *(mandatory)*
+
+- **SC-001**: Every acceptance scenario above names at least one passing test (checked by `dev/check-spec-tests.py`).
