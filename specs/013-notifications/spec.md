@@ -44,7 +44,7 @@ Push sends only empty wake-ups; the phone fetches the text from the club's serve
 
 1. **Given** a device, **When** it subscribes, **Then** only the operator's allowed push hosts are accepted. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/PushHttpTest.kt::aDeviceSubscribesOnlyOnTheOperatorsPushHosts`, `apps/web/src/push.test.ts::sends the endpoint to subscribe and unsubscribe`
 2. **Given** a message, **When** it is sent, **Then** it wakes the device once and the device reads only its own inbox. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/PushHttpTest.kt::aMessageWakesTheDeviceOnceAndTheDeviceReadsOnlyItsOwnInbox`
-3. **Given** a subscribed device, **When** it unsubscribes or push is off, **Then** nothing is sent. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/PushHttpTest.kt::unsubscribingAndPushOff`
+3. **Given** a subscribed device, **When** it unsubscribes or push is off, **Then** nothing is sent. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/PushHttpTest.kt::unsubscribingAndPushOff`, `apps/api/src/test/kotlin/org/openclub/api/notifications/PushHttpTest.kt::withoutPushConfigurationNothingSubscribes`
 
 ---
 
@@ -58,7 +58,7 @@ Emails that cannot be delivered are shown to editors so they can check the addre
 
 **Acceptance Scenarios**:
 
-1. **Given** an undelivered email, **When** an editor opens the overview, **Then** it waits there until dismissed. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/EmailFailureHttpTest.kt::editorsSeeAndDismissUndeliveredEmails`, `dev/auth-e2e/club-f-administration.spec.js::an undelivered email waits on the overview until it is dismissed`
+1. **Given** an undelivered email, **When** an editor opens the overview, **Then** it waits there until dismissed, for at most 30 days. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/EmailFailureHttpTest.kt::editorsSeeAndDismissUndeliveredEmails`, `dev/auth-e2e/club-f-administration.spec.js::an undelivered email waits on the overview until it is dismissed`
 
 ### Edge Cases
 

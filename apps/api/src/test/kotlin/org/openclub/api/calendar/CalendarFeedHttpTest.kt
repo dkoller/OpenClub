@@ -174,6 +174,22 @@ class CalendarFeedHttpTest {
         sql { it.execute("UPDATE members SET account_id = ? WHERE id = ?", accounts.getValue("player"), memberOf.getValue("player")) }
         assertEquals(HttpStatusCode.NotFound, send(HttpMethod.Get, third, null).status, "unlinking deletes the feed for good")
         assertEquals(0, count("SELECT COUNT(*) FROM calendar_feeds WHERE member_id = ?", memberOf.getValue("player")))
+
+        // Archiving (which needs the member out of every team and unlinked) ends the feed, and reactivating and
+        // relinking does not revive it; the member is restored afterwards for the other tests.
+        val fourth = create("player")
+        val player = memberOf.getValue("player")
+        val teams = sql { tx ->
+            val left = tx.fetch("DELETE FROM member_team_assignments WHERE member_id = ? RETURNING team_id", player).map { it.get(0) }
+            tx.execute("UPDATE members SET archived_at = now(), account_id = NULL WHERE id = ?", player)
+            left
+        }
+        assertEquals(0, count("SELECT COUNT(*) FROM calendar_feeds WHERE member_id = ?", player), "archiving ends the feed")
+        sql { tx ->
+            tx.execute("UPDATE members SET archived_at = NULL, account_id = ? WHERE id = ?", accounts.getValue("player"), player)
+            teams.forEach { tx.execute("INSERT INTO member_team_assignments (team_id, member_id) VALUES (?, ?)", it, player) }
+        }
+        assertEquals(HttpStatusCode.NotFound, send(HttpMethod.Get, fourth, null).status, "reactivation does not revive it")
     }
 
     @Test

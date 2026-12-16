@@ -62,12 +62,12 @@ trainings; the team's coaches see who comes, everyone sees the totals.
 
 1. **Given** members and guardians, **When** they answer until the start, **Then** it is saved and team viewers see the answers. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/TeamEventHttpTest.kt::membersAndGuardiansAnswerUntilTheStartAndTeamViewersSeeTheAnswers`, `apps/web/src/events.test.ts::answers, clears and lists attendance`
 2. **Given** an event that started or was cancelled, **When** someone answers, **Then** it is refused. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerNotesHttpTest.kt::nobodyAnswersAfterTheDeadline`, `apps/web/src/events.test.ts::closes answers at the start and for cancelled events`
-3. **Given** an answer with a note, **When** it is saved, **Then** only the coaches and the author see the note, and it is part of the member's export. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerNotesHttpTest.kt::aNoteGoesWithTheAnswerAndOnlyCoachesAndTheAuthorSeeIt`, `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerNotesHttpTest.kt::notesAreInTheMemberExport`
+3. **Given** an answer with a note, **When** it is saved, **Then** only the team's viewers and managers and the author see the note, and it is part of the member's export. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerNotesHttpTest.kt::aNoteGoesWithTheAnswerAndOnlyCoachesAndTheAuthorSeeIt`, `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerNotesHttpTest.kt::notesAreInTheMemberExport`
 4. **Given** open trainings, **When** a member taps *Yes to all*, **Then** only open events without an answer are filled, grouped per person and team. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerAllHttpTest.kt::yesToAllFillsOnlyOpenEventsWithoutAnAnswer`, `apps/web/src/schedule.test.ts::groups open trainings without an answer by person and team, two or more only`, `apps/web/src/events.test.ts::posts one answer for the listed events with the CSRF token`
 
 ### Edge Cases
 
-- An odd answer value or a malformed *Yes to all* is refused. Test: `apps/web/src/events.test.ts::maps conflicts and denials, rejects odd answers`, `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerAllHttpTest.kt::aMalformedRequestIsRefused`
+- An odd answer value or a malformed *Yes to all* is refused. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerAllHttpTest.kt::aMalformedRequestIsRefused`
 - Repeat bounds are enforced. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/TeamEventsWeeklyTest.kt::boundsAreEnforced`
 - At most 60 open answers per group are listed. Test: `apps/web/src/schedule.test.ts::lists at most 60 per group`
 
@@ -77,7 +77,7 @@ trainings; the team's coaches see who comes, everyone sees the totals.
 
 - **FR-001**: Only a team's managers create, change, cancel or delete its events.
 - **FR-002**: Members answer for themselves and guardians for their children, until the event starts; cancelled events take no answers.
-- **FR-003**: A note is visible to the team's coaches and its author only.
+- **FR-003**: A note is visible to the team's viewers and managers and its author only (OpenAPI 1.39.0).
 - **FR-004**: Weekly series keep their local time and every copy its own deadline.
 
 ### Key Entities
