@@ -136,6 +136,27 @@ class TeamEventHttpTest {
     }
 
     @Test
+    fun theAnswerListShowsAMinorByFirstNameAndInitialAndAnAdultInFull() = app {
+        // Spec 006-coach-team-page, story 2: in a team's answer list a minor appears as first name and surname
+        // initial, an adult with the full public name; never more of the minor's name.
+        val b = create(teamB, "clubManager", event("Names B")).single()
+        val a = create(teamA, "clubManager", event("Names A")).single()
+        try {
+            suspend fun names(event: String, handle: String) =
+                send(HttpMethod.Get, "/api/v1/events/$event/attendance", handle).also {
+                    assertEquals(HttpStatusCode.OK, it.status, it.bodyAsText())
+                }.json().getValue("items").jsonArray.map { it.jsonObject.getValue("displayName").jsonPrimitive.content }
+            val inB = names(b, "clubManager")
+            assertTrue("Kiddo E." in inB, "the minor by first name and initial: $inB")
+            assertTrue(inB.none { it.contains("Events") }, "never the minor's full surname: $inB")
+            val inA = names(a, "viewer")
+            assertTrue("player Events" in inA, "an adult with the full name: $inA")
+        } finally {
+            sql { it.execute("DELETE FROM team_events WHERE id IN (?::uuid, ?::uuid)", a, b) }
+        }
+    }
+
+    @Test
     fun managersCreateEditCancelAndDeleteOnlyTheirTeamsEvents() = app {
         // Test order is not fixed: start from empty schedules.
         sql { it.execute("DELETE FROM team_events WHERE team_id IN (?, ?)", teamA, teamB) }

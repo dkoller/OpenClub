@@ -23,7 +23,7 @@ but are not members yet.
 
 1. **Given** a new club, **When** a visitor opens the form, **Then** it is closed until an editor opens it. Test: `apps/api/src/test/kotlin/org/openclub/api/join/JoinRequestHttpTest.kt::theFormIsClosedUntilAnEditorOpensIt`
 2. **Given** an open form, **When** a visitor applies, **Then** the input is validated and limited, and the answer reveals nothing about existing members. Test: `apps/api/src/test/kotlin/org/openclub/api/join/JoinRequestHttpTest.kt::thePublicFormValidatesAndLimitsWithoutRevealingAnything`, `apps/web/src/joinRequests.test.ts::submits with the privacy flag and an empty honeypot, and maps every outcome`
-3. **Given** a person who signed in but is not a member, **When** they open the app, **Then** the join form is offered to them. Test: GAP
+3. **Given** a person who signed in but is not a member, **When** they open the app while the form is open, **Then** the join form is offered to them. Test: `dev/auth-e2e/club-z2-invitation.spec.js::a person who signs in but is not a member is offered the open join form`
 
 ---
 
