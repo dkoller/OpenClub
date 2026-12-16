@@ -40,6 +40,9 @@ internal object ContractCheck {
     private val schemas = ConcurrentHashMap<String, JsonSchema>()
     val failures = ConcurrentLinkedQueue<String>()
 
+    /** "METHOD /v1/template" of every operation that answered with a 2xx in some test (dev/check-operation-coverage.py). */
+    val succeeded: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
     private class Operation(val template: String, val method: String, val pattern: Regex, val node: JsonNode)
 
     /** Literal paths before templated ones (`/v1/guardians/missing` before `/v1/guardians/{id}`). */
@@ -72,6 +75,7 @@ internal object ContractCheck {
     fun check(method: String, path: String, status: Int, contentType: ContentType?, body: String) {
         val operation = operations.firstOrNull { it.method == method && it.pattern.matches(path) } ?: return
         val where = "$method ${operation.template} → $status"
+        if (status in 200..299) succeeded += "$method ${operation.template}"
         val response = operation.node.get("responses")?.get(status.toString())?.let(::resolve)
         if (response == null) {
             failures += "$where: status not documented"
@@ -110,6 +114,10 @@ internal fun Application.checkContract() = install(ContractCheckPlugin)
 /** Fails a test class whose responses did not match the contract (registered for every test class). */
 class ContractCheckExtension : AfterAllCallback {
     override fun afterAll(context: ExtensionContext) {
+        // All test classes run in one JVM, so the last class writes the complete set.
+        System.getProperty("openclub.contractCoverage")?.let { path ->
+            java.io.File(path).writeText(ContractCheck.succeeded.sorted().joinToString("\n", postfix = "\n"))
+        }
         val found = generateSequence { ContractCheck.failures.poll() }.toList().distinct()
         if (found.isNotEmpty()) throw AssertionError("Responses not matching docs/contracts/openapi-v1.yaml:\n" + found.joinToString("\n"))
     }

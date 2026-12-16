@@ -70,6 +70,10 @@ tasks.test {
     // The contract the responses are checked against (ContractCheck.kt).
     inputs.file("../../docs/contracts/openapi-v1.yaml")
     systemProperty("openclub.contract", file("../../docs/contracts/openapi-v1.yaml").absolutePath)
+    // Which operations answered with a 2xx in some test; CI checks every contract operation is there.
+    val coverage = layout.buildDirectory.file("contract-coverage.txt").get().asFile
+    systemProperty("openclub.contractCoverage", coverage.absolutePath)
+    doFirst { coverage.delete() }
 }
 
 

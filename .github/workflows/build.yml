@@ -146,6 +146,9 @@ jobs:
           DB_USER: openclub
           DB_PASSWORD: openclub_dev
         run: ./gradlew test --no-daemon
+      # Every contract operation must answer with a 2xx in at least one test (written by ContractCheck.kt).
+      - name: Every API operation works in some test
+        run: python3 dev/check-operation-coverage.py apps/api/build/contract-coverage.txt
 
   web:
     needs: changes
