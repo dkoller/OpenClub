@@ -38,7 +38,7 @@ A member sees where they are signed in, with a rough device name, and signs out 
 
 **Acceptance Scenarios**:
 
-1. **Given** several sign-ins, **When** a person lists them, **Then** they see and end only their own. Test: `apps/api/src/test/kotlin/org/openclub/api/auth/SignInHttpTest.kt::aPersonSeesAndEndsOnlyTheirOwnSignIns`, `apps/web/src/signIns.test.ts::reads the list, denied for others`
+1. **Given** several sign-ins, **When** a person lists them, **Then** they see and end only their own. Test: `apps/api/src/test/kotlin/org/openclub/api/auth/SignInHttpTest.kt::aPersonSeesAndEndsOnlyTheirOwnSignIns`
 2. **Given** the list, **When** they end one sign-in or all others, **Then** the request carries the CSRF token. Test: `apps/web/src/signIns.test.ts::ends one sign-in or all others with the CSRF token`
 3. **Given** a sign-in, **When** it is listed, **Then** the device is named in the page's language. Test: `apps/web/src/signIns.test.ts::names the device in the page language`
 
