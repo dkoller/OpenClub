@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TeamEvent } from './events'
-import { byAnswer, notAnswered, upcoming } from './coach'
+import { byAnswer, notAnswered, upcoming, answerOrder } from './coach'
 
 const now = Date.parse('2026-11-23T08:00:00Z')
 const event = (id: string, startsAt: string): TeamEvent => ({ id, teamId: 't', teamName: 'U12', kind: 'TRAINING', title: id,
@@ -18,6 +18,8 @@ describe('coach helpers', () => {
       { displayName: 'Lea M.', response: 'YES', note: null }, { displayName: 'Mia S.', response: null, note: null },
       { displayName: 'Luca F.', response: 'NO', note: null }, { displayName: 'Jonas B.', response: null, note: null }, { displayName: 'Ava H.', response: 'MAYBE', note: null }] })
     expect(groups).toEqual({ open: ['Mia S.', 'Jonas B.'], NO: ['Luca F.'], MAYBE: ['Ava H.'], YES: ['Lea M.'] })
+    // toEqual ignores key order, so the order the page shows them in is checked on its own.
+    expect(answerOrder).toEqual(['open', 'NO', 'MAYBE', 'YES'])
   })
 
   it('merges teams into the next two weeks, soonest first and capped', () => {

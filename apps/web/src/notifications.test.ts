@@ -22,7 +22,7 @@ describe('notification settings', () => {
     await expect(readNotifications(vi.fn().mockResolvedValue(res(503)))).rejects.toThrow()
   })
 
-  it('sends only the seven settings with CSRF', async () => {
+  it('sends only the eight switches and the language with CSRF', async () => {
     const request = vi.fn().mockResolvedValue(res(204))
     expect(await saveNotifications({ ...status, language: 'it' } as never, 'c', request)).toBe('ok')
     expect(request.mock.calls[0]).toEqual(['/api/v1/me/notifications', { method: 'PUT', credentials: 'same-origin',

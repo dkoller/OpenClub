@@ -20,7 +20,10 @@ describe('sign-ins', () => {
     expect(request).toHaveBeenCalledWith('/api/v1/me/sessions/s%202', expect.objectContaining({ method: 'DELETE', headers: { 'X-CSRF-Token': 'token' } }))
     expect(await endSignIn('s2', 'token', vi.fn().mockResolvedValue(json({}, 404)))).toBe('gone')
     expect(await endSignIn('s2', 'token', vi.fn().mockResolvedValue(json({}, 403)))).toBe('failed')
-    expect(await endOtherSignIns('token', vi.fn().mockResolvedValue(json({ ended: 2 })))).toBe('ok')
+    const others = vi.fn().mockResolvedValue(json({ ended: 2 }))
+    expect(await endOtherSignIns('token', others)).toBe('ok')
+    expect(others).toHaveBeenCalledWith('/api/v1/me/sessions/sign-out-others',
+      expect.objectContaining({ method: 'POST', headers: expect.objectContaining({ 'X-CSRF-Token': 'token' }) }))
     expect(await endOtherSignIns('token', vi.fn().mockResolvedValue(json({}, 403)))).toBe('failed')
   })
   it('names the device in the page language', () => {

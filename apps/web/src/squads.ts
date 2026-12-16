@@ -30,6 +30,11 @@ export async function readSquad(eventId: string, request: typeof fetch = fetch):
   return body as Squad
 }
 
+/** The squad panel shows only for a match whose squad the reader may see (the team's managers). */
+export function showsSquad(kind: string, squad: Squad | 'denied' | 'not-found' | 'error' | null): squad is Squad | 'not-found' | 'error' {
+  return kind === 'MATCH' && squad !== null && squad !== 'denied'
+}
+
 export type SquadOutcome = 'ok' | 'closed' | 'invalid' | 'denied' | 'not-found'
 
 export async function saveSquad(eventId: string, memberIds: string[], meetAt: string | null, meetingPoint: string | null,

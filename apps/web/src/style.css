@@ -331,7 +331,9 @@ tbody tr + tr { border-top: 1px solid var(--line); }
 .member-rows li:has(> .row-toggle[aria-expanded='false']:hover) { background: var(--club-soft); }
 .row-toggle { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between;
   border: 0; background: none; padding: 0; text-align: left; font: inherit; font-weight: 600; color: inherit; }
-.row-toggle::after { content: '›'; color: var(--muted); transition: transform 0.15s; }
+/* A square box, so the arrow turned for an open row stays inside its button (the 390 px test saw it poke out). */
+.row-toggle::after { content: '›'; color: var(--muted); transition: transform 0.15s; display: inline-block; flex: none;
+  width: 1.5em; height: 1.5em; line-height: 1.5em; text-align: center; }
 .row-toggle[aria-expanded='true']::after { transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) { .row-toggle::after { transition: none; } }
 /* Permissions overview: a name, its permissions in plain words, and one button to change them. */
@@ -361,7 +363,7 @@ details.fold > summary .muted { font-weight: 400; }
 .news h3 { margin: 0 0 0.25rem; }
 .news p { margin: 0.25rem 0; }
 /* Members: the team names under the name. */
-.row-toggle .row-name { display: flex; flex-direction: column; }
+.row-toggle .row-name { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .row-teams { font-weight: 400; }
 @media (min-width: 900px) {
   /* Laptop: lower rows, two columns, so a club fits on one screen. */
@@ -433,6 +435,10 @@ dl.summary > div { display: contents; }
 @media (max-width: 599px) {
   dl.summary { grid-template-columns: minmax(0, 1fr); gap: 0; }
   dl.summary dd + dt, dl.summary > div + div > dt { margin-top: 0.5rem; }
+  /* The same for every list of details (the member page was 463 px wide in German, found 2026-12-16). */
+  dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  dl dd + dt, dl > div + div > dt { margin-top: 0.5rem; }
+  dl:not(.summary) dd { overflow-wrap: anywhere; }
 }
 /* File choice: the browser's own picker, dressed as an outlined button; the chosen name stays visible beside it. */
 .file-form { align-items: flex-start; }

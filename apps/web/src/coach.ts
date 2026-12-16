@@ -5,6 +5,9 @@ import type { Team } from './teams'
 export const notAnswered = (counts: Counts, members: number) => Math.max(0, members - counts.yes - counts.no - counts.maybe)
 
 /** Display names by answer, in roster order; "open" first because that is whom a coach follows up. */
+/** The order the answer groups are shown in: who has not answered first, then No, Maybe and Yes. */
+export const answerOrder = ['open', 'NO', 'MAYBE', 'YES'] as const
+
 export function byAnswer(list: AttendanceList) {
   const groups = { open: [] as string[], NO: [] as string[], MAYBE: [] as string[], YES: [] as string[] }
   for (const item of list.items) groups[item.response ?? 'open'].push(item.displayName)

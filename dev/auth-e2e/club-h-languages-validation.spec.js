@@ -167,7 +167,7 @@ test('pages have one main region and heading, named controls and valid reference
   expect(danglingReferences).toEqual([]);
 });
 
-test('in German on a 390 px phone, no page scrolls sideways and no button cuts its text', async ({ page }) => {
+test('in German on a 390 px phone, no page scrolls sideways, no button cuts its text and every control is named', async ({ page }) => {
   // German runs about 30 % longer than English; the guide screenshots and most tests are English (review 2026-11-29).
   await page.setViewportSize({ width: 390, height: 844 });
   await chooseLanguage(page, 'de');
@@ -179,10 +179,15 @@ test('in German on a 390 px phone, no page scrolls sideways and no button cuts i
       VALUES (gen_random_uuid(), '${teamId}', 'MATCH', 'Auswärtsspiel beim Fussballclub Beispielhausen',
         now() + INTERVAL '3 days', now() + INTERVAL '3 days 2 hours') RETURNING id`).split('\n')[0];
     const team = `#/team/${teamId}`;
-    const pages = ['#/', '#/schedule', `#/schedule/${eventId}`, '#/family', '#/family/profile', '#/family/notifications', '#/schedule/venues',
+    // Every page of the app (routes.test.ts lists the same set); each is also checked for named controls and
+    // valid references here, so that check covers every page and not only the last one opened.
+    const pages = ['#/', '#/schedule', `#/schedule/${eventId}`, '#/family', '#/family/profile', '#/family/children',
+      '#/family/absences', '#/family/fees', '#/family/calendar', '#/family/notifications', '#/schedule/venues',
       '#/team', team, `${team}/schedule`, `${team}/members`, `${team}/statistics`, `${team}/event/${eventId}`,
-      '#/admin/overview', '#/admin/members',
-      '#/admin/join-requests', '#/admin/fees', '#/admin/venues', '#/admin/permissions', '#/admin/settings'];
+      '#/admin/overview', '#/admin/members', '#/admin/members/invitations', '#/admin/members/guardians',
+      '#/admin/members/roles', '#/admin/members/transfer', '#/admin/members/archived', '#/admin/members/public',
+      `#/admin/members/${admin}`, '#/admin/join-requests', '#/admin/fees', '#/admin/venues', '#/admin/permissions',
+      '#/admin/settings'];
     const problems = [];
     for (const hash of pages) {
       await show(page, hash);
@@ -203,6 +208,20 @@ test('in German on a 390 px phone, no page scrolls sideways and no button cuts i
         }
         for (const el of document.querySelectorAll('main button, main .btn, nav a')) {
           if (el.getBoundingClientRect().width > 0 && el.scrollWidth > el.clientWidth + 1) found.push(`${where}: "${el.textContent.trim().slice(0, 40)}" is cut off`);
+        }
+        // Every visible control has an accessible name, and aria references point at elements that exist.
+        for (const el of document.querySelectorAll('main input:not([type=hidden]), main select, main textarea, main button')) {
+          if (el.offsetParent === null) continue;
+          const named = (el.labels && el.labels.length > 0) || el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') ||
+            el.getAttribute('title') || (el.tagName === 'BUTTON' && el.textContent.trim());
+          if (!named) found.push(`${where}: control without a name ${el.outerHTML.slice(0, 80)}`);
+        }
+        for (const el of document.querySelectorAll('[aria-describedby], [aria-labelledby]')) {
+          for (const attribute of ['aria-describedby', 'aria-labelledby']) {
+            for (const id of (el.getAttribute(attribute) || '').split(/\s+/).filter(Boolean)) {
+              if (!document.getElementById(id)) found.push(`${where}: ${attribute} -> ${id} points nowhere`);
+            }
+          }
         }
         return found.slice(0, 5);
       }, hash));

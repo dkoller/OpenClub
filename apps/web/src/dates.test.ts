@@ -7,6 +7,8 @@ describe('Swiss dates', () => {
     expect(formatTime(new Date(2026, 10, 28, 9, 5))).toBe('09:05')
     expect(formatDay('2026-11-28', 'de')).toBe('Sa 28.11.2026')
     expect(formatDay('2026-11-28', 'en')).toBe('Sat 28.11.2026')
+    expect(formatDay('2026-11-28', 'fr')).toBe('sam 28.11.2026')
+    expect(formatDay('2026-11-28', 'it')).toBe('sab 28.11.2026')
   })
 
   it('shows a range with or without the date, and the end date across days', () => {
