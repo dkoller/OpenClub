@@ -23,7 +23,7 @@ and the called are emailed once.
 
 **Acceptance Scenarios**:
 
-1. **Given** a match, **When** the team's manager calls up team members before the match, **Then** it is saved, and only managers may do it. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventSquadHttpTest.kt::onlyTheTeamsManagersCallUpTeamMembersBeforeTheMatch`, `apps/web/src/squads.test.ts::saves the called members with the meeting details`
+1. **Given** a match, **When** the team's manager calls up team members before the match, **Then** it is saved, and only managers may do it. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventSquadHttpTest.kt::onlyTheTeamsManagersCallUpTeamMembersBeforeTheMatch`, `apps/api/src/test/kotlin/org/openclub/api/teams/EventSquadHttpTest.kt::theCoachCallsUpAndTheCalledAreEmailedOnce`, `apps/web/src/squads.test.ts::saves the called members with the meeting details`
 2. **Given** a call-up, **When** it is saved, **Then** the called are emailed once, and the switch turns the email off. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventSquadHttpTest.kt::theCoachCallsUpAndTheCalledAreEmailedOnce`, `apps/api/src/test/kotlin/org/openclub/api/teams/EventSquadHttpTest.kt::theSwitchStopsTheEmailAndLeavingTheTeamLeavesTheSquad`
 3. **Given** a squad, **When** members and guardians look, **Then** each sees only their own status. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventSquadHttpTest.kt::membersAndGuardiansSeeOnlyTheirOwnStatus`
 4. **Given** a meeting time after kick-off, **When** it is entered, **Then** it moves to the evening before and the match day stays. Test: `apps/web/src/squads.test.ts::keeps the match day and moves a time after kick-off to the evening before`
@@ -50,7 +50,7 @@ editors keep each member's J+S person number. Records are kept 10 years (decisio
 ### Edge Cases
 
 - A squad save waiting on a concurrent unassignment then refuses the member. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventSquadHttpTest.kt::aSquadSaveWaitsForAConcurrentUnassignAndThenRefusesTheMember`
-- The squad panel hides itself for non-matches and non-managers. Test: `apps/web/src/squads.test.ts::reads strictly and hides itself for non-matches and non-managers`
+- The squad panel hides itself for non-matches and non-managers. Test: `apps/web/src/squads.test.ts::reads strictly and hides itself for non-matches and non-managers`, `apps/web/src/squads.test.ts::shows the squad panel only for a match the reader may manage`
 
 ## Requirements *(mandatory)*
 

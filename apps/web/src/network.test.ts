@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { SIGNED_OUT, newerVersion, watchedFetch } from './network'
+import { SIGNED_OUT, newerVersion, watchedFetch, UPDATE_AVAILABLE, watchVersion } from './network'
 
 const res = (status: number, body: unknown = {}) => new Response(JSON.stringify(body), { status })
 
@@ -39,5 +39,28 @@ describe('network', () => {
     expect(await newerVersion('a', vi.fn().mockResolvedValue(res(200, { build: 'a' })))).toBe(false)
     expect(await newerVersion('a', vi.fn().mockResolvedValue(res(404)))).toBe(false)
     expect(await newerVersion('a', vi.fn().mockRejectedValue(new Error('offline')))).toBe(false)
+  })
+
+  it('checks for a newer build when the tab returns, at most once a minute, and tells once', async () => {
+    let clock = 0
+    const doc = Object.assign(new EventTarget(), { visibilityState: 'hidden' as DocumentVisibilityState })
+    const win = new EventTarget()
+    const told = vi.fn()
+    win.addEventListener(UPDATE_AVAILABLE, told)
+    const request = vi.fn().mockResolvedValue(res(200, { build: 'b' }))
+    watchVersion('a', request, doc as never, win as never, () => clock)
+    doc.dispatchEvent(new Event('visibilitychange'))
+    expect(request).not.toHaveBeenCalled()
+    doc.visibilityState = 'visible'
+    doc.dispatchEvent(new Event('visibilitychange'))
+    await vi.waitFor(() => expect(told).toHaveBeenCalledTimes(1))
+    clock = 30_000
+    win.dispatchEvent(new Event('focus'))
+    expect(request).toHaveBeenCalledTimes(1)
+    clock = 120_000
+    win.dispatchEvent(new Event('focus'))
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(told).toHaveBeenCalledTimes(1)
   })
 })

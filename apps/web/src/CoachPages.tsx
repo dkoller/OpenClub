@@ -3,7 +3,7 @@ import { BackLink } from './BackLink'
 import type { Language } from './language'
 import { readTeams, type Team } from './teams'
 import { answerable, formatWhen, readAttendance, readTeamEvents, remindMissing, type AttendanceList, type TeamEvent } from './events'
-import { byAnswer, notAnswered, upcoming, type UpcomingEvent } from './coach'
+import { answerOrder, byAnswer, notAnswered, upcoming, type UpcomingEvent } from './coach'
 import { DateBlock, eventWords, fill, goneText } from './EventBits'
 import { formatTime } from './dates'
 import { ManageEvent } from './TeamSchedule'
@@ -130,7 +130,7 @@ export function CoachEventPage({ teamId, eventId, language, csrfToken, self }: {
               <b>{groups[key].length}</b> <span>{key === 'open' ? t.open : t[key]}</span></p>)}
           </div>
           {/* Only groups with names: the counts above already say when a group is empty. */}
-          {(['open', 'NO', 'MAYBE', 'YES'] as const).map(key => groups[key].length > 0 &&
+          {answerOrder.map(key => groups[key].length > 0 &&
             <section key={key} aria-label={key === 'open' ? t.open : t[key]} className="card pad">
               <h3>{key === 'open' ? t.open : t[key]} ({groups[key].length})</h3>
               <p>{groups[key].join(', ')}</p>

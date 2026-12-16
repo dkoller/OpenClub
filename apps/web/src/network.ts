@@ -63,16 +63,25 @@ export function installNetworkWatch() {
   const original = window.fetch.bind(window)
   window.fetch = watchedFetch(original)
   const running = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'dev'
-  if (running === 'dev') return
-  let last = 0
+  if (running !== 'dev') watchVersion(running, original, document, window)
+}
+
+/**
+ * Asks for the deployed build when the tab becomes visible again or gets focus, at most once a minute, and tells
+ * [win] once ([UPDATE_AVAILABLE]) when it differs from [running].
+ */
+export function watchVersion(running: string, request: typeof fetch,
+  doc: Pick<Document, 'addEventListener' | 'visibilityState'>, win: Pick<Window, 'addEventListener' | 'dispatchEvent'>,
+  now: () => number = Date.now) {
+  let last = -Infinity
   let told = false
   const check = () => {
-    if (told || Date.now() - last < 60_000) return
-    last = Date.now()
-    void newerVersion(running, original).then(newer => {
-      if (newer && !told) { told = true; window.dispatchEvent(new Event(UPDATE_AVAILABLE)) }
+    if (told || now() - last < 60_000) return
+    last = now()
+    void newerVersion(running, request).then(newer => {
+      if (newer && !told) { told = true; win.dispatchEvent(new Event(UPDATE_AVAILABLE)) }
     })
   }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check() })
-  window.addEventListener('focus', check)
+  doc.addEventListener('visibilitychange', () => { if (doc.visibilityState === 'visible') check() })
+  win.addEventListener('focus', check)
 }

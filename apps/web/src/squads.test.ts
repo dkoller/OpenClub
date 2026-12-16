@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { meetInstant, readSquad, saveSquad, toTime } from './squads'
+import { meetInstant, readSquad, saveSquad, showsSquad, toTime } from './squads'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 const squad = { open: true, meetAt: null, meetingPoint: 'Parkplatz', items: [{ memberId: 'm', displayName: 'Lea M.', response: null, called: true }] }
@@ -28,5 +28,15 @@ describe('meeting time on the match day', () => {
     expect(meetInstant('18:00', start)).toBe(new Date(2026, 10, 30, 18, 0).toISOString())
     expect(meetInstant('', start)).toBeNull()
     expect(toTime(new Date(2026, 11, 1, 9, 5).toISOString())).toBe('09:05')
+  })
+
+  it('shows the squad panel only for a match the reader may manage', () => {
+    const squad = { open: true, meetAt: null, meetingPoint: null, items: [] }
+    expect(showsSquad('MATCH', squad)).toBe(true)
+    expect(showsSquad('MATCH', 'not-found')).toBe(true)
+    expect(showsSquad('TRAINING', squad)).toBe(false)
+    expect(showsSquad('TOURNAMENT', squad)).toBe(false)
+    expect(showsSquad('MATCH', 'denied')).toBe(false)
+    expect(showsSquad('MATCH', null)).toBe(false)
   })
 })

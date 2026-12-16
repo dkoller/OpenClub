@@ -23,9 +23,9 @@ them.
 
 **Acceptance Scenarios**:
 
-1. **Given** a plain member, **When** the menu is built, **Then** it shows nothing extra; each permission maps to its entry. Test: `apps/web/src/access.test.ts::shows nothing extra to a plain member`, `apps/web/src/access.test.ts::maps each read-only probe to its entry`
+1. **Given** a plain member, **When** the menu is built, **Then** it shows nothing extra; each permission maps to its entry. Test: `apps/web/src/access.test.ts::shows nothing extra to a plain member`, `apps/web/src/access.test.ts::maps each read-only probe to its entry`, `apps/web/src/access.test.ts::gives each permission exactly its own entry`
 2. **Given** a failure other than denial, **When** the menu is built, **Then** the entry stays so its page can offer a retry. Test: `apps/web/src/access.test.ts::hides only on denial: other failures keep the entry so its page can offer a retry`
-3. **Given** an address, **When** it is opened, **Then** each page stays under its tab, and unknown or malformed addresses open *Start*. Test: `apps/web/src/routes.test.ts::opens Start for empty, unknown, invitation and malformed fragments`, `apps/web/src/routes.test.ts::keeps every part of Family under the family tab`, `apps/web/src/routes.test.ts::keeps an event under the schedule tab`
+3. **Given** an address, **When** it is opened, **Then** each page stays under its tab, and unknown or malformed addresses open *Start*. Test: `apps/web/src/routes.test.ts::opens Start for empty, unknown, invitation and malformed fragments`, `apps/web/src/routes.test.ts::keeps every part of Family under the family tab`, `apps/web/src/routes.test.ts::keeps an event under the schedule tab`, `apps/web/src/routes.test.ts::keeps every team page under the team tab`, `apps/web/src/routes.test.ts::keeps a coach event under the team tab`
 
 ---
 
@@ -40,9 +40,9 @@ screen; dates follow Swiss formats.
 
 **Acceptance Scenarios**:
 
-1. **Given** a 390 px phone in German, **When** every page is opened, **Then** none scrolls sideways and no button cuts its text. Test: `dev/auth-e2e/club-h-languages-validation.spec.js::in German on a 390 px phone, no page scrolls sideways and no button cuts its text`
+1. **Given** a 390 px phone in German, **When** every page is opened, **Then** none scrolls sideways and no button cuts its text. Test: `dev/auth-e2e/club-h-languages-validation.spec.js::in German on a 390 px phone, no page scrolls sideways, no button cuts its text and every control is named`
 2. **Given** each language, **When** member, team and permission pages are used, **Then** they work, with the keyboard too. Test: `dev/auth-e2e/club-h-languages-validation.spec.js::member, team and permission pages work in every language, with the keyboard`, `apps/web/src/language.test.ts::accepts the four supported primary language tags`
-3. **Given** any page, **When** it is checked, **Then** it has one main region and heading, named controls and valid references, and the home-screen manifest is served by the app. Test: `dev/auth-e2e/club-h-languages-validation.spec.js::pages have one main region and heading, named controls and valid references`
+3. **Given** any page, **When** it is checked, **Then** it has one main region and heading, named controls and valid references, and the home-screen manifest is served by the app. Test: `dev/auth-e2e/club-h-languages-validation.spec.js::pages have one main region and heading, named controls and valid references`, `dev/auth-e2e/club-h-languages-validation.spec.js::in German on a 390 px phone, no page scrolls sideways, no button cuts its text and every control is named`
 4. **Given** dates and times, **When** shown, **Then** they follow the Swiss formats in every language. Test: `apps/web/src/dates.test.ts::formats calendar dates and instants the Swiss way in every language`
 
 ---
@@ -58,7 +58,7 @@ An ended session sends the app back to sign-in once; a new deployment is noticed
 **Acceptance Scenarios**:
 
 1. **Given** an ended session, **When** an API call finds it, **Then** the app is told once. Test: `apps/web/src/network.test.ts::tells the app once when an API call finds the session ended`
-2. **Given** a newer deployed build, **When** the tab returns, **Then** it is seen. Test: `apps/web/src/network.test.ts::sees a newer deployed build`
+2. **Given** a newer deployed build, **When** the tab returns, **Then** it is seen. Test: `apps/web/src/network.test.ts::sees a newer deployed build`, `apps/web/src/network.test.ts::checks for a newer build when the tab returns, at most once a minute, and tells once`
 3. **Given** a slow request, **When** the timeout passes, **Then** it gives up and honours the caller's own cancel. Test: `apps/web/src/network.test.ts::gives up after the timeout and honours the caller’s own cancel`
 
 ## Requirements *(mandatory)*

@@ -34,6 +34,20 @@ describe('loadAccess', () => {
     expect(hasAdmin(all)).toBe(true)
   })
 
+  it('gives each permission exactly its own entry', async () => {
+    const probes: [keyof typeof noAccess, (path: string) => boolean][] = [
+      ['teams', path => path.startsWith('/api/v1/teams')],
+      ['editor', path => path.startsWith('/api/v1/members/archived')],
+      ['directory', path => path.startsWith('/api/v1/members?')],
+      ['fees', path => path.startsWith('/api/v1/fee-periods')],
+      ['permissions', path => path.startsWith('/api/v1/grants')],
+      ['venues', path => path === '/api/v1/venues'],
+    ]
+    for (const [entry, allows] of probes) {
+      expect(await loadAccess(server(allows).request)).toEqual({ ...noAccess, [entry]: true })
+    }
+  })
+
   it('keeps the team tab for a club-wide holder of a club without teams', async () => {
     const empty = (async (input: RequestInfo | URL) => String(input).startsWith('/api/v1/teams')
       ? json(200, { items: [] }) : json(403)) as typeof fetch

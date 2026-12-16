@@ -58,6 +58,12 @@ describe('permissions overview', () => {
   it('names every permission in plain words in every language', () => {
     for (const language of ['de', 'en', 'fr', 'it'] as const) {
       for (const capability of capabilities) expect(capabilityLabel(capability, language)).not.toBe(capability)
+      // Each permission has its own words, so two are never confused.
+      expect(new Set(capabilities.map(capability => capabilityLabel(capability, language))).size).toBe(capabilities.length)
+    }
+    // No language falls back to the English words.
+    for (const language of ['de', 'fr', 'it'] as const) {
+      for (const capability of capabilities) expect(capabilityLabel(capability, language)).not.toBe(capabilityLabel(capability, 'en'))
     }
     expect(capabilityLabel('FUTURE_THING', 'en')).toBe('FUTURE_THING')
     expect(grantLabel({ capability: 'MANAGE_TEAMS', scope: 'TEAM', teamId: 't1' }, 'de', 'Junioren U14')).toBe('Teams leiten: Junioren U14')

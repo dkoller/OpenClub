@@ -3,7 +3,7 @@ import { goneText } from './EventBits'
 import { formatDayTime, formatTime } from './dates'
 import type { Language } from './language'
 import type { MyEvent, TeamEvent } from './events'
-import { meetInstant, readSquad, saveSquad, toTime, type Squad } from './squads'
+import { meetInstant, readSquad, saveSquad, showsSquad, toTime, type Squad } from './squads'
 import { Fold } from './Reveal'
 
 const words = {
@@ -39,7 +39,7 @@ export function SquadPanel({ event, language, csrfToken }: { event: TeamEvent; l
     }).catch(() => { if (active) setSquad('error') })
     return () => { active = false }
   }, [event.id, event.kind])
-  if (event.kind !== 'MATCH' || squad === null || squad === 'denied') return null
+  if (!showsSquad(event.kind, squad)) return null
   if (squad === 'not-found') return <p role="alert">{goneText[language]}</p>
   if (squad === 'error') return <p role="alert">{t.failed}</p>
   async function save() {
