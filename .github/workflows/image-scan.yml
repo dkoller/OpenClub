@@ -58,20 +58,14 @@ jobs:
           else
             echo "No Docker Hub token configured: pulling anonymously."
           fi
-      # Our images reuse the layers the compose smoke test caches (scope compose-api / compose-web), so a scan does not
-      # download every dependency again (repeated downloads ran into Maven Central's 429 limit, 2026-12-16).
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      # Built fresh, so the scan sees today's packages. Importing the smoke test's layer cache instead took 29 minutes
+      # for the API image on 2026-12-16 (its dependency layer is large), against 2 minutes for a fresh build; the
+      # Dockerfile retries the dependency download when Maven Central answers 429.
+      - name: Build our image
         if: matrix.image == 'api' || matrix.image == 'web'
-      - name: Build our image with the shared layer cache
-        if: matrix.image == 'api' || matrix.image == 'web'
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: apps/${{ matrix.image }}
-          load: true
-          tags: openclub-scan:latest
-          cache-from: type=gha,scope=compose-${{ matrix.image }}
-          # The build stage comes from the cache; the runtime stage is built fresh, so the scan sees today's packages.
-          no-cache-filters: runtime
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: docker build -t openclub-scan:latest "apps/$IMAGE"
       - name: Pull the upstream image
         if: matrix.image != 'api' && matrix.image != 'web'
         shell: bash
