@@ -10,6 +10,7 @@ import com.networknt.schema.SchemaValidatorsConfig
 import com.networknt.schema.SpecVersion
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.OutgoingContent
 import io.ktor.http.content.TextContent
 import io.ktor.server.application.Application
 import io.ktor.server.application.createApplicationPlugin
@@ -39,6 +40,9 @@ internal object ContractCheck {
     private val config = SchemaValidatorsConfig.builder().formatAssertionsEnabled(true).build()
     private val schemas = ConcurrentHashMap<String, JsonSchema>()
     val failures = ConcurrentLinkedQueue<String>()
+
+    /** "METHOD /v1/template" of every operation that answered with a 2xx in some test (dev/check-operation-coverage.py). */
+    val succeeded: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     private class Operation(val template: String, val method: String, val pattern: Regex, val node: JsonNode)
 
@@ -72,6 +76,7 @@ internal object ContractCheck {
     fun check(method: String, path: String, status: Int, contentType: ContentType?, body: String) {
         val operation = operations.firstOrNull { it.method == method && it.pattern.matches(path) } ?: return
         val where = "$method ${operation.template} → $status"
+        if (status in 200..299) succeeded += "$method ${operation.template}"
         val response = operation.node.get("responses")?.get(status.toString())?.let(::resolve)
         if (response == null) {
             failures += "$where: status not documented"
@@ -97,10 +102,15 @@ internal object ContractCheck {
 }
 
 private val ContractCheckPlugin = createApplicationPlugin("ContractCheck") {
+    // Every response, not only text: an empty 204 and a binary body (the logo, a PDF) get their status checked too.
     on(ResponseBodyReadyForSend) { call, content ->
-        val text = content as? TextContent ?: return@on
-        val status = text.status ?: call.response.status() ?: HttpStatusCode.OK
-        ContractCheck.check(call.request.httpMethod.value, call.request.path(), status.value, text.contentType, text.text)
+        val body = when (content) {
+            is TextContent -> content.text
+            is OutgoingContent.ByteArrayContent -> if (content.contentType?.withoutParameters() == ContentType.Application.Json) content.bytes().decodeToString() else ""
+            else -> ""
+        }
+        val status = content.status ?: call.response.status() ?: HttpStatusCode.OK
+        ContractCheck.check(call.request.httpMethod.value, call.request.path(), status.value, content.contentType, body)
     }
 }
 
@@ -110,6 +120,10 @@ internal fun Application.checkContract() = install(ContractCheckPlugin)
 /** Fails a test class whose responses did not match the contract (registered for every test class). */
 class ContractCheckExtension : AfterAllCallback {
     override fun afterAll(context: ExtensionContext) {
+        // All test classes run in one JVM, so the last class writes the complete set.
+        System.getProperty("openclub.contractCoverage")?.let { path ->
+            java.io.File(path).writeText(ContractCheck.succeeded.sorted().joinToString("\n", postfix = "\n"))
+        }
         val found = generateSequence { ContractCheck.failures.poll() }.toList().distinct()
         if (found.isNotEmpty()) throw AssertionError("Responses not matching docs/contracts/openapi-v1.yaml:\n" + found.joinToString("\n"))
     }
