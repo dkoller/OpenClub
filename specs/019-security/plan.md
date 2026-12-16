@@ -68,6 +68,7 @@ None.
 
 ## Test files
 
+- `.github/workflows/build.yml`
 - `.github/workflows/compose-smoke.yml`
 - `.github/workflows/image-scan.yml`
 - `.github/workflows/m1-contract.yml`
