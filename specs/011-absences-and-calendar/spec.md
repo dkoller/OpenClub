@@ -49,8 +49,8 @@ revoked, archived or unlinked.
 
 ### Functional Requirements
 
-- **FR-001**: Absences count as No unless an explicit answer exists; they have no reason field, only an optional note of at most 100 characters that the team's viewers and managers see (OpenAPI 1.39.0). → US1-1, US1-2
-- **FR-002**: A calendar feed shows only the owner's and their children's events and ends on revoke, replacement, archive or unlink. → US2-1, US2-2
+- **FR-001**: Absences count as No unless an explicit answer exists; they have no reason field, only an optional note of at most 100 characters that the team's viewers and managers see (OpenAPI 1.39.0). → US1-1, US1-2, US1-3
+- **FR-002**: A calendar feed shows only the owner's and their children's events and ends on revoke, replacement, archive or unlink. → US2-1, US2-2, US2-3, US2-4, US2-5
 
 ### Key Entities
 

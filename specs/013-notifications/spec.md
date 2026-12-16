@@ -69,10 +69,11 @@ Emails that cannot be delivered are shown to editors so they can check the addre
 
 ### Functional Requirements
 
-- **FR-001**: Each kind of notification has the member's own switch; members change only their own. → US1-6
+- **FR-001**: Each kind of notification has the member's own switch; members change only their own. → US1-6, US1-1, US1-3, US1-4, US2-3
 - **FR-002**: Each change is reported once; reminders are rate-limited. → US1-2, US1-5
-- **FR-003**: Push payloads are empty; content is fetched from the club's server by the device itself. → US2-2
+- **FR-003**: Push payloads are empty; content is fetched from the club's server by the device itself. → US2-2, US2-1
 - **FR-004**: Sent message text is kept 7 days, unsent 2 days; undelivered (subject only) 30 days for editors. → US3-1, EC-2
+- **FR-005**: Email is off without an SMTP host; partial or invalid mail settings are refused, and subjects never carry line breaks. → EC-1
 
 ### Key Entities
 

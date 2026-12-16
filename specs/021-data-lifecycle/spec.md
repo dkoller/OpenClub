@@ -34,7 +34,7 @@ archiving, events after 24 months (10 years with recorded attendance), and the o
 
 ### Functional Requirements
 
-- **FR-001**: Retention periods are those in controller decision C10 and decision 111; the job deletes in bounded batches. → US1-1, US1-3, US1-4, US1-6
+- **FR-001**: Retention periods are those in controller decision C10 and decision 111; the job deletes in bounded batches. → US1-1, US1-3, US1-4, US1-6, US1-5
 - **FR-002**: Erasure of an archived member writes one identifier-only audit event. → US1-2
 
 ### Key Entities

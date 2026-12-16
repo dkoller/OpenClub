@@ -65,8 +65,8 @@ Every requirement names the scenarios that show it, so a requirement cannot drif
 ```
 
 `US1-4` is the fourth numbered scenario of user story 1, `EC-2` the second edge case with a test. The same checker fails
-when a requirement names no scenario or one that does not exist, and reports how many scenarios no requirement names
-(detail that refines a requirement rather than a gap).
+when a requirement names no scenario or one that does not exist, and when a scenario is named by no requirement: every
+tested behaviour is a stated rule, so a new scenario needs a requirement (an existing one or a new `FR-…` line).
 
 Each spec also names its code on a `**Code**:` line of backtick globs (`{a,b}` lists alternatives). On a pull
 request the same workflow runs [`dev/check-spec-drift.py`](../../dev/check-spec-drift.py) over the changed files: it

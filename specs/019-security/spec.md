@@ -93,11 +93,16 @@ in answers, statistics, shifts, rides, squad and presence, and every read is sca
 
 ### Functional Requirements
 
-- **FR-001**: One verified OIDC issuer per installation (Keycloak or Rauthy); a verified login never claims an existing member by email. → US1-2, US1-3
-- **FR-002**: Sessions are server-side, opaque, hashed, idle- and absolute-limited, and fail closed. → US2-1, US2-2, US2-4
-- **FR-003**: Authorization and the change happen in the same SQL statement; the audit trail holds identifiers only. → US3-1, US3-3
+- **FR-001**: One verified OIDC issuer per installation (Keycloak or Rauthy); a verified login never claims an existing member by email. → US1-2, US1-3, US1-1, US1-4, US1-5
+- **FR-002**: Sessions are server-side, opaque, hashed, idle- and absolute-limited, and fail closed. → US2-1, US2-2, US2-4, US2-3
+- **FR-003**: Authorization and the change happen in the same SQL statement; the audit trail holds identifiers only. → US3-1, US3-3, US3-2, US3-4
 - **FR-004**: The HTTP API is the frozen, owner-approved OpenAPI contract. → US3-5
 - **FR-005**: Every read that names people shows a minor as first name plus surname initial and gives contacts only to granted roles. → US4-1, US4-2
+- **FR-006**: Security headers are set on web, API and denial responses. → US3-6
+- **FR-007**: Request bodies have one JSON content type, at most 4 KiB, and only the allowed keys. → EC-1
+- **FR-008**: Failure logs never contain message text, IDs or secrets. → EC-2
+- **FR-009**: Login attempts share a bounded budget. → EC-3
+- **FR-010**: Container images are scanned for known vulnerabilities. → EC-4
 
 ### Key Entities
 

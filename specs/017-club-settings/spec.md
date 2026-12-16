@@ -68,8 +68,8 @@ Public member lists show adults' full names and minors' first name plus surname 
 ### Functional Requirements
 
 - **FR-001**: Only administrators change club settings. → US1-1, US1-2, EC-1
-- **FR-002**: The club colour must keep white text readable (WCAG); the logo is a real PNG or JPEG within the limit. → US1-2, US1-4
-- **FR-003**: The adult age is 13 to 25; a stricter rule needs existing members to comply. → US2-1, US2-2
+- **FR-002**: The club colour must keep white text readable (WCAG); the logo is a real PNG or JPEG within the limit. → US1-2, US1-4, US1-3, US1-5
+- **FR-003**: The adult age is 13 to 25; a stricter rule needs existing members to comply. → US2-1, US2-2, US2-3
 - **FR-004**: The public list shows adults' names and minors' first name plus initial, nothing private. → US3-1
 
 ### Key Entities
