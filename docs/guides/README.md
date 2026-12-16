@@ -58,6 +58,6 @@ page too. *Sign out* ends your session on this device.
   the parents' name, email and phone. The one exception is carpooling: a driver and the people they carry see each
   other's phone.
 - Children appear to other members as first name and surname initial.
-- An absence never shows a reason; coaches see only *No*.
+- An absence shows as *No*; its optional note is seen only by the team's coaches and assistants (and those with access to all teams), never by other members.
 - Every read of private details and every change to member data is recorded (identifiers only).
 - Questions about your data go to the club; the operator handles permanent deletion.
