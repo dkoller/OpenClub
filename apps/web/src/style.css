@@ -331,7 +331,9 @@ tbody tr + tr { border-top: 1px solid var(--line); }
 .member-rows li:has(> .row-toggle[aria-expanded='false']:hover) { background: var(--club-soft); }
 .row-toggle { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between;
   border: 0; background: none; padding: 0; text-align: left; font: inherit; font-weight: 600; color: inherit; }
-.row-toggle::after { content: '›'; color: var(--muted); transition: transform 0.15s; }
+/* A square box, so the arrow turned for an open row stays inside its button (the 390 px test saw it poke out). */
+.row-toggle::after { content: '›'; color: var(--muted); transition: transform 0.15s; display: inline-block; flex: none;
+  width: 1.5em; height: 1.5em; line-height: 1.5em; text-align: center; }
 .row-toggle[aria-expanded='true']::after { transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) { .row-toggle::after { transition: none; } }
 /* Permissions overview: a name, its permissions in plain words, and one button to change them. */
