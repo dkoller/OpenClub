@@ -67,9 +67,10 @@ are shown.
 
 ### Functional Requirements
 
-- **FR-001**: A venue is booked at most once at any time; members see bookings without names. → US1-2, US1-3
-- **FR-002**: Bulk changes need the right for every affected team, are previewed and send one summary. → US2-1, US2-3, US2-5
-- **FR-003**: Coach messages are sent by the server to the chosen audience; addresses are never shown. → US3-1, US3-2
+- **FR-001**: A venue is booked at most once at any time; members see bookings without names. → US1-2, US1-3, US1-4
+- **FR-002**: Bulk changes need the right for every affected team, are previewed and send one summary. → US2-1, US2-3, US2-5, US2-2, US2-4
+- **FR-003**: Coach messages are sent by the server to the chosen audience; addresses are never shown. → US3-1, US3-2, US3-3
+- **FR-004**: Only venue managers change the list of fields and halls; every member reads it. → US1-1
 
 ### Key Entities
 

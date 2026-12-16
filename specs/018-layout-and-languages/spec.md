@@ -65,9 +65,11 @@ An ended session sends the app back to sign-in once; a new deployment is noticed
 
 ### Functional Requirements
 
-- **FR-001**: Menu entries show only to people who can use them; admin areas are never revealed to members. → US1-1
-- **FR-002**: Every page fits 390 px in German, works with the keyboard and in DE, FR, IT and EN. → US2-1, US2-2
+- **FR-001**: Menu entries show only to people who can use them; admin areas are never revealed to members. → US1-1, US1-2
+- **FR-002**: Every page fits 390 px in German, works with the keyboard and in DE, FR, IT and EN. → US2-1, US2-2, US2-4
 - **FR-003**: Fonts and the manifest are served by the app itself. → US2-3
+- **FR-004**: Every page stays under its tab; unknown or malformed addresses open *Start*. → US1-3
+- **FR-005**: The app is told once when its session ended or a newer build is deployed, and a slow request gives up without breaking the caller's own cancel. → US3-1, US3-2, US3-3
 
 ### Key Entities
 

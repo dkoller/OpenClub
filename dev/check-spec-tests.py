@@ -17,7 +17,7 @@ JavaScript/TypeScript `test(...)` / `it(...)`, or the exact `name:` of a step in
 
 Every requirement line ("- **FR-001**: ...") ends with the scenarios that show it, "→ US1-2, US2-1, EC-3": scenario 2
 of user story 1, and so on; EC-n is the n-th edge case with a test. A reference to a scenario that does not exist, or a
-requirement without references, fails.
+requirement without references, fails, and so does a scenario that no requirement names.
 """
 import glob
 import os
@@ -95,7 +95,9 @@ def main():
         for where, name in references:
             if name not in scenarios:
                 errors.append(f"{where}: no scenario {name}")
-        unshown += len(scenarios - {name for _, name in references})
+        for name in sorted(scenarios - {name for _, name in references}):
+            errors.append(f"{relative}: scenario {name} is named by no requirement")
+            unshown += 1
     for error in errors:
         print(f"error: {error}", file=sys.stderr)
     for gap in gaps:

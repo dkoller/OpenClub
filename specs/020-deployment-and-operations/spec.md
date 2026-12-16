@@ -65,9 +65,12 @@ and reads the audit trail from the command line.
 
 ### Functional Requirements
 
-- **FR-001**: One settings file and one command deploy the stack; a green merge deploys automatically and the run fails unless both web and API report the deployed commit. → US1-2
-- **FR-002**: Backups are encrypted to a key kept off the server and restore onto a new server. → US2-1
+- **FR-001**: One settings file and one command deploy the stack; a green merge deploys automatically and the run fails unless both web and API report the deployed commit. → US1-2, US1-1, US1-3
+- **FR-002**: Backups are encrypted to a key kept off the server and restore onto a new server. → US2-1, US2-2
 - **FR-003**: Operator commands validate their input before connecting and need explicit confirmation. → US3-2, US3-3
+- **FR-004**: Readiness needs the database; liveness does not. → US1-4
+- **FR-005**: An upgrade brings schema and data to the current version intact; a changed, already applied migration is refused. → US3-1
+- **FR-006**: The operator reads the audit trail newest first, filtered, identifiers only, and reading changes nothing. → US3-4
 
 ### Key Entities
 

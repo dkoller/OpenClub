@@ -54,9 +54,11 @@ offered on *Start* to a child who is coming.
 
 ### Functional Requirements
 
-- **FR-001**: Shifts and rides are visible to the event's team only; sign-up and booking close at the start. → US1-2, US1-3, US2-2
+- **FR-001**: Shifts and rides are visible to the event's team only; sign-up and booking close at the start. → US1-2, US1-3, US2-2, US2-1, US2-5
 - **FR-002**: The carpooling phone exception is the only case where members see each other's phone: driver and booked passengers only. → US2-3
 - **FR-003**: Leaving the team or the guardian link ends sign-ups, offers and phone visibility. → US1-6, US2-4
+- **FR-004**: Only a team's managers change its shifts; they see their teams' open places as counts, and *Helpers wanted* goes once, not to those already helping. → US1-1, US1-4, US1-5
+- **FR-005**: *Start* offers the earliest ride there with a free seat for a child who is coming, and nothing when none fits. → US2-6
 
 ### Key Entities
 
