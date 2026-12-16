@@ -8,6 +8,8 @@
 
 **Input**: [features.md](../../docs/features.md), *Join the club*. Describes the behaviour on `main` on 2026-12-16.
 
+**Code**: `apps/api/src/main/kotlin/org/openclub/api/join/*.kt`, `apps/web/src/{JoinForm,JoinRequestsAdmin}.tsx`, `apps/web/src/joinRequests.ts`
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Apply through the public form (Priority: P2)

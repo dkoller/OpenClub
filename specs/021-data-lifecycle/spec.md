@@ -8,6 +8,8 @@
 
 **Input**: [controller-decisions.md](../../docs/privacy/controller-decisions.md) (C10) and [retention-cleanup.md](../../docs/security/retention-cleanup.md). Describes the behaviour on `main` on 2026-12-16.
 
+**Code**: `apps/api/src/main/kotlin/org/openclub/api/database/RetentionCleanup.kt`, `apps/api/src/main/kotlin/org/openclub/api/auth/AuthRecordCleanup.kt`
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Records expire as the controller decided (Priority: P1)

@@ -8,6 +8,8 @@
 
 **Input**: [features.md](../../docs/features.md), *Match day and J+S*. Describes the behaviour on `main` on 2026-12-16.
 
+**Code**: `apps/api/src/main/kotlin/org/openclub/api/teams/{EventSquads,EventPresence}.kt`, `apps/web/src/{SquadPanel,PresencePanel}.tsx`, `apps/web/src/{squads,presence}.ts`
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Call up a squad (Priority: P1)

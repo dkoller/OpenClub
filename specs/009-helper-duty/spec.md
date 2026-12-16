@@ -8,6 +8,8 @@
 
 **Input**: [features.md](../../docs/features.md), *Helper duty*. Describes the behaviour on `main` on 2026-12-16.
 
+**Code**: `apps/api/src/main/kotlin/org/openclub/api/fees/HelperDuty*.kt`, `apps/web/src/HelperDuty.tsx`, `apps/web/src/helperDuty.ts`
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Shifts owed per season (Priority: P2)

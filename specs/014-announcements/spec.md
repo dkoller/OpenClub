@@ -8,6 +8,8 @@
 
 **Input**: [features.md](../../docs/features.md), *Announcements*. Describes the behaviour on `main` on 2026-12-16.
 
+**Code**: `apps/api/src/main/kotlin/org/openclub/api/announcements/*.kt`, `apps/web/src/Announcements.tsx`, `apps/web/src/announcements.ts`
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Post to the club or a team (Priority: P2)

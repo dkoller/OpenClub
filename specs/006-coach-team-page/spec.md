@@ -8,6 +8,8 @@
 
 **Input**: [features.md](../../docs/features.md), *Coaches*. Describes the behaviour on `main` on 2026-12-16.
 
+**Code**: `apps/api/src/main/kotlin/org/openclub/api/teams/EventAttendance.kt`, `apps/web/src/{CoachPages,TeamPage,AttendanceStatistics}.tsx`, `apps/web/src/coach.ts`
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The next two weeks at a glance (Priority: P1)

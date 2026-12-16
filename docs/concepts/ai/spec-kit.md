@@ -58,6 +58,12 @@ no test covers yet; the owner decided on 2026-12-16 that these gaps get tests to
 fails when a scenario has no `Test:`, or when a named file or test no longer exists, so a renamed or deleted test cannot
 silently leave a spec unproven. Since every gap got its test (2026-12-16), CI runs it with `--no-gaps`: a new scenario needs a test before it merges.
 
+Each spec also names its code on a `**Code**:` line of backtick globs (`{a,b}` lists alternatives). On a pull
+request the same workflow runs [`dev/check-spec-drift.py`](../../dev/check-spec-drift.py) over the changed files: it
+**warns** (it does not fail) for every spec whose code changed while its `spec.md` did not, so a behaviour change cannot
+slip past its spec unnoticed. A refactor or a fix that keeps the behaviour simply leaves the warning. It fails only when a
+`**Code**:` line is missing or a glob matches no file, so the mapping follows renames.
+
 ## Updating
 
 Install the new version from the official repository and refresh the files, then review the diff like any other change:

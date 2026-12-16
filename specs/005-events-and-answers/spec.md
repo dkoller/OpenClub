@@ -8,6 +8,8 @@
 
 **Input**: [features.md](../../docs/features.md), *Trainings and events*. Describes the behaviour on `main` on 2026-12-16.
 
+**Code**: `apps/api/src/main/kotlin/org/openclub/api/teams/{TeamEvents,TeamEventHttpRoutes,EventAttendance,EventAnswerHttpRoutes}.kt`, `apps/web/src/{SchedulePage,StartPage,EventPage,EventBits,TeamSchedule}.tsx`, `apps/web/src/{events,schedule,useMyEvents}.ts`
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Team managers plan events (Priority: P1)
