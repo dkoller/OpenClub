@@ -41,7 +41,7 @@ existing members to comply.
 
 **Acceptance Scenarios**:
 
-1. **Given** the settings, **When** saved, **Then** only whole numbers from 13 to 25 are accepted. Test: `apps/web/src/policy.test.ts::accepts only whole numbers from 13 to 25`, `apps/api/src/test/kotlin/org/openclub/api/club/ClubSettingsHttpInputAndEscalationTest.kt::malformedSettingsFromAnAdminAre400`
+1. **Given** the settings, **When** saved, **Then** only whole numbers from 13 to 25 are accepted. Test: `apps/web/src/policy.test.ts::accepts only whole numbers from 13 to 25`, `apps/api/src/test/kotlin/org/openclub/api/club/ClubSettingsHttpInputAndEscalationTest.kt::malformedSettingsFromAnAdminAre400`, `apps/api/src/test/kotlin/org/openclub/api/club/ClubSettingsHttpInputAndEscalationTest.kt::theAdultAgeAcceptsThirteenAndTwentyFive`
 2. **Given** a stricter rule, **When** it is set, **Then** existing members must comply, also against an uncommitted insert. Test: `apps/api/src/test/kotlin/org/openclub/api/members/ClubPolicyChangeTest.kt::stricterPolicyRequiresExistingMembersToBeCompliant`, `apps/api/src/test/kotlin/org/openclub/api/members/ClubPolicyChangeTest.kt::uncommittedMemberInsertBlocksPolicyChangeUntilItCanBeRechecked`
 3. **Given** the browser, **When** the rules change, **Then** they apply to the member form, and conflicts show next to the setting. Test: `dev/auth-e2e/club-c-guardians-settings.spec.js::the player gender rule and the adult age apply to the member form`, `dev/auth-e2e/club-c-guardians-settings.spec.js::policy conflicts and failures are shown next to the setting and recover`
 

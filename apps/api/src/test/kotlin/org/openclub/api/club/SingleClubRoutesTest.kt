@@ -231,6 +231,15 @@ class SingleClubRoutesTest {
                 assertEquals(HttpStatusCode.BadRequest, rename("""{"name":""}""").status)
                 assertEquals(HttpStatusCode.BadRequest,
                     rename("""{"name":"Denied","role":"ADMIN"}""").status)
+                // An administrator whose sign-in identity is gone is not verified: refused, nothing renamed.
+                runBlocking { database.onDatabaseThread { db -> db.execute("DELETE FROM account_identities WHERE id = ?", identity) } }
+                assertEquals(HttpStatusCode.Forbidden, rename("""{"name":"Unverified"}""").status)
+                runBlocking {
+                    database.onDatabaseThread { db ->
+                        db.execute("""INSERT INTO account_identities (id, account_id, issuer, subject)
+                                      VALUES (?, ?, 'https://issuer.example.invalid', ?)""", identity, account, "club-name-" + account)
+                    }
+                }
                 assertEquals(HttpStatusCode.NoContent, rename("""{"name":"New Club"}""").status)
 
                 suspend fun setPolicy(body: String, withCookie: Boolean = true,

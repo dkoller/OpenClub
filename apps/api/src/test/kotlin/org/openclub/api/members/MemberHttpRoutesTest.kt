@@ -182,6 +182,15 @@ class MemberHttpRoutesTest {
         assertEquals("invalid", invalid.getValue("code").jsonPrimitive.content)
         assertEquals("Request rejected", invalid.getValue("message").jsonPrimitive.content)
         assertEquals(HttpStatusCode.NotFound, send(HttpMethod.Get, "/api/v1/members/${UUID.randomUUID()}", "admin").status)
+        // Every kind of input error gets the very same answer, so none reveals which rule failed.
+        val answers = listOf(
+            """{"firstName":"Nina","lastName":"Private","dateOfBirth":"2013-13-01"}""",
+            """{"firstName":"Nina","dateOfBirth":"2013-01-01"}""",
+            """{"firstName":"Nina","lastName":"Private","dateOfBirth":"2013-01-01","secret":true}""",
+            """{"firstName":7,"lastName":"Private","dateOfBirth":"2013-01-01"}""",
+            "not json",
+        ).map { body -> send(HttpMethod.Post, "/api/v1/members", "admin", body).let { it.status to it.json() } }
+        assertEquals(setOf(HttpStatusCode.BadRequest to invalid), answers.toSet())
     }
 
     @Test
@@ -211,6 +220,10 @@ class MemberHttpRoutesTest {
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Post, "/api/v1/members/$id/archive", "admin").status)
         assertFalse(send(HttpMethod.Get, "/api/v1/public/members").bodyAsText().contains("Nell"))
         assertEquals(HttpStatusCode.NotFound, send(HttpMethod.Get, "/api/v1/members/$id", "admin").status)
+        // Gone from the directory too, not only from the public list.
+        val directory = send(HttpMethod.Get, "/api/v1/members?q=Nell", "admin")
+        assertEquals(HttpStatusCode.OK, directory.status)
+        assertFalse(directory.bodyAsText().contains(id.toString()))
         assertEquals(HttpStatusCode.NotFound, send(HttpMethod.Post, "/api/v1/members/$id/archive", "admin").status)
         assertEquals(HttpStatusCode.Conflict, send(HttpMethod.Post, "/api/v1/members/${members.getValue("admin")}/archive", "admin").status)
     }
