@@ -1,0 +1,20 @@
+name: Spec test links
+
+# Every acceptance scenario in specs/*/spec.md names its tests; this fails when a named test file or test is gone
+# (dev/check-spec-tests.py, docs/concepts/ai/spec-kit.md). A few seconds, so it runs on every change.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  spec-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the test links in the specs
+        run: python3 dev/check-spec-tests.py
