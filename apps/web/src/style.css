@@ -433,6 +433,10 @@ dl.summary > div { display: contents; }
 @media (max-width: 599px) {
   dl.summary { grid-template-columns: minmax(0, 1fr); gap: 0; }
   dl.summary dd + dt, dl.summary > div + div > dt { margin-top: 0.5rem; }
+  /* The same for every list of details (the member page was 463 px wide in German, found 2026-12-16). */
+  dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  dl dd + dt, dl > div + div > dt { margin-top: 0.5rem; }
+  dl:not(.summary) dd { overflow-wrap: anywhere; }
 }
 /* File choice: the browser's own picker, dressed as an outlined button; the chosen name stays visible beside it. */
 .file-form { align-items: flex-start; }
