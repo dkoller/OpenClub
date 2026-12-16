@@ -1,0 +1,10 @@
+# Privacy checklist: Teams and permissions
+
+The constitution's privacy principle for this area. Each answer names the scenarios that prove it (`US1-2` here,
+`021 US1-3` in another spec) or starts with `Not applicable:`. `dev/check-spec-tests.py` checks the references.
+
+- [x] **Personal data**: Team rosters, roles and permissions linked to members. → US1-1, US2-1, US3-1
+- [x] **Who reads it**: Rosters need directory and team rights; team managers see contacts only of their teams' active members and those children's guardians. → US1-6, US4-1, US4-2
+- [x] **Minors**: A child's contacts reach a coach only through the guardians' contacts. → US4-2
+- [x] **Retention and erasure**: Assignments and grants go with the member's erasure; permission changes stay in the audit trail for 12 months. → 001 US5-1, 021 US1-1
+- [x] **Export**: Teams and permissions are part of the member export. → 001 US3-3

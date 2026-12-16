@@ -17,7 +17,8 @@ JavaScript/TypeScript `test(...)` / `it(...)`, or the exact `name:` of a step in
 
 Every requirement line ("- **FR-001**: ...") ends with the scenarios that show it, "→ US1-2, US2-1, EC-3": scenario 2
 of user story 1, and so on; EC-n is the n-th edge case with a test. A reference to a scenario that does not exist, or a
-requirement without references, fails, and so does a scenario that no requirement names.
+requirement without references, fails, and so does a scenario that no requirement names. Each spec's
+checklists/privacy.md must answer the five privacy questions with existing scenarios or "Not applicable:".
 """
 import glob
 import os
@@ -44,9 +45,43 @@ def name_in(path, name):
     return any(f"{quote}{name}{quote}" in source for quote in ("'", '"', "`"))
 
 
+PRIVACY = ("Personal data", "Who reads it", "Minors", "Retention and erasure", "Export")
+
+
+def privacy_checklists(specs, known):
+    """Every spec has checklists/privacy.md answering the five questions, each with scenarios ("US1-2" in this spec,
+    "021 US1-3" in another) that exist, or "Not applicable:" and a reason."""
+    errors = []
+    for spec in specs:
+        number = os.path.basename(os.path.dirname(spec))[:3]
+        path = os.path.join(os.path.dirname(spec), "checklists", "privacy.md")
+        relative = os.path.relpath(path, ROOT)
+        if not os.path.exists(path):
+            errors.append(f"{relative}: missing privacy checklist")
+            continue
+        text = open(path, encoding="utf-8").read()
+        for label in PRIVACY:
+            line = next((l for l in text.splitlines() if l.startswith(f"- [x] **{label}**: ")), None)
+            if line is None:
+                errors.append(f"{relative}: no checked answer for '{label}'")
+                continue
+            answer = line.split("**: ", 1)[1]
+            if answer.startswith("Not applicable:") and len(answer) > len("Not applicable: ") + 5:
+                continue
+            refs = [r.strip() for r in answer.split("→", 1)[1].split(",")] if "→" in answer else []
+            if not refs:
+                errors.append(f"{relative}: '{label}' names no scenario and is not marked Not applicable")
+            for ref in refs:
+                parts = ref.split()
+                other, name = (parts[0], parts[1]) if len(parts) == 2 else (number, ref)
+                if name not in known.get(other, set()):
+                    errors.append(f"{relative}: '{label}' names {ref}, which does not exist")
+    return errors
+
+
 def main():
     no_gaps = "--no-gaps" in sys.argv[1:]
-    errors, gaps, links, requirements, unshown = [], [], 0, 0, 0
+    errors, gaps, links, requirements, unshown, known = [], [], 0, 0, 0, {}
     specs = sorted(glob.glob(os.path.join(ROOT, "specs", "*", "spec.md")))
     for spec in specs:
         relative = os.path.relpath(spec, ROOT)
@@ -98,6 +133,8 @@ def main():
         for name in sorted(scenarios - {name for _, name in references}):
             errors.append(f"{relative}: scenario {name} is named by no requirement")
             unshown += 1
+        known[os.path.basename(os.path.dirname(spec))[:3]] = scenarios
+    errors += privacy_checklists(specs, known)
     for error in errors:
         print(f"error: {error}", file=sys.stderr)
     for gap in gaps:
