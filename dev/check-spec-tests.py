@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Checks that every acceptance scenario in specs/*/spec.md names tests that exist (docs/concepts/ai/spec-kit.md).
 
-Each numbered acceptance scenario ("1. **Given** ...") must end with a test link:
+Each numbered acceptance scenario ("1. **Given** ...") must end with a test link, and every other line with "Test:"
+(edge cases) is checked the same way:
 
     ... **Then** the member is archived. Test: `apps/api/src/test/kotlin/org/openclub/api/members/MemberArchiveTest.kt::archivesAMember`
     ... Test: `dev/auth-e2e/club-b-members.spec.js::archive and undo`, `apps/web/src/members.test.ts::maps 409`
@@ -40,12 +41,11 @@ def main():
         relative = os.path.relpath(spec, ROOT)
         with open(spec, encoding="utf-8") as handle:
             for number, line in enumerate(handle, 1):
-                if not SCENARIO.match(line):
-                    continue
                 where = f"{relative}:{number}"
                 found = TEST.search(line)
                 if not found:
-                    errors.append(f"{where}: scenario without 'Test:'")
+                    if SCENARIO.match(line):
+                        errors.append(f"{where}: scenario without 'Test:'")
                     continue
                 target = found.group(1).strip()
                 if target == "GAP":

@@ -1,0 +1,62 @@
+# Feature Specification: My profile
+
+**Feature Branch**: `004-my-profile` (backwards spec; built before Spec Kit)
+
+**Created**: 2026-12-16
+
+**Status**: Implemented
+
+**Input**: [features.md](../../docs/features.md), *My profile*. Describes `main` on 2026-12-16.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - My own record and contacts (Priority: P1)
+
+Every member sees their own record (name, birth date, role, teams) and keeps their own email and phone up to date.
+
+**Why this priority**: members keep their contacts current without asking the administration.
+
+**Independent Test**: read one's own profile and change one's email.
+
+**Acceptance Scenarios**:
+
+1. **Given** a signed-in member, **When** they open their profile, **Then** they read exactly their own record. Test: `apps/api/src/test/kotlin/org/openclub/api/members/MyProfileHttpTest.kt::aMemberReadsExactlyTheirOwnRecord`, `apps/web/src/myProfile.test.ts::accepts exactly the documented record`
+2. **Given** their profile, **When** they change their contacts, **Then** only email and phone change, and only at the version they read. Test: `apps/api/src/test/kotlin/org/openclub/api/members/MyProfileHttpTest.kt::aMemberChangesOnlyTheirOwnContactsAtTheVersionTheyRead`, `apps/web/src/myProfile.test.ts::sends only email and phone with the version and CSRF token`
+3. **Given** their name in the public list, **When** the member or an editor takes it off, **Then** it no longer shows there. Test: `apps/api/src/test/kotlin/org/openclub/api/members/MyProfileHttpTest.kt::aMemberOrAnEditorTakesANameOffThePublicList`, `apps/web/src/myProfile.test.ts::switches the public listing with the version and returns the new one`
+
+---
+
+### User Story 2 - Where I am signed in (Priority: P2)
+
+A member sees where they are signed in, with a rough device name, and signs out one device or all others.
+
+**Why this priority**: a lost phone or a shared computer must be signed out remotely.
+
+**Independent Test**: sign in twice, list the sign-ins, end the other.
+
+**Acceptance Scenarios**:
+
+1. **Given** several sign-ins, **When** a person lists them, **Then** they see and end only their own. Test: `apps/api/src/test/kotlin/org/openclub/api/auth/SignInHttpTest.kt::aPersonSeesAndEndsOnlyTheirOwnSignIns`, `apps/web/src/signIns.test.ts::reads the list, denied for others`
+2. **Given** the list, **When** they end one sign-in or all others, **Then** the request carries the CSRF token. Test: `apps/web/src/signIns.test.ts::ends one sign-in or all others with the CSRF token`
+3. **Given** a sign-in, **When** it is listed, **Then** the device is named in the page's language. Test: `apps/web/src/signIns.test.ts::names the device in the page language`
+
+### Edge Cases
+
+- A malformed list body is refused. Test: `apps/web/src/signIns.test.ts::reads the list uncached and refuses a malformed body`
+- A revoked identity cannot keep reading with an old session. Test: `apps/api/src/test/kotlin/org/openclub/api/auth/AuthSessionsTest.kt::revokedIdentityInvalidatesSessionReadsWithoutSlidingExpiry`
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: A member reads only their own record through *My profile*.
+- **FR-002**: A member changes only their own email and phone, at the version they read.
+- **FR-003**: A member lists and ends only their own sign-ins.
+
+### Key Entities
+
+- **Member** (own record), **Session** (device name, last use).
+
+## Success Criteria *(mandatory)*
+
+- **SC-001**: Every acceptance scenario above names at least one passing test (checked by `dev/check-spec-tests.py`).
