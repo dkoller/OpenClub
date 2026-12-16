@@ -180,3 +180,8 @@ runs, 28 failed jobs (first attempts that a re-run later fixed included).
 | *Deploy* red because one of the rate-limited checks above failed | 4 | Follows from the two rows above |
 | Agent mistakes CI caught but a local run would have: a stale generated plan, the frozen contract version not bumped, a test calling a wrong route, a guessed Rauthy page | 4 | `dev/preflight.sh` runs every check that needs no database, browser or Docker (spec, plan, drift, frozen contract, generated web types, web types and unit tests) before a push |
 | Real problems found: a page 463 px wide on a phone, an arrow overflowing its button, a gap in the contract check | 4 | Fixed in #629 and #637: CI doing its job |
+
+Found while fixing this: a cached runtime layer kept the Alpine packages of the day it was built (the first scan with
+the shared cache reported fixed OpenSSL and BusyBox findings). The scan now builds the `runtime` stage without cache
+(`no-cache-filters: runtime`), and both Dockerfiles declare `OPENCLUB_BUILD_ID` before `apk upgrade`, so each deploy,
+which passes a new build ID, upgrades the packages again instead of reusing an older layer on the host.
