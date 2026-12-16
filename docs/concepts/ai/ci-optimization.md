@@ -6,7 +6,7 @@ OpenClub uses a PR-size gate on every pull request (maximum **5,000** added + de
 
 | Changed paths | API tests + jOOQ | Web tests/build | Compose smoke |
 | --- | --- | --- | --- |
-| `docs/**`, `README.md`, `.gitignore`, agent instructions (`AGENTS.md`, `CLAUDE.md`, `.claude/**`), PR template | Skip | Skip | Skip |
+| `docs/**`, `README.md`, `.gitignore`, agent instructions (`AGENTS.md`, `CLAUDE.md`, `.claude/**`, Spec Kit's `.specify/**` and `specs/**`), PR template | Skip | Skip | Skip |
 | `docs/contracts/**` (OpenAPI only) | Skip; OpenAPI validator runs | Skip | Skip |
 | `apps/api/**` | Run | Skip | Skip |
 | `apps/web/**` | Skip | Run | Skip |
