@@ -89,6 +89,7 @@ What is where. Current documents first; `history/` keeps superseded ones with a 
 - [OpenClub — AI-assisted development and agent coordination](concepts/ai/ai-agent-development.md)
 - [CI execution and path classification](concepts/ai/ci-optimization.md)
 - [Claude Code setup](concepts/ai/claude-code.md)
+- [Spec Kit (spec-driven development)](concepts/ai/spec-kit.md)
 - [First development milestone: validated membership slice (historical)](concepts/ai/first-milestone.md)
 - [One-command local startup](concepts/ai/one-command-run.md)
 - [Ponytail development workflow](concepts/ai/ponytail.md)
