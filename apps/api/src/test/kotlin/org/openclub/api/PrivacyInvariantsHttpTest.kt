@@ -136,8 +136,8 @@ class PrivacyInvariantsHttpTest {
     @Test
     fun aMinorsContactsReachOnlyTheirGuardianAmongTheseReaders() = app {
         // Contacts only for explicitly granted roles (ADR-0007): of these readers only the guardian reads the minor's
-        // contacts (My children); the team's viewer, a teammate and the driver do not, not even through the rides.
-        val guardian = read("/api/v1/me/dependents", "guardian")
+        // contacts (the child's page under My children); the team's viewer, a teammate and the driver do not, not even through the rides.
+        val guardian = read("/api/v1/me/dependents/$minor", "guardian")
         assertTrue("mina@example.invalid" in guardian && "+41790000077" in guardian, "the guardian reads the child's contacts")
         val failures = mutableListOf<String>()
         for ((path, handle) in listOf(
