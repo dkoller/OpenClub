@@ -13,7 +13,7 @@ JavaScript/TypeScript `test(...)` / `it(...)`, or the exact `name:` of a step in
 (for what only CI exercises, such as deployment scripts). GAP marks a scenario without a test yet.
 
     python3 dev/check-spec-tests.py            fail on a missing link, file or test; list GAPs
-    python3 dev/check-spec-tests.py --no-gaps  also fail on any GAP
+    python3 dev/check-spec-tests.py --no-gaps  also fail on any GAP, except in a spec whose status is Draft
 
 Every requirement line ("- **FR-001**: ...") ends with the scenarios that show it, "→ US1-2, US2-1, EC-3": scenario 2
 of user story 1, and so on; EC-n is the n-th edge case with a test. A reference to a scenario that does not exist, or a
@@ -81,11 +81,13 @@ def privacy_checklists(specs, known):
 
 def main():
     no_gaps = "--no-gaps" in sys.argv[1:]
-    errors, gaps, links, requirements, unshown, known = [], [], 0, 0, 0, {}
+    errors, gaps, drafted, links, requirements, unshown, known = [], [], [], 0, 0, 0, {}
     specs = sorted(glob.glob(os.path.join(ROOT, "specs", "*", "spec.md")))
     for spec in specs:
         relative = os.path.relpath(spec, ROOT)
         scenarios, references, story, section, edge = set(), [], 0, None, 0
+        # A draft spec (a feature not built yet, awaiting the owner's approval) may still have GAPs.
+        draft = "**Status**: Draft" in open(spec, encoding="utf-8").read()
         with open(spec, encoding="utf-8") as handle:
             for number, line in enumerate(handle, 1):
                 where = f"{relative}:{number}"
@@ -116,7 +118,7 @@ def main():
                     continue
                 target = found.group(1).strip()
                 if target == "GAP":
-                    gaps.append(where)
+                    (drafted if draft else gaps).append(where)
                     continue
                 refs = REF.findall(target)
                 if not refs:
@@ -139,7 +141,9 @@ def main():
         print(f"error: {error}", file=sys.stderr)
     for gap in gaps:
         print(f"gap: {gap}", file=sys.stderr if no_gaps else sys.stdout)
-    print(f"{len(specs)} specs, {links} test links, {len(gaps)} gaps, {requirements} requirements, "
+    for gap in drafted:
+        print(f"planned: {gap}")
+    print(f"{len(specs)} specs, {links} test links, {len(gaps)} gaps, {len(drafted)} planned in drafts, {requirements} requirements, "
           f"{unshown} scenarios no requirement names, {len(errors)} errors")
     sys.exit(1 if errors or (no_gaps and gaps) else 0)
 

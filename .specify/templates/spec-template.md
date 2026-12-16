@@ -8,6 +8,11 @@
 
 **Input**: User description: "$ARGUMENTS"
 
+<!-- OpenClub (docs/concepts/ai/spec-kit.md): end every numbered scenario and edge case with "Test: GAP" while the
+spec is a Draft, and with "Test: `path::name`" once built; end every FR line with "→ US1-1, EC-2" naming its
+scenarios; add checklists/privacy.md answering the five privacy questions; set **Status**: Implemented and add a
+**Code**: line when the feature is built. dev/check-spec-tests.py checks all of this. -->
+
 ## User Scenarios & Testing *(mandatory)*
 
 <!--
