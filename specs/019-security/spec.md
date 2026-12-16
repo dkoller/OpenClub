@@ -8,6 +8,8 @@
 
 **Input**: [features.md](../../docs/features.md), *Security*. Describes the behaviour on `main` on 2026-12-16.
 
+**Code**: `apps/api/src/main/kotlin/org/openclub/api/auth/*.kt`, `apps/api/src/main/kotlin/org/openclub/api/{JsonRequestBodies,HttpAnswers,PublicRoutes,Application}.kt`, `apps/api/src/main/kotlin/org/openclub/api/members/ActorSql.kt`, `apps/api/src/main/kotlin/org/openclub/api/database/AuditEvents.kt`, `docs/contracts/openapi-v1.yaml`
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Sign-in through one OIDC provider (Priority: P1)

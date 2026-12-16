@@ -8,6 +8,8 @@
 
 **Input**: [features.md](../../docs/features.md), *Absences and calendar*. Describes the behaviour on `main` on 2026-12-16.
 
+**Code**: `apps/api/src/main/kotlin/org/openclub/api/teams/Absence*.kt`, `apps/api/src/main/kotlin/org/openclub/api/calendar/*.kt`, `apps/web/src/{Absences,CalendarFeed}.tsx`, `apps/web/src/{absences,calendarFeed}.ts`
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Days away (Priority: P1)

@@ -8,6 +8,8 @@
 
 **Input**: [features.md](../../docs/features.md), *My profile*. Describes `main` on 2026-12-16.
 
+**Code**: `apps/api/src/main/kotlin/org/openclub/api/members/MyProfile*.kt`, `apps/api/src/main/kotlin/org/openclub/api/auth/SignInHttpRoutes.kt`, `apps/web/src/{MyProfile,SignIns}.tsx`, `apps/web/src/{myProfile,signIns}.ts`
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - My own record and contacts (Priority: P1)

@@ -8,6 +8,8 @@
 
 **Input**: [features.md](../../docs/features.md), *Club settings*. Describes the behaviour on `main` on 2026-12-16.
 
+**Code**: `apps/api/src/main/kotlin/org/openclub/api/club/{ClubLook,ClubLookRoutes,ClubNameRoutes,ClubPlayerPolicyRoutes,ClubSettings,ClubAdminWrite,SingleClubRoutes}.kt`, `apps/api/src/main/kotlin/org/openclub/api/members/PublicMemberNames.kt`, `apps/web/src/{ClubLook,ClubSettings,PublicMembers}.tsx`, `apps/web/src/{clubLook,policy,publicClub,publicMembers}.ts`
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Name, colours and logo (Priority: P2)

@@ -8,6 +8,8 @@
 
 **Input**: [features.md](../../docs/features.md), *Helpers and rides*. Describes the behaviour on `main` on 2026-12-16.
 
+**Code**: `apps/api/src/main/kotlin/org/openclub/api/teams/{EventShifts,EventShiftHttpRoutes,Rides,RideHttpRoutes}.kt`, `apps/web/src/{ShiftsPanel,RidesPanel,HelpersMissing}.tsx`, `apps/web/src/{shifts,rides}.ts`
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Helper shifts (Priority: P1)

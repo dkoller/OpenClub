@@ -8,6 +8,8 @@
 
 **Input**: [features.md](../../docs/features.md), *Planning tools*. Describes the behaviour on `main` on 2026-12-16.
 
+**Code**: `apps/api/src/main/kotlin/org/openclub/api/venues/*.kt`, `apps/api/src/main/kotlin/org/openclub/api/teams/{BulkEvents,CoachMessages}.kt`, `apps/web/src/{VenuesPage,BulkEventsPanel,MessagePanel}.tsx`, `apps/web/src/{venues,bulkEvents,coachMessages}.ts`
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Fields and halls without double booking (Priority: P1)

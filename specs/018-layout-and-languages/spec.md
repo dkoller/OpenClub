@@ -8,6 +8,8 @@
 
 **Input**: [features.md](../../docs/features.md), *Layout*. Describes the behaviour on `main` on 2026-12-16.
 
+**Code**: `apps/web/src/{App,AdminPage,FamilyPage,TabIcon,LanguageChoice,BackLink,ErrorBoundary,Reveal}.tsx`, `apps/web/src/{routes,access,language,dates,network,phone,contactLinks}.ts`, `apps/web/public/*`, `apps/web/index.html`
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - One page per task (Priority: P1)

@@ -8,6 +8,8 @@
 
 **Input**: [features.md](../../docs/features.md), *Guardians*; [guardian-design.md](../../docs/security/guardian-design.md). Describes the behaviour on `main` on 2026-12-16.
 
+**Code**: `apps/api/src/main/kotlin/org/openclub/api/members/{GuardianHttpRoutes,MemberGuardianships}.kt`, `apps/web/src/{GuardianAdmin,MyDependents}.tsx`, `apps/web/src/guardians.ts`
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Record guardians (Priority: P1)

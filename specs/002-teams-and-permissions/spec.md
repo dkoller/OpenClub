@@ -8,6 +8,8 @@
 
 **Input**: [features.md](../../docs/features.md), *Teams and permissions*. Describes the behaviour on `main` on 2026-12-16.
 
+**Code**: `apps/api/src/main/kotlin/org/openclub/api/members/{CapabilityGrants,ClubCapabilityAccess,GrantHttpRoutes,MemberRoleHttpRoutes,MemberRoles,MemberAccess}.kt`, `apps/api/src/main/kotlin/org/openclub/api/teams/Team{Assignments,HttpRoutes,MemberDirectory,MemberHttpRoutes}.kt`, `apps/web/src/{GrantAdmin,RoleAdmin,TeamDirectory,TeamMembers}.tsx`, `apps/web/src/{grants,roles,teams,editorAccess}.ts`
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Teams and assignments (Priority: P1)

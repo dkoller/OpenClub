@@ -8,6 +8,8 @@
 
 **Input**: [features.md](../../docs/features.md), *Email and push notifications*. Describes the behaviour on `main` on 2026-12-16.
 
+**Code**: `apps/api/src/main/kotlin/org/openclub/api/notifications/*.kt`, `apps/api/src/main/kotlin/org/openclub/api/teams/AnswerReminders.kt`, `apps/web/src/{NotificationSettings,PushSettings}.tsx`, `apps/web/src/{notifications,push,emailFailures}.ts`
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Email about what concerns me (Priority: P1)

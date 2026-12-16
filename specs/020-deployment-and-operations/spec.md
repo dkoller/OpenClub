@@ -8,6 +8,8 @@
 
 **Input**: [features.md](../../docs/features.md), *Deployment*; [infomaniak-demo.md](../../docs/deployment/infomaniak-demo.md). Describes the behaviour on `main` on 2026-12-16.
 
+**Code**: `dev/deployment/*`, `compose*.yaml`, `apps/*/Dockerfile`, `apps/api/src/main/kotlin/org/openclub/api/club/{BootstrapCli,FirstClubBootstrap,AdminRecovery,AdminRecoveryCli}.kt`, `apps/api/src/main/kotlin/org/openclub/api/database/{DatabaseRuntime,AuditTrailCli}.kt`, `apps/api/src/main/kotlin/org/openclub/api/Main.kt`, `.github/workflows/deploy-acpt.yml`, `apps/api/src/main/resources/db/migration/*`
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - One command on a VPS (Priority: P1)
