@@ -39,6 +39,7 @@ Declared in the server files below (a shared route file lists all of its operati
 - `member_invitations`
 - `member_team_assignments`
 - `members`
+- `notification_settings`
 - `push_subscriptions`
 - `ride_passengers`
 - `ride_requests`

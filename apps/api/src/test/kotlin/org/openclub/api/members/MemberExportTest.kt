@@ -80,6 +80,13 @@ class MemberExportTest {
             training, member, training, other)
         db.execute("INSERT INTO event_squads (event_id, meet_at, meeting_point) VALUES (?, TIMESTAMPTZ '2030-05-04 07:15Z', 'Bus stop')", match)
         db.execute("INSERT INTO squad_members (event_id, member_id) VALUES (?, ?), (?, ?)", match, member, match, other)
+        // Notification settings and push devices (since 1.51.0): the other member has a device too.
+        db.execute("""INSERT INTO notification_settings (member_id, event_changes, new_events, announcements, shift_reminders,
+                      helpers_wanted, answer_reminders, language, squad_calls, team_messages)
+                      VALUES (?, TRUE, FALSE, TRUE, FALSE, TRUE, TRUE, 'fr', FALSE, TRUE)""", member)
+        db.execute("INSERT INTO push_subscriptions (id, member_id, endpoint) VALUES (?, ?, ?), (?, ?, ?)",
+            UUID.randomUUID(), member, "https://fcm.googleapis.com/fcm/send/export-secret-token",
+            UUID.randomUUID(), other, "https://updates.push.services.mozilla.com/wpush/v2/other-secret-token")
     }
 
     @AfterAll
@@ -127,11 +134,22 @@ class MemberExportTest {
         assertEquals(listOf(match.toString(), "Zebras", "2030-05-04T08:00:00Z", "2030-05-04T07:15:00Z", "Bus stop"),
             listOf("eventId", "teamName", "startsAt", "meetAt", "meetingPoint").map { squad[it]!!.jsonPrimitive.content })
 
-        // Left out on purpose: the login binding, the account id, other members and the audit trail.
-        for (secret in listOf(subject, "issuer.example.invalid", account.toString(), other.toString(), "Other", "VIEW_TEAMS", "actor")) {
+        // Notification settings and push devices (since 1.51.0): the member's own, a device only by its service's host.
+        val notifications = export["notifications"]!!.jsonObject
+        assertEquals(listOf(true, false, true, false, true, true, false, true),
+            listOf("eventChanges", "newEvents", "announcements", "shiftReminders", "helpersWanted", "answerReminders", "squadCalls",
+                "teamMessages").map { notifications[it]!!.jsonPrimitive.boolean })
+        assertEquals("fr", notifications["language"]!!.jsonPrimitive.content)
+        val device = export["pushDevices"]!!.jsonArray.single().jsonObject
+        assertEquals("fcm.googleapis.com", device["service"]!!.jsonPrimitive.content)
+        assertEquals(JsonNull, device["lastPushedAt"])
+
+        // Left out on purpose: the login binding, the account id, other members, the audit trail and push endpoints.
+        for (secret in listOf(subject, "issuer.example.invalid", account.toString(), other.toString(), "Other", "VIEW_TEAMS", "actor",
+                "secret-token", "mozilla")) {
             assertFalse(text.contains(secret), "must not contain $secret")
         }
-        assertEquals(setOf("exportedAt", "member", "teams", "invitations", "guardianships", "fees", "attendance", "shifts", "absences", "rides", "rideRequests", "presence", "squads", "clubGrants", "teamGrants"), export.keys)
+        assertEquals(setOf("exportedAt", "member", "teams", "invitations", "guardianships", "fees", "attendance", "shifts", "absences", "rides", "rideRequests", "presence", "squads", "clubGrants", "teamGrants", "notifications", "pushDevices"), export.keys)
     }
 
     @Test
