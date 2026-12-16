@@ -38,6 +38,25 @@ commands become the user stories and acceptance scenarios for `/speckit-specify`
 then this event); its hot spots become the questions for `/speckit-clarify`; aggregates, policies and read models feed
 the data model and contracts in `/speckit-plan`. Storm one process and specify one feature at a time.
 
+## Specs of existing features and their tests
+
+The features built before Spec Kit get a spec written afterwards (`**Status**: Implemented`), one per area of
+[features.md](../features.md), in `specs/0NN-<area>/spec.md`. They describe what the code does today, not wishes.
+
+Every numbered acceptance scenario ends with the tests that prove it, so the existing tests are its acceptance tests:
+
+```markdown
+1. **Given** an archived member, **When** an editor reactivates them, **Then** they are active again. Test: `apps/api/src/test/kotlin/org/openclub/api/members/MemberArchiveHttpTest.kt::reactivatesAnArchivedMember`
+2. **Given** ..., **Then** .... Test: `dev/auth-e2e/club-b-members.spec.js::exact test title`, `apps/web/src/members.test.ts::exact test title`
+3. **Given** ..., **Then** .... Test: GAP
+```
+
+`path::name` names a Kotlin test function or the exact title of a JavaScript/TypeScript test. GAP marks a scenario that
+no test covers yet; the owner decided on 2026-12-16 that these gaps get tests too. The *Spec test links* workflow
+(`.github/workflows/spec-tests.yml`) runs [`dev/check-spec-tests.py`](../../dev/check-spec-tests.py) on every change: it
+fails when a scenario has no `Test:`, or when a named file or test no longer exists, so a renamed or deleted test cannot
+silently leave a spec unproven. It lists the gaps; `--no-gaps` makes them fail too.
+
 ## Updating
 
 Install the new version from the official repository and refresh the files, then review the diff like any other change:
