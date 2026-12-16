@@ -1,0 +1,25 @@
+name: Feature request
+description: Something the club needs that OpenClub does not do yet. It becomes a draft spec for the owner to approve.
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you need, and who needs it?
+      description: For example "Parents want to see the kiosk shift plan before signing up." No real member names or data.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you do it today?
+  - type: textarea
+    id: privacy
+    attributes:
+      label: Which personal data would it show, and to whom?
+      description: Minors, contacts, health or other sensitive details need the owner's privacy decision first.
+  - type: markdown
+    attributes:
+      value: >
+        Next step: a draft spec (`specs/NNN-…/spec.md`, status Draft) in its own pull request, written with Spec Kit's
+        `/speckit-specify` and `/speckit-clarify` (docs/concepts/ai/spec-kit.md). Code starts only after the owner
+        approves that pull request.

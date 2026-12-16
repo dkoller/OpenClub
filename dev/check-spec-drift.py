@@ -27,6 +27,8 @@ def code_globs():
     for spec in sorted(ROOT.glob("specs/*/spec.md")):
         line = next((l for l in spec.read_text().splitlines() if l.startswith("**Code**:")), None)
         if line is None:
+            if "**Status**: Draft" in spec.read_text():
+                continue  # Not built yet: it names its code when it is implemented.
             print(f"::error file={spec.relative_to(ROOT)}::no **Code**: line")
             sys.exit(1)
         globs = [p for g in re.findall(r"`([^`]+)`", line) for p in expand(g)]

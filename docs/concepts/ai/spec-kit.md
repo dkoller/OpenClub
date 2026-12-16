@@ -31,6 +31,14 @@ In Claude Code, in the repository:
 4. `/speckit-tasks`, optionally `/speckit-analyze` and `/speckit-checklist`.
 5. `/speckit-implement`, inside the controlled development loop: one reviewable pull request per slice.
 
+**A new feature starts as a draft spec in its own pull request**, and the owner's approval of that pull request is the
+feature's approval (it names the decision and, if the API changes, the new OpenAPI version). A draft is a spec with
+`**Status**: Draft`: its scenarios end with `Test: GAP` and it has no `**Code**:` line yet, which the checkers accept
+only for drafts; its requirements must already name their scenarios and its `checklists/privacy.md` must answer the five
+questions, so privacy is decided before any code. Its hand-written `plan.md` from `/speckit-plan` is kept while it is a
+draft. When the feature is built, the implementing pull request sets `**Status**: Implemented`, adds the `**Code**:`
+line, replaces every GAP with its test, and regenerates `plan.md` from the code (`python3 dev/spec-plan.py`).
+
 ### With Event Storming
 
 Event Storming is a workshop with club members; Spec Kit turns its result into work for an agent. The board's events and
