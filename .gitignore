@@ -38,3 +38,7 @@ dev/auth-e2e/playwright-report/
 
 # Claude Code personal settings
 .claude/settings.local.json
+
+# Python bytecode caches (written by running dev/*.py)
+__pycache__/
+*.pyc
