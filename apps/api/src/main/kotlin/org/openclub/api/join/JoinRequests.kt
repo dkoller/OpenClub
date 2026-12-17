@@ -24,8 +24,9 @@ import java.util.UUID
  * name, birth date) at most once. Holders of `EDIT_MEMBERS` list, accept (creating the member with the usual
  * checks and the `MEMBER_CREATED` audit event, plus the wished team) or decline them. No IP address is stored.
  * Since 1.45.0 (decisions 90 and 92) accepting invites the new adult by email, and for a child finds the parent by
- * address or creates them from the parent's birth date and invites them as guardian. Open requests are deleted after
- * 60 days.
+ * address or creates them from the parent's birth date and invites them as guardian. Since 1.52.0 (decision 118) a
+ * child's application must name the parent's birth date, and a child is accepted only when its parent is known.
+ * Open requests are deleted after 60 days.
  */
 internal class JoinRequests(private val database: DSLContext) {
     enum class Kind { SELF, CHILD }
@@ -33,7 +34,7 @@ internal class JoinRequests(private val database: DSLContext) {
     data class Application(
         val kind: Kind, val firstName: String, val lastName: String, val dateOfBirth: LocalDate, val email: String,
         val phone: String, val parentFirstName: String?, val parentLastName: String?, val teamId: UUID?, val message: String?,
-        /** CHILD only, optional (1.45.0): with it, accepting creates the parent's member record. */
+        /** CHILD only, required since 1.52.0: accepting creates the parent's member record when none has the address. */
         val parentDateOfBirth: LocalDate? = null,
     )
 
@@ -59,6 +60,11 @@ internal class JoinRequests(private val database: DSLContext) {
         data object Denied : Accepted
         /** The member could not be created as requested, e.g. the child has come of age meanwhile. */
         data object Rejected : Accepted
+        /**
+         * A child without a known parent (1.52.0, decision 118): [several] members share the address, or none does and
+         * the application has no parent's birth date. Nothing is created.
+         */
+        data class NoParent(val several: Boolean) : Accepted
     }
 
     /** Whether the form is open, and then the teams one may wish for (names only). */
@@ -140,9 +146,10 @@ internal class JoinRequests(private val database: DSLContext) {
      * Creates the member from the request and deletes it, in one transaction: an adult with the given contacts, a child
      * without contacts. The wished team is assigned if it still exists. Since 1.45.0 (decisions 90 and 92), with [mail]
      * an adult applicant is emailed an invitation; for a child, the parent is the one active adult member with the
-     * same address, or is created when the application names the parent's date of birth. A parent who already signs in
-     * becomes the child's guardian at once; one who does not is invited (by email with [mail]) as the child's guardian.
-     * The accepting editor attests the relationship.
+     * same address, or is created when the application names the parent's date of birth; otherwise (several members
+     * share the address, or none does and the birth date is missing) nothing is created (1.52.0, decision 118). A
+     * parent who already signs in becomes the child's guardian at once; one who does not is invited (by email with
+     * [mail]) as the child's guardian. The accepting editor attests the relationship.
      */
     fun accept(actor: UUID, requestId: UUID, mail: InvitationMail? = null): Accepted = try {
         database.transactionResult { configuration ->
@@ -152,6 +159,16 @@ internal class JoinRequests(private val database: DSLContext) {
             val row = db.fetchOne("SELECT * FROM join_requests WHERE id = ? FOR UPDATE", requestId)
                 ?: return@transactionResult Accepted.NotFound
             val child = row.get("kind", String::class.java) == Kind.CHILD.name
+            // 1.52.0 (decision 118): a child is accepted only when its parent is known: exactly one member with the
+            // address (share-locked, so it is not archived meanwhile), or none and the parent's birth date to create
+            // them. Checked before anything is written.
+            val matches = if (!child) emptyList() else db.fetch(
+                "SELECT m.id FROM members m CROSS JOIN clubs c WHERE ${parentMatch("?")} ORDER BY m.id LIMIT 2 FOR SHARE OF m",
+                row.get("email", String::class.java)).map { it.get(0, UUID::class.java) }
+            if (matches.size > 1) return@transactionResult Accepted.NoParent(several = true)
+            if (child && matches.isEmpty() && row.get("parent_date_of_birth") == null) {
+                return@transactionResult Accepted.NoParent(several = false)
+            }
             val member = MemberCreation(db).create(actor, MemberCreation.Input(
                 row.get("first_name", String::class.java), row.get("last_name", String::class.java),
                 row.get("date_of_birth", LocalDate::class.java),
@@ -166,7 +183,7 @@ internal class JoinRequests(private val database: DSLContext) {
                 val emailed = mail != null && invite(db, actor, member, emptyList(), mail)
                 return@transactionResult Accepted.Done(member, emailed = emailed)
             }
-            val parent = parentOf(db, actor, row) ?: return@transactionResult Accepted.Done(member)
+            val parent = matches.singleOrNull() ?: newParent(db, actor, row)
             val linked = db.fetchValue("SELECT account_id IS NOT NULL FROM members WHERE id = ?", parent) as Boolean
             if (linked) {
                 db.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
@@ -185,22 +202,14 @@ internal class JoinRequests(private val database: DSLContext) {
     }
 
     /**
-     * The parent for a child's request: the single active adult member with the same email (case-insensitive), else a
-     * new member from the parent's names, birth date and the request's contacts when the birth date was given.
+     * A new parent member for a child's request that no member's address matches: the parent's names and birth date
+     * (checked before) and the request's contacts. A refusal undoes the whole acceptance.
      */
-    private fun parentOf(db: DSLContext, actor: UUID, row: org.jooq.Record): UUID? {
-        val email = row.get("email", String::class.java)
-        val found = db.fetch(
-            "SELECT m.id FROM members m CROSS JOIN clubs c WHERE ${parentMatch("?")} LIMIT 2", email,
-        ).map { it.get(0, UUID::class.java) }
-        if (found.size == 1) return found.single()
-        if (found.size > 1) return null
-        val birth = row.get("parent_date_of_birth", LocalDate::class.java) ?: return null
-        return MemberCreation(db).create(actor, MemberCreation.Input(
-            row.get("parent_first_name", String::class.java), row.get("parent_last_name", String::class.java), birth,
-            email = email, phone = row.get("phone", String::class.java),
-        ))
-    }
+    private fun newParent(db: DSLContext, actor: UUID, row: org.jooq.Record): UUID = MemberCreation(db).create(actor,
+        MemberCreation.Input(row.get("parent_first_name", String::class.java), row.get("parent_last_name", String::class.java),
+            row.get("parent_date_of_birth", LocalDate::class.java), email = row.get("email", String::class.java),
+            phone = row.get("phone", String::class.java)))
+        ?: throw IllegalArgumentException("The parent could not be created")
 
     /**
      * Invites [memberId] as guardian of [minors]: the children are added to an open invitation, or, with [mail], a new
@@ -264,7 +273,8 @@ internal class JoinRequests(private val database: DSLContext) {
             val parentLast = parentLastName?.let(MemberFieldValidation::name)
             require((type == Kind.SELF) == (parentFirst == null && parentLast == null))
             require(type == Kind.SELF || (parentFirst != null && parentLast != null))
-            require(type == Kind.CHILD || parentDateOfBirth == null)
+            // 1.52.0 (decision 118): a child's application names the parent's birth date, so the parent can be created.
+            require((type == Kind.CHILD) == (parentDateOfBirth != null))
             val text = message?.trim()?.ifEmpty { null }
             require(text == null || (text.length <= 500 && text.none { Character.isISOControl(it) && it != '\n' }))
             Application(type, MemberFieldValidation.name(firstName), MemberFieldValidation.name(lastName),

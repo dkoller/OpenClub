@@ -52,6 +52,11 @@ describe('join requests', () => {
     await expect(acceptJoinRequest('r1', 'c', vi.fn().mockResolvedValue(res(201, { memberId: 'm' })))).rejects.toThrow()
     expect(post.mock.calls[0][0]).toBe('/api/v1/join-requests/r%2F1/accept')
     expect(await acceptJoinRequest('r1', 'c', vi.fn().mockResolvedValue(res(409)))).toBe('rejected')
+    expect(await acceptJoinRequest('r1', 'c', vi.fn().mockResolvedValue(res(409, { code: 'rejected' })))).toBe('rejected')
+    // 1.52.0: a child whose parent is not known.
+    for (const code of ['parent_ambiguous', 'parent_missing']) {
+      expect(await acceptJoinRequest('r1', 'c', vi.fn().mockResolvedValue(res(409, { code })))).toBe('noParent')
+    }
     expect(await acceptJoinRequest('r1', 'c', vi.fn().mockResolvedValue(res(404)))).toBe('gone')
     expect(await declineJoinRequest('r1', 'c', vi.fn().mockResolvedValue(res(204)))).toBe('ok')
     expect(await declineJoinRequest('r1', 'c', vi.fn().mockResolvedValue(res(403)))).toBe('denied')

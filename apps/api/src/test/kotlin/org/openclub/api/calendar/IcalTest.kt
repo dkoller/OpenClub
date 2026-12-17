@@ -14,7 +14,7 @@ class IcalTest {
     private fun event(notes: String? = null, cancelled: Boolean = false) = TeamEvents.Event(
         UUID.fromString("00000000-0000-0000-0000-000000000001"), UUID.randomUUID(), "U18", TeamEvents.Kind.TRAINING,
         "Training; hall, B", OffsetDateTime.parse("2026-11-25T18:00:00+01:00"), OffsetDateTime.parse("2026-11-25T19:30:00+01:00"),
-        "Hall\\2", notes, cancelled, EventAttendance.Counts(3, 1, 0))
+        "Hall\\2", notes, cancelled, EventAttendance.Counts(37, 41, 59))
 
     @Test
     fun eventsAreWrittenInUtcWithEscapedTextAndNoCounts() {
@@ -26,8 +26,11 @@ class IcalTest {
             "LOCATION:Hall\\\\2", "DESCRIPTION:Bring\\nshoes", "STATUS:CONFIRMED", "X-WR-CALNAME:FC Example")) {
             assertTrue("$line\r\n" in text, line)
         }
-        assertFalse("3" in text.lines().filter { it.startsWith("SUMMARY") || it.startsWith("DESCRIPTION") }.joinToString(),
-            "no answer counts")
+        // No answer counts anywhere: the event has exactly these properties, and none of its counts appears.
+        assertEquals(listOf("UID", "DTSTAMP", "DTSTART", "DTEND", "SUMMARY", "LOCATION", "DESCRIPTION", "STATUS"),
+            text.substringAfter("BEGIN:VEVENT\r\n").substringBefore("END:VEVENT").split("\r\n").filter(String::isNotEmpty)
+                .map { it.substringBefore(':').substringBefore(';') })
+        for (count in listOf("37", "41", "59")) assertFalse(count in text, "no answer counts ($count)")
         assertTrue("STATUS:CANCELLED" in Ical.calendar("C", listOf(event(cancelled = true)), now))
         assertFalse("DESCRIPTION" in Ical.calendar("C", listOf(event()), now), "no empty notes")
     }

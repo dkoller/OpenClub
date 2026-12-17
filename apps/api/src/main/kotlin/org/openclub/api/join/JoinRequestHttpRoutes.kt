@@ -179,6 +179,8 @@ internal fun Application.installJoinRequestHttpRoutes(
                     }.toString(), ContentType.Application.Json, HttpStatusCode.Created)
                     JoinRequests.Accepted.NotFound -> call.refuse(HttpStatusCode.NotFound, "not_found")
                     JoinRequests.Accepted.Rejected -> call.refuse(HttpStatusCode.Conflict, "rejected")
+                    is JoinRequests.Accepted.NoParent ->
+                        call.refuse(HttpStatusCode.Conflict, if (result.several) "parent_ambiguous" else "parent_missing")
                     JoinRequests.Accepted.Denied -> call.refuse(HttpStatusCode.Forbidden, "forbidden")
                 }
             }

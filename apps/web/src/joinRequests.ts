@@ -3,7 +3,7 @@ export type JoinForm = { open: boolean; teams: { id: string; name: string }[] }
 export type Application = {
   kind: 'SELF' | 'CHILD'; firstName: string; lastName: string; dateOfBirth: string; email: string; phone: string
   parentFirstName: string | null; parentLastName: string | null; teamId: string | null; message: string | null
-  /** CHILD only (1.45.0): with it, accepting creates the parent's member record and invites them. */
+  /** CHILD only, required for CHILD since 1.52.0: accepting creates the parent's member record when none has the address. */
   parentDateOfBirth: string | null
 }
 export type JoinRequest = {
@@ -14,8 +14,8 @@ export type JoinRequest = {
   parent: ParentPreview | null
 }
 /**
- * MEMBER: the one active adult member with the application's email address; SEVERAL: more than one, none is taken;
- * NEW: none, and the parent is created from the form; NONE: nothing happens to the parent.
+ * MEMBER: the one active adult member with the application's email address; NEW: none, and the parent is created from
+ * the form. SEVERAL (more than one) and NONE (none, and no parent's birth date): accepting is refused (1.52.0).
  */
 export type ParentPreview = {
   status: 'MEMBER' | 'SEVERAL' | 'NEW' | 'NONE'
@@ -103,9 +103,12 @@ export async function readJoinRequests(request: typeof fetch = fetch): Promise<J
   return body.items as JoinRequest[]
 }
 
-/** 'rejected': the member cannot be created as requested; 'gone': handled meanwhile. */
+/**
+ * 'rejected': the member cannot be created as requested; 'noParent': a child whose parent is not known (1.52.0: several
+ * members share the address, or none does and the parent's birth date is missing); 'gone': handled meanwhile.
+ */
 export async function acceptJoinRequest(id: string, csrfToken: string, request: typeof fetch = fetch):
-  Promise<Accepted | 'rejected' | 'gone' | 'denied'> {
+  Promise<Accepted | 'rejected' | 'noParent' | 'gone' | 'denied'> {
   const response = await request('/api/v1/join-requests/' + encodeURIComponent(id) + '/accept', {
     method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': csrfToken },
   })
@@ -114,7 +117,10 @@ export async function acceptJoinRequest(id: string, csrfToken: string, request: 
     if (!record(body) || !textOrNull(body.parentMemberId) || typeof body.invitationEmailed !== 'boolean') throw new Error('Invalid answer')
     return { parentMemberId: body.parentMemberId as string | null, invitationEmailed: body.invitationEmailed }
   }
-  if (response.status === 409) return 'rejected'
+  if (response.status === 409) {
+    const code = await response.json().then(value => (record(value) ? value.code : null), () => null)
+    return code === 'parent_ambiguous' || code === 'parent_missing' ? 'noParent' : 'rejected'
+  }
   if (response.status === 404) return 'gone'
   if (response.status === 401 || response.status === 403) return 'denied'
   throw new Error('Request failed')
