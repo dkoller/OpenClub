@@ -134,6 +134,16 @@ class AbsenceHttpTest {
             if (response.status != status) failures += "$label: expected $status but was ${response.status}"
         }
         val path = "/api/v1/me/absences"
+        // The optional note: at most 100 characters, shown back to the person it concerns.
+        val note = "n".repeat(100)
+        val noted = send(HttpMethod.Post, path, "player",
+            """{"memberId":"$player","from":"${today.plusDays(30)}","to":"${today.plusDays(31)}","note":"$note"}""")
+        assertEquals(HttpStatusCode.Created, noted.status, noted.bodyAsText())
+        val notedId = noted.json().getValue("id").jsonPrimitive.content
+        assertEquals(note, send(HttpMethod.Get, path, "player").json().getValue("items").jsonArray.map { it.jsonObject }
+            .single { it.getValue("id").jsonPrimitive.content == notedId }.getValue("note").jsonPrimitive.content)
+        expect("note over 100 characters", send(HttpMethod.Post, path, "player",
+            """{"memberId":"$player","from":"$today","to":"$today","note":"${"n".repeat(101)}"}"""), HttpStatusCode.BadRequest)
         expect("no session", send(HttpMethod.Get, path, null), HttpStatusCode.Unauthorized)
         expect("no member", send(HttpMethod.Get, path, "stranger"), HttpStatusCode.Forbidden)
         expect("no CSRF", send(HttpMethod.Post, path, "player", absence(player, today, today), withCsrf = null), HttpStatusCode.Forbidden)
@@ -150,6 +160,19 @@ class AbsenceHttpTest {
         expect("delete bad id", send(HttpMethod.Delete, "/api/v1/absences/nope", "player"), HttpStatusCode.BadRequest)
         expect("guardian deletes", send(HttpMethod.Delete, "/api/v1/absences/$kidAbsence", "guardian"), HttpStatusCode.NoContent)
         expect("player deletes", send(HttpMethod.Delete, "/api/v1/absences/$id", "player"), HttpStatusCode.NoContent)
+        expect("player deletes the noted one", send(HttpMethod.Delete, "/api/v1/absences/$notedId", "player"), HttpStatusCode.NoContent)
+        // At most 20 current or future absences per person (Absences.MAX_OPEN); a past one does not count.
+        val other = memberOf.getValue("other")
+        sql { db ->
+            db.execute("""INSERT INTO member_absences (id, member_id, from_date, to_date)
+                          SELECT gen_random_uuid(), ?, ?::date + n, ?::date + n FROM generate_series(1, 20) n""", other, today.toString(), today.toString())
+            db.execute("INSERT INTO member_absences (id, member_id, from_date, to_date) VALUES (gen_random_uuid(), ?, ?::date, ?::date)",
+                other, today.minusDays(5).toString(), today.minusDays(5).toString())
+        }
+        expect("a 21st open absence", send(HttpMethod.Post, path, "other", absence(other, today, today)), HttpStatusCode.BadRequest)
+        sql { it.execute("DELETE FROM member_absences WHERE member_id = ? AND from_date = ?::date + 20", other, today.toString()) }
+        expect("the 20th again", send(HttpMethod.Post, path, "other", absence(other, today, today)), HttpStatusCode.Created)
+        sql { it.execute("DELETE FROM member_absences WHERE member_id = ?", other) }
         assertTrue(failures.isEmpty(), failures.joinToString("\n", "\n"))
         assertEquals(0, sql { (it.fetchValue("SELECT count(*) FROM member_absences WHERE member_id IN (?, ?)", player, kid) as Number).toInt() })
     }

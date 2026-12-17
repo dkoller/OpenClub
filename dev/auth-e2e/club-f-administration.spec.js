@@ -25,7 +25,8 @@ test('the join form opens, a visitor applies and the application is declined', a
   const adminEmail = fixtureSql(`SELECT email FROM members WHERE id = ${adminMemberSql()}`);
   expect((await visitor.post('/api/v1/public/join-requests', { headers: { Origin: 'http://localhost:5173' }, data: {
     kind: 'CHILD', firstName: 'Kira', lastName: 'Visitor', dateOfBirth: '2016-04-01', email: adminEmail,
-    phone: '+41 79 000 00 08', parentFirstName: 'Pat', parentLastName: 'Visitor', acceptedPrivacyNotice: true, website: '' } })).status())
+    phone: '+41 79 000 00 08', parentFirstName: 'Pat', parentLastName: 'Visitor', parentDateOfBirth: '1985-04-01',
+    acceptedPrivacyNotice: true, website: '' } })).status())
     .toBe(202);
   // Closing the form again reloads the list; open applications stay until handled.
   await formSwitch.click();

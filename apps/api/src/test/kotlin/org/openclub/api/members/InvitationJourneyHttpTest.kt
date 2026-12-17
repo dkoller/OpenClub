@@ -240,7 +240,7 @@ class InvitationJourneyHttpTest {
             header(HttpHeaders.ContentType, "application/json")
             setBody("""{"kind":"CHILD","firstName":"Remo","lastName":"Journeykid","dateOfBirth":"2017-02-02",
                 "email":"rita@journey.example.invalid","phone":"+41790000001","parentFirstName":"Rita","parentLastName":"Reader",
-                "acceptedPrivacyNotice":true,"website":""}""")
+                "parentDateOfBirth":"1985-05-06","acceptedPrivacyNotice":true,"website":""}""")
         }
         assertEquals(HttpStatusCode.Accepted, applied.status)
         val request = sql { db -> db.fetchValue("SELECT id FROM join_requests WHERE email = 'rita@journey.example.invalid'") as UUID }
@@ -265,19 +265,22 @@ class InvitationJourneyHttpTest {
             member(db, "Tina", "Twin", "1980-01-01", "twins@journey.example.invalid")
             member(db, "Toni", "Twin", "1981-01-01", "TWINS@journey.example.invalid")
         }
-        suspend fun apply(email: String, kid: String, parentBirth: String? = null) = assertEquals(HttpStatusCode.Accepted,
+        suspend fun apply(email: String, kid: String, parentBirth: String = "1980-02-02") = assertEquals(HttpStatusCode.Accepted,
             client.request("/api/v1/public/join-requests") {
                 method = HttpMethod.Post
                 header(HttpHeaders.Origin, origin)
                 header(HttpHeaders.ContentType, "application/json")
                 setBody("""{"kind":"CHILD","firstName":"$kid","lastName":"Journeykid","dateOfBirth":"2017-03-03","email":"$email",
                     "phone":"+41790000002","parentFirstName":"Paul","parentLastName":"Preview",
-                    ${parentBirth?.let { "\"parentDateOfBirth\":\"$it\"," } ?: ""}"acceptedPrivacyNotice":true,"website":""}""")
+                    "parentDateOfBirth":"$parentBirth","acceptedPrivacyNotice":true,"website":""}""")
             }.status)
         apply("Linked@journey.example.invalid", "Pre")
         apply("twins@journey.example.invalid", "Duo")
         apply("fresh@journey.example.invalid", "Neu", "1987-07-07")
-        apply("nobody@journey.example.invalid", "Solo")
+        // NONE: a request sent before 1.52.0 without the parent's birth date (the form requires it since).
+        sql { it.execute("""INSERT INTO join_requests (id, kind, first_name, last_name, date_of_birth, email, phone,
+                                parent_first_name, parent_last_name) VALUES (gen_random_uuid(), 'CHILD', 'Solo', 'Journeykid',
+                                DATE '2017-03-03', 'nobody@journey.example.invalid', '+41790000002', 'Paul', 'Preview')""") }
         val listed = send(HttpMethod.Get, "/api/v1/join-requests", "editor").json().getValue("items").jsonArray.map { it.jsonObject }
         fun parent(email: String) = listed.single { it.getValue("email").jsonPrimitive.content == email }.getValue("parent").jsonObject
         val linked = parent("Linked@journey.example.invalid")
@@ -356,7 +359,7 @@ class InvitationJourneyHttpTest {
         assertEquals("1988-08-08", sql { db -> db.fetchValue("SELECT date_of_birth::text FROM members WHERE id = ?", parent) })
 
         // A parent who already signs in becomes the guardian at once; nothing is emailed.
-        assertEquals(HttpStatusCode.Accepted, apply("linked@journey.example.invalid", null, "Max").status)
+        assertEquals(HttpStatusCode.Accepted, apply("linked@journey.example.invalid", "1979-09-09", "Max").status)
         val direct = send(HttpMethod.Post, "/api/v1/join-requests/${requestId("linked@journey.example.invalid")}/accept", "editor").json()
         val linked = UUID.fromString(direct.getValue("parentMemberId").jsonPrimitive.content)
         assertFalse(direct.getValue("invitationEmailed").jsonPrimitive.boolean)
@@ -366,9 +369,9 @@ class InvitationJourneyHttpTest {
         })
         assertEquals(0, invitationMails(linked).size)
 
-        // Without the parent's birth date and no member with that address: only the child, as before.
-        assertEquals(HttpStatusCode.Accepted, apply("unknown@journey.example.invalid", null, "Mo").status)
-        val only = send(HttpMethod.Post, "/api/v1/join-requests/${requestId("unknown@journey.example.invalid")}/accept", "editor").json()
-        assertTrue(only.getValue("parentMemberId") is kotlinx.serialization.json.JsonNull)
+        // 1.52.0 (decision 118): without the parent's birth date the application is refused, so no child is left
+        // without a parent (accepting such an older request is refused in JoinRequestHttpTest).
+        assertEquals(HttpStatusCode.BadRequest, apply("unknown@journey.example.invalid", null, "Mo").status)
+        assertEquals(0, sql { db -> (db.fetchValue("SELECT count(*) FROM join_requests WHERE email = 'unknown@journey.example.invalid'") as Number).toInt() })
     }
 }

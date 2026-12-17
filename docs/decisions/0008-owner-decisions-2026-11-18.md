@@ -673,3 +673,15 @@ push devices. Asked whether to add them, the owner answered "Yes".
 | # | Topic | Recorded decision |
 | --- | --- | --- |
 | 117 | Export completeness | Approved as OpenAPI **1.51.0** (no migration). The member export (`GET /v1/members/{memberId}/export` and the operator command) adds `notifications`: the eight switches and the language, the defaults when the member never changed them; and `pushDevices`: per device the push service's host, when it was registered and when it was last woken. The endpoint itself is left out: it works as a secret that lets anyone wake the device, and the export is read by editors. No other change. |
+
+## Addendum 63 — a child joins only with a known parent (2026-12-17)
+
+The nightly spec check (#642) found that accepting a child's join request could create the child with no guardian:
+when several members share the parent's address, or when none does and the optional parent's birth date was left
+out. That contradicted FR-003 of the join spec and its privacy checklist ("a child applies only with a parent, who
+becomes the guardian"). Asked whether to change the spec to match the code or to enforce the rule in code, the owner
+answered "Enforce in code".
+
+| # | Topic | Recorded decision |
+| --- | --- | --- |
+| 118 | Known parent for a child | Approved as OpenAPI **1.52.0** (no migration). A child's application must name the parent's birth date (400 otherwise; the public form already asked for it). Accepting a child's application answers 409 `parent_ambiguous` when several active adult members share the address and 409 `parent_missing` when none does and the application has no parent's birth date (requests sent before 1.52.0), and creates nothing; the editor declines it or adds the child under *Members* and links the guardian there. A parent who does not sign in still becomes the guardian only by accepting the invitation; without club email the editor creates that invitation under *Members*, as before. |

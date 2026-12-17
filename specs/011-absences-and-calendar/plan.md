@@ -46,6 +46,7 @@ None.
 - `apps/api/src/test/kotlin/org/openclub/api/calendar/CalendarFeedHttpTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/calendar/IcalTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/teams/AbsenceHttpTest.kt`
+- `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerNotesHttpTest.kt`
 - `apps/web/src/absences.test.ts`
 - `apps/web/src/calendarFeed.test.ts`
 - `dev/auth-e2e/club-e-teams-events.spec.js`

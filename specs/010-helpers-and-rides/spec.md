@@ -43,8 +43,8 @@ offered on *Start* to a child who is coming.
 
 **Acceptance Scenarios**:
 
-1. **Given** team members and guardians, **When** they offer rides, **Then** they can and others cannot. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/RideHttpTest.kt::teamMembersAndGuardiansOfferRidesOthersCannot`
-2. **Given** a ride, **When** someone books, **Then** seats, closing and who may act are respected. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/RideHttpTest.kt::bookingRespectsSeatsClosingAndWhoMayAct`
+1. **Given** team members and guardians, **When** they offer rides, **Then** they can and others cannot; only the driver changes a ride, and the driver or a manager of the team removes it, its bookings going with it. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/RideHttpTest.kt::teamMembersAndGuardiansOfferRidesOthersCannot`
+2. **Given** a ride, **When** someone books, **Then** seats, closing (no booking or cancelling after departure, no booking for a cancelled event) and who may act are respected. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/RideHttpTest.kt::bookingRespectsSeatsClosingAndWhoMayAct`
 3. **Given** a booking, **When** phones are shown, **Then** they go only between the driver and the people they carry. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/RideHttpTest.kt::phonesGoOnlyBetweenADriverAndThePeopleTheyCarry`
 4. **Given** a former guardian, **When** the link ends, **Then** their offer and phone disappear and they no longer see the driver's phone or get ride requests. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/RideHttpTest.kt::aFormerGuardiansOfferAndPhoneDisappear`, `apps/api/src/test/kotlin/org/openclub/api/teams/RideHttpTest.kt::aFormerGuardianInTheTeamNoLongerSeesTheDriversPhone`, `apps/api/src/test/kotlin/org/openclub/api/teams/RideHttpTest.kt::aFormerGuardiansOldOfferGetsNoRideWantedMessage`
 5. **Given** a ride request, **When** others look, **Then** it is seen like the rides and ends with a booked seat, the team or the event, and is part of the export. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/RideHttpTest.kt::aRideRequestIsSeenLikeTheRidesAndEndsWithABookedSeat`, `apps/api/src/test/kotlin/org/openclub/api/teams/RideHttpTest.kt::aRideRequestEndsWithTheTeamAndTheEventAndIsExported`
@@ -59,6 +59,7 @@ offered on *Start* to a child who is coming.
 - **FR-003**: Leaving the team or the guardian link ends sign-ups, offers and phone visibility. → US1-6, US2-4
 - **FR-004**: Only a team's managers change its shifts; they see their teams' open places as counts, and *Helpers wanted* goes once, not to those already helping. → US1-1, US1-4, US1-5
 - **FR-005**: *Start* offers the earliest ride there with a free seat for a child who is coming, and nothing when none fits. → US2-6
+- **FR-006**: Only its driver changes a ride; its driver or a manager of the event's team removes it, which ends its bookings and the phones shared through them. → US2-1
 
 ### Key Entities
 

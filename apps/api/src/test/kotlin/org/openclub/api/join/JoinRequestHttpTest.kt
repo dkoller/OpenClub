@@ -122,7 +122,7 @@ class JoinRequestHttpTest {
     private val childBirth = LocalDate.now().minusYears(9)
     private fun child() = """{"kind":"CHILD","firstName":"Kiddo","lastName":"Applicant","dateOfBirth":"$childBirth",
         "email":"parent@join.example.invalid","phone":"+41 79 000 00 01","parentFirstName":"Pat","parentLastName":"Applicant",
-        "acceptedPrivacyNotice":true,"website":""}"""
+        "parentDateOfBirth":"1980-01-01","acceptedPrivacyNotice":true,"website":""}"""
 
     private suspend fun ApplicationTestBuilder.open() =
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Put, "/api/v1/club/join-requests/settings", "editor", """{"open":true}""").status)
@@ -163,7 +163,9 @@ class JoinRequestHttpTest {
             "parent missing" to child().replace(""","parentFirstName":"Pat","parentLastName":"Applicant"""", ""),
             "parent for an adult" to adult(extra = ""","parentFirstName":"Pat","parentLastName":"X""""),
             "parent birth date for an adult" to adult(extra = ""","parentDateOfBirth":"1980-01-01""""),
-            "parent birth date not a date" to child().replace(""""website":""""", """"parentDateOfBirth":"1.1.1980","website":"""""),
+            "parent birth date not a date" to child().replace("1980-01-01", "1.1.1980"),
+            // 1.52.0 (decision 118): a child's application names the parent's birth date.
+            "parent birth date missing for a child" to child().replace(""""parentDateOfBirth":"1980-01-01",""", ""),
             "unknown key" to adult(extra = ""","ip":"1.2.3.4""""), "bad email" to adult().replace("ada@join", "ada join"),
             "unknown team" to adult().replace("$team", "${UUID.randomUUID()}"))) {
             expect(label, send(HttpMethod.Post, path, null, body, forwardedFor = "198.51.100.${label.length}"), HttpStatusCode.BadRequest)
@@ -188,10 +190,10 @@ class JoinRequestHttpTest {
         val before = sql { it.fetchValue("SELECT email FROM members WHERE id = ?", editor) }
         sql { it.execute("UPDATE members SET email = 'dora@join.example.invalid' WHERE id = ?", editor) }
         try {
-            val member = send(HttpMethod.Post, path, null, adult("Dora"), forwardedFor = "203.0.113.21")
-            val stranger = send(HttpMethod.Post, path, null, adult("Edda"), forwardedFor = "203.0.113.22")
-            assertEquals(HttpStatusCode.Accepted, member.status)
-            assertEquals(stranger.status to stranger.bodyAsText(), member.status to member.bodyAsText(), "an existing member's email is not revealed")
+                val member = send(HttpMethod.Post, path, null, adult("Dora"), forwardedFor = "203.0.113.21")
+                val stranger = send(HttpMethod.Post, path, null, adult("Edda"), forwardedFor = "203.0.113.22")
+                assertEquals(HttpStatusCode.Accepted, member.status)
+                assertEquals(stranger.status to stranger.bodyAsText(), member.status to member.bodyAsText(), "an existing member's email is not revealed")
         } finally {
             sql { it.execute("UPDATE members SET email = ? WHERE id = ?", before, editor) }
         }
@@ -225,15 +227,47 @@ class JoinRequestHttpTest {
         assertEquals(HttpStatusCode.NotFound, send(HttpMethod.Post, "/api/v1/join-requests/$adultId/accept", "editor").status, "the request is gone")
 
         val childId = childRequest.getValue("id").jsonPrimitive.content
-        val kid = UUID.fromString(send(HttpMethod.Post, "/api/v1/join-requests/$childId/accept", "editor").json()
-            .getValue("memberId").jsonPrimitive.content).also { created += it }
+        val acceptedChild = send(HttpMethod.Post, "/api/v1/join-requests/$childId/accept", "editor").json()
+        val kid = UUID.fromString(acceptedChild.getValue("memberId").jsonPrimitive.content).also { created += it }
+        val parent = UUID.fromString(acceptedChild.getValue("parentMemberId").jsonPrimitive.content).also { created += it }
         assertNull(sql { it.fetchValue("SELECT email FROM members WHERE id = ?", kid) }, "a child gets no contacts; the parent's stay out")
+        assertEquals("parent@join.example.invalid", sql { it.fetchValue("SELECT email FROM members WHERE id = ?", parent) },
+            "the parent is created from the application")
 
         assertEquals(HttpStatusCode.Accepted, send(HttpMethod.Post, "/api/v1/public/join-requests", null, adult("Dora")).status)
         val dora = sql { it.fetchValue("SELECT id FROM join_requests WHERE email = 'dora@join.example.invalid'").toString() }
         assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Delete, "/api/v1/join-requests/$dora", "plain").status)
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Delete, "/api/v1/join-requests/$dora", "editor").status)
         assertEquals(HttpStatusCode.NotFound, send(HttpMethod.Delete, "/api/v1/join-requests/$dora", "editor").status)
+    }
+
+    @Test
+    fun aChildIsAcceptedOnlyWithAKnownParent() = app {
+        // 1.52.0 (decision 118). The editor and the plain member share j@example.invalid: the parent is ambiguous.
+        open()
+        val members = count("SELECT count(*) FROM members")
+        assertEquals(HttpStatusCode.Accepted, send(HttpMethod.Post, "/api/v1/public/join-requests", null,
+            child().replace("parent@join.example.invalid", "j@example.invalid")).status)
+        val shared = sql { it.fetchValue("SELECT id FROM join_requests WHERE email = 'j@example.invalid'").toString() }
+        val old = UUID.randomUUID()
+        try {
+        val ambiguous = send(HttpMethod.Post, "/api/v1/join-requests/$shared/accept", "editor")
+        assertEquals(HttpStatusCode.Conflict, ambiguous.status)
+        assertEquals("parent_ambiguous", ambiguous.json().getValue("code").jsonPrimitive.content)
+        // A request sent before 1.52.0, without the parent's birth date and with an address no member has.
+        sql { it.execute("""INSERT INTO join_requests (id, kind, first_name, last_name, date_of_birth, email, phone,
+                                parent_first_name, parent_last_name) VALUES (?, 'CHILD', 'Olda', 'Applicant', ?::date,
+                                'old@join.example.invalid', '+41790000003', 'Otto', 'Applicant')""", old, childBirth.toString()) }
+        val missing = send(HttpMethod.Post, "/api/v1/join-requests/$old/accept", "editor")
+        assertEquals(HttpStatusCode.Conflict, missing.status)
+        assertEquals("parent_missing", missing.json().getValue("code").jsonPrimitive.content)
+        assertEquals(members, count("SELECT count(*) FROM members"), "nothing is created")
+        assertEquals(2, count("SELECT count(*) FROM join_requests WHERE id IN (?::uuid, ?)", shared, old), "both requests stay to be declined")
+        assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Post, "/api/v1/join-requests/$old/accept", "plain").status, "editors only")
+        } finally {
+            // j@example.invalid is outside the class's cleanup pattern, so these go here even when an assertion fails.
+            sql { it.execute("DELETE FROM join_requests WHERE id IN (?::uuid, ?)", shared, old) }
+        }
     }
 
     @Test

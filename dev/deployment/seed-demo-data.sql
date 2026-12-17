@@ -149,9 +149,9 @@ JOIN seed_member_ids m ON m.name = p.passenger;
 
 -- One open join request: a fictional parent applies for a child, so the administration has something waiting.
 INSERT INTO join_requests (id, kind, first_name, last_name, date_of_birth, email, phone, parent_first_name,
-                           parent_last_name, team_id, message, created_at)
+                           parent_last_name, parent_date_of_birth, team_id, message, created_at)
 SELECT gen_random_uuid(), 'CHILD', 'Mila', 'Baumann', current_date - interval '9 years 4 months',
-       'patrick.baumann@example.invalid', '+41000000120', 'Patrick', 'Baumann', t.id,
+       'patrick.baumann@example.invalid', '+41000000120', 'Patrick', 'Baumann', DATE '1984-03-12', t.id,
        'Mila möchte zuerst ein Schnuppertraining besuchen.', now() - interval '2 days'
 FROM teams t WHERE t.name = 'Junioren U14';
 

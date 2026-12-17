@@ -81,10 +81,11 @@ wished team); *Decline* (then *Really decline and delete*) deletes the applicati
 that you checked the relationship: a member who already signs in with the parent's address becomes the guardian at
 once; otherwise the parent is created from the form (with their date of birth) and invited by email as guardian. The
 list already says, before *Accept*, who would become the guardian: the member with that email address (and whether
-they sign in already), a new member created from the form, or nobody (several members share the address, or the
-parent's birth date is missing). The parent is found by the email address from the public form, so check the name
-shown; if it is wrong, accept and then remove them under *Guardians*, or decline. The message after *Accept* names the
-parent member again and says what happened.
+they sign in already) or a new member created from the form. A child is only accepted with a known parent: when
+several members share the address, or an older application has no date of birth for the parent and no member has the
+address, *Accept* is not available; decline, or add the child under *Members* and link the guardian there. The parent is found by the email
+address from the public form, so check the name shown; if it is wrong, accept and then remove them under *Guardians*,
+or decline. The message after *Accept* names the parent member again and says what happened.
 
 ![Join requests](images/admin-join-requests.png)
 

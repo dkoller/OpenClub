@@ -167,12 +167,13 @@ class RideHttpTest {
         }
         assertTrue(failures.isEmpty(), failures.joinToString("\n", "\n"))
         val id = offer(event, "driver")
-        offer(event, "guardian")
+        val guardianRide = offer(event, "guardian")
         assertEquals(HttpStatusCode.Conflict, send(HttpMethod.Post, path, "driver", ride()).status, "one offer per driver and event")
         assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Put, "/api/v1/rides/$id", "rider", ride(seats = 3)).status, "only the driver changes it")
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Put, "/api/v1/rides/$id", "driver", ride(seats = 3)).status)
         assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Delete, "/api/v1/rides/$id", "viewer").status)
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Delete, "/api/v1/rides/$id", "coach").status, "a team manager removes it")
+        assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Delete, "/api/v1/rides/$guardianRide", "guardian").status, "a driver withdraws their own")
         sql { it.execute("DELETE FROM team_events WHERE id IN (?, ?)", event, other) }
     }
 
@@ -199,8 +200,20 @@ class RideHttpTest {
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Put, seat(id, kid), "guardian").status)
         assertEquals(HttpStatusCode.Conflict, send(HttpMethod.Put, "/api/v1/rides/$id", "driver", ride(seats = 1)).status,
             "fewer seats than bookings")
+        assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Delete, seat(id, kid), "guardian").status, "a free seat again")
         sql { it.execute("UPDATE event_rides SET departs_at = now() - INTERVAL '1 minute' WHERE id = ?::uuid", id) }
         assertEquals(HttpStatusCode.Conflict, send(HttpMethod.Delete, seat(id, rider), "rider").status, "closed after departure")
+        val late = send(HttpMethod.Put, seat(id, kid), "guardian")
+        assertEquals(HttpStatusCode.Conflict, late.status, "no booking after departure")
+        assertTrue("\"closed\"" in late.bodyAsText())
+        sql { db ->
+            db.execute("UPDATE event_rides SET departs_at = (SELECT starts_at - INTERVAL '1 hour' FROM team_events WHERE id = ?) WHERE id = ?::uuid", event, id)
+            db.execute("UPDATE team_events SET cancelled = TRUE WHERE id = ?", event)
+        }
+        val cancelled = send(HttpMethod.Put, seat(id, kid), "guardian")
+        assertEquals(HttpStatusCode.Conflict, cancelled.status, "no booking for a cancelled event")
+        assertTrue("\"closed\"" in cancelled.bodyAsText())
+        assertEquals(0, sql { db -> (db.fetchValue("SELECT count(*) FROM ride_passengers WHERE ride_id = ?::uuid AND member_id = ?", id, kid) as Number).toInt() })
         sql { it.execute("DELETE FROM team_events WHERE id = ?", event) }
     }
 
