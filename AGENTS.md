@@ -1,6 +1,6 @@
 # OpenClub agent instructions
 
-Applies to humans and AI agents. Read the relevant ADRs before changing code. These rules do not authorize merges, deployments or access to secrets.
+Applies to humans and AI agents. Read the relevant ADRs before changing code. These rules do not authorize deployments or access to secrets; merges only as described under *Every pull request*.
 
 ## Engineering approach
 
@@ -19,7 +19,7 @@ Applies to humans and AI agents. Read the relevant ADRs before changing code. Th
 - **Documentation is part of the change:** update affected README, setup/runbook, API contract, ADR, roadmap and examples **in the same PR** whenever behavior, configuration, dependencies or decisions change. Do not postpone known mismatches to a later cleanup PR.
 - If a change has no documentation impact, explicitly state **"Documentation: no changes needed"** and why in the PR. Update historical documents only with clear status/context annotations; never rewrite history silently.
 - Keep production changes and sensitive configuration behind explicit human approval.
-- Required CI checks and any reviews required by repository rules must pass before merging. The repository owner explicitly authorized automatic merges for the controlled development loop on 2026-11-15; use GitHub's normal merge path only after final diff/security/size review. Never merge pending or failing checks, bypass branch protection, or infer missing human approval. This authorization does not extend to production deployment, secrets, spending, or security/privacy exceptions. Outside that loop, require human merge approval.
+- Required CI checks and any reviews required by repository rules must pass before merging. The repository owner explicitly authorized automatic merges for the controlled development loop on 2026-11-15; use GitHub's normal merge path only after final diff/security/size review. Never merge pending or failing checks, bypass branch protection, or infer missing human approval. This authorization does not extend to production deployment, secrets, spending, or security/privacy exceptions. On 2026-12-18 the owner extended it to every agent session, including the nightly maintenance routine (ADR-0008 decision 121): an agent may merge a PR it opened, or one it was asked to finish, through GitHub's normal merge path pinned to the reviewed head, once every check on that head has passed, the `reviewer` review (or Ponytail's) found nothing blocking or its findings are resolved, the size and documentation rules are met, and any owner decision the change needs is recorded. The same exclusions apply.
 
 ## Controlled development loop (owner direction, 2026-11-15)
 

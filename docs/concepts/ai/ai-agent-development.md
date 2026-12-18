@@ -62,7 +62,7 @@ A Claude Code subagent and a Codex agent do **not** automatically share memory o
 - **Frontend:** Implements user-facing flows using agreed API contracts.
 - **Testing:** Implements and runs unit/integration/acceptance tests.
 - **Reviewer:** Independently assesses correctness, security, architecture, maintainability and contracts. Prefer read-only access initially.
-- **Human:** Approves key scope/architecture decisions, sensitive changes and merges.
+- **Human:** Approves key scope/architecture decisions and sensitive changes. Since 2026-12-18 agents may merge under the gates in `AGENTS.md` (ADR-0008 decision 121).
 
 Each coding agent should have a separate **Git worktree and branch**. Avoid multiple agents editing the same working directory.
 
@@ -77,7 +77,7 @@ Direct agent-to-agent clarification is allowed, but the result should be recorde
 5. Testing agent checks behavior and edge cases.
 6. Review agent checks authorization, data isolation and implementation.
 7. Orchestrator integrates reviewed changes, and CI runs.
-8. Human reviews and approves the merge.
+8. Once every check passed and review found nothing blocking, the orchestrator merges (ADR-0008 decision 121); the human decides anything that needs an owner decision.
 
 Parallelize work *after* contracts are sufficiently stable. For OpenClub's single-club-per-installation architecture, local authorization, capability boundaries, and independent database/secret isolation remain essential acceptance criteria.
 
