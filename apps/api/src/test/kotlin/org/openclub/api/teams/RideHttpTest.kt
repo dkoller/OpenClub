@@ -334,6 +334,24 @@ class RideHttpTest {
     }
 
     @Test
+    fun aDriverWhoTurnedCoachMessagesOffGetsNoRideWantedMessage() = app {
+        // 013 US1-8: the message falls under the coach-message switch (teamMessages).
+        val event = event()
+        offer(event, "driver")
+        val driver = memberOf.getValue("driver")
+        sql { it.execute("""INSERT INTO notification_settings (member_id, team_messages) VALUES (?, FALSE)
+                            ON CONFLICT (member_id) DO UPDATE SET team_messages = FALSE""", driver) }
+        try {
+            assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Put, "/api/v1/events/$event/ride-requests/$kid", "guardian", """{"direction":"THERE"}""").status)
+            assertEquals(0, sql { (it.fetchValue("SELECT count(*) FROM email_outbox WHERE member_id = ? AND subject LIKE '%Mitfahrt gesucht%'",
+                driver) as Number).toInt() }, "switched off: no message")
+        } finally {
+            sql { it.execute("DELETE FROM notification_settings WHERE member_id = ?", driver) }
+            sql { it.execute("DELETE FROM team_events WHERE id = ?", event) }
+        }
+    }
+
+    @Test
     fun aRideRequestIsSeenLikeTheRidesAndEndsWithABookedSeat() = app {
         val event = event()
         val path = "/api/v1/events/$event/rides"

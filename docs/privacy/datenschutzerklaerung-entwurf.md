@@ -4,7 +4,8 @@
 > ergänzt am 26.11.2026 bis OpenAPI 1.33.1 und am 03.12.2026 bis OpenAPI 1.46.0, am 05.12.2026 bis 1.47.2 geprüft (keine Änderung), am 14.12.2026 Verantwortlicher und Aufbewahrung der tatsächlichen
 > Anwesenheit (10 Jahre) vom Verein entschieden, keine Rechtsberatung.** Grundlage: [Entscheidungsblatt](controller-decisions.md) und
 > [Bearbeitungsverzeichnis](processing-record.md). Am 14.12.2026 vom Verein bestätigt (ADR-0008 Entscheid 114). Mündigkeitsalter 18 und E-Mail-Versand über
-> Infomaniak am 14.12.2026 vom Verein bestätigt (ADR-0008 Entscheid 115). Übersetzungen: [französisch](declaration-protection-donnees-projet.md),
+> Infomaniak am 14.12.2026 vom Verein bestätigt (ADR-0008 Entscheid 115). Am 18.12.2026 geändert: Der Text einer
+> versendeten E-Mail bleibt 7 Tage (Entscheid 119); diese Änderung muss der Verein noch bestätigen. Übersetzungen: [französisch](declaration-protection-donnees-projet.md),
 > [italienisch](informativa-privacy-bozza.md); bei jeder Änderung hier mit anpassen.
 
 ## Wer ist verantwortlich?

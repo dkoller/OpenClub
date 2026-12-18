@@ -196,6 +196,8 @@ class AnnouncementHttpTest {
             .single { it.getValue("id").jsonPrimitive.content == teamPost }
         assertEquals(setOf("id", "teamId", "teamName", "title", "body", "showUntil", "createdAt", "canManage"), item.keys)
         assertEquals("Line one\nLine two", item.getValue("body").jsonPrimitive.content)
+        // Posted without a date, it is shown for 60 days.
+        assertEquals(java.time.LocalDate.now().plusDays(60).toString(), item.getValue("showUntil").jsonPrimitive.content)
 
         val edit = """{"title":"$tag Team A edited","body":"New"}"""
         val check2 = Check()
@@ -216,6 +218,22 @@ class AnnouncementHttpTest {
             assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Delete, "/api/v1/announcements/$teamPost", "coach").status)
         } finally {
             sql { it.execute("INSERT INTO team_capability_grants (team_id, member_id, capability) VALUES (?, ?, 'MANAGE_TEAMS')", teamA, memberOf.getValue("coach")) }
+        }
+    }
+
+    @Test
+    fun atMostTheHundredNewestAreListed() = app {
+        // 101 club-wide posts, newer than anything else in the database: the 100 newest are listed, the oldest is not.
+        sql { db -> for (n in 0..100) db.execute(
+            """INSERT INTO announcements (id, title, body, show_until, created_at)
+               VALUES (?, ?, 'x', current_date, now() + make_interval(days => 1, secs => ?))""", UUID.randomUUID(), "$tag Many $n", n) }
+        try {
+            val listed = titles("plain")
+            assertEquals(100, listed.size)
+            assertFalse("Many 0" in listed, "the oldest of 101 is cut off")
+            assertTrue("Many 1" in listed && "Many 100" in listed, "the 100th newest is still listed")
+        } finally {
+            sql { it.execute("DELETE FROM announcements WHERE title LIKE ?", "$tag Many %") }
         }
     }
 }

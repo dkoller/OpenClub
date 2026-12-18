@@ -93,7 +93,7 @@ class PushHttpTest {
         runBlocking {
             db.onDatabaseThread { tx ->
                 tx.execute("DELETE FROM email_outbox WHERE member_id = ANY(?::uuid[])", memberOf.values.toTypedArray())
-                tx.execute("DELETE FROM announcements WHERE title IN ('Push news', 'After unsubscribing')")
+                tx.execute("DELETE FROM announcements WHERE title IN ('Push news', 'Mail news', 'After unsubscribing')")
                 tx.deleteMembers(memberOf.values)
                 tx.deleteAccounts(accounts.values)
                 tx.deleteClub(club)
@@ -165,6 +165,18 @@ class PushHttpTest {
         assertEquals(listOf(""), sql { db -> db.fetch("SELECT DISTINCT body FROM email_outbox WHERE member_id = ANY(?::uuid[])",
             memberOf.values.toTypedArray()).map { it.get(0, String::class.java) } }, "queued for both, with no text")
         assertTrue(sql { it.fetchOne("SELECT 1 FROM email_outbox WHERE member_id = ?", memberOf.getValue("other")) != null })
+        // With email on, the member with an address gets the text; the push-only one still gets none.
+        val mailing = Notifier(requireNotNull(MailConfig.fromEnvironment(mapOf("OPENCLUB_SMTP_HOST" to "mail.example.invalid",
+            "OPENCLUB_SMTP_USERNAME" to "u", "OPENCLUB_SMTP_PASSWORD" to "p", "OPENCLUB_SMTP_FROM" to "club@example.invalid"))), origin, push)
+        sql { db ->
+            val id = UUID.randomUUID()
+            db.execute("INSERT INTO announcements (id, title, body, show_until) VALUES (?, 'Mail news', 'Synthetic', CURRENT_DATE + 7)", id)
+            mailing.announcementPosted(db, id)
+        }
+        val texts = sql { db -> db.fetch("SELECT member_id, body FROM email_outbox WHERE subject LIKE '%Mail news%'")
+            .associate { it.get(0, UUID::class.java) to it.get(1, String::class.java) } }
+        assertEquals("", texts[memberOf.getValue("phone")], "push-only: no stored text")
+        assertTrue("Synthetic" in texts.getValue(memberOf.getValue("other")), "with an address and email on: the text")
         // A device that keeps failing is dropped after MAX_FAILURES failures in a row; a success resets the count.
         val flaky = "https://fcm.googleapis.com/fcm/send/other-5"
         val exists = { sql { it.fetchOne("SELECT 1 FROM push_subscriptions WHERE endpoint = ?", flaky) != null } }
