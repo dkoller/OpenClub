@@ -62,11 +62,11 @@ A Claude Code subagent and a Codex agent do **not** automatically share memory o
 - **Frontend:** Implements user-facing flows using agreed API contracts.
 - **Testing:** Implements and runs unit/integration/acceptance tests.
 - **Reviewer:** Independently assesses correctness, security, architecture, maintainability and contracts. Prefer read-only access initially.
-- **Human:** Approves key scope/architecture decisions, sensitive changes and merges.
+- **Human:** Approves key scope/architecture decisions and sensitive changes. Since 2026-12-18 agents may merge under the gates in `AGENTS.md` (ADR-0008 decision 121).
 
 Each coding agent should have a separate **Git worktree and branch**. Avoid multiple agents editing the same working directory.
 
-Direct agent-to-agent clarification is allowed, but the result should be recorded in the relevant issue or contract. Only the orchestrator should own overall task coordination; human approval still governs integration.
+Direct agent-to-agent clarification is allowed, but the result should be recorded in the relevant issue or contract. Only the orchestrator should own overall task coordination; integration follows the merge gates in `AGENTS.md`.
 
 ## Example: membership management feature
 
@@ -77,7 +77,7 @@ Direct agent-to-agent clarification is allowed, but the result should be recorde
 5. Testing agent checks behavior and edge cases.
 6. Review agent checks authorization, data isolation and implementation.
 7. Orchestrator integrates reviewed changes, and CI runs.
-8. Human reviews and approves the merge.
+8. Once every check passed and review found nothing blocking (or its findings are resolved), the orchestrator merges (ADR-0008 decision 121); the human decides anything that needs an owner decision.
 
 Parallelize work *after* contracts are sufficiently stable. For OpenClub's single-club-per-installation architecture, local authorization, capability boundaries, and independent database/secret isolation remain essential acceptance criteria.
 
@@ -152,7 +152,7 @@ For agent integration:
 5. Measure costs, completion time, defects, token usage, merge conflicts and human review load.
 6. Add queueing, agent registries or swarm coordination **only if observed bottlenecks justify them**.
 
-Protect credentials, customer/member data, repository write permissions, and production deployment paths. Untrusted issue text, external content and agent outputs must not become unquestioned instructions. Apply least-privilege access and mandatory CI/human approval for consequential changes.
+Protect credentials, customer/member data, repository write permissions, and production deployment paths. Untrusted issue text, external content and agent outputs must not become unquestioned instructions. Apply least-privilege access, mandatory CI and review for every merge, and owner approval for decisions and sensitive exceptions.
 
 ## Open questions
 

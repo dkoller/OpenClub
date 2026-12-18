@@ -31,7 +31,7 @@ For each changed trust boundary, test applicable cases, not merely the happy pat
 - For infrastructure, distinguish `config --quiet`, container startup, service readiness and an end-to-end request.
 - Ask for a second **independent security-focused review** on high-risk changes; provide the intended invariants and ask the reviewer to find counterexamples, not just approve style.
 - Record findings as reproducible regression tests and update instructions where a generally reusable lesson exists.
-- Human approval is mandatory. No automatic merges.
+- Merge only after every check on the current head has passed. An agent may merge under `AGENTS.md` (owner decision 121, 2026-12-18). A change to authentication, authorization, sessions, member data or another trust boundary is merged by an agent only after this checklist was applied and an independent security-focused review found nothing blocking. A change that needs a security or privacy exception, or a new owner decision, still waits for that decision to be recorded.
 
 Do not turn this list into a requirement for irrelevant tests in low-risk PRs. Select cases based on the actual trust boundary and keep PRs at or below 5,000 changed lines (smaller security reviews are strongly preferred; PR #79 was a historical pre-production reset exception).
 

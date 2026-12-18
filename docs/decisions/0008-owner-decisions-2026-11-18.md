@@ -74,6 +74,7 @@ Added 2026-12-03 for finding a decision by number; the addenda below are unchang
 | [62](#addendum-62--notification-settings-and-push-devices-in-the-export-2026-12-16) | Notification settings and push devices in the export (2026-12-16) | 117 |
 | [63](#addendum-63--a-child-joins-only-with-a-known-parent-2026-12-17) | A child joins only with a known parent (2026-12-17) | 118 |
 | [64](#addendum-64--the-specs-win-notifications-and-fees-2026-12-18) | The specs win: notifications and fees (2026-12-18) | 119–120 |
+| [65](#addendum-65--agents-may-merge-2026-12-18) | Agents may merge (2026-12-18) | 121 |
 
 ## Decisions
 
@@ -701,3 +702,13 @@ and to FR-002, which the owner confirmed.
 | --- | --- | --- |
 | 119 | Sent email text | A sent notification keeps its text for the 7 days the sent row is kept (013 FR-004), instead of having it cleared once sent (1.33.1). An invitation's text still is cleared once sent, because it carries the one-time link. Without an SMTP host email is off also when push is on: `emailEnabled` is false and messages queued for push carry no text (FR-005). No API or migration change. The processing record (A7d), the privacy notice draft and the security notes are updated; the notice drafts (DE, FR, IT) need the controller's confirmation again, because the club confirmed them on 2026-12-14 (decision 114). The outbox stays out of the member export: it holds a message for at most 7 days. |
 | 120 | Fee periods audited | Every change to a fee period is audited (015 FR-001): `FEE_PERIOD_CREATED`, `FEE_PERIOD_CHANGED` (name or due date) and `FEE_PERIOD_DELETED`, against the treasurer's own member row, identifiers only, like `PAYMENT_DETAILS_CHANGED`. V56 adds the three event types. No change to requests or responses, so no new contract version; the descriptions of the three operations say it. |
+
+## Addendum 65 — agents may merge (2026-12-18)
+
+The owner wrote "Change the rules: you ARE allowed to merge". Until then, an agent could merge only inside the
+controlled development loop (2026-11-15); the owner's nightly maintenance task (a scheduled Claude task whose
+instructions live outside this repository) merged only Dependabot's version updates.
+
+| # | Topic | Recorded decision |
+| --- | --- | --- |
+| 121 | Agents may merge | An agent may merge a pull request it opened, or one it was asked to finish, through GitHub's normal merge path pinned to the reviewed head, in any session including the nightly maintenance routine. It merges only once every check on that head has passed, the independent review (the `reviewer` subagent or Ponytail's) found nothing blocking or its findings are resolved, the size and documentation rules are met, and any owner decision the change needs is recorded. A change to authentication, authorization, sessions, member data or another trust boundary is merged by an agent only after the [security review checklist](../contributing/security-review.md) was applied and an independent security-focused review found nothing blocking. Unchanged: no production deployment, secrets, spending, or security or privacy exception without the owner; no bypassing branch protection; no merging pending or failing checks. |
