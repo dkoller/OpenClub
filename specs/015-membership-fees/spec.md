@@ -15,7 +15,9 @@
 ### User Story 1 - Fee periods (Priority: P1)
 
 A treasurer with `MANAGE_FEES` creates fee periods for all active members, optionally with other amounts for children
-and adult players (0 meaning no fee), adjusts or excludes single members; every change is logged.
+and adult players (0 meaning no fee), adjusts or excludes single members; every change is logged. A member included
+by hand pays the period's base amount, which the treasurer can then change. A period's name and due date can be
+changed; deleting a period and all its fees needs its exact name typed as confirmation.
 
 **Why this priority**: fees are the club's income.
 
@@ -41,7 +43,7 @@ Payments are marked by hand or from the bank's camt.054/053 file, which is read 
 
 1. **Given** a camt.054 or camt.053 file, **When** it is opened in the browser, **Then** the booked credits are read and other files are refused. Test: `apps/web/src/bankFile.test.ts::reads the booked credits of a camt.054, with references, amounts and dates`, `apps/web/src/bankFile.test.ts::reads a camt.053 with prefixed names and an entry without details`, `apps/web/src/bankFile.test.ts::refuses other files and anything that is not well-formed`
 2. **Given** the read credits, **When** they are matched, **Then** only open fees with the same reference and amount are sent, everything else is listed. Test: `apps/web/src/bankFile.test.ts::sends only open fees with the same reference and amount, and lists everything else`
-3. **Given** references, **When** the server marks fees paid, **Then** each open fee is marked once. Test: `apps/api/src/test/kotlin/org/openclub/api/fees/FeeGroupsAndPaymentsHttpTest.kt::aBankFilesReferencesMarkOpenFeesPaidOnce`, `apps/web/src/fees.test.ts::marks fees paid by reference and reads the counts strictly (1.46.0)`
+3. **Given** references, **When** the server marks fees paid, **Then** each open fee is marked once, by either reference form (QR reference or creditor reference, spaces and case ignored), so bills printed before the club changed its account still count; the amount is compared in the browser (US2-2). Test: `apps/api/src/test/kotlin/org/openclub/api/fees/FeeGroupsAndPaymentsHttpTest.kt::aBankFilesReferencesMarkOpenFeesPaidOnce`, `apps/web/src/fees.test.ts::marks fees paid by reference and reads the counts strictly (1.46.0)`
 
 ---
 
@@ -65,7 +67,7 @@ Swiss QR bill (A4 PDF) for each open fee.
 
 ### Functional Requirements
 
-- **FR-001**: Only treasurers (`MANAGE_FEES`) manage periods, fees and payment details; every change is logged. → US1-1, US3-2, US1-3
+- **FR-001**: Only treasurers (`MANAGE_FEES`) manage periods, fees and payment details; every change is logged, to a fee or to a period (created, renamed or moved, deleted). → US1-1, US3-2, US1-3
 - **FR-002**: The bank file is read in the browser only and never uploaded; OpenClub tracks payments and processes none. → US2-1, US2-2, US2-3
 - **FR-003**: Members see their own and their children's fees and download a QR bill for each open fee. → US3-1, US3-3
 - **FR-004**: A period has amounts per group (children, players, others); 0 means no fee. → US1-2

@@ -69,6 +69,18 @@ internal class NotificationQueueingTest : NotificationsFixture() {
     }
 
     @Test
+    fun teamAnnouncementsReachTheTeamAndItsChildrensGuardians() {
+        val id = UUID.randomUUID()
+        tx { db ->
+            db.execute("INSERT INTO announcements (id, team_id, title, body, show_until) VALUES (?, ?, 'Notify kit', 'New shirts', CURRENT_DATE + 10)", id, team)
+            notifier.announcementPosted(db, id)
+        }
+        // Not the other team's outsider, not quiet (switched off), not unlinked (no sign-in), not the unassigned manager.
+        assertEquals(listOf("guardian", "player"), outbox().map { it[0] })
+        assertTrue(outbox().all { it[1] == "ANNOUNCEMENT" && "New shirts" in it[3] })
+    }
+
+    @Test
     fun shiftRemindersGoOnceToTheVolunteerOrTheChildsGuardian() {
         val event = UUID.randomUUID()
         val shift = UUID.randomUUID()

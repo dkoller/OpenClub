@@ -4250,7 +4250,8 @@ paths:
         active member gets a fee at that amount, each audited as FEE_ASSIGNED. Tracking only. Since
         1.46.0 (decision 96) the optional childAmountCents (members under the club's adult age) and
         playerAmountCents (adult players) set group amounts (null or absent: amountCents), and a
-        group whose amount is 0 pays no fee and is not included.
+        group whose amount is 0 pays no fee and is not included. The period itself is audited as
+        FEE_PERIOD_CREATED against the treasurer's own member row.
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
       requestBody:
@@ -4296,6 +4297,7 @@ paths:
       description: >
         MANAGE_FEES, exact Origin and session CSRF. The members' amounts are unchanged. 404 for an
         unknown period, 409 when another period has the name.
+        The change is audited as FEE_PERIOD_CHANGED against the treasurer's own member row.
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
       requestBody:
@@ -4323,7 +4325,8 @@ paths:
       summary: Delete a period and all its fees (since 1.12.0)
       description: >
         MANAGE_FEES, exact Origin and session CSRF. The body repeats the period's exact name as a
-        confirmation (409 when it differs). Each removed fee is audited as FEE_REMOVED.
+        confirmation (409 when it differs). Each removed fee is audited as FEE_REMOVED, and the
+        deletion as FEE_PERIOD_DELETED against the treasurer's own member row.
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
       requestBody:

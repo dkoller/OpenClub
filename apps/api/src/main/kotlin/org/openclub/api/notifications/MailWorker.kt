@@ -23,7 +23,8 @@ import org.openclub.api.logWarning
  * Sends the email outbox (OpenAPI 1.19.0, ADR-0008 addendum 23) once a minute: queues due shift reminders, helper calls and answer reminders, sends up
  * to [BATCH] messages ([PARALLEL] at a time) and deletes old rows. Rows are locked with `SKIP LOCKED`, so two API instances never send the
  * same message. The address is read when sending; a member who is no longer active and verified, or has no
- * address, gets nothing. A sent message keeps only its subject; its text is cleared. A failed message is tried again with growing waits for about 16 hours ([MAX_ATTEMPTS] attempts); email is sent without holding a database connection. Sent rows
+ * address, gets nothing. A sent message keeps its text for the 7 days it is kept (owner decision 2026-12-18), except an
+ * invitation, whose text carries its one-time link and is cleared once sent. A failed message is tried again with growing waits for about 16 hours ([MAX_ATTEMPTS] attempts); email is sent without holding a database connection. Sent rows
  * are deleted after 7 days and unsent ones after 2 days. Failures are logged without addresses or content.
  */
 internal object MailWorker {
@@ -108,13 +109,15 @@ internal object MailWorker {
     }
 
     /**
-     * Records what [deliver] did. A sent message keeps only its subject (for the push inbox); a skipped one is not tried
-     * again and loses its text too; a failed one waits per [backoff], and after [MAX_ATTEMPTS] it is given up and its text cleared.
+     * Records what [deliver] did. A sent message keeps its text until [cleanup] deletes it after 7 days, except an
+     * invitation, which keeps only its subject; a skipped one is not tried again and loses its text; a failed one waits per [backoff], and after [MAX_ATTEMPTS] it is given up and its text cleared.
      */
     fun settle(db: DSLContext, message: Claimed, result: Result) {
         when (result) {
-            Result.SENT -> db.execute("UPDATE email_outbox SET sent_at = now(), body = '' WHERE id = ?", message.id)
-            // The text goes too: an invitation's carries its one-time link (1.45.0).
+            // An invitation's text carries its one-time link (1.45.0), so it never outlives sending.
+            Result.SENT -> db.execute(
+                "UPDATE email_outbox SET sent_at = now(), body = CASE WHEN kind = 'INVITATION' THEN '' ELSE body END WHERE id = ?",
+                message.id)
             Result.SKIPPED -> db.execute("UPDATE email_outbox SET attempts = ?, body = '' WHERE id = ?", MAX_ATTEMPTS, message.id)
             Result.FAILED -> if (message.attempts >= MAX_ATTEMPTS) {
                 db.execute("UPDATE email_outbox SET failed_at = now(), body = '' WHERE id = ?", message.id)

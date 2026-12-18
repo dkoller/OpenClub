@@ -4,7 +4,8 @@
 > ergänzt am 26.11.2026 bis OpenAPI 1.33.1 und am 03.12.2026 bis OpenAPI 1.46.0, am 05.12.2026 bis 1.47.2 geprüft (keine Änderung), am 14.12.2026 Verantwortlicher und Aufbewahrung der tatsächlichen
 > Anwesenheit (10 Jahre) vom Verein entschieden, keine Rechtsberatung.** Grundlage: [Entscheidungsblatt](controller-decisions.md) und
 > [Bearbeitungsverzeichnis](processing-record.md). Am 14.12.2026 vom Verein bestätigt (ADR-0008 Entscheid 114). Mündigkeitsalter 18 und E-Mail-Versand über
-> Infomaniak am 14.12.2026 vom Verein bestätigt (ADR-0008 Entscheid 115). Übersetzungen: [französisch](declaration-protection-donnees-projet.md),
+> Infomaniak am 14.12.2026 vom Verein bestätigt (ADR-0008 Entscheid 115). Am 18.12.2026 geändert: Der Text einer
+> versendeten E-Mail bleibt 7 Tage (Entscheid 119); diese Änderung muss der Verein noch bestätigen. Übersetzungen: [französisch](declaration-protection-donnees-projet.md),
 > [italienisch](informativa-privacy-bozza.md); bei jeder Änderung hier mit anpassen.
 
 ## Wer ist verantwortlich?
@@ -28,8 +29,8 @@ Wir bearbeiten Ihre Daten, um den Verein gemäss Statuten zu führen:
   oder neuen Terminen Ihres Teams (oder der Teams Ihrer Kinder), zu Mitteilungen, als Erinnerung vor Helfereinsätzen
   eine Woche vor Helfereinsätzen mit freien Plätzen («Helfer gesucht», nur mit Anzahl, ohne Namen) und wenn Ihre Antwort
   zu einem Termin fehlt (zwei Tage vorher oder wenn die Trainerin oder der Trainer erinnert). Sie können jede
-  Art unter «Familie» → «E-Mail-Benachrichtigungen» abbestellen. Den Text einer Nachricht löschen wir, sobald sie
-  versendet ist; Betreff und Versandstatus nach 7 Tagen. Kann eine E-Mail nicht zugestellt werden, sieht der Vorstand
+  Art unter «Familie» → «E-Mail-Benachrichtigungen» abbestellen. Eine versendete Nachricht löschen wir mit Text,
+  Betreff und Versandstatus nach 7 Tagen, eine nicht versendete nach 2 Tagen. Kann eine E-Mail nicht zugestellt werden, sieht der Vorstand
   während 30 Tagen Ihren Namen und den Betreff, damit er die Adresse prüfen kann.
 - **Kalender-Abo (freiwillig):** Wenn Sie unter «Familie» → «Kalender-Abo» einen Kalender-Link erstellen, lädt Ihre
   Kalender-App (z. B. Google oder Apple) Ihre Termine samt Ort und Notizen über diesen Link und speichert sie in Ihrem

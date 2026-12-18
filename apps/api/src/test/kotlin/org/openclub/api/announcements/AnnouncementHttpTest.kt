@@ -145,6 +145,8 @@ class AnnouncementHttpTest {
             "long body" to """{"teamId":null,"title":"$tag x","body":"${"y".repeat(5001)}"}""",
             "past date" to post(null, "x", ""","showUntil":"2000-01-01""""),
             "too far" to post(null, "x", ""","showUntil":"${java.time.LocalDate.now().plusYears(2)}""""),
+            "a year and a day" to post(null, "x", ""","showUntil":"${java.time.LocalDate.now().plusYears(1).plusDays(1)}""""),
+            "201-character title" to """{"teamId":null,"title":"${"t".repeat(201)}","body":"y"}""",
             "extra key" to post(null, "x", ""","pinned":true"""),
         )) check.expect(label, send(HttpMethod.Post, "/api/v1/announcements", "board", body), HttpStatusCode.BadRequest)
         check.expect("coach club-wide", send(HttpMethod.Post, "/api/v1/announcements", "coach", post(null, "x")), HttpStatusCode.Forbidden)
@@ -159,6 +161,18 @@ class AnnouncementHttpTest {
             """{"teamId":null,"title":"$tag Long","body":"${"ä".repeat(4999)}\n"}""")
         assertEquals(HttpStatusCode.Created, long.status, "5,000 characters with umlauts fit")
         sql { it.execute("DELETE FROM announcements WHERE title = ?", "$tag Long") }
+        // Just inside each limit: a 200-character title, 5,000 characters of text, shown until today or a year ahead.
+        for ((label, body) in listOf(
+            "200-character title" to """{"teamId":null,"title":"${"t".repeat(200)}","body":"y"}""",
+            "5,000 characters" to """{"teamId":null,"title":"$tag Edge","body":"${"y".repeat(5000)}"}""",
+            "until today" to post(null, "Edge", ""","showUntil":"${java.time.LocalDate.now()}""""),
+            "until a year ahead" to post(null, "Edge", ""","showUntil":"${java.time.LocalDate.now().plusYears(1)}""""),
+        )) {
+            val edge = send(HttpMethod.Post, "/api/v1/announcements", "board", body)
+            assertEquals(HttpStatusCode.Created, edge.status, label)
+            val created = edge.json().getValue("id").jsonPrimitive.content
+            sql { it.execute("DELETE FROM announcements WHERE id = ?::uuid", created) }
+        }
         val clubWide = create("board", null, "Club")
         val teamPost = create("coach", teamA, "Team A")
         sql { it.execute("INSERT INTO announcements (id, team_id, title, body, show_until) VALUES (?, ?, ?, 'x', current_date)", UUID.randomUUID(), teamB, "$tag Team B") }
@@ -182,6 +196,8 @@ class AnnouncementHttpTest {
             .single { it.getValue("id").jsonPrimitive.content == teamPost }
         assertEquals(setOf("id", "teamId", "teamName", "title", "body", "showUntil", "createdAt", "canManage"), item.keys)
         assertEquals("Line one\nLine two", item.getValue("body").jsonPrimitive.content)
+        // Posted without a date, it is shown for 60 days.
+        assertEquals(java.time.LocalDate.now().plusDays(60).toString(), item.getValue("showUntil").jsonPrimitive.content)
 
         val edit = """{"title":"$tag Team A edited","body":"New"}"""
         val check2 = Check()
@@ -202,6 +218,22 @@ class AnnouncementHttpTest {
             assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Delete, "/api/v1/announcements/$teamPost", "coach").status)
         } finally {
             sql { it.execute("INSERT INTO team_capability_grants (team_id, member_id, capability) VALUES (?, ?, 'MANAGE_TEAMS')", teamA, memberOf.getValue("coach")) }
+        }
+    }
+
+    @Test
+    fun atMostTheHundredNewestAreListed() = app {
+        // 101 club-wide posts, newer than anything else in the database: the 100 newest are listed, the oldest is not.
+        sql { db -> for (n in 0..100) db.execute(
+            """INSERT INTO announcements (id, title, body, show_until, created_at)
+               VALUES (?, ?, 'x', current_date, now() + make_interval(days => 1, secs => ?))""", UUID.randomUUID(), "$tag Many $n", n) }
+        try {
+            val listed = titles("plain")
+            assertEquals(100, listed.size)
+            assertFalse("Many 0" in listed, "the oldest of 101 is cut off")
+            assertTrue("Many 1" in listed && "Many 100" in listed, "the 100th newest is still listed")
+        } finally {
+            sql { it.execute("DELETE FROM announcements WHERE title LIKE ?", "$tag Many %") }
         }
     }
 }

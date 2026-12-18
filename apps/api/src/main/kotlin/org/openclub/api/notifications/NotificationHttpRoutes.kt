@@ -48,7 +48,7 @@ internal fun Application.installNotificationHttpRoutes(
                     put("squadCalls", settings.squadCalls)
                     put("teamMessages", settings.teamMessages)
                     put("language", JsonPrimitive(settings.language))
-                    put("emailEnabled", notifier.enabled)
+                    put("emailEnabled", notifier.sendsEmail)
                     put("hasEmail", settings.hasEmail)
                 })
             }

@@ -3,7 +3,8 @@
 > **Traduction française du [projet allemand](datenschutzerklaerung-entwurf.md) (état OpenAPI 1.46.0, 03.12.2026 ; vérifié le 05.12.2026 jusqu’à 1.47.2, sans changement),
 > pas un conseil juridique.** En cas de divergence, le texte allemand fait foi jusqu'à ce que le club ait validé les
 > deux versions. Responsable et conservation de la présence effective (10 ans) décidés par le club le 14.12.2026. Confirmé par le club le 14.12.2026
-> (ADR-0008 décision 114). Âge de la majorité 18 ans et envoi des e-mails par Infomaniak confirmés le 14.12.2026 (décision 115).
+> (ADR-0008 décision 114). Âge de la majorité 18 ans et envoi des e-mails par Infomaniak confirmés le 14.12.2026 (décision 115). Le 18.12.2026,
+> le texte d'un e-mail envoyé est conservé 7 jours (décision 119) ; ce changement doit encore être validé par le club.
 
 ## Qui est responsable ?
 
@@ -29,8 +30,8 @@ Nous traitons vos données pour gérer le club conformément à ses statuts :
   vos services de bénévole, une semaine avant les services de bénévoles qui ont encore des places libres (« Bénévoles
   recherchés », seulement avec le nombre, sans noms) et lorsque votre réponse à un rendez-vous manque (deux jours
   avant ou quand l'entraîneur·e fait un rappel). Vous pouvez désactiver chaque type sous « Famille » →
-  « Notifications par e-mail ». Nous effaçons le texte d'un message dès qu'il est envoyé ; l'objet et l'état d'envoi
-  après 7 jours. Si un e-mail ne peut pas être distribué, le comité voit pendant 30 jours votre nom et l'objet, pour
+  « Notifications par e-mail ». Nous effaçons un message envoyé avec son texte, son objet et
+  son état d'envoi après 7 jours, un message non envoyé après 2 jours. Si un e-mail ne peut pas être distribué, le comité voit pendant 30 jours votre nom et l'objet, pour
   pouvoir vérifier l'adresse.
 - **Abonnement au calendrier (facultatif) :** si vous créez un lien sous « Famille » → « Abonnement au calendrier »,
   votre application de calendrier (p. ex. Google ou Apple) charge vos rendez-vous avec lieu et notes par ce lien et

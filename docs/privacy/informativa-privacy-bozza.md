@@ -3,7 +3,8 @@
 > **Traduzione italiana della [bozza tedesca](datenschutzerklaerung-entwurf.md) (stato OpenAPI 1.46.0, 03.12.2026; verificata il 05.12.2026 fino a 1.47.2, nessuna modifica),
 > non è una consulenza legale.** In caso di divergenze vale il testo tedesco finché il club non ha approvato entrambe
 > le versioni. Responsabile e conservazione della presenza effettiva (10 anni) decisi dal club il 14.12.2026. Confermata dal club il 14.12.2026
-> (ADR-0008 decisione 114). Maggiore età 18 anni e invio delle email tramite Infomaniak confermati il 14.12.2026 (decisione 115).
+> (ADR-0008 decisione 114). Maggiore età 18 anni e invio delle email tramite Infomaniak confermati il 14.12.2026 (decisione 115). Il 18.12.2026
+> il testo di un'email inviata viene conservato 7 giorni (decisione 119); la modifica deve ancora essere approvata dal club.
 
 ## Chi è responsabile?
 
@@ -27,8 +28,8 @@ Trattiamo i vostri dati per gestire il club secondo gli statuti:
   nuovi della vostra squadra (o delle squadre dei vostri figli), sugli annunci, come promemoria prima dei vostri turni
   di aiuto, una settimana prima dei turni di aiuto con posti liberi («Cercasi aiutanti», solo con il numero, senza
   nomi) e quando manca la vostra risposta a un appuntamento (due giorni prima o quando l'allenatrice o l'allenatore lo
-  ricorda). Potete disattivare ogni tipo sotto «Famiglia» → «Notifiche via email». Cancelliamo il testo di un messaggio
-  appena è inviato; l'oggetto e lo stato di invio dopo 7 giorni. Se un'email non può essere recapitata, il comitato
+  ricorda). Potete disattivare ogni tipo sotto «Famiglia» → «Notifiche via email». Cancelliamo un messaggio inviato
+  con testo, oggetto e stato di invio dopo 7 giorni, uno non inviato dopo 2 giorni. Se un'email non può essere recapitata, il comitato
   vede per 30 giorni il vostro nome e l'oggetto, per poter verificare l'indirizzo.
 - **Abbonamento al calendario (facoltativo):** se create un link sotto «Famiglia» → «Abbonamento al calendario», la
   vostra app calendario (ad es. Google o Apple) carica i vostri appuntamenti con luogo e note tramite questo link e li
