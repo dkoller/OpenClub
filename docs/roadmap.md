@@ -33,7 +33,7 @@ This is a **current delivery map**, not an implementation changelog. For the sou
 | OIDC and operator recovery | [Rauthy evaluation](development/rauthy-local.md), [Keycloak development](development/keycloak-local.md), [admin recovery procedure](security/admin-recovery-procedure.md) |
 | Contribution, PR-size limit and controlled development loop | [AGENTS.md](../AGENTS.md), [documentation maintenance](contributing/documentation.md) |
 
-Delivery policy: no more than **5,000 added + deleted lines per PR**, with applicable CI, review and documentation changes in the same PR. The owner-authorized controlled development loop may merge after required checks pass; this does **not** authorize production release, paid services or sensitive-data use. See [AGENTS.md](../AGENTS.md).
+Delivery policy: no more than **5,000 added + deleted lines per PR**, with applicable CI, review and documentation changes in the same PR. Agents may merge after every check passes and review is complete (controlled loop since 2026-11-15, every session since 2026-12-18, ADR-0008 decision 121); this does **not** authorize production release, paid services or sensitive-data use. See [AGENTS.md](../AGENTS.md).
 
 ## Historical chronology
 

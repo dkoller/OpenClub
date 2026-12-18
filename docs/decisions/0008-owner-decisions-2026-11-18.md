@@ -706,8 +706,9 @@ and to FR-002, which the owner confirmed.
 ## Addendum 65 — agents may merge (2026-12-18)
 
 The owner wrote "Change the rules: you ARE allowed to merge". Until then, an agent could merge only inside the
-controlled development loop (2026-11-15), and the nightly maintenance routine only Dependabot's version updates.
+controlled development loop (2026-11-15); the owner's nightly maintenance task (a scheduled Claude task whose
+instructions live outside this repository) merged only Dependabot's version updates.
 
 | # | Topic | Recorded decision |
 | --- | --- | --- |
-| 121 | Agents may merge | An agent may merge a pull request it opened, or one it was asked to finish, through GitHub's normal merge path pinned to the reviewed head, in any session including the nightly maintenance routine. It merges only once every check on that head has passed, the independent review (the `reviewer` subagent or Ponytail's) found nothing blocking or its findings are resolved, the size and documentation rules are met, and any owner decision the change needs is recorded. Unchanged: no production deployment, secrets, spending, or security or privacy exception without the owner; no bypassing branch protection; no merging pending or failing checks. |
+| 121 | Agents may merge | An agent may merge a pull request it opened, or one it was asked to finish, through GitHub's normal merge path pinned to the reviewed head, in any session including the nightly maintenance routine. It merges only once every check on that head has passed, the independent review (the `reviewer` subagent or Ponytail's) found nothing blocking or its findings are resolved, the size and documentation rules are met, and any owner decision the change needs is recorded. A change to authentication, authorization, sessions, member data or another trust boundary is merged by an agent only after the [security review checklist](../contributing/security-review.md) was applied and an independent security-focused review found nothing blocking. Unchanged: no production deployment, secrets, spending, or security or privacy exception without the owner; no bypassing branch protection; no merging pending or failing checks. |

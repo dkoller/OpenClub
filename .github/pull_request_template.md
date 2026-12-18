@@ -32,4 +32,4 @@
 <!-- Authorization and club isolation impact? Dependencies? Contract/migrations? Risks or follow-ups? -->
 
 - [ ] I reviewed the diff for unnecessary abstractions, secrets and unrelated changes.
-- [ ] Merged only after every check on the current head passed and the review found nothing blocking; an agent may merge under `AGENTS.md` (owner decision 2026-12-18), never for production deployment, secrets, spending or a security/privacy exception.
+- [ ] Merged only after every check on the current head passed and the review found nothing blocking (or its findings are resolved); an agent may merge under `AGENTS.md` (owner decision 2026-12-18), never for production deployment, secrets, spending or a security/privacy exception.
