@@ -41,6 +41,8 @@ internal class NotificationDeliveryTest : NotificationsFixture() {
             assertTrue(("player@example.invalid" to "Notify one") in sent)
             assertFalse(sent.any { it.first == "outsider@example.invalid" })
             assertTrue(outcome.sent >= 1 && outcome.skipped >= 1)
+            // FR-004: a sent message keeps its text for its 7 days.
+            assertEquals("Body", sql { it.fetchValue("SELECT body FROM email_outbox WHERE subject = 'Notify one' AND member_id = ?", player) })
         } finally {
             sql { db -> identities.forEach {
                 db.execute("INSERT INTO account_identities (id, account_id, issuer, subject) VALUES (?, ?, ?, ?)",
@@ -68,6 +70,21 @@ internal class NotificationDeliveryTest : NotificationsFixture() {
         assertEquals(MailWorker.MAX_ATTEMPTS, givenUp.get(2, Int::class.java))
         assertTrue(sql { MailWorker.claim(it, 1000) }.none { it.subject == "Notify four" }, "never tried again")
 
+        // An invitation's text carries its one-time link: it is cleared once sent.
+        val invitation = java.util.UUID.randomUUID()
+        sql { db ->
+            db.execute("INSERT INTO email_outbox (id, member_id, kind, subject, body) VALUES (?, ?, 'INVITATION', 'Invite', 'Link')", invitation, player)
+            MailWorker.settle(db, MailWorker.Claimed(invitation, "Invite", "Link", 1, "player@example.invalid"), MailWorker.Result.SENT)
+            assertEquals("", db.fetchValue("SELECT body FROM email_outbox WHERE id = ?", invitation))
+            db.execute("DELETE FROM email_outbox WHERE id = ?", invitation)
+        }
+
+        // Rows just inside their window survive the cleanup (FR-004: sent 7 days, unsent 2 days, given up 30 days).
+        sql { db ->
+            db.execute("INSERT INTO email_outbox (id, member_id, kind, subject, body, sent_at) VALUES (gen_random_uuid(), ?, 'ANNOUNCEMENT', 'Keep sent', 'Body', now() - INTERVAL '6 days 23 hours')", player)
+            db.execute("INSERT INTO email_outbox (id, member_id, kind, subject, body, created_at, next_attempt_at) VALUES (gen_random_uuid(), ?, 'ANNOUNCEMENT', 'Keep unsent', 'Body', now() - INTERVAL '1 day 23 hours', now() + INTERVAL '1 day')", player)
+            db.execute("INSERT INTO email_outbox (id, member_id, kind, subject, body, attempts, failed_at) VALUES (gen_random_uuid(), ?, 'ANNOUNCEMENT', 'Keep failed', '', ?, now() - INTERVAL '29 days')", player, MailWorker.MAX_ATTEMPTS)
+        }
         sql { db ->
             db.execute("UPDATE email_outbox SET sent_at = now() - INTERVAL '8 days' WHERE subject = 'Notify one' AND member_id = ?", player)
             db.execute("UPDATE email_outbox SET created_at = now() - INTERVAL '3 days' WHERE subject IN ('Notify three', 'Notify four') AND member_id = ?", player)
@@ -75,6 +92,7 @@ internal class NotificationDeliveryTest : NotificationsFixture() {
             db.execute("UPDATE email_outbox SET failed_at = now() - INTERVAL '31 days' WHERE subject = 'Notify four' AND member_id = ?", player)
             MailWorker.cleanup(db)
         }
-        assertEquals(emptyList<String>(), outbox().filter { it[0] == "player" }.map { it[2] }, "old rows are deleted")
+        assertEquals(listOf("Keep failed", "Keep sent", "Keep unsent"), outbox().filter { it[0] == "player" }.map { it[2] }.sorted(),
+            "old rows are deleted, rows inside their window stay")
     }
 }

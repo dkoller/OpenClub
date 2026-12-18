@@ -176,6 +176,14 @@ internal class NotificationRemindersTest : NotificationsFixture() {
                 assertEquals(HttpStatusCode.Conflict, again.status)
                 assertTrue("recent" in again.bodyAsText())
                 assertEquals(1, outbox().size, "at most every 12 hours")
+                // Just inside the 12 hours it is still refused; just past them the coach may remind again.
+                fun lastReminderAgo(minutes: Int) = sql { it.execute(
+                    "UPDATE answer_reminders SET sent_at = now() - make_interval(mins => ?) WHERE event_id = ? AND NOT automatic", minutes, event) }
+                lastReminderAgo(12 * 60 - 5)
+                assertEquals(HttpStatusCode.Conflict, remind(event, "manager").status, "11 h 55 min after the last one")
+                lastReminderAgo(12 * 60 + 5)
+                assertEquals(HttpStatusCode.OK, remind(event, "manager").status, "12 h 5 min after the last one")
+                assertEquals(2, outbox().size)
             }
             testApplication {
                 application { checkContract(); module(sessions = sessions, cookiePolicy = cookies, publicOrigin = origin, database = requireNotNull(database)) }

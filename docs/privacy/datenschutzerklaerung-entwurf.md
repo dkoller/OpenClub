@@ -28,8 +28,8 @@ Wir bearbeiten Ihre Daten, um den Verein gemäss Statuten zu führen:
   oder neuen Terminen Ihres Teams (oder der Teams Ihrer Kinder), zu Mitteilungen, als Erinnerung vor Helfereinsätzen
   eine Woche vor Helfereinsätzen mit freien Plätzen («Helfer gesucht», nur mit Anzahl, ohne Namen) und wenn Ihre Antwort
   zu einem Termin fehlt (zwei Tage vorher oder wenn die Trainerin oder der Trainer erinnert). Sie können jede
-  Art unter «Familie» → «E-Mail-Benachrichtigungen» abbestellen. Den Text einer Nachricht löschen wir, sobald sie
-  versendet ist; Betreff und Versandstatus nach 7 Tagen. Kann eine E-Mail nicht zugestellt werden, sieht der Vorstand
+  Art unter «Familie» → «E-Mail-Benachrichtigungen» abbestellen. Eine versendete Nachricht löschen wir mit Text,
+  Betreff und Versandstatus nach 7 Tagen, eine nicht versendete nach 2 Tagen. Kann eine E-Mail nicht zugestellt werden, sieht der Vorstand
   während 30 Tagen Ihren Namen und den Betreff, damit er die Adresse prüfen kann.
 - **Kalender-Abo (freiwillig):** Wenn Sie unter «Familie» → «Kalender-Abo» einen Kalender-Link erstellen, lädt Ihre
   Kalender-App (z. B. Google oder Apple) Ihre Termine samt Ort und Notizen über diesen Link und speichert sie in Ihrem

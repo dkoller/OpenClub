@@ -521,8 +521,9 @@ a burst cannot outrun the check or the limit. Recipients are computed on the ser
 the usual rule (active, verified, address, switch on, guardians for current minors); the coach never sees who has an
 address. The subject is one line (control characters refused, newlines stripped again in the subject builder), so it
 cannot add mail headers. The log keeps no text. Since 1.33.1 a log row stays when its event is deleted (and is
-removed a day later), so deleting events cannot reset the limit. The text itself is stored only in the email outbox
-until it is sent (at most 2 days), and not at all for push-only recipients; a sent row keeps only its subject.
+removed a day later), so deleting events cannot reset the limit. The text itself is stored only in the email outbox:
+until it is sent (at most 2 days), then 7 days with the sent row (owner decision 119, 2026-12-18); not at all for
+push-only recipients or while the club sends no email. An invitation's text, with its one-time link, is cleared once sent.
 **Accepted:** changing an event also emails the team, including the event's notes, without a daily limit; this is the
 normal schedule channel of a coach and stays unthrottled.
 
@@ -617,6 +618,8 @@ trick tried. Fixed in the follow-up PR (V44):
   coaches booking a venue at the same moment get 409 `venue_taken` instead of 503. The last two are not covered by a
   two-connection test.
 - **Stored text (info).** Push-only recipients get no stored message text, and a sent message keeps only its subject.
+  *(Changed 2026-12-18, decision 119: a sent notification now keeps its text for its 7 days; invitations still lose
+  theirs once sent.)*
 
 Left as they are: the QR bill download has no cross-site check (it is not audited and shows only one's own fee); the
 J+S file includes members archived since the activity (the activity happened; owner question in #12); the member
@@ -644,7 +647,7 @@ Owner-approved (ADR-0008 addendum 17), for `EDIT_MEMBERS` only; each request run
 
 ## Membership fees (OpenAPI 1.12.0)
 
-Owner-approved (ADR-0008 addendum 15). Tracking only: no payment processing, no bank data of members (the club's own account for QR bills is added in 1.26.0, below). V25 adds the club-wide capability `MANAGE_FEES` (never team-scoped; the first administrator gets it at bootstrap, nobody else without an explicit grant), `fee_periods` and `member_fees`. Every treasurer route answers session (401), exact Origin/CSRF for changes (403) and `MANAGE_FEES` (403) before reading input; inside the service each transaction first takes a share lock on the actor's live grant and member row, so a revocation either waits for the change or is seen by it. A new period includes every active member at its amount; an archived member's existing fee can still be marked paid, but an archived member without a fee cannot be included (409). Each change to one member's fee is audited with identifiers only: `FEE_ASSIGNED`, `FEE_CHANGED`, `FEE_PAID`, `FEE_UNPAID`, `FEE_REMOVED` (also per fee when a period is deleted, which needs its exact name). Treasurers see members' first and last names with their fees, nothing else. `GET /v1/me/fees` shows an active verified member their own fees and their current minors' (the *My children* rule). Fees are part of the member export and go with the member on erasure. Tests: `FeeHttpTest`, `PrivateRoutesRevocationTest`, `FirstClubBootstrapTest`, export tests, web unit tests and the Keycloak journey.
+Owner-approved (ADR-0008 addendum 15). Tracking only: no payment processing, no bank data of members (the club's own account for QR bills is added in 1.26.0, below). V25 adds the club-wide capability `MANAGE_FEES` (never team-scoped; the first administrator gets it at bootstrap, nobody else without an explicit grant), `fee_periods` and `member_fees`. Every treasurer route answers session (401), exact Origin/CSRF for changes (403) and `MANAGE_FEES` (403) before reading input; inside the service each transaction first takes a share lock on the actor's live grant and member row, so a revocation either waits for the change or is seen by it. A new period includes every active member at its amount; an archived member's existing fee can still be marked paid, but an archived member without a fee cannot be included (409). Each change to one member's fee is audited with identifiers only: `FEE_ASSIGNED`, `FEE_CHANGED`, `FEE_PAID`, `FEE_UNPAID`, `FEE_REMOVED` (also per fee when a period is deleted, which needs its exact name). Since V56 (decision 120) the period itself is audited too: `FEE_PERIOD_CREATED`, `FEE_PERIOD_CHANGED` (name or due date), `FEE_PERIOD_DELETED`, recorded against the treasurer's own member row. Treasurers see members' first and last names with their fees, nothing else. `GET /v1/me/fees` shows an active verified member their own fees and their current minors' (the *My children* rule). Fees are part of the member export and go with the member on erasure. Tests: `FeeHttpTest`, `PrivateRoutesRevocationTest`, `FirstClubBootstrapTest`, export tests, web unit tests and the Keycloak journey.
 
 ## Notes and the answer deadline (OpenAPI 1.39.0)
 

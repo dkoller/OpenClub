@@ -141,8 +141,12 @@ class PushHttpTest {
     @Test
     @Order(2)
     fun aMessageWakesTheDeviceOnceAndTheDeviceReadsOnlyItsOwnInbox() = app {
-        // A club-wide announcement is queued for both members, who have no email but a device.
+        // A club-wide announcement is queued for both members, who have a device; one also has an email address,
+        // but the club sends no email (no SMTP host, FR-005).
         val notifier = Notifier(null, origin, push)
+        sql { it.execute("UPDATE members SET email = 'other@push.example.invalid' WHERE id = ?", memberOf.getValue("other")) }
+        assertEquals(false, send(HttpMethod.Get, "/api/v1/me/notifications", "other").json().getValue("emailEnabled").jsonPrimitive.boolean,
+            "without an SMTP host email is off, even with push")
         sql { db ->
             val id = UUID.randomUUID()
             db.execute("INSERT INTO announcements (id, title, body, show_until) VALUES (?, 'Push news', 'Synthetic', CURRENT_DATE + 7)", id)
@@ -157,9 +161,10 @@ class PushHttpTest {
         assertTrue(inbox.single().getValue("subject").jsonPrimitive.content.contains("Push news"))
         assertEquals(setOf("kind", "subject", "createdAt"), inbox.single().keys)
         assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Get, "/api/v1/me/push-inbox?since=yesterday", "phone").status)
-        // Push-only recipients get no stored text (security review 2026-11-26).
-        assertEquals(0, sql { (it.fetchValue(
-            "SELECT count(*) FROM email_outbox o JOIN members m ON m.id = o.member_id WHERE m.email IS NULL AND o.body <> ''") as Number).toInt() })
+        // Push-only recipients get no stored text (security review 2026-11-26), nor does anyone while the club sends no email.
+        assertEquals(listOf(""), sql { db -> db.fetch("SELECT DISTINCT body FROM email_outbox WHERE member_id = ANY(?::uuid[])",
+            memberOf.values.toTypedArray()).map { it.get(0, String::class.java) } }, "queued for both, with no text")
+        assertTrue(sql { it.fetchOne("SELECT 1 FROM email_outbox WHERE member_id = ?", memberOf.getValue("other")) != null })
         // A device that keeps failing is dropped after MAX_FAILURES failures in a row; a success resets the count.
         val flaky = "https://fcm.googleapis.com/fcm/send/other-5"
         val exists = { sql { it.fetchOne("SELECT 1 FROM push_subscriptions WHERE endpoint = ?", flaky) != null } }

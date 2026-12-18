@@ -19,11 +19,14 @@ import java.util.UUID
  * its current minor members (everyone for a club-wide announcement), but only active members with a current verified
  * sign-in and an email address who have not turned that kind off. Messages hold club, team, event or announcement
  * details and a link, never other members' names; a reminder for a child names that child to their guardian.
- * Without a mail configuration nothing is queued.
+ * Without a mail configuration only push is sent: messages are queued without their text.
  */
 internal class Notifier(private val config: MailConfig?, private val origin: String, val push: PushConfig? = null) {
     /** Messages are queued when the club sends email or push notifications (1.33.0). */
     val enabled: Boolean get() = config != null || push != null
+
+    /** Whether this installation sends email at all: only with an SMTP host (FR-005). */
+    val sendsEmail: Boolean get() = config != null
 
     /** Invitation emails (1.45.0), only when the club sends email: push cannot reach someone without a sign-in. */
     val invitations: InvitationMail? get() = config?.let { InvitationMail(origin) }
@@ -375,11 +378,11 @@ internal class Notifier(private val config: MailConfig?, private val origin: Str
         }
         db.execute(
             """INSERT INTO email_outbox (id, member_id, kind, subject, body)
-               SELECT gen_random_uuid(), u.member_id::uuid, ?, u.subject, CASE WHEN m.email IS NULL THEN '' ELSE u.body END
+               SELECT gen_random_uuid(), u.member_id::uuid, ?, u.subject, CASE WHEN m.email IS NULL OR ?::boolean THEN '' ELSE u.body END
                FROM unnest(?::text[], ?::text[], ?::text[]) AS u(member_id, subject, body)
-               -- Push-only recipients get no stored text: their devices show the subject only.
+               -- Push-only recipients, and everyone when the club sends no email, get no stored text: devices show the subject only.
                JOIN members m ON m.id = u.member_id::uuid""",
-            kind.name, rows.map { it.first.toString() }.toTypedArray(), rows.map { it.second }.toTypedArray(),
+            kind.name, !sendsEmail, rows.map { it.first.toString() }.toTypedArray(), rows.map { it.second }.toTypedArray(),
             rows.map { it.third }.toTypedArray())
     }
 

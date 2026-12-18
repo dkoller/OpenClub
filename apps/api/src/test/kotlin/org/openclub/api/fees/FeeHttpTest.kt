@@ -160,6 +160,8 @@ class FeeHttpTest {
         for (member in listOf(plain, kid, memberOf.getValue("guardian"))) assertEquals(15000, all.getValue(member).getValue("amountCents").jsonPrimitive.content.toInt())
         assertFalse(gone in all)
         assertEquals(1, audits("FEE_ASSIGNED", kid))
+        val treasurer = memberOf.getValue("treasurer")
+        assertEquals(1, audits("FEE_PERIOD_CREATED", treasurer), "the period itself is logged against the treasurer")
         val listed = send(HttpMethod.Get, "/api/v1/fee-periods", "treasurer").json().getValue("items").jsonArray
             .map { it.jsonObject }.single { it.getValue("id").jsonPrimitive.content == id }
         assertEquals("0", listed.getValue("paid").jsonPrimitive.content)
@@ -189,6 +191,7 @@ class FeeHttpTest {
         check2.expect("rename unknown", send(HttpMethod.Patch, "/api/v1/fee-periods/${UUID.randomUUID()}", "treasurer", """{"name":"Fee test $tag y","dueDate":"2027-01-31"}"""), HttpStatusCode.NotFound)
         check2.expect("delete, wrong name", send(HttpMethod.Delete, "/api/v1/fee-periods/$id", "treasurer", """{"name":"Fee test $tag season"}"""), HttpStatusCode.Conflict)
         check2.done()
+        assertEquals(1, audits("FEE_PERIOD_CHANGED", treasurer), "the rename is logged; the refused ones are not")
 
         // A revoked grant takes effect at the next request.
         sql { it.execute("DELETE FROM club_capability_grants WHERE member_id = ? AND capability = 'MANAGE_FEES'", memberOf.getValue("treasurer")) }
@@ -201,6 +204,7 @@ class FeeHttpTest {
         val removedBefore = audits("FEE_REMOVED", kid)
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Delete, "/api/v1/fee-periods/$id", "treasurer", """{"name":"Fee test $tag renamed"}""").status)
         assertEquals(removedBefore + 1, audits("FEE_REMOVED", kid))
+        assertEquals(1, audits("FEE_PERIOD_DELETED", treasurer))
         assertEquals(0, count("SELECT COUNT(*) FROM member_fees WHERE period_id = ?::uuid", id))
     }
 

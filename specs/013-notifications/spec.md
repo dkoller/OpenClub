@@ -15,7 +15,8 @@
 ### User Story 1 - Email about what concerns me (Priority: P1)
 
 When the club configures its SMTP server, members get email about changed or new events, announcements, shift
-reminders, *Helpers wanted*, missing answers, squad calls and coach messages, each with their own switch.
+reminders, *Helpers wanted*, missing answers, squad calls and coach messages, each with their own switch. The
+first ride request of an event goes to the drivers already offering a ride, under the coach-message switch.
 
 **Why this priority**: members don't open the app daily.
 
@@ -29,6 +30,8 @@ reminders, *Helpers wanted*, missing answers, squad calls and coach messages, ea
 4. **Given** a shift, **When** its reminder runs, **Then** it goes once to the volunteer or the child's guardian. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationQueueingTest.kt::shiftRemindersGoOnceToTheVolunteerOrTheChildsGuardian`
 5. **Given** missing answers, **When** reminders run, **Then** they go once two days ahead or the day before the deadline, and a coach's reminder at most every twelve hours. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationRemindersTest.kt::automaticAnswerRemindersGoOnceTwoDaysAheadToThoseWithoutAnswer`, `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationRemindersTest.kt::withADeadlineTheAutomaticReminderGoesInTheDayBeforeIt`, `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationRemindersTest.kt::coachesRemindThoseWithoutAnswerAtMostEveryTwelveHours`
 6. **Given** a member's switches, **When** they change them, **Then** only their own settings change. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationSettingsHttpTest.kt::membersReadAndChangeOnlyTheirOwnSettings`, `apps/web/src/notifications.test.ts::sends only the eight switches and the language with CSRF`
+7. **Given** a team announcement, **When** it is posted, **Then** the team's members and the guardians of its children who want it get it. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationQueueingTest.kt::teamAnnouncementsReachTheTeamAndItsChildrensGuardians`
+8. **Given** drivers offering a ride, **When** the first ride request of the event is made, **Then** each driver gets one message that names nobody. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/RideHttpTest.kt::aRideRequestIsSeenLikeTheRidesAndEndsWithABookedSeat`, `apps/api/src/test/kotlin/org/openclub/api/teams/RideHttpTest.kt::aFormerGuardiansOldOfferGetsNoRideWantedMessage`
 
 ---
 
@@ -62,18 +65,18 @@ Emails that cannot be delivered are shown to editors so they can check the addre
 
 ### Edge Cases
 
-- Without an SMTP host, email is off; partial or invalid settings are rejected; subjects never carry line breaks. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/MailConfigTest.kt::withoutAHostEmailIsOff`, `apps/api/src/test/kotlin/org/openclub/api/notifications/MailConfigTest.kt::partialOrInvalidSettingsAreRejected`, `apps/api/src/test/kotlin/org/openclub/api/notifications/MailConfigTest.kt::subjectsNeverCarryLineBreaks`
+- Without an SMTP host, email is off, also when push is on (messages are then queued without text); partial or invalid settings are rejected; subjects never carry line breaks. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/PushHttpTest.kt::aMessageWakesTheDeviceOnceAndTheDeviceReadsOnlyItsOwnInbox`, `apps/api/src/test/kotlin/org/openclub/api/notifications/MailConfigTest.kt::withoutAHostEmailIsOff`, `apps/api/src/test/kotlin/org/openclub/api/notifications/MailConfigTest.kt::partialOrInvalidSettingsAreRejected`, `apps/api/src/test/kotlin/org/openclub/api/notifications/MailConfigTest.kt::subjectsNeverCarryLineBreaks`
 - The outbox sends in parallel up to a limit, retries, skips and cleans up. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationDeliveryTest.kt::sendDueSendsInParallelButNeverMoreThanTheLimitAndSettlesEveryMessage`, `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationDeliveryTest.kt::theOutboxSendsRetriesSkipsAndCleansUp`
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: Each kind of notification has the member's own switch; members change only their own. → US1-6, US1-1, US1-3, US1-4, US2-3
-- **FR-002**: Each change is reported once; reminders are rate-limited. → US1-2, US1-5
+- **FR-001**: Each kind of notification has the member's own switch; members change only their own. → US1-6, US1-1, US1-3, US1-4, US1-7, US2-3
+- **FR-002**: Each change is reported once; reminders are rate-limited, and a coach's reminder is refused until twelve hours after the last one. → US1-2, US1-5, US1-8
 - **FR-003**: Push payloads are empty; content is fetched from the club's server by the device itself. → US2-2, US2-1
-- **FR-004**: Sent message text is kept 7 days, unsent 2 days; undelivered (subject only) 30 days for editors. → US3-1, EC-2
-- **FR-005**: Email is off without an SMTP host; partial or invalid mail settings are refused, and subjects never carry line breaks. → EC-1
+- **FR-004**: Sent message text is kept 7 days (owner decision 2026-12-18; an invitation's text, which carries its one-time link, is cleared once sent), unsent 2 days; undelivered (subject only) 30 days for editors. → US3-1, EC-2
+- **FR-005**: Email is off without an SMTP host: the settings say so, and messages queued for push then carry no text; partial or invalid mail settings are refused, and subjects never carry line breaks. → EC-1
 
 ### Key Entities
 

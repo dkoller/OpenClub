@@ -4,6 +4,7 @@ import org.jooq.DSLContext
 import org.openclub.api.members.ClubCapabilityAccess.Capability
 import org.jooq.exception.DataAccessException
 import org.jooq.impl.DSL
+import org.openclub.api.database.AuditEvents
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.AgeSql
 import java.time.LocalDate
@@ -13,7 +14,8 @@ import java.util.UUID
  * Membership fees (OpenAPI 1.12.0, ADR-0008 addendum 15). Tracking only. Every change needs the club-wide
  * `MANAGE_FEES` capability, and each write transaction first takes a share lock on the actor's live grant (and their
  * member row), so a revocation either waits for the write or is seen by it. Every change to one member's fee is
- * audited with identifiers only: FEE_ASSIGNED, FEE_CHANGED, FEE_PAID, FEE_UNPAID, FEE_REMOVED.
+ * audited with identifiers only: FEE_ASSIGNED, FEE_CHANGED, FEE_PAID, FEE_UNPAID, FEE_REMOVED; and every change to a period
+ * (FEE_PERIOD_CREATED, FEE_PERIOD_CHANGED, FEE_PERIOD_DELETED, V56) against the treasurer's own member row.
  */
 internal class MembershipFees(private val database: DSLContext) {
     /** [childAmountCents] and [playerAmountCents]: the group amounts the period was created with (1.46.0), or null. */
@@ -69,6 +71,11 @@ internal class MembershipFees(private val database: DSLContext) {
     private fun audit(db: DSLContext, type: String, actor: UUID, member: UUID) = db.execute(
         "INSERT INTO audit_events (event_type, actor_account_id, target_member_id) VALUES (?, ?, ?)", type, actor, member)
 
+    /** A period change: the trail needs a member, so it is recorded against the treasurer's own member row. */
+    private fun auditPeriod(db: DSLContext, type: AuditEvents.Type, actor: UUID) = db.execute(
+        """INSERT INTO audit_events (event_type, actor_account_id, target_member_id)
+           SELECT ?, ?, m.id FROM members m WHERE m.account_id = ? AND m.archived_at IS NULL""", type.name, actor, actor)
+
     fun periods(actor: UUID): List<Period>? = database.transactionResult { configuration ->
         val db = DSL.using(configuration)
         if (!lockManager(db, actor)) return@transactionResult null
@@ -112,6 +119,7 @@ internal class MembershipFees(private val database: DSLContext) {
                    INSERT INTO audit_events (event_type, actor_account_id, target_member_id)
                    SELECT 'FEE_ASSIGNED', ?, member_id FROM included""",
                 id, amounts.children, amounts.base, amounts.players, amounts.base, amounts.base, actor)
+            auditPeriod(db, AuditEvents.Type.FEE_PERIOD_CREATED, actor)
             Created.Done(id)
         }
     } catch (failure: DataAccessException) {
@@ -124,6 +132,7 @@ internal class MembershipFees(private val database: DSLContext) {
             if (!lockManager(db, actor)) return@transactionResult Change.DENIED
             val changed = db.execute("UPDATE fee_periods SET name = ?, due_date = ?::date WHERE id = ?",
                 name, dueDate.toString(), periodId) == 1
+            if (changed) auditPeriod(db, AuditEvents.Type.FEE_PERIOD_CHANGED, actor)
             if (changed) Change.DONE else Change.NOT_FOUND
         }
     } catch (failure: DataAccessException) {
@@ -141,6 +150,7 @@ internal class MembershipFees(private val database: DSLContext) {
             """INSERT INTO audit_events (event_type, actor_account_id, target_member_id)
                SELECT 'FEE_REMOVED', ?, member_id FROM member_fees WHERE period_id = ?""", actor, periodId)
         db.execute("DELETE FROM fee_periods WHERE id = ?", periodId)
+        auditPeriod(db, AuditEvents.Type.FEE_PERIOD_DELETED, actor)
         Change.DONE
     }
 

@@ -72,6 +72,8 @@ Added 2026-12-03 for finding a decision by number; the addenda below are unchang
 | [60](#addendum-60--m2-real-member-data-approved-2026-12-14) | M2: real member data approved (2026-12-14) | 114–115 |
 | [61](#addendum-61--who-sees-notes-confirmed-2026-12-16) | Who sees notes, confirmed (2026-12-16) | 116 |
 | [62](#addendum-62--notification-settings-and-push-devices-in-the-export-2026-12-16) | Notification settings and push devices in the export (2026-12-16) | 117 |
+| [63](#addendum-63--a-child-joins-only-with-a-known-parent-2026-12-17) | A child joins only with a known parent (2026-12-17) | 118 |
+| [64](#addendum-64--the-specs-win-notifications-and-fees-2026-12-18) | The specs win: notifications and fees (2026-12-18) | 119–120 |
 
 ## Decisions
 
@@ -685,3 +687,17 @@ answered "Enforce in code".
 | # | Topic | Recorded decision |
 | --- | --- | --- |
 | 118 | Known parent for a child | Approved as OpenAPI **1.52.0** (no migration). A child's application must name the parent's birth date (400 otherwise; the public form already asked for it). Accepting a child's application answers 409 `parent_ambiguous` when several active adult members share the address and 409 `parent_missing` when none does and the application has no parent's birth date (requests sent before 1.52.0), and creates nothing; the editor declines it or adds the child under *Members* and links the guardian there. A parent who does not sign in still becomes the guardian only by accepting the invitation; without club email the editor creates that invitation under *Members*, as before. |
+
+## Addendum 64 — the specs win: notifications and fees (2026-12-18)
+
+The nightly spec check of 013–015 (#642, 2026-12-18) found code that contradicted its spec. Asked which should win,
+the owner answered "The spec wins". Asked specifically about the sent email text, where the processing record and the
+privacy notice draft had followed the code, the owner chose to keep the text 7 days as the spec says. Where the code
+had behaviour the spec did not state, the existing behaviour is written into the spec; the two privacy checklists that
+misdescribed the code (who sees undelivered email, the author and readers of announcements) are corrected to the code
+and to FR-002, which the owner confirmed.
+
+| # | Topic | Recorded decision |
+| --- | --- | --- |
+| 119 | Sent email text | A sent notification keeps its text for the 7 days the sent row is kept (013 FR-004), instead of having it cleared once sent (1.33.1). An invitation's text still is cleared once sent, because it carries the one-time link. Without an SMTP host email is off also when push is on: `emailEnabled` is false and messages queued for push carry no text (FR-005). No API or migration change. The processing record (A7d), the privacy notice draft and the security notes are updated; the notice draft needs the controller's review before it is published. |
+| 120 | Fee periods audited | Every change to a fee period is audited (015 FR-001): `FEE_PERIOD_CREATED`, `FEE_PERIOD_CHANGED` (name or due date) and `FEE_PERIOD_DELETED`, against the treasurer's own member row, identifiers only, like `PAYMENT_DETAILS_CHANGED`. V56 adds the three event types. No change to requests or responses, so no new contract version; the descriptions of the three operations say it. |
