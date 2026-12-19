@@ -23,7 +23,7 @@ accepting a child's application; editors see minors without a guardian.
 
 **Acceptance Scenarios**:
 
-1. **Given** an editor, **When** they add, list and remove guardians, **Then** the rules hold (at most two, minors only; a guardian is an active adult member with a sign-in and never the child itself, anyone else is a conflict) and every change is logged. Test: `apps/api/src/test/kotlin/org/openclub/api/members/GuardianHttpTest.kt::editorsAddListAndRemoveGuardiansWithinTheRulesAndEveryChangeIsAudited`, `apps/web/src/guardians.test.ts::adds and removes with CSRF and maps every outcome`
+1. **Given** an editor, **When** they add, list and remove guardians, **Then** the rules hold (at most two, minors only; a guardian is an active adult member with a sign-in and never the child itself; any other existing member is a conflict) and every change is logged. Test: `apps/api/src/test/kotlin/org/openclub/api/members/GuardianHttpTest.kt::editorsAddListAndRemoveGuardiansWithinTheRulesAndEveryChangeIsAudited`, `apps/web/src/guardians.test.ts::adds and removes with CSRF and maps every outcome`
 2. **Given** minors without a guardian, **When** editors look, **Then** they see them and nobody else does. Test: `apps/api/src/test/kotlin/org/openclub/api/members/GuardianHttpTest.kt::editorsSeeMinorsWithoutAGuardianAndNobodyElseDoes`
 3. **Given** an invitation that names a child, **When** it is accepted, **Then** the invitee becomes guardian. Test: `apps/api/src/test/kotlin/org/openclub/api/members/InvitationJourneyHttpTest.kt::anInvitationGoesOutByEmailAndMakesTheInviteeAGuardian`
 
@@ -39,7 +39,7 @@ A guardian sees *My children* with the child's details and updates the child's e
 
 **Acceptance Scenarios**:
 
-1. **Given** a guardian, **When** they open *My children*, **Then** they see only their own minors and may replace only their contacts, and each of their reads and changes is logged. Test: `apps/api/src/test/kotlin/org/openclub/api/members/GuardianHttpTest.kt::aGuardianSeesOnlyTheirOwnMinorsAndMayReplaceOnlyTheirContacts`, `apps/web/src/guardians.test.ts::reads my dependents strictly and replaces only their contacts`
+1. **Given** a guardian, **When** they open *My children*, **Then** they see only their own minors and may replace only their contacts, and each read of a child's details and each change is logged. Test: `apps/api/src/test/kotlin/org/openclub/api/members/GuardianHttpTest.kt::aGuardianSeesOnlyTheirOwnMinorsAndMayReplaceOnlyTheirContacts`, `apps/web/src/guardians.test.ts::reads my dependents strictly and replaces only their contacts`
 2. **Given** the browser, **When** a guardian is added, **Then** they read and edit the child, and lose access when removed. Test: `dev/auth-e2e/club-c-guardians-settings.spec.js::a guardian is added, reads and edits the child, and loses access when removed`
 
 ---
@@ -62,7 +62,7 @@ Guardian access ends at the club's adult age, on archive, on unlink and with a r
 ### Functional Requirements
 
 - **FR-001**: A minor has at most two guardians, each an active adult member with a sign-in and never the child itself; only editors record them; every change is logged. → US1-1, US1-2
-- **FR-002**: Guardians read their minors' details and change only their contacts; each of their reads and changes is logged. → US2-1, US2-2
+- **FR-002**: Guardians read their minors' details and change only their contacts; each read of a child's details and each change is logged. → US2-1, US2-2
 - **FR-003**: Guardian access ends at the adult age (13 to 25, default 18), on archive, unlink or revoked identity, and is never revived. → US3-1, US3-2
 - **FR-004**: Accepting an invitation that names a child makes the invitee that child's guardian. → US1-3
 

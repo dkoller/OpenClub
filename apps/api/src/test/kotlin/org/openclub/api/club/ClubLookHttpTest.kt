@@ -223,7 +223,7 @@ class ClubLookHttpTest {
         assertEquals(HttpStatusCode.BadRequest, logo(svg, "image/svg+xml").status, "no SVG")
         assertEquals(HttpStatusCode.BadRequest, logo(svg, "image/png").status, "the bytes must match the type")
         assertEquals(HttpStatusCode.BadRequest, logo(jpeg, "image/png").status)
-        assertEquals(HttpStatusCode.BadRequest, logo(png + ByteArray(MAX_LOGO_BYTES), "image/png").status, "over 200 KiB")
+        assertEquals(HttpStatusCode.BadRequest, logo(png + ByteArray(MAX_LOGO_BYTES - png.size + 1), "image/png").status, "one byte over 200 KiB")
         assertEquals(HttpStatusCode.BadRequest, logo(ByteArray(0), "image/png").status)
         assertEquals(null, stored().logoType, "nothing stored by the refusals")
 

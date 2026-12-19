@@ -27,6 +27,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeAll
@@ -316,17 +317,21 @@ class GuardianHttpTest {
         // write must check the age itself. The birth-date trigger is off while the date moves, as on a real birthday.
         val growing = minor("Growing")
         link(growing, "g1")
+        // One transaction: PostgreSQL's DDL is transactional, so no other session sees the trigger off, and a failure
+        // rolls everything back instead of leaving the trigger disabled.
         sql { tx ->
-            tx.execute("ALTER TABLE members DISABLE TRIGGER members_end_guardianships")
-            try {
-                tx.execute("UPDATE members SET date_of_birth = DATE '1990-01-01', email = 'g@example.invalid', phone = '+41000000002' WHERE id = ?", growing)
-            } finally {
-                tx.execute("ALTER TABLE members ENABLE TRIGGER members_end_guardianships")
+            tx.transaction { configuration ->
+                val db = DSL.using(configuration)
+                db.execute("ALTER TABLE members DISABLE TRIGGER members_end_guardianships")
+                db.execute("UPDATE members SET date_of_birth = DATE '1990-01-01', email = 'g@example.invalid', phone = '+41000000002' WHERE id = ?", growing)
+                db.execute("ALTER TABLE members ENABLE TRIGGER members_end_guardianships")
             }
         }
         assertEquals(1, count("SELECT COUNT(*) FROM member_guardianships WHERE minor_member_id = ?", growing), "the row stays, as after a birthday")
         assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Get, "/api/v1/me/dependents/$growing", "g1").status)
         assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Put, "/api/v1/me/dependents/$growing/contacts", "g1", "{}").status)
+        // The write checks the age again in its own statement, in case the child comes of age after the route's check.
+        assertFalse(sql { Dependents(it).replaceContacts(accounts.getValue("g1"), growing, null, null) }, "the write's own check refuses too")
         assertEquals("g@example.invalid", sql { it.fetchValue("SELECT email FROM members WHERE id = ?", growing) }, "nothing changed")
         // g1 may be a guardian in other tests of this class, so check this member is gone, not that the list is empty.
         assertFalse(send(HttpMethod.Get, "/api/v1/me/dependents", "g1").json()["items"]!!.jsonArray
