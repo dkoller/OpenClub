@@ -4,7 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>OpenClub</title>
-    <!-- Installable on the home screen (no service worker: pages always load fresh from the club's server). -->
+    <!-- Installable on the home screen. The service worker (public/sw.js) only shows push notifications and has no fetch
+         handler, so pages always load fresh from the club's server. -->
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

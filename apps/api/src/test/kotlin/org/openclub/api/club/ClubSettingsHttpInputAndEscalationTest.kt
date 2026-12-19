@@ -216,6 +216,18 @@ class ClubSettingsHttpInputAndEscalationTest {
         c.assertNoFailures()
     }
 
+    /** The name accepts 200 characters (the cases above refuse 201); it ends back at the fixture's name. */
+    @Test
+    fun theClubNameAcceptsTwoHundredCharacters() = app {
+        val c = Cases(this)
+        val longest = "a".repeat(200)
+        c.patch(HttpStatusCode.NoContent, "200-character name", namePath, "{\"name\":\"$longest\"}")
+        val stored = requireNotNull(database).onDatabaseThread { it.fetchValue("SELECT name FROM clubs WHERE id = ?", club) }
+        c.patch(HttpStatusCode.NoContent, "back to the fixture's name", namePath, "{\"name\":\"$clubName\"}")
+        c.assertNoFailures()
+        assertEquals(longest, stored)
+    }
+
     /** Without an ADMIN holding MANAGE_PERMISSIONS the caller must not learn the expected shape: 403. */
     @Test
     fun settingsRequestsFromCallersWithoutTheAdminGrantAre403() = app {
