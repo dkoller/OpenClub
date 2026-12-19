@@ -32,7 +32,8 @@ them.
 ### User Story 2 - Phone first, in four languages (Priority: P1)
 
 Every page works on a 390 px phone in German, in all four languages and with the keyboard; it can be added to the home
-screen; dates follow Swiss formats.
+screen; dates follow Swiss formats. Push notifications, which the service worker shows, use the phone's language: the
+service worker cannot read the choice made in the app.
 
 **Why this priority**: most members use a phone, in German, French or Italian.
 
@@ -44,6 +45,7 @@ screen; dates follow Swiss formats.
 2. **Given** each language, **When** member, team and permission pages are used, **Then** they work, with the keyboard too. Test: `dev/auth-e2e/club-h-languages-validation.spec.js::member, team and permission pages work in every language, with the keyboard`, `apps/web/src/language.test.ts::accepts the four supported primary language tags`
 3. **Given** any page, **When** it is checked, **Then** it has one main region and heading, named controls and valid references, and the home-screen manifest is served by the app. Test: `dev/auth-e2e/club-h-languages-validation.spec.js::pages have one main region and heading, named controls and valid references`, `dev/auth-e2e/club-h-languages-validation.spec.js::in German on a 390 px phone, no page scrolls sideways, no button cuts its text and every control is named`
 4. **Given** dates and times, **When** shown, **Then** they follow the Swiss formats in every language. Test: `apps/web/src/dates.test.ts::formats calendar dates and instants the Swiss way in every language`
+5. **Given** a device, **When** the app opens, **Then** it uses the language chosen on this device, else the browser's language if it is one of the four, else German. Test: `apps/web/src/language.test.ts::prefers saved selection and falls back safely`
 
 ---
 
@@ -58,7 +60,7 @@ An ended session sends the app back to sign-in once; a new deployment is noticed
 **Acceptance Scenarios**:
 
 1. **Given** an ended session, **When** an API call finds it, **Then** the app is told once. Test: `apps/web/src/network.test.ts::tells the app once when an API call finds the session ended`
-2. **Given** a newer deployed build, **When** the tab returns, **Then** it is seen. Test: `apps/web/src/network.test.ts::sees a newer deployed build`, `apps/web/src/network.test.ts::checks for a newer build when the tab returns, at most once a minute, and tells once`
+2. **Given** a newer deployed build, **When** the tab returns, **Then** it is seen, asking at most once a minute. Test: `apps/web/src/network.test.ts::sees a newer deployed build`, `apps/web/src/network.test.ts::checks for a newer build when the tab returns, at most once a minute, and tells once`
 3. **Given** a slow request, **When** the timeout passes, **Then** it gives up and honours the caller's own cancel. Test: `apps/web/src/network.test.ts::gives up after the timeout and honours the caller’s own cancel`
 
 ## Requirements *(mandatory)*
@@ -66,7 +68,7 @@ An ended session sends the app back to sign-in once; a new deployment is noticed
 ### Functional Requirements
 
 - **FR-001**: Menu entries show only to people who can use them; admin areas are never revealed to members. → US1-1, US1-2
-- **FR-002**: Every page fits 390 px in German, works with the keyboard and in DE, FR, IT and EN. → US2-1, US2-2, US2-4
+- **FR-002**: Every page fits 390 px in German, works with the keyboard and in DE, FR, IT and EN. → US2-1, US2-2, US2-4, US2-5
 - **FR-003**: Fonts and the manifest are served by the app itself. → US2-3
 - **FR-004**: Every page stays under its tab; unknown or malformed addresses open *Start*. → US1-3
 - **FR-005**: The app is told once when its session ended or a newer build is deployed, and a slow request gives up without breaking the caller's own cancel. → US3-1, US3-2, US3-3

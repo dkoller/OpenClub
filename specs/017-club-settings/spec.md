@@ -22,10 +22,10 @@ The administrator sets the club's name, colour, optional accent, heading style, 
 
 **Acceptance Scenarios**:
 
-1. **Given** an administrator, **When** they change the club's name, **Then** it needs a verified administrator with a live grant, origin and CSRF, and it is shown. Test: `apps/api/src/test/kotlin/org/openclub/api/club/SingleClubRoutesTest.kt::clubNameMutationRequiresVerifiedAdminLiveGrantOriginAndCsrf`, `dev/auth-e2e/club-a-profile.spec.js::the club name is changed and shown, and the public list names the administrator`
-2. **Given** a colour, **When** it is saved, **Then** only an administrator can, and only a colour that white text is readable on (WCAG). Test: `apps/api/src/test/kotlin/org/openclub/api/club/ClubLookHttpTest.kt::onlyAnAdministratorSetsAReadableColour`, `apps/api/src/test/kotlin/org/openclub/api/club/ClubLookHttpTest.kt::theContrastRuleMatchesWcag`, `apps/web/src/clubLook.test.ts::measures white text on the colour as WCAG does`
+1. **Given** an administrator, **When** they change the club's name, **Then** it needs a verified administrator with a live grant, origin and CSRF, the name is 1 to 200 characters without control characters, and it is shown. Test: `apps/api/src/test/kotlin/org/openclub/api/club/SingleClubRoutesTest.kt::clubNameMutationRequiresVerifiedAdminLiveGrantOriginAndCsrf`, `apps/api/src/test/kotlin/org/openclub/api/club/ClubSettingsHttpInputAndEscalationTest.kt::malformedSettingsFromAnAdminAre400`, `apps/api/src/test/kotlin/org/openclub/api/club/ClubSettingsHttpInputAndEscalationTest.kt::theClubNameAcceptsTwoHundredCharacters`, `dev/auth-e2e/club-a-profile.spec.js::the club name is changed and shown, and the public list names the administrator`
+2. **Given** a colour, **When** it is saved, **Then** only an administrator can, and only a colour that white text is readable on (WCAG); no colour (null) returns to the default colour and clears the accent. Test: `apps/api/src/test/kotlin/org/openclub/api/club/ClubLookHttpTest.kt::onlyAnAdministratorSetsAReadableColour`, `apps/api/src/test/kotlin/org/openclub/api/club/ClubLookHttpTest.kt::theContrastRuleMatchesWcag`, `apps/web/src/clubLook.test.ts::measures white text on the colour as WCAG does`
 3. **Given** an accent, heading style or button shape, **When** saved, **Then** any valid hex accent and only the two known styles are accepted, and they stay when left out. Test: `apps/api/src/test/kotlin/org/openclub/api/club/ClubLookHttpTest.kt::theAccentAcceptsAnyHexButRejectsInvalid`, `apps/api/src/test/kotlin/org/openclub/api/club/ClubLookHttpTest.kt::headingStyleAndButtonShapeAreOneOfTheTwoKnownValuesAndStayWhenLeftOut`
-4. **Given** a logo, **When** uploaded, **Then** only a real PNG or JPEG up to the limit is accepted. Test: `apps/api/src/test/kotlin/org/openclub/api/club/ClubLookHttpTest.kt::onlyARealPngOrJpegUpToTheLimitBecomesTheLogo`, `apps/web/src/clubLook.test.ts::sends the picture itself with its type, and removes it`
+4. **Given** a logo, **When** uploaded, **Then** only a real PNG or JPEG of 1 byte to 200 KiB is accepted, and it is served to everyone, signed in or not, as the club's name, colours and style are, because the sign-in page shows them. Test: `apps/api/src/test/kotlin/org/openclub/api/club/ClubLookHttpTest.kt::onlyARealPngOrJpegUpToTheLimitBecomesTheLogo`, `apps/web/src/clubLook.test.ts::sends the picture itself with its type, and removes it`
 5. **Given** colour and logo set, **When** members open the app, **Then** everyone sees them. Test: `dev/auth-e2e/club-f-administration.spec.js::the administrator gives the app the club colour and logo, and everyone sees them`
 
 ---
@@ -68,7 +68,7 @@ Public member lists show adults' full names and minors' first name plus surname 
 ### Functional Requirements
 
 - **FR-001**: Only administrators change club settings. → US1-1, US1-2, EC-1
-- **FR-002**: The club colour must keep white text readable (WCAG); the logo is a real PNG or JPEG within the limit. → US1-2, US1-4, US1-3, US1-5
+- **FR-002**: The club colour must keep white text readable (WCAG); the logo is a real PNG or JPEG of at most 200 KiB; the name is 1 to 200 characters. The name, colours, style and logo are public. → US1-1, US1-2, US1-4, US1-3, US1-5
 - **FR-003**: The adult age is 13 to 25; a stricter rule needs existing members to comply. → US2-1, US2-2, US2-3
 - **FR-004**: The public list shows adults' names and minors' first name plus initial, nothing private. → US3-1
 

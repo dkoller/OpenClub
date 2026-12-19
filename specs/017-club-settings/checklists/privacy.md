@@ -4,7 +4,7 @@ The constitution's privacy principle for this area. Each answer names the scenar
 `021 US1-3` in another spec) or starts with `Not applicable:`. `dev/check-spec-tests.py` checks the references.
 
 - [x] **Personal data**: The club's name, colours and logo, and the public member list. → US1-1, US1-4, US3-1
-- [x] **Who reads it**: Only administrators change settings; the public list is readable signed out. → US1-1, EC-1, US3-1
+- [x] **Who reads it**: Only administrators change settings; the public list, and the club's name, colours, style and logo, are readable signed out (the sign-in page shows them). → US1-1, EC-1, US3-1, US1-4
 - [x] **Minors**: The public list masks minors and the adult age decides who is a minor. → US3-1, US2-1, US2-2
 - [x] **Retention and erasure**: Not applicable: club settings are not personal data.
 - [x] **Export**: Not applicable: club settings are not personal data.

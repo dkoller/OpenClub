@@ -62,5 +62,19 @@ describe('network', () => {
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(request).toHaveBeenCalledTimes(1)
     expect(told).toHaveBeenCalledTimes(1)
+
+    // The minute holds before anything was told, too: a build that is not newer is asked for again only a minute later.
+    let later = 0
+    const sameDoc = Object.assign(new EventTarget(), { visibilityState: 'visible' as DocumentVisibilityState })
+    const sameWin = new EventTarget()
+    const same = vi.fn().mockImplementation(() => Promise.resolve(res(200, { build: 'a' })))
+    watchVersion('a', same, sameDoc as never, sameWin as never, () => later)
+    sameWin.dispatchEvent(new Event('focus'))
+    later = 59_999
+    sameWin.dispatchEvent(new Event('focus'))
+    expect(same).toHaveBeenCalledTimes(1)
+    later = 60_000
+    sameWin.dispatchEvent(new Event('focus'))
+    expect(same).toHaveBeenCalledTimes(2)
   })
 })

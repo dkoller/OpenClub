@@ -241,6 +241,10 @@ class ClubLookHttpTest {
         assertEquals(HttpStatusCode.NotModified, client.get("/api/v1/public/club/logo") { header(HttpHeaders.IfNoneMatch, etag.replace("logo-", "logo-0")) }.status,
             "a tag written differently but naming the current version is still a 304, never a failure")
 
+        val largest = png + ByteArray(MAX_LOGO_BYTES - png.size)
+        assertEquals(HttpStatusCode.NoContent, logo(largest, "image/png").status, "exactly 200 KiB is accepted")
+        assertEquals(MAX_LOGO_BYTES, client.get("/api/v1/public/club/logo").readRawBytes().size)
+
         assertEquals(HttpStatusCode.NoContent, logo(jpeg, "image/jpeg").status)
         assertEquals("image/jpeg", stored().logoType)
         assertTrue(stored().logoVersion > first, "a new logo gets a new version")
