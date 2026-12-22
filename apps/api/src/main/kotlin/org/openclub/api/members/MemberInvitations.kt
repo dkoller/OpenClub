@@ -3,6 +3,7 @@ package org.openclub.api.members
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import org.openclub.api.database.AuditEvents
+import org.openclub.api.database.executeNamed
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -130,10 +131,11 @@ internal class MemberInvitations(
         val id = UUID.randomUUID()
         val secret = ByteArray(32).also(random::nextBytes).let { Base64.getUrlEncoder().withoutPadding().encodeToString(it) }
         val expiresAt = Instant.now().plusSeconds(LIFETIME_DAYS * 86_400)
-        db.execute(
+        db.executeNamed(
             """INSERT INTO member_invitations (id, member_id, secret_hash, created_by_account_id, expires_at)
-               VALUES (?, ?, ?, ?, ?::timestamptz)""",
-            id, memberId, digest(secret), actorAccountId, expiresAt.toString())
+               VALUES (:id, :member, :secretHash, :actor, :expiresAt::timestamptz)""",
+            "id" to id, "member" to memberId, "secretHash" to digest(secret), "actor" to actorAccountId,
+            "expiresAt" to expiresAt.toString())
         AuditEvents.record(db, AuditEvents.Type.INVITATION_CREATED, actorAccountId, memberId)
         return Triple(id, secret, expiresAt)
     }

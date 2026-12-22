@@ -2,6 +2,7 @@ package org.openclub.api.teams
 
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
+import org.openclub.api.database.executeNamed
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.ClubCapabilityAccess.Capability
 import org.openclub.api.notifications.CoachMessage
@@ -59,8 +60,8 @@ internal class CoachMessages(private val database: DSLContext, private val notif
             "SELECT m.first_name || ' ' || m.last_name FROM members m WHERE m.account_id = ? AND m.archived_at IS NULL", actor)
             ?.get(0, String::class.java).orEmpty()
         notifier.coachMessage(db, eventId, members, CoachMessage(sender, subject, body))
-        db.execute("INSERT INTO coach_messages (id, event_id, team_id, audience, members) VALUES (?, ?, ?, ?, ?)",
-            UUID.randomUUID(), eventId, team, audience.name, members.size)
+        db.executeNamed("INSERT INTO coach_messages (id, event_id, team_id, audience, members) VALUES (:id, :event, :team, :audience, :members)",
+            "id" to UUID.randomUUID(), "event" to eventId, "team" to team, "audience" to audience.name, "members" to members.size)
         Outcome.Sent(members.size)
     }
 

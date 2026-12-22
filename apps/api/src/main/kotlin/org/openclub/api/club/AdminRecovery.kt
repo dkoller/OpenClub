@@ -4,6 +4,7 @@ import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import org.openclub.api.database.AdvisoryLocks
 import org.openclub.api.database.AuditEvents
+import org.openclub.api.database.executeNamed
 import java.util.UUID
 
 /**
@@ -57,10 +58,10 @@ internal class AdminRecovery(private val database: DSLContext) {
                 "SELECT 1 FROM members WHERE account_id = ? LIMIT 1",
                 input.replacementAccountId,
             ) == null) { "Replacement account is already linked to a member" }
-            check(db.execute(
-                """UPDATE members SET account_id = ?
-                   WHERE id = ? AND account_id = ? AND role = 'ADMIN'""",
-                input.replacementAccountId, input.adminMemberId, input.oldAccountId,
+            check(db.executeNamed(
+                """UPDATE members SET account_id = :newAccount
+                   WHERE id = :admin AND account_id = :oldAccount AND role = 'ADMIN'""",
+                "newAccount" to input.replacementAccountId, "admin" to input.adminMemberId, "oldAccount" to input.oldAccountId,
             ) == 1) { "Administrator link changed during recovery" }
             // Operator command: no browser-session actor.
             AuditEvents.record(db, AuditEvents.Type.ADMIN_RECOVERED, null, input.adminMemberId)

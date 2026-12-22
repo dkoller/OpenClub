@@ -2,6 +2,8 @@ package org.openclub.api.members
 
 import org.jooq.DSLContext
 import org.openclub.api.database.clubToday
+import org.openclub.api.database.executeNamed
+import org.openclub.api.database.fetchOneNamed
 import org.openclub.api.members.ClubCapabilityAccess.Capability
 import java.time.LocalDate
 import java.util.UUID
@@ -31,14 +33,14 @@ internal class MemberDetailsUpdate(private val database: DSLContext) {
     fun updateNames(actorAccountId: UUID, memberId: UUID, firstName: String, lastName: String): Boolean {
         val first = MemberFieldValidation.name(firstName)
         val last = MemberFieldValidation.name(lastName)
-        return database.execute(
+        return database.executeNamed(
             """WITH updated AS (
-                 UPDATE members SET first_name = ?, last_name = ?
-                 WHERE id = ? AND archived_at IS NULL AND ${ActorSql.holdsClubCapability(Capability.EDIT_MEMBERS)}
+                 UPDATE members SET first_name = :firstName, last_name = :lastName
+                 WHERE id = :member AND archived_at IS NULL AND ${ActorSql.holdsClubCapability(Capability.EDIT_MEMBERS, actor = ":actor")}
                  RETURNING id)
                INSERT INTO audit_events (event_type, actor_account_id, target_member_id)
-               SELECT 'MEMBER_UPDATED', ?, id FROM updated""",
-            first, last, memberId, actorAccountId, actorAccountId,
+               SELECT 'MEMBER_UPDATED', :actor, id FROM updated""",
+            "firstName" to first, "lastName" to last, "member" to memberId, "actor" to actorAccountId,
         ) == 1
     }
 
@@ -71,19 +73,20 @@ internal class MemberDetailsUpdate(private val database: DSLContext) {
         val phone = MemberFieldValidation.phone(input.phone)
         val gender = MemberFieldValidation.gender(input.gender)
 
-        val version = database.fetchOne(
+        val version = database.fetchOneNamed(
             """WITH updated AS (
-                 UPDATE members SET first_name = ?, last_name = ?, date_of_birth = ?,
-                    email = ?, phone = ?, gender = ?, is_player = ?
-                 WHERE id = ? AND archived_at IS NULL AND row_version = ?
-                   AND ${ActorSql.holdsClubCapability(Capability.EDIT_MEMBERS)}
+                 UPDATE members SET first_name = :firstName, last_name = :lastName, date_of_birth = :birthDate,
+                    email = :email, phone = :phone, gender = :gender, is_player = :isPlayer
+                 WHERE id = :member AND archived_at IS NULL AND row_version = :version
+                   AND ${ActorSql.holdsClubCapability(Capability.EDIT_MEMBERS, actor = ":actor")}
                  RETURNING id, row_version),
                audited AS (
                  INSERT INTO audit_events (event_type, actor_account_id, target_member_id)
-                 SELECT 'MEMBER_UPDATED', ?, id FROM updated)
+                 SELECT 'MEMBER_UPDATED', :actor, id FROM updated)
                SELECT row_version FROM updated""",
-            first, last, birthDate, email, phone, gender,
-            input.isPlayer, memberId, expectedVersion, actorAccountId, actorAccountId,
+            "firstName" to first, "lastName" to last, "birthDate" to birthDate, "email" to email, "phone" to phone,
+            "gender" to gender, "isPlayer" to input.isPlayer, "member" to memberId, "version" to expectedVersion,
+            "actor" to actorAccountId,
         )?.get(0, Long::class.java)
         if (version != null) return Replaced.Updated(version)
         // Nothing changed: the actor lost the grant, the member is unknown or archived, or it changed since it was read.
@@ -97,17 +100,17 @@ internal class MemberDetailsUpdate(private val database: DSLContext) {
      * JS_NUMBER_CHANGED in the same statement. Same version rule as [update].
      */
     fun setJsNumber(actorAccountId: UUID, memberId: UUID, number: String?, expectedVersion: Long): Replaced {
-        val version = database.fetchOne(
+        val version = database.fetchOneNamed(
             """WITH updated AS (
-                 UPDATE members SET js_person_number = ?
-                 WHERE id = ? AND archived_at IS NULL AND row_version = ?
-                   AND ${ActorSql.holdsClubCapability(Capability.EDIT_MEMBERS)}
+                 UPDATE members SET js_person_number = :number
+                 WHERE id = :member AND archived_at IS NULL AND row_version = :version
+                   AND ${ActorSql.holdsClubCapability(Capability.EDIT_MEMBERS, actor = ":actor")}
                  RETURNING id, row_version),
                audited AS (
                  INSERT INTO audit_events (event_type, actor_account_id, target_member_id)
-                 SELECT 'JS_NUMBER_CHANGED', ?, id FROM updated)
+                 SELECT 'JS_NUMBER_CHANGED', :actor, id FROM updated)
                SELECT row_version FROM updated""",
-            number, memberId, expectedVersion, actorAccountId, actorAccountId,
+            "number" to number, "member" to memberId, "version" to expectedVersion, "actor" to actorAccountId,
         )?.get(0, Long::class.java)
         if (version != null) return Replaced.Updated(version)
         if (!ClubCapabilityAccess(database).has(actorAccountId, Capability.EDIT_MEMBERS)) return Replaced.Denied
@@ -120,17 +123,17 @@ internal class MemberDetailsUpdate(private val database: DSLContext) {
      * club honours a member's objection, including for minors who cannot sign in). Same version rule as [update].
      */
     fun setListing(actorAccountId: UUID, memberId: UUID, listed: Boolean, expectedVersion: Long): Replaced {
-        val version = database.fetchOne(
+        val version = database.fetchOneNamed(
             """WITH updated AS (
-                 UPDATE members SET listed_publicly = ?
-                 WHERE id = ? AND archived_at IS NULL AND row_version = ?
-                   AND ${ActorSql.holdsClubCapability(Capability.EDIT_MEMBERS)}
+                 UPDATE members SET listed_publicly = :listed
+                 WHERE id = :member AND archived_at IS NULL AND row_version = :version
+                   AND ${ActorSql.holdsClubCapability(Capability.EDIT_MEMBERS, actor = ":actor")}
                  RETURNING id, row_version),
                audited AS (
                  INSERT INTO audit_events (event_type, actor_account_id, target_member_id)
-                 SELECT 'PUBLIC_LISTING_CHANGED', ?, id FROM updated)
+                 SELECT 'PUBLIC_LISTING_CHANGED', :actor, id FROM updated)
                SELECT row_version FROM updated""",
-            listed, memberId, expectedVersion, actorAccountId, actorAccountId,
+            "listed" to listed, "member" to memberId, "version" to expectedVersion, "actor" to actorAccountId,
         )?.get(0, Long::class.java)
         if (version != null) return Replaced.Updated(version)
         if (!ClubCapabilityAccess(database).has(actorAccountId, Capability.EDIT_MEMBERS)) return Replaced.Denied

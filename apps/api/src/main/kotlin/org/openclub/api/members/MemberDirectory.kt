@@ -1,6 +1,7 @@
 package org.openclub.api.members
 
 import org.jooq.DSLContext
+import org.openclub.api.database.namedSql
 import java.time.OffsetDateTime
 import java.util.UUID
 
@@ -69,27 +70,28 @@ internal class MemberDirectory(private val database: DSLContext) {
         require(limit in 1..50) { "Page size must be between 1 and 50" }
 
         val afterSql = if (after == null) "" else
-            "AND (target.last_name, target.first_name, target.id) > (?, ?, ?)"
-        val args = mutableListOf<Any>(accountId, name, name, name)
-        if (after != null) args.addAll(listOf(after.lastName, after.firstName, after.id))
-        args.add(limit + 1)
+            "AND (target.last_name, target.first_name, target.id) > (:afterLastName, :afterFirstName, :afterId)"
+        val values = mutableListOf<Pair<String, Any?>>("actor" to accountId, "name" to name, "limit" to limit + 1)
+        if (after != null) {
+            values += listOf("afterLastName" to after.lastName, "afterFirstName" to after.firstName, "afterId" to after.id)
+        }
 
-        val rows = database.fetch(
+        val rows = database.fetch(namedSql(
             """SELECT target.id, target.first_name, target.last_name, target.archived_at,
                       ARRAY(SELECT t.name FROM member_team_assignments a JOIN teams t ON t.id = a.team_id
                             WHERE a.member_id = target.id ORDER BY t.name) AS teams
                FROM members target
-               JOIN members actor ON actor.account_id = ? AND ${ActorSql.activeVerified("actor")}
+               JOIN members actor ON actor.account_id = :actor AND ${ActorSql.activeVerified("actor")}
                JOIN club_capability_grants g ON g.member_id = actor.id
                    AND g.capability = '${if (archived) "EDIT_MEMBERS" else "VIEW_MEMBER_DIRECTORY"}'
                JOIN clubs club ON TRUE
-               WHERE target.archived_at IS ${if (archived) "NOT NULL" else "NULL"} AND (? = '' OR POSITION(LOWER(?) IN LOWER(target.first_name || ' ' || target.last_name)) > 0
-                   OR POSITION(LOWER(?) IN LOWER(target.last_name || ' ' || target.first_name)) > 0)
+               WHERE target.archived_at IS ${if (archived) "NOT NULL" else "NULL"} AND (:name = '' OR POSITION(LOWER(:name) IN LOWER(target.first_name || ' ' || target.last_name)) > 0
+                   OR POSITION(LOWER(:name) IN LOWER(target.last_name || ' ' || target.first_name)) > 0)
                $afterSql
                ORDER BY target.last_name, target.first_name, target.id
-               LIMIT ?""",
-            *args.toTypedArray(),
-        ).map {
+               LIMIT :limit""",
+            values,
+        )).map {
             Summary(
                 requireNotNull(it.get("id", UUID::class.java)),
                 requireNotNull(it.get("first_name", String::class.java)),

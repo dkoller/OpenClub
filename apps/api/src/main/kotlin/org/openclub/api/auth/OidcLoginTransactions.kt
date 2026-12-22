@@ -1,6 +1,7 @@
 package org.openclub.api.auth
 
 import org.jooq.DSLContext
+import org.openclub.api.database.executeNamed
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -31,12 +32,12 @@ internal class OidcLoginTransactions(
         val authorization = requests.create()
         val binding = ByteArray(32).also(random::nextBytes)
         val browserBinding = Base64.getUrlEncoder().withoutPadding().encodeToString(binding)
-        database.execute(
+        database.executeNamed(
             """INSERT INTO oidc_login_transactions
                 (state_hash, browser_hash, nonce, code_verifier, expires_at)
-                VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP + INTERVAL '5 minutes')""",
-            digest(authorization.state), digest(browserBinding),
-            authorization.nonce, authorization.codeVerifier,
+                VALUES (:stateHash, :browserHash, :nonce, :codeVerifier, CURRENT_TIMESTAMP + INTERVAL '5 minutes')""",
+            "stateHash" to digest(authorization.state), "browserHash" to digest(browserBinding),
+            "nonce" to authorization.nonce, "codeVerifier" to authorization.codeVerifier,
         )
         return PendingOidcLogin(authorization, browserBinding)
     }

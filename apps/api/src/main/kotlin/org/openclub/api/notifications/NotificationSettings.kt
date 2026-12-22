@@ -1,6 +1,7 @@
 package org.openclub.api.notifications
 
 import org.jooq.DSLContext
+import org.openclub.api.database.executeNamed
 import org.openclub.api.members.ActorSql
 import java.util.UUID
 
@@ -25,14 +26,16 @@ internal class NotificationSettings(private val database: DSLContext) {
     }
 
     /** Replaces the actor's settings; false for a non-member. */
-    fun replace(actor: UUID, settings: Settings): Boolean = database.execute(
+    fun replace(actor: UUID, settings: Settings): Boolean = database.executeNamed(
         """INSERT INTO notification_settings (member_id, event_changes, new_events, announcements, shift_reminders,
                                               helpers_wanted, answer_reminders, language, squad_calls, team_messages)
-           SELECT me.id, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM members me WHERE me.account_id = ? AND ${ActorSql.activeVerified("me")}
+           SELECT me.id, :eventChanges, :newEvents, :announcements, :shiftReminders, :helpersWanted, :answerReminders, :language, :squadCalls, :teamMessages
+           FROM members me WHERE me.account_id = :actor AND ${ActorSql.activeVerified("me")}
            ON CONFLICT (member_id) DO UPDATE SET event_changes = EXCLUDED.event_changes, new_events = EXCLUDED.new_events,
                announcements = EXCLUDED.announcements, shift_reminders = EXCLUDED.shift_reminders,
                helpers_wanted = EXCLUDED.helpers_wanted, answer_reminders = EXCLUDED.answer_reminders,
                language = EXCLUDED.language, squad_calls = EXCLUDED.squad_calls, team_messages = EXCLUDED.team_messages, updated_at = now()""",
-        settings.eventChanges, settings.newEvents, settings.announcements, settings.shiftReminders, settings.helpersWanted,
-        settings.answerReminders, settings.language, settings.squadCalls, settings.teamMessages, actor) == 1
+        "eventChanges" to settings.eventChanges, "newEvents" to settings.newEvents, "announcements" to settings.announcements,
+        "shiftReminders" to settings.shiftReminders, "helpersWanted" to settings.helpersWanted, "answerReminders" to settings.answerReminders,
+        "language" to settings.language, "squadCalls" to settings.squadCalls, "teamMessages" to settings.teamMessages, "actor" to actor) == 1
 }

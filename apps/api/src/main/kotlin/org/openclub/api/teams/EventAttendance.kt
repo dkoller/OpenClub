@@ -1,6 +1,8 @@
 package org.openclub.api.teams
 
 import org.jooq.DSLContext
+import org.openclub.api.database.fetchNamed
+import org.openclub.api.database.fetchOneNamed
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.AgeSql
 import org.openclub.api.members.ClubCapabilityAccess.Capability
@@ -34,11 +36,11 @@ internal class EventAttendance(private val database: DSLContext) {
 
     /**
      * The events and target member the actor may answer for (one row per event), with whether answering is closed.
-     * [events] picks the events: `e.id = ?` (one) or `e.id = ANY(?::uuid[])` (several, 1.44.0). Binds, in order: actor
-     * account, target member, the event or events.
+     * [events] picks the events: `e.id = :event` (one) or `e.id = ANY(:events::uuid[])` (several, 1.44.0). Binds
+     * `:actor` (account), `:member` (target) and the event or events.
      */
-    private fun allowed(events: String = "e.id = ?") = """
-        WITH me AS (SELECT m.id FROM members m WHERE m.account_id = ? AND ${ActorSql.activeVerified("m")}),
+    private fun allowed(events: String = "e.id = :event") = """
+        WITH me AS (SELECT m.id FROM members m WHERE m.account_id = :actor AND ${ActorSql.activeVerified("m")}),
              allowed AS (
                SELECT e.id AS event_id, target.id AS member_id, (e.cancelled OR e.starts_at <= now()) AS closed,
                       COALESCE(e.answers_until <= now(), FALSE) AS deadline
@@ -47,7 +49,7 @@ internal class EventAttendance(private val database: DSLContext) {
                JOIN members target ON target.id = a.member_id AND target.archived_at IS NULL
                JOIN me ON TRUE
                JOIN clubs c ON TRUE
-               WHERE a.member_id = ? AND $events
+               WHERE a.member_id = :member AND $events
                  AND (target.id = me.id OR EXISTS (
                        SELECT 1 FROM member_guardianships gs JOIN members guardian ON guardian.id = gs.guardian_member_id
                        WHERE gs.minor_member_id = target.id AND gs.guardian_member_id = me.id
@@ -61,22 +63,24 @@ internal class EventAttendance(private val database: DSLContext) {
      * [note] (null removes it).
      */
     fun answer(actor: UUID, eventId: UUID, memberId: UUID, response: Response, setNote: Boolean = false, note: String? = null): Change {
-        val changed = database.fetch(
+        val changed = database.fetchNamed(
             """${allowed()}
                INSERT INTO event_attendance (event_id, member_id, response, note)
-               SELECT event_id, member_id, ?, ? FROM allowed WHERE NOT closed AND NOT deadline
+               SELECT event_id, member_id, :response, :note FROM allowed WHERE NOT closed AND NOT deadline
                ON CONFLICT (event_id, member_id) DO UPDATE SET response = EXCLUDED.response, answered_at = now(),
-                   note = CASE WHEN ? THEN EXCLUDED.note ELSE event_attendance.note END
-               RETURNING 1""", actor, memberId, eventId, response.name, note, setNote).isNotEmpty()
+                   note = CASE WHEN :setNote THEN EXCLUDED.note ELSE event_attendance.note END
+               RETURNING 1""",
+            "actor" to actor, "member" to memberId, "event" to eventId, "response" to response.name, "note" to note,
+            "setNote" to setNote).isNotEmpty()
         return if (changed) Change.DONE else classify(actor, eventId, memberId)
     }
 
     fun clear(actor: UUID, eventId: UUID, memberId: UUID): Change {
-        val cleared = database.fetch(
+        val cleared = database.fetchNamed(
             """${allowed()}
                DELETE FROM event_attendance ea USING allowed
                WHERE ea.event_id = allowed.event_id AND ea.member_id = allowed.member_id AND NOT allowed.closed AND NOT allowed.deadline
-               RETURNING 1""", actor, memberId, eventId).isNotEmpty()
+               RETURNING 1""", "actor" to actor, "member" to memberId, "event" to eventId).isNotEmpty()
         // Clearing an answer that does not exist is still a success for someone allowed to answer.
         return if (cleared) Change.DONE else classify(actor, eventId, memberId)
     }
@@ -91,18 +95,19 @@ internal class EventAttendance(private val database: DSLContext) {
      * (one 403, as for a single answer); events of other teams, closed ones and answered ones count as skipped.
      */
     fun answerOpen(actor: UUID, memberId: UUID, eventIds: Set<UUID>, response: Response): Filled? {
-        val row = database.fetchOne(
-            """${allowed("e.id = ANY(?::uuid[])")},
+        val row = database.fetchOneNamed(
+            """${allowed("e.id = ANY(:events::uuid[])")},
                filled AS (
                  INSERT INTO event_attendance (event_id, member_id, response)
-                 SELECT allowed.event_id, allowed.member_id, ? FROM allowed
+                 SELECT allowed.event_id, allowed.member_id, :response FROM allowed
                  WHERE NOT allowed.closed AND NOT allowed.deadline
                    AND NOT EXISTS (SELECT 1 FROM effective_attendance ea
                                    WHERE ea.event_id = allowed.event_id AND ea.member_id = allowed.member_id)
                  ON CONFLICT (event_id, member_id) DO NOTHING
                  RETURNING 1)
                SELECT (SELECT count(*) FROM allowed) AS allowed, (SELECT count(*) FROM filled) AS answered""",
-            actor, memberId, eventIds.map(UUID::toString).toTypedArray(), response.name,
+            "actor" to actor, "member" to memberId, "events" to eventIds.map(UUID::toString).toTypedArray(),
+            "response" to response.name,
         ) ?: return null
         val allowedCount = (row.get("allowed") as Number).toInt()
         if (allowedCount == 0) return null
@@ -111,7 +116,8 @@ internal class EventAttendance(private val database: DSLContext) {
     }
 
     private fun classify(actor: UUID, eventId: UUID, memberId: UUID): Change {
-        val row = database.fetchOne("${allowed()} SELECT closed, deadline FROM allowed", actor, memberId, eventId) ?: return Change.DENIED
+        val row = database.fetchOneNamed("${allowed()} SELECT closed, deadline FROM allowed",
+            "actor" to actor, "member" to memberId, "event" to eventId) ?: return Change.DENIED
         return when {
             row.get(0, Boolean::class.java) == true -> Change.CLOSED
             row.get(1, Boolean::class.java) == true -> Change.DEADLINE
@@ -168,11 +174,11 @@ internal class EventAttendance(private val database: DSLContext) {
                  AND e.starts_at >= (?::date)::timestamp AT TIME ZONE club_time_zone()
                  AND e.starts_at < ((?::date) + 1)::timestamp AT TIME ZONE club_time_zone()""",
             teamId, from.toString(), to.toString()) as Number).toInt()
-        val rows = database.fetch(
+        val rows = database.fetchNamed(
             """WITH held AS (
-                 SELECT e.id FROM team_events e WHERE e.team_id = ? AND NOT e.cancelled AND e.starts_at <= now()
-                   AND e.starts_at >= (?::date)::timestamp AT TIME ZONE club_time_zone()
-                   AND e.starts_at < ((?::date) + 1)::timestamp AT TIME ZONE club_time_zone())
+                 SELECT e.id FROM team_events e WHERE e.team_id = :team AND NOT e.cancelled AND e.starts_at <= now()
+                   AND e.starts_at >= (:from::date)::timestamp AT TIME ZONE club_time_zone()
+                   AND e.starts_at < ((:to::date) + 1)::timestamp AT TIME ZONE club_time_zone())
                SELECT CASE WHEN ${AgeSql.minor("m")}
                            THEN m.first_name || ' ' || left(m.last_name, 1) || '.'
                            ELSE m.first_name || ' ' || m.last_name END AS display_name,
@@ -184,10 +190,10 @@ internal class EventAttendance(private val database: DSLContext) {
                JOIN members m ON m.id = a.member_id AND m.archived_at IS NULL
                JOIN clubs c ON TRUE
                LEFT JOIN effective_attendance ea ON ea.member_id = m.id AND ea.event_id IN (SELECT id FROM held)
-               WHERE a.team_id = ? AND ${ActorSql.holdsTeamCapability("a.team_id", Capability.VIEW_TEAMS, Capability.MANAGE_TEAMS)}
+               WHERE a.team_id = :team AND ${ActorSql.holdsTeamCapability("a.team_id", Capability.VIEW_TEAMS, Capability.MANAGE_TEAMS, actor = ":actor")}
                GROUP BY m.id, display_name
                ORDER BY display_name, m.id""",
-            teamId, from.toString(), to.toString(), teamId, actor).map {
+            "team" to teamId, "from" to from.toString(), "to" to to.toString(), "actor" to actor).map {
             val answered = it.get("answered", Int::class.java)
             Row(it.get("display_name", String::class.java), it.get("yes_count", Int::class.java),
                 it.get("no_count", Int::class.java), it.get("maybe_count", Int::class.java), held - answered)

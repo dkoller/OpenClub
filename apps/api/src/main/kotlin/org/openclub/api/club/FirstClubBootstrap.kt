@@ -5,6 +5,7 @@ import org.jooq.impl.DSL
 import org.openclub.api.database.AdvisoryLocks
 import org.openclub.api.database.AuditEvents
 import org.openclub.api.database.clubToday
+import org.openclub.api.database.executeNamed
 import java.time.LocalDate
 import java.util.UUID
 
@@ -54,20 +55,21 @@ internal class FirstClubBootstrap(private val database: DSLContext) {
                 clubId, input.clubName.trim(), input.slug,
             )
             val adminMemberId = UUID.randomUUID()
-            db.execute(
+            db.executeNamed(
                 """INSERT INTO members
                    (id, account_id, first_name, last_name, date_of_birth, email, phone, role)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, 'ADMIN')""",
-                adminMemberId, input.accountId, input.firstName.trim(), input.lastName.trim(),
-                input.birthDate, input.email.trim(), input.phone.trim(),
+                   VALUES (:id, :account, :firstName, :lastName, :birthDate, :email, :phone, 'ADMIN')""",
+                "id" to adminMemberId, "account" to input.accountId, "firstName" to input.firstName.trim(),
+                "lastName" to input.lastName.trim(), "birthDate" to input.birthDate, "email" to input.email.trim(),
+                "phone" to input.phone.trim(),
             )
             // Explicit initial grants, only for the verified first administrator.
-            db.execute(
+            db.executeNamed(
                 """INSERT INTO club_capability_grants (member_id, capability)
-                   VALUES (?, 'MANAGE_PERMISSIONS'), (?, 'VIEW_MEMBER_DIRECTORY'), (?, 'EDIT_MEMBERS'),
-                          (?, 'VIEW_TEAMS'), (?, 'MANAGE_TEAMS'), (?, 'MANAGE_FEES'),
-                          (?, 'POST_ANNOUNCEMENTS'), (?, 'MANAGE_VENUES')""",
-                adminMemberId, adminMemberId, adminMemberId, adminMemberId, adminMemberId, adminMemberId, adminMemberId, adminMemberId,
+                   VALUES (:admin, 'MANAGE_PERMISSIONS'), (:admin, 'VIEW_MEMBER_DIRECTORY'), (:admin, 'EDIT_MEMBERS'),
+                          (:admin, 'VIEW_TEAMS'), (:admin, 'MANAGE_TEAMS'), (:admin, 'MANAGE_FEES'),
+                          (:admin, 'POST_ANNOUNCEMENTS'), (:admin, 'MANAGE_VENUES')""",
+                "admin" to adminMemberId,
             )
             // Operator command: no browser-session actor. The target is the first administrator.
             AuditEvents.record(db, AuditEvents.Type.CLUB_BOOTSTRAPPED, null, adminMemberId)

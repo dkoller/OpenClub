@@ -1,6 +1,8 @@
 package org.openclub.api.teams
 
 import org.jooq.DSLContext
+import org.openclub.api.database.checkedPlaceholder
+import org.openclub.api.database.executeNamed
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.AgeSql
 import java.time.LocalDate
@@ -24,9 +26,9 @@ internal class Absences(private val database: DSLContext) {
         data object Denied : Created
     }
 
-    /** The actor and their current minors, the people they may enter absences for. Binds the actor account. */
-    private val people = """
-        me AS (SELECT m.id, m.first_name FROM members m WHERE m.account_id = ? AND ${ActorSql.activeVerified("m")}),
+    /** The actor and their current minors, the people they may enter absences for. Binds the [actor] account. */
+    private fun people(actor: String = "?") = """
+        me AS (SELECT m.id, m.first_name FROM members m WHERE m.account_id = ${checkedPlaceholder(actor)} AND ${ActorSql.activeVerified("m")}),
         people AS (
           SELECT me.id, me.first_name FROM me
           UNION
@@ -39,11 +41,11 @@ internal class Absences(private val database: DSLContext) {
 
     /** Current and future absences of the actor and their minors; null for a non-member. */
     fun list(actor: UUID): Listing? {
-        val persons = database.fetch("WITH $people SELECT id, first_name FROM people ORDER BY first_name, id", actor)
+        val persons = database.fetch("WITH ${people()} SELECT id, first_name FROM people ORDER BY first_name, id", actor)
             .map { Person(it.get(0, UUID::class.java), it.get(1, String::class.java)) }
         if (persons.isEmpty()) return null
         val items = database.fetch(
-            """WITH $people
+            """WITH ${people()}
                SELECT ab.id, ab.member_id, p.first_name, ab.from_date, ab.to_date, ab.note
                FROM member_absences ab JOIN people p ON p.id = ab.member_id
                WHERE ab.to_date >= (now() AT TIME ZONE club_time_zone())::date
@@ -60,24 +62,23 @@ internal class Absences(private val database: DSLContext) {
      */
     fun create(actor: UUID, memberId: UUID, from: LocalDate, to: LocalDate, note: String? = null): Created {
         val id = UUID.randomUUID()
-        val inserted = database.execute(
-            """WITH $people
+        val inserted = database.executeNamed(
+            """WITH ${people(":actor")}
                INSERT INTO member_absences (id, member_id, from_date, to_date, note)
-               SELECT ?, p.id, ?::date, ?::date, ? FROM people p
+               SELECT :id, p.id, :from::date, :to::date, :note FROM people p
                CROSS JOIN (SELECT (now() AT TIME ZONE club_time_zone())::date AS today) t
-               WHERE p.id = ? AND ?::date >= t.today AND ?::date >= ?::date AND ?::date <= ?::date + 365
-                 AND ?::date <= t.today + 730
+               WHERE p.id = :member AND :from::date >= t.today AND :to::date >= :from::date AND :to::date <= :from::date + 365
+                 AND :to::date <= t.today + 730
                  AND (SELECT count(*) FROM member_absences ab WHERE ab.member_id = p.id AND ab.to_date >= t.today) < $MAX_OPEN""",
-            actor, id, from.toString(), to.toString(), note, memberId, from.toString(), to.toString(), from.toString(),
-            to.toString(), from.toString(), to.toString())
+            "actor" to actor, "id" to id, "from" to from.toString(), "to" to to.toString(), "note" to note, "member" to memberId)
         if (inserted == 1) return Created.Done(id)
-        val allowed = database.fetchOne("WITH $people SELECT 1 FROM people WHERE id = ?", actor, memberId) != null
+        val allowed = database.fetchOne("WITH ${people()} SELECT 1 FROM people WHERE id = ?", actor, memberId) != null
         return if (allowed) Created.Invalid else Created.Denied
     }
 
     /** Deletes an absence of the actor or their minor; false for every other ID (known or not). */
     fun delete(actor: UUID, absenceId: UUID): Boolean = database.fetch(
-        """WITH $people
+        """WITH ${people()}
            DELETE FROM member_absences ab USING people p WHERE ab.id = ? AND ab.member_id = p.id RETURNING 1""",
         actor, absenceId).isNotEmpty()
 

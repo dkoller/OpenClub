@@ -6,6 +6,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
+import org.openclub.api.database.executeNamed
+import org.openclub.api.database.fetchNamed
+import org.openclub.api.database.fetchOneNamed
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.AgeSql
 import org.openclub.api.members.ClubCapabilityAccess.Capability
@@ -155,14 +158,15 @@ internal class EventShifts(private val database: DSLContext) {
             ?: return@transactionResult if (holdsClubTeamCapability(db, actor)) Created.NotFound else Created.Denied
         if (event.get("can_manage", Boolean::class.java) != true) return@transactionResult Created.Denied
         val id = UUID.randomUUID()
-        val inserted = db.execute(
+        val inserted = db.executeNamed(
             """INSERT INTO event_shifts (id, event_id, title, starts_at, ends_at, needed)
-               SELECT ?, e.id, ?, x.s_start, x.s_end, ?
-               FROM team_events e CROSS JOIN (SELECT ?::timestamptz AS s_start, ?::timestamptz AS s_end) x
-               WHERE e.id = ? AND $FITS_EVENT
+               SELECT :id, e.id, :title, x.s_start, x.s_end, :needed
+               FROM team_events e CROSS JOIN (SELECT :startsAt::timestamptz AS s_start, :endsAt::timestamptz AS s_end) x
+               WHERE e.id = :event AND $FITS_EVENT
                  AND (SELECT count(*) FROM event_shifts s WHERE s.event_id = e.id) < $MAX_PER_EVENT
-                 AND ${ActorSql.holdsTeamCapability("e.team_id", Capability.MANAGE_TEAMS)}""",
-            id, input.title, input.needed, input.startsAt.toString(), input.endsAt.toString(), eventId, actor)
+                 AND ${ActorSql.holdsTeamCapability("e.team_id", Capability.MANAGE_TEAMS, actor = ":actor")}""",
+            "id" to id, "title" to input.title, "needed" to input.needed, "startsAt" to input.startsAt.toString(),
+            "endsAt" to input.endsAt.toString(), "event" to eventId, "actor" to actor)
         if (inserted == 1) Created.Done(id) else Created.Invalid
     }
 
@@ -177,12 +181,13 @@ internal class EventShifts(private val database: DSLContext) {
             ?: return@transactionResult missing(db, actor)
         if (row.get("can_manage", Boolean::class.java) != true) return@transactionResult Change.DENIED
         if (row.get("filled", Int::class.java) > input.needed) return@transactionResult Change.CONFLICT
-        val changed = db.execute(
-            """UPDATE event_shifts s SET title = ?, starts_at = x.s_start, ends_at = x.s_end, needed = ?
-               FROM team_events e, (SELECT ?::timestamptz AS s_start, ?::timestamptz AS s_end) x
-               WHERE s.id = ? AND e.id = s.event_id AND $FITS_EVENT
-                 AND ${ActorSql.holdsTeamCapability("e.team_id", Capability.MANAGE_TEAMS)}""",
-            input.title, input.needed, input.startsAt.toString(), input.endsAt.toString(), shiftId, actor)
+        val changed = db.executeNamed(
+            """UPDATE event_shifts s SET title = :title, starts_at = x.s_start, ends_at = x.s_end, needed = :needed
+               FROM team_events e, (SELECT :startsAt::timestamptz AS s_start, :endsAt::timestamptz AS s_end) x
+               WHERE s.id = :shift AND e.id = s.event_id AND $FITS_EVENT
+                 AND ${ActorSql.holdsTeamCapability("e.team_id", Capability.MANAGE_TEAMS, actor = ":actor")}""",
+            "title" to input.title, "needed" to input.needed, "startsAt" to input.startsAt.toString(),
+            "endsAt" to input.endsAt.toString(), "shift" to shiftId, "actor" to actor)
         if (changed == 1) Change.DONE else Change.INVALID
     }
 
@@ -198,10 +203,10 @@ internal class EventShifts(private val database: DSLContext) {
 
     /**
      * The shift and target member the actor may sign up (one row), with whether signing up is closed and how many
-     * places are taken. Binds, in order: actor account, target member, shift.
+     * places are taken. Binds `:actor` (account), `:member` (target), `:shift`.
      */
     private val allowed = """
-        WITH me AS (SELECT m.id FROM members m WHERE m.account_id = ? AND ${ActorSql.activeVerified("m")}),
+        WITH me AS (SELECT m.id FROM members m WHERE m.account_id = :actor AND ${ActorSql.activeVerified("m")}),
              allowed AS (
                SELECT s.id AS shift_id, target.id AS member_id, (e.cancelled OR s.starts_at <= now()) AS closed,
                       s.needed, (SELECT count(*) FROM shift_volunteers v WHERE v.shift_id = s.id) AS filled,
@@ -212,7 +217,7 @@ internal class EventShifts(private val database: DSLContext) {
                JOIN members target ON target.id = a.member_id AND target.archived_at IS NULL
                JOIN me ON TRUE
                JOIN clubs c ON TRUE
-               WHERE a.member_id = ? AND s.id = ?
+               WHERE a.member_id = :member AND s.id = :shift
                  AND (target.id = me.id OR EXISTS (
                        SELECT 1 FROM member_guardianships gs JOIN members guardian ON guardian.id = gs.guardian_member_id
                        WHERE gs.minor_member_id = target.id AND gs.guardian_member_id = me.id
@@ -225,31 +230,31 @@ internal class EventShifts(private val database: DSLContext) {
         val db = DSL.using(configuration)
         // First lock the shift, then count in a fresh statement: two sign-ups for the last place run one after the other.
         db.fetchOne("SELECT 1 FROM event_shifts WHERE id = ? FOR NO KEY UPDATE", shiftId) ?: return@transactionResult SignUp.DENIED
-        val row = db.fetchOne("$allowed SELECT closed, needed, filled, signed_up FROM allowed", actor, memberId, shiftId)
+        val row = db.fetchOneNamed("$allowed SELECT closed, needed, filled, signed_up FROM allowed", "actor" to actor, "member" to memberId, "shift" to shiftId)
             ?: return@transactionResult SignUp.DENIED
         when {
             row.get("signed_up", Boolean::class.java) == true -> SignUp.DONE
             row.get("closed", Boolean::class.java) == true -> SignUp.CLOSED
             row.get("filled", Int::class.java) >= row.get("needed", Int::class.java) -> SignUp.FULL
             else -> {
-                val inserted = db.execute(
+                val inserted = db.executeNamed(
                     """$allowed
                        INSERT INTO shift_volunteers (shift_id, member_id)
                        SELECT shift_id, member_id FROM allowed WHERE NOT closed AND filled < needed
-                       ON CONFLICT (shift_id, member_id) DO NOTHING""", actor, memberId, shiftId)
+                       ON CONFLICT (shift_id, member_id) DO NOTHING""", "actor" to actor, "member" to memberId, "shift" to shiftId)
                 if (inserted == 1) SignUp.DONE else SignUp.DENIED
             }
         }
     }
 
     fun withdraw(actor: UUID, shiftId: UUID, memberId: UUID): SignUp {
-        val removed = database.fetch(
+        val removed = database.fetchNamed(
             """$allowed
                DELETE FROM shift_volunteers v USING allowed
                WHERE v.shift_id = allowed.shift_id AND v.member_id = allowed.member_id AND NOT allowed.closed
-               RETURNING 1""", actor, memberId, shiftId).isNotEmpty()
+               RETURNING 1""", "actor" to actor, "member" to memberId, "shift" to shiftId).isNotEmpty()
         if (removed) return SignUp.DONE
-        val row = database.fetchOne("$allowed SELECT closed, signed_up FROM allowed", actor, memberId, shiftId)
+        val row = database.fetchOneNamed("$allowed SELECT closed, signed_up FROM allowed", "actor" to actor, "member" to memberId, "shift" to shiftId)
             ?: return SignUp.DENIED
         // Withdrawing someone who is not signed up is still a success for someone allowed to sign them up.
         return if (row.get("closed", Boolean::class.java) == true && row.get("signed_up", Boolean::class.java) == true)

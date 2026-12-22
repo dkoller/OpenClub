@@ -1,5 +1,6 @@
 package org.openclub.api.members
 
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -19,7 +20,7 @@ class ActorSqlTest {
         for (alias in listOf("", "actor;", "a.b", "actor OR TRUE", "Actor")) {
             assertThrows(IllegalArgumentException::class.java) { ActorSql.activeVerified(alias) }
         }
-        for (team in listOf("", "team", "team.id OR TRUE", "'x'")) {
+        for (team in listOf("", "team", "team.id OR TRUE", "'x'", "? OR TRUE", ":team OR TRUE")) {
             assertThrows(IllegalArgumentException::class.java) {
                 ActorSql.holdsTeamCapability(team, Capability.VIEW_TEAMS)
             }
@@ -47,6 +48,20 @@ class ActorSqlTest {
         assertTrue(any.count { it == '?' } == 1)
         val bound = ActorSql.holdsTeamCapability("?", Capability.MANAGE_TEAMS)
         assertTrue(bound.count { it == '?' } == 2)
+    }
+
+    @Test
+    fun theActorIsBoundByPositionOrByNameAndNothingElse() {
+        val named = listOf(
+            ActorSql.holdsClubCapability(Capability.EDIT_MEMBERS, actor = ":actor"),
+            ActorSql.holdsTeamCapability(":team", Capability.MANAGE_TEAMS, actor = ":actor").replace("g.team_id = :team", "g.team_id = ?"),
+        )
+        val positional = listOf(ActorSql.holdsClubCapability(Capability.EDIT_MEMBERS), ActorSql.holdsTeamCapability("?", Capability.MANAGE_TEAMS))
+        assertEquals(positional, named.map { it.replace("actor.account_id = :actor", "actor.account_id = ?") })
+        for (actor in listOf("", "actor", "actor.id", "? OR TRUE", ":actor OR TRUE", "'x'")) {
+            assertThrows(IllegalArgumentException::class.java) { ActorSql.holdsClubCapability(Capability.EDIT_MEMBERS, actor = actor) }
+            assertThrows(IllegalArgumentException::class.java) { ActorSql.holdsTeamCapability(null, Capability.VIEW_TEAMS, actor = actor) }
+        }
     }
 
     @Test

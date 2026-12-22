@@ -7,6 +7,10 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
+import org.openclub.api.database.checkedPlaceholder
+import org.openclub.api.database.executeNamed
+import org.openclub.api.database.fetchNamed
+import org.openclub.api.database.fetchOneNamed
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.AgeSql
 import org.openclub.api.members.ClubCapabilityAccess.Capability
@@ -63,9 +67,9 @@ internal class Rides(private val database: DSLContext) {
     /** [first]: this was the event's only request, so its drivers are told (1.41.0). */
     data class Requested(val change: Booking, val first: Boolean = false)
 
-    /** The actor (`me`) and their current minors (`people`). Binds the actor account. */
-    private val people = """
-        me AS (SELECT m.id, m.first_name FROM members m WHERE m.account_id = ? AND ${ActorSql.activeVerified("m")}),
+    /** The actor (`me`) and their current minors (`people`). Binds the [actor] account. */
+    private fun people(actor: String = "?") = """
+        me AS (SELECT m.id, m.first_name FROM members m WHERE m.account_id = ${checkedPlaceholder(actor)} AND ${ActorSql.activeVerified("m")}),
         people AS (
           SELECT me.id, me.first_name FROM me
           UNION
@@ -84,7 +88,7 @@ internal class Rides(private val database: DSLContext) {
 
     fun list(actor: UUID, eventId: UUID): Listing {
         val access = database.fetchOne(
-            """WITH $people
+            """WITH ${people()}
                SELECT (${ActorSql.holdsTeamCapability("e.team_id", Capability.VIEW_TEAMS, Capability.MANAGE_TEAMS)}
                        OR EXISTS (SELECT 1 FROM member_team_assignments a JOIN people p ON p.id = a.member_id
                                   WHERE a.team_id = e.team_id)) AS can_see,
@@ -95,13 +99,13 @@ internal class Rides(private val database: DSLContext) {
         if (access.get("can_see", Boolean::class.java) != true) return Listing.Denied
         val me = access.get("me_id", UUID::class.java)
         val mine = database.fetch(
-            """WITH $people
+            """WITH ${people()}
                SELECT p.id, p.first_name FROM people p
                JOIN member_team_assignments a ON a.member_id = p.id
                JOIN team_events e ON e.team_id = a.team_id AND e.id = ?
                ORDER BY p.first_name, p.id""", actor, eventId)
             .map { Person(it.get(0, UUID::class.java), it.get(1, String::class.java)) }
-        val own = database.fetch("WITH $people SELECT id FROM people", actor).map { it.get(0, UUID::class.java) }.toSet()
+        val own = database.fetch("WITH ${people()} SELECT id FROM people", actor).map { it.get(0, UUID::class.java) }.toSet()
         val rides = database.fetch(
             """SELECT r.id, r.driver_member_id, d.first_name || ' ' || d.last_name AS driver, d.phone AS driver_phone,
                       r.direction, r.seats, r.meeting_point, r.departs_at,
@@ -144,7 +148,7 @@ internal class Rides(private val database: DSLContext) {
             )
         }
         val requests = database.fetch(
-            """WITH $people
+            """WITH ${people()}
                SELECT q.member_id, q.direction, q.member_id IN (SELECT id FROM people) AS own,
                       CASE WHEN ${AgeSql.minor("m")} THEN m.first_name || ' ' || left(m.last_name, 1) || '.'
                            ELSE m.first_name || ' ' || m.last_name END AS name
@@ -163,16 +167,16 @@ internal class Rides(private val database: DSLContext) {
 
     /**
      * The event and the person (the actor or their current minor, assigned to the event's team) a request is for, with
-     * whether it is closed (started or cancelled). Binds, in order: actor account, event, member.
+     * whether it is closed (started or cancelled). Binds `:actor` (account), `:event`, `:member`.
      */
     private val requestable = """
-        WITH $people,
+        WITH ${people(":actor")},
              target AS (
                SELECT e.id AS event_id, p.id AS member_id, (e.cancelled OR e.starts_at <= now()) AS closed
                FROM team_events e
                JOIN member_team_assignments a ON a.team_id = e.team_id
                JOIN people p ON p.id = a.member_id
-               WHERE e.id = ? AND p.id = ?
+               WHERE e.id = :event AND p.id = :member
                -- A concurrent unassign waits for this request (and its trigger then removes it) or wins first.
                FOR SHARE OF a)"""
 
@@ -201,12 +205,13 @@ internal class Rides(private val database: DSLContext) {
         val db = DSL.using(configuration)
         // Requests for one event take turns, so exactly one of two simultaneous first requests tells the drivers.
         db.fetch("SELECT pg_advisory_xact_lock(hashtextextended('ride_requests:' || ?::text, 0))", eventId.toString())
-        val inserted = db.fetchOne(
+        val inserted = db.fetchOneNamed(
             """$requestable
                INSERT INTO ride_requests (event_id, member_id, direction, requested_by)
-               SELECT event_id, member_id, ?, (SELECT id FROM me) FROM target WHERE NOT closed
+               SELECT event_id, member_id, :direction, (SELECT id FROM me) FROM target WHERE NOT closed
                ON CONFLICT (event_id, member_id) DO UPDATE SET direction = EXCLUDED.direction
-               RETURNING (xmax = 0) AS inserted""", actor, eventId, memberId, direction.name)
+               RETURNING (xmax = 0) AS inserted""",
+            "actor" to actor, "event" to eventId, "member" to memberId, "direction" to direction.name)
             ?: return@transactionResult Requested(classify(db, actor, eventId, memberId))
         val first = inserted.get("inserted", Boolean::class.java) == true &&
             (db.fetchValue("SELECT count(*) FROM ride_requests WHERE event_id = ?", eventId) as Number).toInt() == 1
@@ -215,35 +220,37 @@ internal class Rides(private val database: DSLContext) {
 
     /** Withdraws the request of [memberId]; withdrawing a missing one is also done. */
     fun withdrawRequest(actor: UUID, eventId: UUID, memberId: UUID): Booking {
-        val removed = database.fetch(
+        val removed = database.fetchNamed(
             """$requestable
                DELETE FROM ride_requests q USING target
                WHERE q.event_id = target.event_id AND q.member_id = target.member_id AND NOT target.closed
-               RETURNING 1""", actor, eventId, memberId).isNotEmpty()
+               RETURNING 1""", "actor" to actor, "event" to eventId, "member" to memberId).isNotEmpty()
         return if (removed) Booking.DONE else classify(database, actor, eventId, memberId)
     }
 
     private fun classify(db: DSLContext, actor: UUID, eventId: UUID, memberId: UUID): Booking {
-        val row = db.fetchOne("$requestable SELECT closed FROM target", actor, eventId, memberId) ?: return Booking.DENIED
+        val row = db.fetchOneNamed("$requestable SELECT closed FROM target",
+            "actor" to actor, "event" to eventId, "member" to memberId) ?: return Booking.DENIED
         return if (row.get(0, Boolean::class.java) == true) Booking.CLOSED else Booking.DONE
     }
 
     fun create(actor: UUID, eventId: UUID, input: Input): Created {
         val id = UUID.randomUUID()
         val inserted = try {
-            database.execute(
-                """WITH $people
+            database.executeNamed(
+                """WITH ${people(":actor")}
                    INSERT INTO event_rides (id, event_id, driver_member_id, direction, seats, meeting_point, departs_at)
-                   SELECT ?, e.id, me.id, ?, ?, ?, x.departs FROM team_events e
-                   CROSS JOIN me CROSS JOIN (SELECT ?::timestamptz AS departs) x
-                   WHERE e.id = ? AND $mayDrive AND $FITS_EVENT""",
-                actor, id, input.direction.name, input.seats, input.meetingPoint, input.departsAt.toString(), eventId)
+                   SELECT :id, e.id, me.id, :direction, :seats, :meetingPoint, x.departs FROM team_events e
+                   CROSS JOIN me CROSS JOIN (SELECT :departsAt::timestamptz AS departs) x
+                   WHERE e.id = :event AND $mayDrive AND $FITS_EVENT""",
+                "actor" to actor, "id" to id, "direction" to input.direction.name, "seats" to input.seats,
+                "meetingPoint" to input.meetingPoint, "departsAt" to input.departsAt.toString(), "event" to eventId)
         } catch (failure: org.jooq.exception.DataAccessException) {
             if (failure.sqlState() == "23505") return Created.Exists else throw failure
         }
         if (inserted == 1) return Created.Done(id)
         val event = database.fetchOne(
-            "WITH $people SELECT $mayDrive AS may FROM team_events e WHERE e.id = ?", actor, eventId)
+            "WITH ${people()} SELECT $mayDrive AS may FROM team_events e WHERE e.id = ?", actor, eventId)
             ?: return if (clubWideTeamHolder(actor)) Created.NotFound else Created.Denied
         return if (event.get(0, Boolean::class.java) == true) Created.Invalid else Created.Denied
     }
@@ -252,7 +259,7 @@ internal class Rides(private val database: DSLContext) {
     fun replace(actor: UUID, rideId: UUID, input: Input): Change = database.transactionResult { configuration ->
         val db = DSL.using(configuration)
         val row = db.fetchOne(
-            """WITH $people
+            """WITH ${people()}
                SELECT (r.driver_member_id = (SELECT id FROM me)) AS is_driver,
                       (SELECT count(*) FROM ride_passengers p WHERE p.ride_id = r.id) AS booked
                FROM event_rides r WHERE r.id = ? FOR NO KEY UPDATE OF r""", actor, rideId)
@@ -265,18 +272,19 @@ internal class Rides(private val database: DSLContext) {
                JOIN members d ON d.id = r.driver_member_id JOIN clubs c ON TRUE
                WHERE r.id = ? AND $ELIGIBLE_DRIVER""", rideId) != null
         if (!eligible) return@transactionResult Change.DENIED
-        val changed = db.execute(
-            """UPDATE event_rides r SET direction = ?, seats = ?, meeting_point = ?, departs_at = x.departs
-               FROM team_events e, (SELECT ?::timestamptz AS departs) x
-               WHERE r.id = ? AND e.id = r.event_id AND $FITS_EVENT""",
-            input.direction.name, input.seats, input.meetingPoint, input.departsAt.toString(), rideId)
+        val changed = db.executeNamed(
+            """UPDATE event_rides r SET direction = :direction, seats = :seats, meeting_point = :meetingPoint, departs_at = x.departs
+               FROM team_events e, (SELECT :departsAt::timestamptz AS departs) x
+               WHERE r.id = :ride AND e.id = r.event_id AND $FITS_EVENT""",
+            "direction" to input.direction.name, "seats" to input.seats, "meetingPoint" to input.meetingPoint,
+            "departsAt" to input.departsAt.toString(), "ride" to rideId)
         if (changed == 1) Change.DONE else Change.INVALID
     }
 
     /** The driver withdraws their ride, or a team manager removes it; its bookings go with it. */
     fun delete(actor: UUID, rideId: UUID): Change {
         val deleted = database.execute(
-            """WITH $people
+            """WITH ${people()}
                DELETE FROM event_rides r USING team_events e
                WHERE r.id = ? AND e.id = r.event_id
                  AND (r.driver_member_id = (SELECT id FROM me)
@@ -288,10 +296,10 @@ internal class Rides(private val database: DSLContext) {
 
     /**
      * The ride and passenger the actor may book (one row), with whether booking is closed and how many seats are taken.
-     * Binds, in order: actor account, passenger, ride.
+     * Binds `:actor` (account), `:member` (passenger), `:ride`.
      */
     private val allowed = """
-        WITH $people,
+        WITH ${people(":actor")},
              allowed AS (
                SELECT r.id AS ride_id, p.id AS member_id, (SELECT id FROM me) AS booked_by,
                       (e.cancelled OR r.departs_at <= now()) AS closed, r.seats,
@@ -303,7 +311,7 @@ internal class Rides(private val database: DSLContext) {
                JOIN clubs c ON TRUE
                JOIN member_team_assignments a ON a.team_id = e.team_id
                JOIN people p ON p.id = a.member_id
-               WHERE p.id = ? AND r.id = ? AND $ELIGIBLE_DRIVER
+               WHERE p.id = :member AND r.id = :ride AND $ELIGIBLE_DRIVER
                -- A concurrent unassign waits for this booking (and its trigger then removes it) or wins first.
                FOR SHARE OF a)"""
 
@@ -311,18 +319,18 @@ internal class Rides(private val database: DSLContext) {
         val db = DSL.using(configuration)
         // Lock the ride first, then count in a fresh statement: two bookings for the last seat run one after the other.
         db.fetchOne("SELECT 1 FROM event_rides WHERE id = ? FOR NO KEY UPDATE", rideId) ?: return@transactionResult Booking.DENIED
-        val row = db.fetchOne("$allowed SELECT closed, seats, taken, booked FROM allowed", actor, memberId, rideId)
+        val row = db.fetchOneNamed("$allowed SELECT closed, seats, taken, booked FROM allowed", "actor" to actor, "member" to memberId, "ride" to rideId)
             ?: return@transactionResult Booking.DENIED
         when {
             row.get("booked", Boolean::class.java) == true -> Booking.DONE
             row.get("closed", Boolean::class.java) == true -> Booking.CLOSED
             row.get("taken", Int::class.java) >= row.get("seats", Int::class.java) -> Booking.FULL
             else -> {
-                val inserted = db.execute(
+                val inserted = db.executeNamed(
                     """$allowed
                        INSERT INTO ride_passengers (ride_id, member_id, booked_by)
                        SELECT ride_id, member_id, booked_by FROM allowed WHERE NOT closed AND taken < seats
-                       ON CONFLICT (ride_id, member_id) DO NOTHING""", actor, memberId, rideId)
+                       ON CONFLICT (ride_id, member_id) DO NOTHING""", "actor" to actor, "member" to memberId, "ride" to rideId)
                 if (inserted != 1) return@transactionResult Booking.DENIED
                 // A booked seat answers the person's ride request when the ride covers its direction (1.41.0).
                 db.execute(
@@ -335,13 +343,13 @@ internal class Rides(private val database: DSLContext) {
     }
 
     fun cancelBooking(actor: UUID, rideId: UUID, memberId: UUID): Booking {
-        val removed = database.fetch(
+        val removed = database.fetchNamed(
             """$allowed
                DELETE FROM ride_passengers rp USING allowed
                WHERE rp.ride_id = allowed.ride_id AND rp.member_id = allowed.member_id AND NOT allowed.closed
-               RETURNING 1""", actor, memberId, rideId).isNotEmpty()
+               RETURNING 1""", "actor" to actor, "member" to memberId, "ride" to rideId).isNotEmpty()
         if (removed) return Booking.DONE
-        val row = database.fetchOne("$allowed SELECT closed, booked FROM allowed", actor, memberId, rideId) ?: return Booking.DENIED
+        val row = database.fetchOneNamed("$allowed SELECT closed, booked FROM allowed", "actor" to actor, "member" to memberId, "ride" to rideId) ?: return Booking.DENIED
         return if (row.get("closed", Boolean::class.java) == true && row.get("booked", Boolean::class.java) == true)
             Booking.CLOSED else Booking.DONE
     }

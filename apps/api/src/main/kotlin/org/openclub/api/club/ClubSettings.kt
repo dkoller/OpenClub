@@ -2,6 +2,7 @@ package org.openclub.api.club
 
 import org.jooq.DSLContext
 import org.jooq.exception.DataAccessException
+import org.openclub.api.database.executeNamed
 import org.openclub.api.database.rejectedTheData
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.ClubCapabilityAccess.Capability
@@ -30,36 +31,38 @@ internal class ClubSettings(private val database: DSLContext) {
     /** The stored logo; [image] is null when the caller's copy is already the current [version]. */
     class Logo(val version: Int, val type: String, val image: ByteArray?)
 
-    private val adminGate = ActorSql.holdsClubCapability(Capability.MANAGE_PERMISSIONS, requireAdmin = true)
+    private fun adminGate(account: String = "?") =
+        ActorSql.holdsClubCapability(Capability.MANAGE_PERMISSIONS, requireAdmin = true, actor = account)
 
     /** Live, identity-bound ADMIN with MANAGE_PERMISSIONS: the grant every write here needs, asked up front for the 403. */
-    fun holdsAdminGrant(account: UUID): Boolean = database.fetchOne("SELECT 1 WHERE $adminGate", account) != null
+    fun holdsAdminGrant(account: UUID): Boolean = database.fetchOne("SELECT 1 WHERE ${adminGate()}", account) != null
 
     fun rename(account: UUID, name: String): Boolean =
-        database.execute("UPDATE clubs SET name = ? WHERE $adminGate", name, account) == 1
+        database.execute("UPDATE clubs SET name = ? WHERE ${adminGate()}", name, account) == 1
 
     /** A stricter setting that existing members do not satisfy is refused by the V7 trigger and answers [PolicyResult.CONFLICT]. */
     fun setPolicy(account: UUID, policy: Policy, value: Any): PolicyResult = try {
-        if (database.execute("UPDATE clubs SET ${policy.column} = ? WHERE $adminGate", value, account) == 1) PolicyResult.UPDATED
+        if (database.execute("UPDATE clubs SET ${policy.column} = ? WHERE ${adminGate()}", value, account) == 1) PolicyResult.UPDATED
         else PolicyResult.DENIED
     } catch (failure: DataAccessException) {
         if (failure.rejectedTheData()) PolicyResult.CONFLICT else throw failure
     }
 
-    fun setLook(account: UUID, look: ClubLook): Boolean = database.execute(
-        """UPDATE clubs SET brand_color = ?, accent_color = CASE WHEN ? THEN ?::text ELSE accent_color END,
-                  heading_style = COALESCE(?::text, heading_style), button_shape = COALESCE(?::text, button_shape)
-           WHERE $adminGate""",
-        look.colour, look.accentGiven, look.accent, look.headingStyle, look.buttonShape, account) == 1
+    fun setLook(account: UUID, look: ClubLook): Boolean = database.executeNamed(
+        """UPDATE clubs SET brand_color = :colour, accent_color = CASE WHEN :accentGiven THEN :accent::text ELSE accent_color END,
+                  heading_style = COALESCE(:headingStyle::text, heading_style), button_shape = COALESCE(:buttonShape::text, button_shape)
+           WHERE ${adminGate(":account")}""",
+        "colour" to look.colour, "accentGiven" to look.accentGiven, "accent" to look.accent, "headingStyle" to look.headingStyle,
+        "buttonShape" to look.buttonShape, "account" to account) == 1
 
     fun setLogo(account: UUID, image: ByteArray, type: String): Boolean = database.execute(
-        "UPDATE clubs SET logo = ?, logo_type = ?, logo_version = logo_version + 1 WHERE $adminGate",
+        "UPDATE clubs SET logo = ?, logo_type = ?, logo_version = logo_version + 1 WHERE ${adminGate()}",
         image, type, account) == 1
 
     fun removeLogo(account: UUID): Boolean = database.execute(
         """UPDATE clubs SET logo = NULL, logo_type = NULL,
                logo_version = logo_version + CASE WHEN logo IS NULL THEN 0 ELSE 1 END
-           WHERE $adminGate""", account) == 1
+           WHERE ${adminGate()}""", account) == 1
 
     /** The club of a signed-in member, or null when the account holds no membership. */
     fun profile(account: UUID): Profile? {

@@ -8,6 +8,8 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
 import org.jooq.Record
 import org.jooq.impl.DSL
+import org.openclub.api.database.executeNamed
+import org.openclub.api.database.fetchOneNamed
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.AgeSql
 import org.openclub.api.members.ClubCapabilityAccess.Capability
@@ -194,16 +196,17 @@ internal class TeamEvents(
         val ids = starts.map { UUID.randomUUID() }
         val lead = input.answersUntil?.let { Duration.between(it, input.startsAt) }
         // One statement: every copy is inserted exactly when the actor holds MANAGE_TEAMS for the team at that moment.
-        val inserted = database.execute(
+        val inserted = database.executeNamed(
             """INSERT INTO team_events (id, team_id, kind, title, starts_at, ends_at, location, notes, venue_id, answers_until)
-               SELECT u.id::uuid, team.id, ?, ?, u.starts::timestamptz, u.ends::timestamptz, ?, ?, ?::uuid,
-                      u.starts::timestamptz - ?::interval
-               FROM unnest(?::text[], ?::text[], ?::text[]) AS u(id, starts, ends)
-               JOIN teams team ON team.id = ?
-               WHERE ${ActorSql.holdsTeamCapability("team.id", Capability.MANAGE_TEAMS)}""",
-            input.kind.name, input.title, input.location, input.notes, input.venueId?.toString(),
-            lead?.let { "${it.seconds} seconds" }, ids.map { it.toString() }.toTypedArray(), starts.map { it.toString() }.toTypedArray(),
-            starts.map { it.plus(duration).toString() }.toTypedArray(), teamId, actor)
+               SELECT u.id::uuid, team.id, :kind, :title, u.starts::timestamptz, u.ends::timestamptz, :location, :notes, :venue::uuid,
+                      u.starts::timestamptz - :lead::interval
+               FROM unnest(:ids::text[], :starts::text[], :ends::text[]) AS u(id, starts, ends)
+               JOIN teams team ON team.id = :team
+               WHERE ${ActorSql.holdsTeamCapability("team.id", Capability.MANAGE_TEAMS, actor = ":actor")}""",
+            "kind" to input.kind.name, "title" to input.title, "location" to input.location, "notes" to input.notes,
+            "venue" to input.venueId?.toString(), "lead" to lead?.let { "${it.seconds} seconds" },
+            "ids" to ids.map { it.toString() }.toTypedArray(), "starts" to starts.map { it.toString() }.toTypedArray(),
+            "ends" to starts.map { it.plus(duration).toString() }.toTypedArray(), "team" to teamId, "actor" to actor)
         if (inserted == starts.size) return Created.Done(ids).also { notifier.eventsCreated(database, ids) }
         check(inserted == 0) { "Partial insert" }
         return if (teamExists(teamId)) Created.Denied else notFoundOrDenied(actor, Created.NotFound, Created.Denied)
@@ -216,17 +219,19 @@ internal class TeamEvents(
                 ?.let { clash = it; return Change.VENUE_TAKEN }
         }
         // The old row comes along so a notification says "changed" or "cancelled" only when something did change.
-        val row = database.fetchOne(
-            """WITH old AS (SELECT * FROM team_events WHERE id = ? FOR NO KEY UPDATE)
-               UPDATE team_events e SET kind = ?, title = ?, starts_at = ?::timestamptz, ends_at = ?::timestamptz, location = ?, notes = ?, cancelled = ?,
-                   venue_id = ?::uuid, answers_until = ?::timestamptz
+        val row = database.fetchOneNamed(
+            """WITH old AS (SELECT * FROM team_events WHERE id = :event FOR NO KEY UPDATE)
+               UPDATE team_events e SET kind = :kind, title = :title, starts_at = :startsAt::timestamptz, ends_at = :endsAt::timestamptz,
+                   location = :location, notes = :notes, cancelled = :cancelled,
+                   venue_id = :venue::uuid, answers_until = :answersUntil::timestamptz
                FROM old
-               WHERE e.id = old.id AND ${ActorSql.holdsTeamCapability("e.team_id", Capability.MANAGE_TEAMS)}
+               WHERE e.id = old.id AND ${ActorSql.holdsTeamCapability("e.team_id", Capability.MANAGE_TEAMS, actor = ":actor")}
                RETURNING (old.kind, old.title, old.starts_at, old.ends_at, old.location, old.notes, old.cancelled, old.venue_id, old.answers_until)
                          IS DISTINCT FROM (e.kind, e.title, e.starts_at, e.ends_at, e.location, e.notes, e.cancelled, e.venue_id, e.answers_until) AS changed,
                          old.cancelled AS was_cancelled""",
-            eventId, input.kind.name, input.title, input.startsAt.toString(), input.endsAt.toString(), input.location, input.notes,
-            cancelled, input.venueId?.toString(), input.answersUntil?.toString(), actor) ?: return missing(eventId, actor)
+            "event" to eventId, "kind" to input.kind.name, "title" to input.title, "startsAt" to input.startsAt.toString(),
+            "endsAt" to input.endsAt.toString(), "location" to input.location, "notes" to input.notes, "cancelled" to cancelled,
+            "venue" to input.venueId?.toString(), "answersUntil" to input.answersUntil?.toString(), "actor" to actor) ?: return missing(eventId, actor)
         val wasCancelled = row.get("was_cancelled", Boolean::class.java)
         // Editing an event that stays cancelled tells nobody anything new.
         if (row.get("changed", Boolean::class.java) && !(cancelled && wasCancelled)) notifier.eventChanged(database, eventId, cancelled)

@@ -5,6 +5,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
+import org.openclub.api.database.fetchOneNamed
 import java.time.LocalDate
 import java.util.UUID
 
@@ -80,16 +81,16 @@ internal class MyProfile(private val database: DSLContext) {
 
     /** Replaces only the actor's own email and phone, at [expectedVersion], audited in the same statement. */
     fun replaceContacts(actor: UUID, email: String?, phone: String?, expectedVersion: Long): Replaced {
-        val version = database.fetchOne(
+        val version = database.fetchOneNamed(
             """WITH updated AS (
-                 UPDATE members me SET email = ?, phone = ?
-                 WHERE me.account_id = ? AND ${ActorSql.activeVerified("me")} AND me.row_version = ?
+                 UPDATE members me SET email = :email, phone = :phone
+                 WHERE me.account_id = :actor AND ${ActorSql.activeVerified("me")} AND me.row_version = :version
                  RETURNING me.id, me.row_version),
                audited AS (
                  INSERT INTO audit_events (event_type, actor_account_id, target_member_id)
-                 SELECT 'SELF_CONTACTS_UPDATED', ?, id FROM updated)
+                 SELECT 'SELF_CONTACTS_UPDATED', :actor, id FROM updated)
                SELECT row_version FROM updated""",
-            email, phone, actor, expectedVersion, actor,
+            "email" to email, "phone" to phone, "actor" to actor, "version" to expectedVersion,
         )?.get(0, Long::class.java)
         if (version != null) return Replaced.Updated(version)
         val member = database.fetchOne(

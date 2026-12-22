@@ -61,6 +61,7 @@ Declared in the server files below (a shared route file lists all of its operati
 - `apps/api/src/main/kotlin/org/openclub/api/auth/SignInHttpRoutes.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/auth/VerifiedAccounts.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/database/AuditEvents.kt`
+- `apps/api/src/main/kotlin/org/openclub/api/database/NamedSql.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/members/ActorSql.kt`
 
 ## Web files

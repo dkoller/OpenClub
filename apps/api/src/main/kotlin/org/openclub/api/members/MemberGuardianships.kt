@@ -7,6 +7,8 @@ import org.jooq.DSLContext
 import org.jooq.exception.DataAccessException
 import org.jooq.impl.DSL
 import org.openclub.api.database.AuditEvents
+import org.openclub.api.database.checkedPlaceholder
+import org.openclub.api.database.executeNamed
 import org.openclub.api.database.rejectedTheData
 import org.openclub.api.members.ClubCapabilityAccess.Capability
 import java.time.LocalDate
@@ -115,14 +117,14 @@ internal class Dependents(private val database: DSLContext) {
         val email: String?, val phone: String?, val isPlayer: Boolean, val teams: List<String>,
     )
 
-    /** Binds: guardian account ID, then the minor's member ID when [oneMinor] is true. */
-    private fun relationship(oneMinor: Boolean) = """
+    /** Binds: guardian account ID ([actor]), then the minor's member ID ([minorId]) when [oneMinor] is true. */
+    private fun relationship(oneMinor: Boolean, actor: String = "?", minorId: String = "?") = """
         FROM member_guardianships gs
         JOIN members guardian ON guardian.id = gs.guardian_member_id
         JOIN members minor ON minor.id = gs.minor_member_id
         JOIN clubs c ON TRUE
-        WHERE guardian.account_id = ? AND ${ActorSql.activeVerified("guardian")} AND ${adult("guardian")}
-          AND minor.archived_at IS NULL AND ${minor("minor")}${if (oneMinor) " AND minor.id = ?" else ""}"""
+        WHERE guardian.account_id = ${checkedPlaceholder(actor)} AND ${ActorSql.activeVerified("guardian")} AND ${adult("guardian")}
+          AND minor.archived_at IS NULL AND ${minor("minor")}${if (oneMinor) " AND minor.id = ${checkedPlaceholder(minorId)}" else ""}"""
 
     fun list(actor: UUID): List<MemberDirectory.Summary> = database.fetch(
         "SELECT minor.id, minor.first_name, minor.last_name ${relationship(false)} ORDER BY minor.last_name, minor.first_name, minor.id",
@@ -151,11 +153,11 @@ internal class Dependents(private val database: DSLContext) {
     }
 
     /** Replaces only email and phone, in one statement with the relationship check; false for every refusal. */
-    fun replaceContacts(actor: UUID, minorId: UUID, email: String?, phone: String?): Boolean = database.execute(
-        """WITH allowed AS (SELECT minor.id AS minor_id, guardian.id AS guardian_id ${relationship(true)}),
-                updated AS (UPDATE members m SET email = ?, phone = ? FROM allowed WHERE m.id = allowed.minor_id
+    fun replaceContacts(actor: UUID, minorId: UUID, email: String?, phone: String?): Boolean = database.executeNamed(
+        """WITH allowed AS (SELECT minor.id AS minor_id, guardian.id AS guardian_id ${relationship(true, ":actor", ":minor")}),
+                updated AS (UPDATE members m SET email = :email, phone = :phone FROM allowed WHERE m.id = allowed.minor_id
                             RETURNING m.id, allowed.guardian_id)
            INSERT INTO audit_events (event_type, actor_account_id, target_member_id, related_member_id)
-           SELECT 'DEPENDENT_UPDATED', ?, id, guardian_id FROM updated""",
-        actor, minorId, email, phone, actor) == 1
+           SELECT 'DEPENDENT_UPDATED', :actor, id, guardian_id FROM updated""",
+        "actor" to actor, "minor" to minorId, "email" to email, "phone" to phone) == 1
 }
