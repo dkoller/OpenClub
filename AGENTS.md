@@ -31,7 +31,7 @@ Applies to humans and AI agents. Read the relevant ADRs before changing code. Th
 
 ### Deterministic next-increment selection (pilot club first)
 
-At the start of **every** iteration, inspect current `main`, applicable CI, open issues and the [roadmap](docs/roadmap.md). M1 and M2 are accepted; the pilot club comes first. Choose the **highest-priority unblocked, independently reviewable change** in the order below (the owner named live use, open issues and new features on 2026-12-22, decision 129; the order within them was proposed by the agent), rather than polishing already-working foundations or optional orchestration.
+At the start of **every** iteration, inspect current `main`, applicable CI, open issues and the [roadmap](docs/roadmap.md). M1 and M2 are accepted; the pilot club comes first. Choose the **highest-priority unblocked, independently reviewable change** in the order below (the owner named the pilot club, the open issues and new features on 2026-12-22, decision 129; the order within them was proposed by the agent), rather than polishing already-working foundations or optional orchestration.
 
 1. Work in this order: (a) problems in live use, such as an outage, a failed deploy or a defect that affects members; (b) security and privacy; (c) feedback from the pilot club; (d) other open issues, in the owner's order where one is given; (e) feature wishes from the [post-pilot triage](docs/concepts/product/post-pilot-triage.md) (#31), only those the owner has approved. Preserve required security, privacy and operational gates.
 2. For equal-priority work, prefer a complete vertical slice and reuse existing PostgreSQL services. Avoid redundant scaffolding, speculative refactoring, infrastructure churn and added dependencies.

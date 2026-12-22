@@ -10,6 +10,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -102,8 +103,9 @@ class LargeRequestBodiesHttpTest {
 
     @Test
     fun noOtherRouteRaisesTheLimit() {
-        // A call of receiveJsonObject that passes a limit names maxBytes or a constant ending in _BODY.
-        val raised = Regex("""receiveJsonObject\([^\n]*(maxBytes|_BODY)""")
+        // Within the call, over several lines too: maxBytes by name, a constant ending in _BODY, or a plain number.
+        val raised = Regex("""receiveJsonObject\((?:[^()]|\([^()]*\))*?(maxBytes|_BODY|,\s*\d)""")
+        assertTrue(raised.containsMatchIn("receiveJsonObject(\n    setOf(\"a\"),\n    emptySet(),\n    8 * 1024)"))
         val found = File("src/main/kotlin/org/openclub/api").walkTopDown().filter { it.extension == "kt" && it.name != "JsonRequestBodies.kt" }
             .sumOf { raised.findAll(it.readText()).count() }
         assertEquals(9, found, "a new larger limit needs an owner decision, 019 FR-007 and a line in the test above")

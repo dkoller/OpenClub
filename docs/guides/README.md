@@ -59,5 +59,5 @@ page too. *Sign out* ends your session on this device.
   other's phone.
 - Children appear to other members as first name and surname initial.
 - An absence shows as *No*; its optional note is seen only by the team's coaches and assistants (and those with access to all teams), the member and, for a child, both parents, never by other members. The member administration can read it only in a member's data export, and each export is recorded.
-- Every read of private details and every change to member data is recorded (identifiers only).
+- Every contact read by a coach, every data export and every change to member data is recorded (identifiers only).
 - Questions about your data go to the club; the operator or the member administration handles permanent deletion.
