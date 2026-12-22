@@ -29,7 +29,7 @@ These credentials are **development-only**, and the database is bound to localho
 ## Test
 
 ```sh
-cd apps/api && ./gradlew test
+cd apps/api && ./gradlew ktlintCheck detekt test
 cd apps/web && pnpm test && pnpm build
 ```
 

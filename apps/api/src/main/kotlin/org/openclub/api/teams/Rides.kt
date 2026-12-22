@@ -10,10 +10,10 @@ import org.jooq.impl.DSL
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.AgeSql
 import org.openclub.api.members.ClubCapabilityAccess.Capability
+import org.openclub.api.notifications.Notifier
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.UUID
-import org.openclub.api.notifications.Notifier
 
 /**
  * Carpooling (OpenAPI 1.21.0, ADR-0008 addendum 25). A signed-in adult who belongs to the event's team, or who is the

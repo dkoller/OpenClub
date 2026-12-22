@@ -1,10 +1,5 @@
 package org.openclub.api.database
 
-import org.openclub.api.auth.*
-import org.openclub.api.database.*
-import org.openclub.api.members.*
-import org.openclub.api.*
-
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -13,6 +8,10 @@ import org.jooq.impl.DSL
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import org.openclub.api.*
+import org.openclub.api.auth.*
+import org.openclub.api.database.*
+import org.openclub.api.members.*
 
 class DatabaseIntegrationTest {
     @Test

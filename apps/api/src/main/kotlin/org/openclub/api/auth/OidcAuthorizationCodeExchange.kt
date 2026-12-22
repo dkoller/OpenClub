@@ -1,18 +1,17 @@
 package org.openclub.api.auth
 
-import org.openclub.api.database.*
-import org.openclub.api.members.*
-
 import com.nimbusds.oauth2.sdk.AuthorizationCode
 import com.nimbusds.oauth2.sdk.AuthorizationCodeGrant
 import com.nimbusds.oauth2.sdk.TokenRequest
 import com.nimbusds.oauth2.sdk.auth.ClientSecretBasic
-import com.nimbusds.oauth2.sdk.id.ClientID
 import com.nimbusds.oauth2.sdk.auth.Secret
+import com.nimbusds.oauth2.sdk.http.HTTPResponse
+import com.nimbusds.oauth2.sdk.id.ClientID
 import com.nimbusds.oauth2.sdk.pkce.CodeVerifier
 import com.nimbusds.openid.connect.sdk.OIDCTokenResponse
 import com.nimbusds.openid.connect.sdk.OIDCTokenResponseParser
-import com.nimbusds.oauth2.sdk.http.HTTPResponse
+import org.openclub.api.database.*
+import org.openclub.api.members.*
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest

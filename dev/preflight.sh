@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs, before a push, every CI check that needs no database, browser or Docker: the spec, plan and drift checks,
-# the frozen-contract check, the generated web types, and the web types and unit tests. CI still runs everything;
-# this catches the mistakes that need no CI to find (2026-12-16: a stale plan, an unbumped frozen version).
+# Kotlin formatting and static analysis, the frozen-contract check, the generated web types, and the web types and
+# unit tests. CI still runs everything; this catches the mistakes that need no CI to find (2026-12-16: a stale plan, an
+# unbumped frozen version).
 #
 #   dev/preflight.sh            compare against origin/main
 #   dev/preflight.sh BASE_REF   compare against another base
@@ -18,6 +19,11 @@ step() {
 step "spec test links, requirements and privacy checklists" python3 dev/check-spec-tests.py --no-gaps
 step "generated plans are current" python3 dev/spec-plan.py --check
 step "spec drift (warnings only)" bash -c "git diff --name-only '$base'...HEAD | python3 dev/check-spec-drift.py"
+if command -v java >/dev/null; then
+  step "Kotlin formatting and static analysis" bash -c 'cd apps/api && ./gradlew -q --no-daemon ktlintCheck detekt --continue'
+else
+  echo "== Kotlin formatting and static analysis: skipped (needs Java)"
+fi
 if python3 -c 'import yaml' 2>/dev/null; then
   step "registered routes match the frozen contract" python3 dev/verify-m1-openapi.py
 else

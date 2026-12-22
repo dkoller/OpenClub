@@ -20,15 +20,15 @@ import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.guarded
 import org.openclub.api.readSession
-import org.openclub.api.refuse
-import org.openclub.api.respondJson
 import org.openclub.api.receiveJsonObject
+import org.openclub.api.refuse
 import org.openclub.api.requiredString
+import org.openclub.api.respondJson
+import org.openclub.api.rfc3339
 import java.time.DateTimeException
 import java.time.Duration
 import java.time.OffsetDateTime
 import java.util.UUID
-import org.openclub.api.rfc3339
 
 /**
  * Volunteer shifts (OpenAPI 1.16.0, ADR-0008 addendum 20; the unfilled overview since 1.23.0, addendum 27). Order of answers: session (401); for changes exact Origin

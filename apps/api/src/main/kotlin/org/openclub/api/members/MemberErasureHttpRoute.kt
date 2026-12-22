@@ -8,10 +8,10 @@ import io.ktor.server.routing.routing
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.receiveJsonObject
-import org.openclub.api.requiredString
-import org.openclub.api.refuse
 import org.openclub.api.guarded
+import org.openclub.api.receiveJsonObject
+import org.openclub.api.refuse
+import org.openclub.api.requiredString
 
 /**
  * `POST /api/v1/members/{memberId}/erase` (OpenAPI 1.3.0; owner-approved 2026-11-18): permanent erasure of an

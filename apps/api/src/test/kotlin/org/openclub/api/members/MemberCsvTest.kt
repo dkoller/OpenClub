@@ -14,7 +14,7 @@ class MemberCsvTest {
 
     @Test
     fun excelFilesInEitherSeparatorEncodingAndLanguageAreRead() {
-        val german = MemberCsv.decode("﻿Vorname;Nachname;Geburtsdatum;E-Mail;Telefon;Spieler\r\nLea;Brunner;3.2.2015;;;ja\r\n".toByteArray())
+        val german = MemberCsv.decode("\uFEFFVorname;Nachname;Geburtsdatum;E-Mail;Telefon;Spieler\r\nLea;Brunner;3.2.2015;;;ja\r\n".toByteArray())
         val row = rows(german).single()
         assertEquals(listOf("Lea", "Brunner", LocalDate.of(2015, 2, 3), true, emptySet<MemberCsv.Problem>()),
             listOf(row.firstName, row.lastName, row.dateOfBirth, row.isPlayer, row.problems))
@@ -71,7 +71,7 @@ class MemberCsvTest {
     fun theExportNeutralizesFormulasAndReadsBackUnchanged() {
         val csv = MemberCsv.export("de", listOf(MemberCsv.ExportRow("=HYPERLINK(\"x\")", "@Sum", LocalDate.of(1990, 5, 6),
             "a@example.invalid", "+41 79 000 00 00", "-", true, "ADMIN", listOf("U12", "U17"))))
-        assertTrue(csv.startsWith("﻿\"Vorname\";\"Nachname\";\"Geburtsdatum\""))
+        assertTrue(csv.startsWith("\uFEFF\"Vorname\";\"Nachname\";\"Geburtsdatum\""))
         assertTrue(csv.contains("\"'=HYPERLINK(\"\"x\"\")\";\"'@Sum\";\"06.05.1990\";\"a@example.invalid\";\"'+41 79 000 00 00\";\"'-\";\"ja\";\"ADMIN\";\"U12, U17\""))
         val back = rows(MemberCsv.decode(csv.toByteArray())).single()
         assertEquals(listOf("=HYPERLINK(\"x\")", "@Sum", "+41 79 000 00 00", "-"), listOf(back.firstName, back.lastName, back.phone, back.gender))

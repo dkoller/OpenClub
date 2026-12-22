@@ -268,6 +268,7 @@ internal class EventShifts(private val database: DSLContext) {
         const val MAX_PER_EVENT = 50
         const val UNFILLED_DAYS = 14
         const val UNFILLED_LIMIT = 100
+
         /** A shift lies between a day before the event's start and a day after its end. Uses `x.s_start`/`x.s_end`; binds nothing. */
         private const val FITS_EVENT = "x.s_start >= e.starts_at - INTERVAL '1 day' AND x.s_end <= e.ends_at + INTERVAL '1 day'"
     }

@@ -1,12 +1,12 @@
 package org.openclub.api.fees
 
 import org.jooq.DSLContext
+import org.openclub.api.database.clubZone
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.AgeSql
 import org.openclub.api.members.ClubCapabilityAccess.Capability
 import java.time.LocalDate
 import java.util.UUID
-import org.openclub.api.database.clubZone
 
 /**
  * Helper duty (OpenAPI 1.32.0, ADR-0008 addendum 36): how many helper shifts each liable person has done this season
@@ -73,5 +73,4 @@ internal class HelperDuty(private val database: DSLContext) {
     fun replace(actor: UUID, settings: Settings): Boolean = database.execute(
         "UPDATE clubs SET helper_quota = ?, season_start_month = ? WHERE ${ActorSql.holdsClubCapability(Capability.MANAGE_FEES)}",
         settings.quota, settings.seasonStartMonth, actor) == 1
-
 }

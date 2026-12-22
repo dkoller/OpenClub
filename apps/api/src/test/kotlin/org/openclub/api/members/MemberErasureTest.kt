@@ -1,12 +1,5 @@
 package org.openclub.api.members
 
-import org.openclub.api.support.deleteAccounts
-import org.openclub.api.support.deleteClub
-import org.openclub.api.support.deleteTeams
-import org.openclub.api.support.insertMember
-import org.openclub.api.support.insertAccount
-import org.openclub.api.support.insertIdentity
-import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -19,6 +12,13 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertMember
 import java.time.LocalDate
 import java.util.UUID
 

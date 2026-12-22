@@ -1,13 +1,8 @@
 package org.openclub.api.auth
 
-import org.openclub.api.auth.*
-import org.openclub.api.database.*
-import org.openclub.api.members.*
-import org.openclub.api.*
-
 import io.ktor.client.request.get
-import io.ktor.client.request.post
 import io.ktor.client.request.header
+import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
@@ -15,8 +10,12 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
-import java.util.UUID
+import org.openclub.api.*
+import org.openclub.api.auth.*
 import org.openclub.api.checkContract
+import org.openclub.api.database.*
+import org.openclub.api.members.*
+import java.util.UUID
 
 class SessionRoutesTest {
     private val person = UUID.fromString("01234567-1234-1234-1234-123456789abc")

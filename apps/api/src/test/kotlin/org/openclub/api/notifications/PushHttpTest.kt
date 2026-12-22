@@ -1,14 +1,5 @@
 package org.openclub.api.notifications
 
-import org.openclub.api.support.deleteClub
-import org.openclub.api.support.deleteMembers
-import org.openclub.api.support.deleteAccounts
-import org.openclub.api.support.insertMember
-import org.openclub.api.support.insertAccount
-import org.openclub.api.support.insertClub
-import org.openclub.api.support.openTestDatabase
-import org.openclub.api.support.FakeSessions
-import org.openclub.api.support.sql
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -39,12 +30,21 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.TestMethodOrder
 import org.openclub.api.auth.AuthCookiePolicy
+import org.openclub.api.checkContract
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.module
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.sql
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.util.UUID
-import org.openclub.api.checkContract
 
 /** Push (OpenAPI 1.33.0): subscriptions, the inbox the woken device reads, and which devices are woken. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)

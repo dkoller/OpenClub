@@ -3,8 +3,8 @@ package org.openclub.api.members
 import org.jooq.DSLContext
 import org.jooq.exception.DataAccessException
 import org.openclub.api.database.rejectedTheData
-import java.util.UUID
 import org.openclub.api.members.ClubCapabilityAccess.Capability
+import java.util.UUID
 
 /**
  * Reactivation of an archived, unlinked ordinary member (`POST /api/v1/members/{id}/reactivate`, OpenAPI 1.4.0,

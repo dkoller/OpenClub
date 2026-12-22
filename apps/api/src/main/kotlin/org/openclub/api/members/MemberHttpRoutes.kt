@@ -20,12 +20,12 @@ import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DataRefusedException
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.database.onDatabaseThreadRefusingBadData
+import org.openclub.api.isSameOriginWrite
+import org.openclub.api.receiveJsonObject
+import org.openclub.api.requiredString
 import org.openclub.api.unavailableOnFailure
 import java.time.LocalDate
 import java.util.UUID
-import org.openclub.api.receiveJsonObject
-import org.openclub.api.requiredString
-import org.openclub.api.isSameOriginWrite
 
 /** Member administration is always session-linked and capability-checked server-side. */
 internal fun Application.installMemberHttpRoutes(

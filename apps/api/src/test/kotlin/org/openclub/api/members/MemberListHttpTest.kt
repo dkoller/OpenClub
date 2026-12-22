@@ -1,16 +1,5 @@
 package org.openclub.api.members
 
-import org.openclub.api.support.deleteTeams
-import org.openclub.api.support.deleteClub
-import org.openclub.api.support.deleteAccounts
-import org.openclub.api.support.insertMember
-import org.openclub.api.support.ADULT_BORN
-import org.openclub.api.support.insertAccount
-import org.openclub.api.support.insertClub
-import org.openclub.api.support.openTestDatabase
-import org.openclub.api.support.FakeSessions
-import org.openclub.api.support.testApp
-import org.openclub.api.support.sql
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -34,6 +23,17 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.support.ADULT_BORN
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.sql
+import org.openclub.api.support.testApp
 import java.util.UUID
 
 /** Member list export and import (OpenAPI 1.13.0): editors only, audited, preview before commit, duplicates skipped. */
@@ -128,7 +128,7 @@ class MemberListHttpTest {
         assertTrue(response.headers[HttpHeaders.ContentType]!!.startsWith("text/csv"))
         assertTrue(response.headers[HttpHeaders.ContentDisposition]!!.startsWith("attachment"))
         val text = response.bodyAsText()
-        assertTrue(text.startsWith("﻿\"Vorname\";\"Nachname\";\"Geburtsdatum\""))
+        assertTrue(text.startsWith("\uFEFF\"Vorname\";\"Nachname\";\"Geburtsdatum\""))
         assertTrue(text.contains("\"editor\";\"$tag\";\"01.01.1980\";\"l@example.invalid\";\"'+41000000040\""))
         assertTrue(text.contains("\"$tag U12 | Girls; B\"\r\n"), "the team name is one cell")
         assertFalse(text.contains("Archived"), "archived members are not listed")

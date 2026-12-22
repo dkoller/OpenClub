@@ -1,6 +1,5 @@
 package org.openclub.api.fees
 
-import org.openclub.api.database.AuditEvents
 import net.codecrete.qrbill.canvas.PDFCanvas
 import net.codecrete.qrbill.canvas.PDFFontSettings
 import net.codecrete.qrbill.generator.Address
@@ -12,8 +11,9 @@ import net.codecrete.qrbill.generator.OutputSize
 import net.codecrete.qrbill.generator.QRBill
 import net.codecrete.qrbill.generator.SPSCharacterSet
 import org.jooq.DSLContext
-import org.jooq.impl.DSL
 import org.jooq.Record
+import org.jooq.impl.DSL
+import org.openclub.api.database.AuditEvents
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.AgeSql
 import org.openclub.api.members.ClubCapabilityAccess
@@ -108,10 +108,13 @@ internal class QrBills(private val database: DSLContext) {
 
     sealed interface Outcome {
         data class Ready(val bill: Payable) : Outcome
+
         /** Not an active verified member, or the fee is neither theirs nor a current minor's. */
         data object Denied : Outcome
+
         /** The member is allowed, but has no fee in that period (unknown period or excluded). */
         data object NotFound : Outcome
+
         /** Paid, or nothing to pay. */
         data object NotOpen : Outcome
         data object NoPaymentDetails : Outcome

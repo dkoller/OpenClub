@@ -11,6 +11,9 @@ import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.put
 import io.ktor.server.routing.routing
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
@@ -18,9 +21,6 @@ import org.openclub.api.readBounded
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.refuse
 import org.openclub.api.unavailableOnFailure
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 
 /**
  * Club colour, style and logo (OpenAPI 1.48.0, decision 104; accent 1.49.0; heading style and button shape 1.50.0,

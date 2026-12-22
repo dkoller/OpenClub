@@ -1,15 +1,9 @@
 package org.openclub.api.club
 
-import org.openclub.api.support.deleteAccounts
-import org.openclub.api.support.deleteMembers
-import org.openclub.api.support.deleteClub
-import org.openclub.api.support.insertMember
-import org.openclub.api.support.insertClub
-import org.openclub.api.support.insertAccount
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.patch
 import io.ktor.client.request.setBody
-import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -19,14 +13,20 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
-import org.openclub.api.module
 import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.auth.LogoutResult
-import org.openclub.api.database.DatabaseRuntime
-import java.util.UUID
 import org.openclub.api.checkContract
+import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.module
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertMember
+import java.util.UUID
 
 class SingleClubRoutesTest {
     @Test
@@ -375,5 +375,4 @@ class SingleClubRoutesTest {
             database.close()
         }
     }
-
 }

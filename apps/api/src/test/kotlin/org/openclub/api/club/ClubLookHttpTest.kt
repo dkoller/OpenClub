@@ -1,13 +1,7 @@
 package org.openclub.api.club
 
-import org.openclub.api.support.deleteAccounts
-import org.openclub.api.support.deleteClub
-import org.openclub.api.support.insertMember
-import org.openclub.api.support.insertIdentity
-import org.openclub.api.support.insertAccount
-import org.openclub.api.support.insertClub
-import org.openclub.api.support.FakeSessions
-import org.openclub.api.support.testApp
+import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.dataformat.yaml.YAMLFactory
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -35,8 +29,14 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.database.DatabaseRuntime
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.testApp
 import java.io.File
 import java.util.UUID
 

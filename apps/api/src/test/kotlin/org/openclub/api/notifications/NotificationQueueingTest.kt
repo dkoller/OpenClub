@@ -1,8 +1,8 @@
 package org.openclub.api.notifications
 
-import org.openclub.api.support.sql
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
+import org.openclub.api.support.sql
 import org.openclub.api.teams.TeamEvents
 import java.time.OffsetDateTime
 import java.time.ZoneOffset

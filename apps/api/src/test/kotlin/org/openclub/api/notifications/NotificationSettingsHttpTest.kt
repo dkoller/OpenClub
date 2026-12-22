@@ -1,6 +1,5 @@
 package org.openclub.api.notifications
 
-import org.openclub.api.support.sql
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -14,6 +13,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
+import org.openclub.api.support.sql
 
 /** The member's own notification switches (OpenAPI 1.19.0). */
 internal class NotificationSettingsHttpTest : NotificationsFixture() {

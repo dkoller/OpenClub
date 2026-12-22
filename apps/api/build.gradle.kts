@@ -1,6 +1,10 @@
 plugins {
     kotlin("jvm") version "2.5.0"
     application
+    // Build-time checks only, never shipped (owner decision 130, 2026-12-22): formatting (rules in .editorconfig) and
+    // static analysis (rules in detekt.yml). Both free, MIT and Apache-2.0. CI runs `ktlintCheck detekt`.
+    id("org.jlleitschuh.gradle.ktlint") version "15.0.1"
+    id("io.gitlab.arturbosch.detekt") version "1.23.8"
 }
 
 group = "org.openclub"
@@ -76,7 +80,6 @@ tasks.test {
     doFirst { coverage.delete() }
 }
 
-
 tasks.register<JavaExec>("bootstrapFirstClub") {
     group = "application"
     description = "Operator-only, one-time setup of the sole club and first administrator."
@@ -123,7 +126,21 @@ tasks.register<JavaExec>("recoverSoleAdmin") {
 // (Dockerfile) and a source change does not download them again.
 tasks.register("resolveDependencies") {
     doLast {
-        // Every main configuration Gradle can resolve (the Kotlin compiler and its plugins included); not the tests'.
-        configurations.filter { it.isCanBeResolved && !it.name.contains("test", ignoreCase = true) }.forEach { it.resolve() }
+        // Every main configuration Gradle can resolve (the Kotlin compiler and its plugins included); not the tests' or
+        // the code checks', which the image does not need.
+        val unneeded = listOf("test", "ktlint", "detekt")
+        configurations.filter { it.isCanBeResolved && unneeded.none { name -> it.name.contains(name, ignoreCase = true) } }.forEach { it.resolve() }
     }
+}
+
+ktlint {
+    version.set("1.8.0")
+}
+
+detekt {
+    config.setFrom("detekt.yml")
+    buildUponDefaultConfig = true
+    // Findings that existed when detekt was added. New code must pass; shrink this file, never add to it.
+    baseline = file("detekt-baseline.xml")
+    source.setFrom("src/main/kotlin", "src/test/kotlin")
 }

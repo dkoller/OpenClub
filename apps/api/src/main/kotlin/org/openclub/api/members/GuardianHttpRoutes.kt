@@ -17,16 +17,16 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.database.DataRefusedException
+import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.database.onDatabaseThreadRefusingBadData
-import org.openclub.api.receiveJsonObject
-import org.openclub.api.requiredString
-import java.util.UUID
-import org.openclub.api.refuse
-import org.openclub.api.readSession
 import org.openclub.api.guarded
+import org.openclub.api.readSession
+import org.openclub.api.receiveJsonObject
+import org.openclub.api.refuse
+import org.openclub.api.requiredString
 import org.openclub.api.respondJson
+import java.util.UUID
 
 /**
  * Guardian routes (OpenAPI 1.6.0, ADR-0008 addendum 8). Editors manage a minor's guardians under
@@ -131,14 +131,12 @@ internal fun Application.installGuardianHttpRoutes(
     }
 }
 
-
 private suspend fun ApplicationCall.answer(result: MemberGuardianships.Change) = when (result) {
     MemberGuardianships.Change.DONE, MemberGuardianships.Change.ABSENT -> respondText("", status = HttpStatusCode.NoContent)
     MemberGuardianships.Change.NOT_FOUND -> refuse(HttpStatusCode.NotFound, "not_found")
     MemberGuardianships.Change.CONFLICT -> refuse(HttpStatusCode.Conflict, "conflict")
     MemberGuardianships.Change.DENIED -> refuse(HttpStatusCode.Forbidden, "forbidden")
 }
-
 
 private fun names(members: List<MemberDirectory.Summary>) = buildJsonObject {
     put("items", buildJsonArray {

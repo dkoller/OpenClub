@@ -11,8 +11,8 @@ import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import org.openclub.api.database.AuditEvents
 import org.openclub.api.members.ClubCapabilityAccess.Capability
-import java.util.UUID
 import org.openclub.api.rfc3339
+import java.util.UUID
 
 /**
  * Restricted read of one member's private fields (privacy proposal section 2, owner-approved defaults).

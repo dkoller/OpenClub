@@ -1,12 +1,5 @@
 package org.openclub.api.database
 
-import org.openclub.api.support.deleteTeams
-import org.openclub.api.support.deleteClub
-import org.openclub.api.support.deleteMembers
-import org.openclub.api.support.deleteAccounts
-import org.openclub.api.support.insertMember
-import org.openclub.api.support.insertIdentity
-import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -20,6 +13,13 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.openclub.api.auth.AuthSessions
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertMember
 import java.util.UUID
 
 /** Retention rules approved on 2026-11-18 (ADR-0008): audit events 12 months, orphan accounts 2 years. */
@@ -79,7 +79,7 @@ class RetentionCleanupTest {
 
     @Test
     fun auditEventsAreDeletedAfterTwelveMonthsInBoundedBatches() {
-        repeat(5) { oldAudit(12) }          // 12 months and a day old: past retention
+        repeat(5) { oldAudit(12) } // 12 months and a day old: past retention
         db.execute("INSERT INTO audit_events (occurred_at, event_type, target_member_id) " +
             "VALUES (now() - interval '11 months', 'MEMBER_CREATED', ?)", auditTarget)
         db.execute("INSERT INTO audit_events (event_type, target_member_id) VALUES ('MEMBER_CREATED', ?)", auditTarget)
@@ -95,7 +95,7 @@ class RetentionCleanupTest {
 
     @Test
     fun onlyOldAccountsWithoutAMemberAreDeletedWithTheirIdentitiesAndSessions() {
-        val old = account(daysSinceLogin = 760, identity = true)   // beyond 2 years in any calendar
+        val old = account(daysSinceLogin = 760, identity = true) // beyond 2 years in any calendar
         val recent = account(daysSinceLogin = 700, identity = true) // inside 2 years in any calendar
         val linkedOld = account(daysSinceLogin = 1500, linkedToMember = true, identity = true)
         val oldWithSession = account(daysSinceLogin = 0)
@@ -140,7 +140,7 @@ class RetentionCleanupTest {
                 id, monthsAgo)
             return id
         }
-        val old = List(3) { archived(24) }       // 24 months and a day: past retention
+        val old = List(3) { archived(24) } // 24 months and a day: past retention
         val recent = archived(23)
         val active = UUID.randomUUID().also {
             members += it
@@ -201,6 +201,7 @@ class RetentionCleanupTest {
         val answerOnly = event(12); val keptAnswer = event(11)
         val expiredPeriod = period(24); val keptPeriod = period(23)
         val expiredNews = announcement(6); val keptNews = announcement(5)
+
         // Absences (since OpenAPI 1.20.0): 12 months after their last day.
         fun absence(monthsAgo: Int): UUID = UUID.randomUUID().also {
             db.execute("""INSERT INTO member_absences (id, member_id, from_date, to_date)
@@ -208,6 +209,7 @@ class RetentionCleanupTest {
                                   (CURRENT_DATE - make_interval(months => ?, days => 1))::date)""", it, member, monthsAgo, monthsAgo)
         }
         val expiredAbsence = absence(12); val keptAbsence = absence(11)
+
         // Join requests (since OpenAPI 1.22.0): 60 days after they arrived.
         fun joinRequest(daysAgo: Int): UUID = UUID.randomUUID().also {
             db.execute("""INSERT INTO join_requests (id, kind, first_name, last_name, date_of_birth, email, phone, created_at)

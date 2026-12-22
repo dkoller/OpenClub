@@ -1,12 +1,5 @@
 package org.openclub.api.members
 
-import org.openclub.api.support.deleteMembers
-import org.openclub.api.support.deleteClub
-import org.openclub.api.support.deleteAccounts
-import org.openclub.api.support.insertMember
-import org.openclub.api.support.insertAccount
-import org.openclub.api.support.insertIdentity
-import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -22,6 +15,13 @@ import org.junit.jupiter.api.TestInstance
 import org.openclub.api.members.MemberInvitations.AcceptResult
 import org.openclub.api.members.MemberInvitations.CreateResult
 import org.openclub.api.members.MemberInvitations.RevokeResult
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertMember
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.time.Instant
@@ -284,8 +284,7 @@ class MemberInvitationsTest {
         assertEquals(0, events(member, "ACCOUNT_UNLINKED"))
 
         db.execute("DELETE FROM account_identities WHERE account_id = ?", managerAccount)
-        try { assertEquals(MemberAccountLink.Result.DENIED, link.unlink(managerAccount, member), "a revoked identity cannot unlink") }
-        finally { identity(managerAccount) }
+        try { assertEquals(MemberAccountLink.Result.DENIED, link.unlink(managerAccount, member), "a revoked identity cannot unlink") } finally { identity(managerAccount) }
 
         assertEquals(MemberAccountLink.Result.UNLINKED, link.unlink(managerAccount, member))
         assertNull(linked(member))

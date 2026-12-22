@@ -59,7 +59,7 @@ internal object MemberCsv {
         } catch (_: CharacterCodingException) {
             String(bytes, Charset.forName("windows-1252"))
         }
-        return text.removePrefix("﻿")
+        return text.removePrefix("\uFEFF")
     }
 
     /** RFC 4180 cells; the separator is whichever of ';' and ',' occurs more often outside quotes in the first line. */
@@ -93,8 +93,11 @@ internal object MemberCsv {
     /** 31.12.2010, 1.2.2010 or 2010-12-31. */
     private fun date(value: String): LocalDate? = listOf("d.M.uuuu", "uuuu-MM-dd").firstNotNullOfOrNull { pattern ->
         // Strict: 31.02.2010 is an error, not 28 February.
-        try { LocalDate.parse(value.trim(), DateTimeFormatter.ofPattern(pattern).withResolverStyle(ResolverStyle.STRICT)) }
-        catch (_: DateTimeParseException) { null }
+        try {
+            LocalDate.parse(value.trim(), DateTimeFormatter.ofPattern(pattern).withResolverStyle(ResolverStyle.STRICT))
+        } catch (_: DateTimeParseException) {
+            null
+        }
     }
 
     /** Restores a cell that the export neutralized ('=…, '+…, '-…, '@…). */
@@ -174,7 +177,7 @@ internal object MemberCsv {
         val headers = requireNotNull(exportHeaders[language]) { "language" }
         val dates = DateTimeFormatter.ofPattern("dd.MM.uuuu")
         return buildString {
-            append('﻿')
+            append('\uFEFF')
             append(line(headers))
             rows.forEach {
                 append(line(listOf(it.firstName, it.lastName, it.dateOfBirth.format(dates), it.email, it.phone, it.gender,

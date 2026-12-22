@@ -1,10 +1,9 @@
 package org.openclub.api.auth
 
-import org.openclub.api.database.*
-import org.openclub.api.members.*
-
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
+import org.openclub.api.database.*
+import org.openclub.api.members.*
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.security.SecureRandom

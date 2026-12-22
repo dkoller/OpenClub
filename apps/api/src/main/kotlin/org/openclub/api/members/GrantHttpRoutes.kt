@@ -17,11 +17,11 @@ import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.isSameOriginWrite
+import org.openclub.api.logFailure
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.requiredString
 import java.util.UUID
-import org.openclub.api.logFailure
-import org.openclub.api.isSameOriginWrite
 
 /** Explicit ADMIN + MANAGE_PERMISSIONS only; no role or account identity accepted from callers. */
 internal fun Application.installGrantHttpRoutes(

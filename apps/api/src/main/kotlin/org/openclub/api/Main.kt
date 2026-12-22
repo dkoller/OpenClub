@@ -1,15 +1,7 @@
 package org.openclub.api
 
-import org.openclub.api.auth.*
-import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.database.RetentionCleanup
-import org.openclub.api.notifications.MailConfig
-import org.openclub.api.notifications.MailWorker
-import org.openclub.api.notifications.Notifier
-import org.openclub.api.notifications.SmtpMailer
-import org.openclub.api.notifications.PushConfig
-import org.openclub.api.notifications.HttpPushSender
-
+import io.ktor.server.engine.embeddedServer
+import io.ktor.server.netty.Netty
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -17,8 +9,15 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import io.ktor.server.engine.embeddedServer
-import io.ktor.server.netty.Netty
+import org.openclub.api.auth.*
+import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.database.RetentionCleanup
+import org.openclub.api.notifications.HttpPushSender
+import org.openclub.api.notifications.MailConfig
+import org.openclub.api.notifications.MailWorker
+import org.openclub.api.notifications.Notifier
+import org.openclub.api.notifications.PushConfig
+import org.openclub.api.notifications.SmtpMailer
 
 fun main() {
     val environment = System.getenv()

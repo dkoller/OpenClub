@@ -1,8 +1,5 @@
 package org.openclub.api.members
 
-import org.openclub.api.support.deleteClub
-import org.openclub.api.support.insertMember
-import org.openclub.api.support.FakeSessions
 import io.ktor.client.request.delete
 import io.ktor.client.request.header
 import io.ktor.client.request.patch
@@ -22,10 +19,13 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.openclub.api.auth.AuthCookiePolicy
+import org.openclub.api.checkContract
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.module
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.insertMember
 import java.util.UUID
-import org.openclub.api.checkContract
 
 /**
  * The last eligible permission manager can never be removed, even by racing HTTP requests (#24).
@@ -144,8 +144,8 @@ class ConcurrentLastManagerHttpTest {
      * Every action removes one distinct manager. The serialized transaction lets an action succeed
      * only while another eligible manager would remain, so afterwards: at least one manager is
      * left, the count equals start minus successes, and every refused action was a clean 403.
+     * [successes], when given, is how many of the racing requests must succeed in every round.
      */
-    /** [successes], when given, is how many of the racing requests must succeed in every round. */
     private fun race(name: String, managers: Set<String>, actions: List<Action>, successes: Int? = null) = testApplication {
         application { checkContract();
             module(sessions = sessions, cookiePolicy = cookies, publicOrigin = origin,

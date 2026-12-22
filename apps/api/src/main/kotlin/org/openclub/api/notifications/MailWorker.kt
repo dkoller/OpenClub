@@ -14,10 +14,10 @@ import kotlinx.coroutines.withContext
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.members.ActorSql
-import java.util.UUID
 import org.openclub.api.logFailure
 import org.openclub.api.logWarning
+import org.openclub.api.members.ActorSql
+import java.util.UUID
 
 /**
  * Sends the email outbox (OpenAPI 1.19.0, ADR-0008 addendum 23) once a minute: queues due shift reminders, helper calls and answer reminders, sends up

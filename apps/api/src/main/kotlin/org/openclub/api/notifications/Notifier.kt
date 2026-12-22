@@ -30,6 +30,7 @@ internal class Notifier(private val config: MailConfig?, private val origin: Str
 
     /** Invitation emails (1.45.0), only when the club sends email: push cannot reach someone without a sign-in. */
     val invitations: InvitationMail? get() = config?.let { InvitationMail(origin) }
+
     // Only used to write messages, which needs a configuration; UTC only for a disabled notifier.
     private val zone: ZoneId get() = config?.zone ?: ZoneOffset.UTC
 
@@ -57,7 +58,7 @@ internal class Notifier(private val config: MailConfig?, private val origin: Str
             Message(text.subject(club, text.newEvents, "${first.teamName} – ${first.title}$count"),
                 buildString {
                     appendLine("${first.teamName}: ${first.title}")
-                    events.forEach { appendLine(when_(it, text)) }
+                    events.forEach { appendLine(whenText(it, text)) }
                     first.location?.let { appendLine("${text.place}: $it") }
                     first.notes?.let { appendLine(); appendLine(it) }
                     append(text.footer(origin))
@@ -82,7 +83,7 @@ internal class Notifier(private val config: MailConfig?, private val origin: Str
             Message(text.subject(club, if (kind == Kind.EVENT_CANCELLED) text.cancelled else text.changed, "${event.teamName} – ${event.title}"),
                 buildString {
                     appendLine("${event.teamName}: ${event.title}")
-                    appendLine(when_(event, text))
+                    appendLine(whenText(event, text))
                     if (kind == Kind.EVENT_CANCELLED) appendLine(text.cancelledLine)
                     event.location?.let { appendLine("${text.place}: $it") }
                     event.notes?.let { appendLine(); appendLine(it) }
@@ -140,7 +141,7 @@ internal class Notifier(private val config: MailConfig?, private val origin: Str
                 row.get("starts_at", OffsetDateTime::class.java), row.get("ends_at", OffsetDateTime::class.java), null, null)
             queueFor(db, Kind.SHIFT_REMINDER, people) { text, club ->
                 Message(text.subject(club, text.reminder, "${shift.title} – ${shift.teamName}"), buildString {
-                    appendLine("${shift.title}: ${when_(shift, text)}")
+                    appendLine("${shift.title}: ${whenText(shift, text)}")
                     appendLine("${shift.teamName}: ${row.get("event_title", String::class.java)}")
                     append(text.footer(origin))
                 }) to volunteer
@@ -190,7 +191,7 @@ internal class Notifier(private val config: MailConfig?, private val origin: Str
             queue(db, Kind.HELPERS_WANTED, people) { text, club ->
                 Message(text.subject(club, text.helpersWanted, "${event.teamName} – ${event.title}"), buildString {
                     appendLine("${event.teamName}: ${event.title}")
-                    appendLine(when_(event, text))
+                    appendLine(whenText(event, text))
                     event.location?.let { appendLine("${text.place}: $it") }
                     appendLine()
                     shifts.forEach { shift ->
@@ -198,7 +199,7 @@ internal class Notifier(private val config: MailConfig?, private val origin: Str
                             shift.get("ends_at", OffsetDateTime::class.java), null, null)
                         val needed = shift.get("needed", Int::class.java)
                         val free = needed - shift.get("filled", Int::class.java)
-                        appendLine("${shift.get("shift_title", String::class.java)}, ${when_(times, text)}: ${text.freePlaces.format(free, needed)}")
+                        appendLine("${shift.get("shift_title", String::class.java)}, ${whenText(times, text)}: ${text.freePlaces.format(free, needed)}")
                     }
                     append(text.footer("$origin/#/schedule/$eventId"))
                 })
@@ -227,7 +228,7 @@ internal class Notifier(private val config: MailConfig?, private val origin: Str
             queueFor(db, Kind.ANSWER_REMINDER, people) { text, club ->
                 Message(text.subject(club, text.answerReminder, "${event.teamName} – ${event.title}"), buildString {
                     appendLine("${event.teamName}: ${event.title}")
-                    appendLine(when_(event, text))
+                    appendLine(whenText(event, text))
                     event.location?.let { appendLine("${text.place}: $it") }
                     appendLine()
                     appendLine(text.answerPlease)
@@ -277,7 +278,7 @@ internal class Notifier(private val config: MailConfig?, private val origin: Str
                 Message(text.subject(club, if (cancelled) text.cancelled else text.changed, "${list.size} × ${list.first().teamName}"),
                     buildString {
                         list.sortedBy { it.startsAt }.forEach { event ->
-                            appendLine("${event.teamName}: ${event.title}, ${when_(event, text)}${event.location?.let { " – ${text.place}: $it" }.orEmpty()}")
+                            appendLine("${event.teamName}: ${event.title}, ${whenText(event, text)}${event.location?.let { " – ${text.place}: $it" }.orEmpty()}")
                         }
                         append(text.footer(origin))
                     })
@@ -296,7 +297,7 @@ internal class Notifier(private val config: MailConfig?, private val origin: Str
             val people = recipients(db, volunteerOnly, arrayOf<Any>(member), Kind.TEAM_MESSAGE)
             queueFor(db, Kind.TEAM_MESSAGE, people) { words, club ->
                 Message(words.subject(club, event.teamName, subject), buildString {
-                    appendLine("${event.teamName}: ${event.title}, ${when_(event, words)}")
+                    appendLine("${event.teamName}: ${event.title}, ${whenText(event, words)}")
                     appendLine("${words.from}: $sender")
                     appendLine()
                     appendLine(text)
@@ -321,7 +322,7 @@ internal class Notifier(private val config: MailConfig?, private val origin: Str
             queueFor(db, Kind.SQUAD_CALLED, people) { text, club ->
                 Message(text.subject(club, text.squadCalled, "${event.teamName} – ${event.title}"), buildString {
                     appendLine("${event.teamName}: ${event.title}")
-                    appendLine(when_(event, text))
+                    appendLine(whenText(event, text))
                     event.location?.let { appendLine("${text.place}: $it") }
                     meetAt?.let { appendLine("${text.meetAt}: ${DateTimeFormatter.ofPattern("EEE d. MMM uuuu, HH:mm", text.locale).format(it.atZoneSameInstant(zone))}") }
                     point?.let { appendLine("${text.meetingPoint}: $it") }
@@ -347,7 +348,7 @@ internal class Notifier(private val config: MailConfig?, private val origin: Str
         queue(db, Kind.TEAM_MESSAGE, drivers) { text, club ->
             Message(text.subject(club, text.rideWanted, "${event.teamName} – ${event.title}"), buildString {
                 appendLine("${event.teamName}: ${event.title}")
-                appendLine(when_(event, text))
+                appendLine(whenText(event, text))
                 appendLine()
                 appendLine(text.rideWantedLine)
                 append(text.footer("$origin/#/schedule/$eventId"))
@@ -420,7 +421,7 @@ internal class Notifier(private val config: MailConfig?, private val origin: Str
            WHERE e.id = ANY(?::uuid[]) ORDER BY e.starts_at, e.id""", ids.toTypedArray()).map(::details)
 
     /** "Mi., 25. Nov. 2026, 18:00–19:30" in the recipient's language and the club's time zone. */
-    private fun when_(event: EventDetails, text: Texts): String {
+    private fun whenText(event: EventDetails, text: Texts): String {
         val from = event.startsAt.atZoneSameInstant(zone)
         val to = event.endsAt.atZoneSameInstant(zone)
         val day = DateTimeFormatter.ofPattern("EEE d. MMM uuuu, HH:mm", text.locale)

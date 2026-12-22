@@ -1,10 +1,5 @@
 package org.openclub.api
 
-import org.openclub.api.support.deleteAccounts
-import org.openclub.api.support.deleteClub
-import org.openclub.api.support.insertMember
-import org.openclub.api.support.insertIdentity
-import org.openclub.api.support.insertAccount
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -30,6 +25,11 @@ import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.auth.LogoutResult
 import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertMember
 import java.util.UUID
 
 /**
@@ -44,6 +44,7 @@ class PrivateRoutesRevocationTest {
     private val holderAccount = UUID.randomUUID()
     private val holder = UUID.randomUUID()
     private val target = UUID.randomUUID()
+
     /** Archived and unlinked, so the authorized pass really erases it (204). */
     private val erasable = UUID.randomUUID()
     private val team = UUID.randomUUID()

@@ -5,13 +5,13 @@ import org.jooq.exception.DataAccessException
 import org.jooq.impl.DSL
 import org.openclub.api.database.AuditEvents
 import org.openclub.api.members.ActorSql
-import org.openclub.api.members.InvitationMail
-import org.openclub.api.members.MemberInvitations
 import org.openclub.api.members.AgeSql
 import org.openclub.api.members.ClubCapabilityAccess
 import org.openclub.api.members.ClubCapabilityAccess.Capability
+import org.openclub.api.members.InvitationMail
 import org.openclub.api.members.MemberCreation
 import org.openclub.api.members.MemberFieldValidation
+import org.openclub.api.members.MemberInvitations
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
@@ -58,8 +58,10 @@ internal class JoinRequests(private val database: DSLContext) {
         data class Done(val memberId: UUID, val parentMemberId: UUID? = null, val emailed: Boolean = false) : Accepted
         data object NotFound : Accepted
         data object Denied : Accepted
+
         /** The member could not be created as requested, e.g. the child has come of age meanwhile. */
         data object Rejected : Accepted
+
         /**
          * A child without a known parent (1.52.0, decision 118): [several] members share the address, or none does and
          * the application has no parent's birth date. Nothing is created.

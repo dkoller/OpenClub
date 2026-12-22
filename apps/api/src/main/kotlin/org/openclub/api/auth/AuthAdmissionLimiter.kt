@@ -2,7 +2,6 @@ package org.openclub.api.auth
 
 import org.openclub.api.database.*
 import org.openclub.api.members.*
-
 import java.time.Duration
 
 /**

@@ -27,12 +27,16 @@ internal class MemberInvitations(
         data class Created(val secret: String, val expiresAt: Instant, val emailed: Boolean) : CreateResult
         data object Denied : CreateResult
         data object NotFound : CreateResult
+
         /** Open invitation, already linked, administrator, minor or archived. */
         data object Conflict : CreateResult
+
         /** A ticked child is not an active minor, is the member, or has two guardians already (1.45.0). */
         data object GuardianConflict : CreateResult
+
         /** Sending by email was asked for, but the member has no address. */
         data object NoEmail : CreateResult
+
         /** Sending by email was asked for, but the club sends no email. */
         data object EmailOff : CreateResult
     }

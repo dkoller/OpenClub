@@ -14,11 +14,11 @@ import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.guarded
 import org.openclub.api.readSession
-import org.openclub.api.refuse
-import org.openclub.api.respondJson
 import org.openclub.api.receiveJsonObject
+import org.openclub.api.refuse
 import org.openclub.api.requiredBoolean
 import org.openclub.api.requiredString
+import org.openclub.api.respondJson
 
 /**
  * `GET` and `PUT /api/v1/me/notifications` (OpenAPI 1.19.0, ADR-0008 addendum 23). Session (401); for the change

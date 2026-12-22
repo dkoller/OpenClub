@@ -1,17 +1,17 @@
 package org.openclub.api.auth
 
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.openclub.api.database.*
 import org.openclub.api.members.*
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.CoroutineDispatcher
-
-/**
+/*
  * Existing authenticated components are composed only after fail-closed runtime setup.
  * Database operations use the process-owned bounded JDBC dispatcher; remote token
  * exchange uses a bounded I/O dispatcher, never a Ktor event loop.
  */
+
 /** A single shared scheduling limit across all callbacks served by this login service. */
 internal class BoundedOidcExchange(
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(4),

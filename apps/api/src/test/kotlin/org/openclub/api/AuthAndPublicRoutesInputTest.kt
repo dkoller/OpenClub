@@ -1,6 +1,5 @@
 package org.openclub.api
 
-import org.openclub.api.support.openTestDatabase
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -22,6 +21,7 @@ import org.openclub.api.auth.IssuedSession
 import org.openclub.api.auth.PendingOidcLogin
 import org.openclub.api.auth.PostgresBrowserSessions
 import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.support.openTestDatabase
 
 /** Malformed-input matrix for the auth routes and the anonymous member list (#24). */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)

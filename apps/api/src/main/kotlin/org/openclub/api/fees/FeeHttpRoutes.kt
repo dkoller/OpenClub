@@ -21,14 +21,14 @@ import kotlinx.serialization.json.put
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.guarded
 import org.openclub.api.members.ClubCapabilityAccess
 import org.openclub.api.members.ClubCapabilityAccess.Capability
-import org.openclub.api.guarded
 import org.openclub.api.readSession
-import org.openclub.api.refuse
-import org.openclub.api.respondJson
 import org.openclub.api.receiveJsonObject
+import org.openclub.api.refuse
 import org.openclub.api.requiredString
+import org.openclub.api.respondJson
 import java.time.DateTimeException
 import java.time.LocalDate
 import java.util.UUID
@@ -68,6 +68,7 @@ internal fun Application.installFeeHttpRoutes(
             call.guarded(sessions, cookies, origin, database, Capability.MANAGE_FEES) { actor ->
                 val (name, due, amount) = try {
                     val body = call.receiveJsonObject(setOf("name", "dueDate", "amountCents"), setOf("childAmountCents", "playerAmountCents"))
+
                     // 1.46.0: optional group amounts; null or absent means the base amount.
                     fun group(key: String) = if (body[key] == null || body[key] == JsonNull) null else body.amount(key)
                     Triple(body.name(), body.dueDate(),
@@ -150,7 +151,7 @@ internal fun Application.installFeeHttpRoutes(
                         val payment = item as? JsonObject ?: throw IllegalArgumentException("payment")
                         require(payment.keys == setOf("reference", "paidOn")) { "payment" }
                         val reference = payment.requiredString("reference")
-                        require(reference.length in 1..40 && reference.all { it.isLetterOrDigit() && it.code < 128 || it == ' ' }) { "reference" }
+                        require(reference.length in 1..40 && reference.all { (it.isLetterOrDigit() && it.code < 128) || it == ' ' }) { "reference" }
                         reference to payment.date("paidOn")
                     }
                 } catch (_: IllegalArgumentException) {

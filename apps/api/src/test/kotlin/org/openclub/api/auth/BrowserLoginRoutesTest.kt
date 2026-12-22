@@ -1,9 +1,5 @@
 package org.openclub.api.auth
 
-import org.openclub.api.database.*
-import org.openclub.api.members.*
-import org.openclub.api.*
-
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
@@ -13,8 +9,11 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.net.URI
+import org.openclub.api.*
 import org.openclub.api.checkContract
+import org.openclub.api.database.*
+import org.openclub.api.members.*
+import java.net.URI
 
 class BrowserLoginRoutesTest {
     private val cookies = AuthCookiePolicy.localDevelopment()

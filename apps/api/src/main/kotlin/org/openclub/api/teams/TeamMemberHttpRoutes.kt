@@ -22,14 +22,14 @@ import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.isSameOriginWrite
+import org.openclub.api.logFailure
 import org.openclub.api.members.ClubCapabilityAccess
 import org.openclub.api.members.ClubCapabilityAccess.Capability
 import org.openclub.api.members.MemberDirectory
 import org.openclub.api.members.MemberPageCursor
-import java.util.UUID
-import org.openclub.api.logFailure
-import org.openclub.api.isSameOriginWrite
 import org.openclub.api.receiveJsonObject
+import java.util.UUID
 
 /** Team roster names need both live directory and team grants. Mutations need MANAGE_TEAMS. */
 internal fun Application.installTeamMemberHttpRoutes(

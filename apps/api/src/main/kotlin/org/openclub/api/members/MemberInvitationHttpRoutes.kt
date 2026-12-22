@@ -10,6 +10,8 @@ import io.ktor.server.routing.delete
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.openclub.api.auth.ActiveSession
@@ -17,15 +19,13 @@ import org.openclub.api.auth.AuthAdmissionLimiter
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.guarded
+import org.openclub.api.logFailure
 import org.openclub.api.receiveJsonObject
+import org.openclub.api.refuse
 import org.openclub.api.requiredBoolean
 import org.openclub.api.requiredString
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonPrimitive
 import java.util.UUID
-import org.openclub.api.refuse
-import org.openclub.api.logFailure
-import org.openclub.api.guarded
 
 /**
  * Invitations and account unlinking (OpenAPI 1.2.0; owner-approved 2026-11-18). Every route is `no-store`, decides
@@ -148,4 +148,3 @@ internal fun memberETag(version: Long): String = "\"$version\""
 
 internal fun parseMemberETag(value: String): Long? =
     Regex("^\"([1-9][0-9]{0,18})\"$").matchEntire(value.trim())?.groupValues?.get(1)?.toLongOrNull()
-
