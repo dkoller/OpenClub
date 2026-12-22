@@ -139,6 +139,7 @@ a backup.
 | --- | --- |
 | *Unavailable* on a page | `demo-compose.sh logs api | grep failures`: the route, *outage* or *unexpected error*, the exception class and where in the code |
 | API restarts at startup | `demo-compose.sh logs api`: an invalid email, push or OIDC setting is named in the error |
+| Sign-in answers *unavailable*, the rest works | The identity provider was down when the API started; it recovers by itself (`logs api`: *Identity provider discovery*) |
 | Sign-in fails | The identity provider's logs and the client secret (`fetch-demo-client-secret.sh`) |
 | No emails | `OPENCLUB_SMTP_*`, the outbox failures counted in the API log |
 | No push on a phone | `push.hosts` includes the vendor, outbound HTTPS allowed, the member turned push on for that device (iPhone: from the home-screen app) |

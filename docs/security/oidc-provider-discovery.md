@@ -15,8 +15,8 @@ The initial discovery slice introduced no HTTP routes. Current routes are docume
 ## JWKS runtime refresh (2026-11-14)
 
 The authorization-code exchange now shares one signing-key cache per runtime.
-Startup discovery still validates issuer, endpoints and the first key set before
-routes start. Refresh fetches only that same vetted JWKS URL, with the same public
+Discovery validates issuer, endpoints and the first key set before anyone can sign in: at
+startup or, when the provider did not answer then, at the first login that reaches it (`OidcProvider`). Refresh fetches only that same vetted JWKS URL, with the same public
 RS256 key checks, no redirects, 256 KiB body limit and five-second deadline.
 Duplicate signing key IDs are rejected. Metadata/endpoint changes require restart.
 

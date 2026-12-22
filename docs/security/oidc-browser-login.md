@@ -9,7 +9,10 @@ With `OPENCLUB_AUTH_MODE=disabled` (default), the API still serves only
 `/health`. An explicitly configured development or production OIDC runtime and
 PostgreSQL database are required before Ktor registers login/callback routes.
 Provider metadata and public signing keys are pinned to the configured issuer
-and loaded before the server starts. A failing provider or DB aborts startup.
+and loaded before the server starts. A failing DB or wrong provider metadata aborts startup.
+A provider that does not answer (no connection, a TLS failure, a timeout, a 5xx) does not, since 2026-12-22
+(ADR-0008 decision 134): signing in answers 503 until a later attempt, at most one every five seconds, passes the same
+checks. Existing sessions never needed the provider.
 
 `GET /api/v1/auth/login` persists a random state, nonce, PKCE S256 verifier and
 a separate hashed browser binding for five minutes. It sets the HttpOnly

@@ -27,6 +27,7 @@ Login goes through Keycloak or Rauthy (one per installation, ADR-0006) with serv
 3. **Given** ID tokens, **When** verified, **Then** only trusted signed identities of the configured issuer are accepted, never linked by email, and Keycloak and Rauthy tokens cannot cross. Test: `apps/api/src/test/kotlin/org/openclub/api/auth/OidcIdTokenVerifierTest.kt::acceptsOnlyTrustedSignedIdentityWithoutEmailLinking`, `apps/api/src/test/kotlin/org/openclub/api/auth/OidcIdTokenVerifierTest.kt::rejectsWrongSignatureAndUntrustedSigningKey`, `apps/api/src/test/kotlin/org/openclub/api/auth/OidcIdTokenVerifierTest.kt::keycloakAndRauthyTokensCannotCrossConfiguredIssuerBoundary`
 4. **Given** a provider key rotation, **When** it happens, **Then** login keeps working without a restart. Test: `dev/auth-e2e/rotation.spec.js::real Keycloak RSA signing-key rotation refreshes API login without restart`, `apps/api/src/test/kotlin/org/openclub/api/auth/OidcSigningKeysTest.kt::simultaneousRotationUsesOneRefresh`
 5. **Given** the code exchange, **When** it runs, **Then** it uses PKCE and validates the ID token. Test: `apps/api/src/test/kotlin/org/openclub/api/auth/OidcAuthorizationCodeExchangeTest.kt::sendsConfidentialCodeGrantWithPkceAndValidatesIdToken`
+6. **Given** an identity provider that does not answer, **When** the API starts, **Then** it starts, signed-in people keep working, signing in answers 503, and it works again without a restart once the provider answers (tried at most every 5 seconds); wrong provider metadata still stops the start. Test: `apps/api/src/test/kotlin/org/openclub/api/auth/OidcProviderTest.kt::anUnavailableProviderIsTriedAgainAfterAPauseAndThenKept`, `apps/api/src/test/kotlin/org/openclub/api/auth/OidcProviderTest.kt::wrongMetadataStopsTheStart`, `apps/api/src/test/kotlin/org/openclub/api/auth/OidcProviderTest.kt::signingInWaitsForTheProviderAndLeavesNoTransactionBehind`, `apps/api/src/test/kotlin/org/openclub/api/auth/OidcProviderTest.kt::aProxyWithoutItsProviderIsAnOutageAndAnyOtherAnswerIsNot`, `.github/workflows/rauthy-e2e.yml::Verify the API starts during a provider outage and recovers without a restart`
 
 ---
 
@@ -93,7 +94,7 @@ in answers, statistics, shifts, rides, squad and presence, and every read is sca
 
 ### Functional Requirements
 
-- **FR-001**: One verified OIDC issuer per installation (Keycloak or Rauthy); a verified login never claims an existing member by email. → US1-2, US1-3, US1-1, US1-4, US1-5
+- **FR-001**: One verified OIDC issuer per installation (Keycloak or Rauthy); a verified login never claims an existing member by email. → US1-2, US1-3, US1-1, US1-4, US1-5, US1-6
 - **FR-002**: Sessions are server-side, opaque, hashed, idle- and absolute-limited, and fail closed. → US2-1, US2-2, US2-4, US2-3
 - **FR-003**: Authorization and the change happen in the same SQL statement; the audit trail holds identifiers only. → US3-1, US3-3, US3-2, US3-4
 - **FR-004**: The HTTP API is the frozen, owner-approved OpenAPI contract. → US3-5
