@@ -5757,7 +5757,7 @@ components:
         code: { type: string }
         message:
           type: string
-          description: Optional generic detail; some M1 routes return code only, while member routes include a safe message.
+          description: Optional generic detail; most routes return the code only. Never private data.
   responses:
     Invalid:
       description: Invalid input, query, cursor or member field; no private data reflected

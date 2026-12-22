@@ -4,6 +4,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.receiveChannel
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
@@ -11,16 +12,17 @@ import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.put
 import io.ktor.server.routing.routing
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.members.optionalText
 import org.openclub.api.readBounded
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.refuse
+import org.openclub.api.requiredString
 import org.openclub.api.unavailableOnFailure
+import org.openclub.api.validInput
+import java.util.UUID
 
 /**
  * Club colour, style and logo (OpenAPI 1.48.0, decision 104; accent 1.49.0; heading style and button shape 1.50.0,
@@ -38,49 +40,19 @@ internal fun Application.installClubLookRoutes(
         put("/api/v1/club/brand-color") {
             call.unavailableOnFailure {
                 val account = call.clubAdmin(sessions, cookies, origin, database) ?: return@put
-                // accentColor, headingStyle and buttonShape may be left out (an older web page): the stored value then
-                // stays as it is. The two styles are never null: "standard" is the default.
-                val look = try {
-                    val body = call.receiveJsonObject(setOf("brandColor"), setOf("accentColor", "headingStyle", "buttonShape"))
-                    val brand = when (val value = body["brandColor"]) {
-                        is JsonNull -> null
-                        is JsonPrimitive -> requireNotNull(value.contentOrNull).lowercase().also { require(acceptableColour(it)) }
-                        else -> throw IllegalArgumentException("brandColor")
-                    }
-                    val acc = when (val value = body["accentColor"]) {
-                        null, is JsonNull -> null
-                        is JsonPrimitive -> requireNotNull(value.contentOrNull).lowercase().also { require(HEX_COLOUR.matches(it)) }
-                        else -> throw IllegalArgumentException("accentColor")
-                    }
-                    fun choice(key: String, allowed: Set<String>): String? = when (val value = body[key]) {
-                        null -> null
-                        is JsonPrimitive -> requireNotNull(value.contentOrNull).also { require(it in allowed) }
-                        else -> throw IllegalArgumentException(key)
-                    }
-                    ClubLook(brand, "accentColor" in body, acc, choice("headingStyle", HEADING_STYLES), choice("buttonShape", BUTTON_SHAPES))
-                } catch (_: IllegalArgumentException) {
-                    call.refuse(HttpStatusCode.BadRequest, "invalid"); return@put
-                }
-                val changed = database.onDatabaseThread { ClubSettings(it).setLook(account, look) }
-                if (changed) call.respond(HttpStatusCode.NoContent) else call.refuse(HttpStatusCode.Forbidden, "forbidden")
+                call.changeLook(account, database)
             }
         }
         put("/api/v1/club/logo") {
             call.unavailableOnFailure {
                 val account = call.clubAdmin(sessions, cookies, origin, database) ?: return@put
-                val types = call.request.headers.getAll(HttpHeaders.ContentType)
-                val bytes = try { readBounded(call.receiveChannel(), MAX_LOGO_BYTES) } catch (_: IllegalArgumentException) { null }
-                val type = if (bytes == null || types?.size != 1) null else logoType(types.single(), bytes)
-                if (bytes == null || type == null) { call.refuse(HttpStatusCode.BadRequest, "invalid"); return@put }
-                val changed = database.onDatabaseThread { ClubSettings(it).setLogo(account, bytes, type) }
-                if (changed) call.respond(HttpStatusCode.NoContent) else call.refuse(HttpStatusCode.Forbidden, "forbidden")
+                call.changeLogo(account, database)
             }
         }
         delete("/api/v1/club/logo") {
             call.unavailableOnFailure {
                 val account = call.clubAdmin(sessions, cookies, origin, database) ?: return@delete
-                val changed = database.onDatabaseThread { ClubSettings(it).removeLogo(account) }
-                if (changed) call.respond(HttpStatusCode.NoContent) else call.refuse(HttpStatusCode.Forbidden, "forbidden")
+                call.answer(database.onDatabaseThread { ClubSettings(it).removeLogo(account) })
             }
         }
         // Public, like the club's name: the sign-in page shows it. Revalidated on every use by its version, so a new
@@ -105,4 +77,34 @@ internal fun Application.installClubLookRoutes(
             }
         }
     }
+}
+
+private suspend fun ApplicationCall.changeLook(account: UUID, database: DatabaseRuntime) {
+    val look = validInput { lookInput() } ?: return
+    answer(database.onDatabaseThread { ClubSettings(it).setLook(account, look) })
+}
+
+private suspend fun ApplicationCall.changeLogo(account: UUID, database: DatabaseRuntime) {
+    val (bytes, type) = validInput {
+        val bytes = readBounded(receiveChannel(), MAX_LOGO_BYTES)
+        bytes to requireNotNull(logoType(request.headers.getAll(HttpHeaders.ContentType)?.singleOrNull(), bytes)) { "type" }
+    } ?: return
+    answer(database.onDatabaseThread { ClubSettings(it).setLogo(account, bytes, type) })
+}
+
+private suspend fun ApplicationCall.answer(changed: Boolean) =
+    if (changed) respond(HttpStatusCode.NoContent) else refuse(HttpStatusCode.Forbidden, "forbidden")
+
+/**
+ * accentColor, headingStyle and buttonShape may be left out (an older web page): the stored value then
+ * stays as it is. The two styles are never null: "standard" is the default.
+ */
+private suspend fun ApplicationCall.lookInput(): ClubLook {
+    val body = receiveJsonObject(setOf("brandColor"), setOf("accentColor", "headingStyle", "buttonShape"))
+    fun choice(key: String, allowed: Set<String>) = if (key in body) body.requiredString(key).also { require(it in allowed) { key } } else null
+    return ClubLook(
+        body.optionalText("brandColor")?.lowercase()?.also { require(acceptableColour(it)) { "brandColor" } },
+        "accentColor" in body,
+        body.optionalText("accentColor")?.lowercase()?.also { require(HEX_COLOUR.matches(it)) { "accentColor" } },
+        choice("headingStyle", HEADING_STYLES), choice("buttonShape", BUTTON_SHAPES))
 }

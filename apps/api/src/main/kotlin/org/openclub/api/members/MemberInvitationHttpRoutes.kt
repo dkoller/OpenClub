@@ -1,6 +1,5 @@
 package org.openclub.api.members
 
-import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
@@ -9,7 +8,6 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
-import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -20,11 +18,13 @@ import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.guarded
-import org.openclub.api.logFailure
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.refuse
 import org.openclub.api.requiredBoolean
 import org.openclub.api.requiredString
+import org.openclub.api.respondJson
+import org.openclub.api.uuidParameter
+import org.openclub.api.validInput
 import java.util.UUID
 
 /**
@@ -42,38 +42,7 @@ internal fun Application.installMemberInvitationHttpRoutes(
 ) {
     routing {
         post("/api/v1/members/{memberId}/invitation") {
-            call.guarded(sessions, cookies, origin, database, ClubCapabilityAccess.Capability.EDIT_MEMBERS) { actor ->
-                val id = call.memberId() ?: return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
-                // 1.45.0: an optional body asks to send the link by email and names the children (no body: as before).
-                val options = try {
-                    if (call.request.headers[HttpHeaders.ContentType] == null) MemberInvitations.Options()
-                    else call.receiveJsonObject(emptySet(), setOf("sendEmail", "guardianOf")).let { body ->
-                        MemberInvitations.Options(
-                            sendEmail = if ("sendEmail" in body) body.requiredBoolean("sendEmail") else false,
-                            guardianOf = (body["guardianOf"]?.let { it as? JsonArray ?: throw IllegalArgumentException("list") } ?: JsonArray(emptyList()))
-                                .map { item ->
-                                    val text = (item as? JsonPrimitive)?.takeIf(JsonPrimitive::isString)?.content
-                                    UUID.fromString(text ?: throw IllegalArgumentException("uuid"))
-                                },
-                        ).also { require(it.guardianOf.size <= MemberInvitations.MAX_MINORS) }
-                    }
-                } catch (_: IllegalArgumentException) {
-                    return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
-                }
-                when (val result = database.onDatabaseThread { MemberInvitations(it).create(actor.accountId, id, options, mail) }) {
-                    is MemberInvitations.CreateResult.Created -> call.respondText(
-                        buildJsonObject {
-                            put("secret", result.secret); put("expiresAt", result.expiresAt.toString()); put("emailed", result.emailed)
-                        }.toString(),
-                        ContentType.Application.Json, HttpStatusCode.Created)
-                    MemberInvitations.CreateResult.Denied -> call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                    MemberInvitations.CreateResult.NotFound -> call.refuse(HttpStatusCode.NotFound, "not_found")
-                    MemberInvitations.CreateResult.Conflict -> call.refuse(HttpStatusCode.Conflict, "conflict")
-                    MemberInvitations.CreateResult.GuardianConflict -> call.refuse(HttpStatusCode.Conflict, "guardian")
-                    MemberInvitations.CreateResult.NoEmail -> call.refuse(HttpStatusCode.Conflict, "no_email")
-                    MemberInvitations.CreateResult.EmailOff -> call.refuse(HttpStatusCode.Conflict, "email_off")
-                }
-            }
+            call.guarded(sessions, cookies, origin, database, ClubCapabilityAccess.Capability.EDIT_MEMBERS) { call.createInvitation(it, database, mail) }
         }
         // 1.45.0 (decision 90): invite by email everyone who can be invited and has an address.
         post("/api/v1/invitations/bulk") {
@@ -81,14 +50,14 @@ internal fun Application.installMemberInvitationHttpRoutes(
                 if (mail == null) return@guarded call.refuse(HttpStatusCode.Conflict, "email_off")
                 val result = database.onDatabaseThread { MemberInvitations(it).inviteAll(actor.accountId, mail) }
                     ?: return@guarded call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                call.respondText(buildJsonObject {
+                call.respondJson(buildJsonObject {
                     put("sent", result.sent); put("alreadyInvited", result.alreadyInvited); put("withoutEmail", result.withoutEmail)
-                }.toString(), ContentType.Application.Json)
+                })
             }
         }
         delete("/api/v1/members/{memberId}/invitation") {
             call.guarded(sessions, cookies, origin, database, ClubCapabilityAccess.Capability.EDIT_MEMBERS) { actor ->
-                val id = call.memberId() ?: return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
+                val id = call.validInput { call.uuidParameter("memberId") } ?: return@guarded
                 when (database.onDatabaseThread { MemberInvitations(it).revoke(actor.accountId, id) }) {
                     MemberInvitations.RevokeResult.REVOKED, MemberInvitations.RevokeResult.NOTHING_OPEN ->
                         call.respondText("", status = HttpStatusCode.NoContent)
@@ -99,7 +68,7 @@ internal fun Application.installMemberInvitationHttpRoutes(
         }
         delete("/api/v1/members/{memberId}/account-link") {
             call.guarded(sessions, cookies, origin, database, ClubCapabilityAccess.Capability.MANAGE_PERMISSIONS) { actor ->
-                val id = call.memberId() ?: return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
+                val id = call.validInput { call.uuidParameter("memberId") } ?: return@guarded
                 when (database.onDatabaseThread { MemberAccountLink(it).unlink(actor.accountId, id) }) {
                     MemberAccountLink.Result.UNLINKED -> call.respondText("", status = HttpStatusCode.NoContent)
                     MemberAccountLink.Result.DENIED -> call.refuse(HttpStatusCode.Forbidden, "forbidden")
@@ -117,11 +86,7 @@ internal fun Application.installMemberInvitationHttpRoutes(
                 return@post call.refuse(HttpStatusCode.TooManyRequests, "rate_limited")
             }
             call.guarded(sessions, cookies, origin, database, capability = null) { actor ->
-                val secret = try {
-                    call.receiveJsonObject(required = setOf("secret")).requiredString("secret")
-                } catch (_: IllegalArgumentException) {
-                    return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
-                }
+                val secret = call.validInput { call.receiveJsonObject(required = setOf("secret")).requiredString("secret") } ?: return@guarded
                 when (database.onDatabaseThread { MemberInvitations(it).accept(actor.accountId, secret) }) {
                     MemberInvitations.AcceptResult.ACCEPTED -> call.respondText("", status = HttpStatusCode.NoContent)
                     // One answer for every reason, so nothing about members or invitations is revealed.
@@ -132,6 +97,36 @@ internal fun Application.installMemberInvitationHttpRoutes(
     }
 }
 
+private suspend fun ApplicationCall.createInvitation(actor: ActiveSession, database: DatabaseRuntime, mail: InvitationMail?) {
+    val (id, options) = validInput { uuidParameter("memberId") to invitationOptions() } ?: return
+    when (val result = database.onDatabaseThread { MemberInvitations(it).create(actor.accountId, id, options, mail) }) {
+        is MemberInvitations.CreateResult.Created -> respondJson(buildJsonObject {
+            put("secret", result.secret); put("expiresAt", result.expiresAt.toString()); put("emailed", result.emailed)
+        }, HttpStatusCode.Created)
+        MemberInvitations.CreateResult.Denied -> refuse(HttpStatusCode.Forbidden, "forbidden")
+        MemberInvitations.CreateResult.NotFound -> refuse(HttpStatusCode.NotFound, "not_found")
+        MemberInvitations.CreateResult.Conflict -> refuse(HttpStatusCode.Conflict, "conflict")
+        MemberInvitations.CreateResult.GuardianConflict -> refuse(HttpStatusCode.Conflict, "guardian")
+        MemberInvitations.CreateResult.NoEmail -> refuse(HttpStatusCode.Conflict, "no_email")
+        MemberInvitations.CreateResult.EmailOff -> refuse(HttpStatusCode.Conflict, "email_off")
+    }
+}
+
+/** 1.45.0: an optional body asks to send the link by email and names the children (no body: as before). */
+private suspend fun ApplicationCall.invitationOptions(): MemberInvitations.Options {
+    if (request.headers[HttpHeaders.ContentType] == null) return MemberInvitations.Options()
+    val body = receiveJsonObject(emptySet(), setOf("sendEmail", "guardianOf"))
+    val children = body["guardianOf"]?.let { requireNotNull(it as? JsonArray) { "list" } } ?: JsonArray(emptyList())
+    require(children.size <= MemberInvitations.MAX_MINORS) { "guardianOf" }
+    return MemberInvitations.Options(
+        sendEmail = if ("sendEmail" in body) body.requiredBoolean("sendEmail") else false,
+        guardianOf = children.map { child ->
+            UUID.fromString(requireNotNull((child as? JsonPrimitive)?.takeIf(JsonPrimitive::isString)?.content) { "uuid" })
+        },
+    )
+}
+
+/** For routes that answer a malformed ID like an unknown member; elsewhere [uuidParameter] gives a 400. */
 internal fun ApplicationCall.memberId(): UUID? = runCatching { UUID.fromString(parameters["memberId"]) }.getOrNull()
 
 /**

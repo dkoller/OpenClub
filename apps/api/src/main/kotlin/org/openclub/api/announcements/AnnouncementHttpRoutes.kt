@@ -1,6 +1,5 @@
 package org.openclub.api.announcements
 
-import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
@@ -10,10 +9,8 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.routing
-import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.openclub.api.auth.AuthCookiePolicy
@@ -28,7 +25,8 @@ import org.openclub.api.refuse
 import org.openclub.api.requiredString
 import org.openclub.api.respondJson
 import org.openclub.api.rfc3339
-import java.time.DateTimeException
+import org.openclub.api.uuidParameter
+import org.openclub.api.validInput
 import java.time.LocalDate
 import java.util.UUID
 
@@ -50,70 +48,58 @@ internal fun Application.installAnnouncementHttpRoutes(
                 val page = database.onDatabaseThread { Announcements(it).mine(actor.accountId, database.today()) }
                     ?: return@readSession call.refuse(HttpStatusCode.Forbidden, "forbidden")
                 call.respondJson(buildJsonObject {
-                    put("items", buildJsonArray {
-                        page.items.forEach { item -> add(buildJsonObject {
-                            put("id", item.id.toString())
-                            put("teamId", item.teamId?.let { JsonPrimitive(it.toString()) } ?: JsonNull)
-                            put("teamName", item.teamName?.let(::JsonPrimitive) ?: JsonNull)
-                            put("title", item.title); put("body", item.body)
-                            put("showUntil", item.showUntil.toString()); put("createdAt", item.createdAt.rfc3339())
-                            put("canManage", item.canManage)
-                        }) }
-                    })
-                    put("audiences", buildJsonArray {
-                        page.audiences.forEach { audience -> add(buildJsonObject {
-                            put("teamId", audience.teamId?.let { JsonPrimitive(it.toString()) } ?: JsonNull)
-                            put("teamName", audience.teamName?.let(::JsonPrimitive) ?: JsonNull)
-                        }) }
-                    })
+                    put("items", JsonArray(page.items.map { it.toJson() }))
+                    put("audiences", JsonArray(page.audiences.map { audience -> buildJsonObject {
+                        put("teamId", audience.teamId?.toString())
+                        put("teamName", audience.teamName)
+                    } }))
                 })
             }
         }
         post("/api/v1/announcements") {
-            call.changing(sessions, cookies, origin, database) { actor ->
-                val (team, content) = try {
-                    val body = call.receiveJsonObject(setOf("teamId", "title", "body"), setOf("showUntil"), LARGE_BODY)
-                    val team = when (val value = body["teamId"]) {
-                        JsonNull -> null
-                        else -> UUID.fromString(body.requiredString("teamId")).also { require(value is JsonPrimitive) }
-                    }
-                    team to body.content(database.today())
-                } catch (_: IllegalArgumentException) {
-                    return@changing call.refuse(HttpStatusCode.BadRequest, "invalid")
-                } catch (_: DateTimeException) {
-                    return@changing call.refuse(HttpStatusCode.BadRequest, "invalid")
-                }
-                // The email notification (OpenAPI 1.19.0) is queued in the same transaction as the announcement.
-                when (val result = database.onDatabaseThread {
-                    Announcements(it).createNotifying(actor, team, content.title, content.body, content.showUntil, notifier)
-                }) {
-                    is Announcements.Created.Done -> call.respondText(buildJsonObject { put("id", result.id.toString()) }.toString(),
-                        ContentType.Application.Json, HttpStatusCode.Created)
-                    Announcements.Created.NotFound -> call.refuse(HttpStatusCode.NotFound, "not_found")
-                    Announcements.Created.Denied -> call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                }
-            }
+            call.changing(sessions, cookies, origin, database) { call.announce(it, database, notifier) }
         }
         put("/api/v1/announcements/{announcementId}") {
             call.changing(sessions, cookies, origin, database) { actor ->
-                val id = call.uuid() ?: return@changing call.refuse(HttpStatusCode.BadRequest, "invalid")
-                val content = try {
-                    call.receiveJsonObject(setOf("title", "body"), setOf("showUntil"), LARGE_BODY).content(database.today())
-                } catch (_: IllegalArgumentException) {
-                    return@changing call.refuse(HttpStatusCode.BadRequest, "invalid")
-                } catch (_: DateTimeException) {
-                    return@changing call.refuse(HttpStatusCode.BadRequest, "invalid")
-                }
+                val (id, content) = call.validInput {
+                    call.uuidParameter("announcementId") to
+                        call.receiveJsonObject(setOf("title", "body"), setOf("showUntil"), LARGE_BODY).content(database.today())
+                } ?: return@changing
                 call.answer(database.onDatabaseThread { Announcements(it).replace(actor, id, content.title, content.body, content.showUntil) })
             }
         }
         delete("/api/v1/announcements/{announcementId}") {
             call.changing(sessions, cookies, origin, database) { actor ->
-                val id = call.uuid() ?: return@changing call.refuse(HttpStatusCode.BadRequest, "invalid")
+                val id = call.validInput { call.uuidParameter("announcementId") } ?: return@changing
                 call.answer(database.onDatabaseThread { Announcements(it).delete(actor, id) })
             }
         }
     }
+}
+
+private suspend fun ApplicationCall.announce(actor: UUID, database: DatabaseRuntime, notifier: Notifier) {
+    val (team, content) = validInput {
+        val body = receiveJsonObject(setOf("teamId", "title", "body"), setOf("showUntil"), LARGE_BODY)
+        body.optionalText("teamId")?.let(UUID::fromString) to body.content(database.today())
+    } ?: return
+    // The email notification (OpenAPI 1.19.0) is queued in the same transaction as the announcement.
+    val result = database.onDatabaseThread {
+        Announcements(it).createNotifying(actor, team, content.title, content.body, content.showUntil, notifier)
+    }
+    when (result) {
+        is Announcements.Created.Done -> respondJson(buildJsonObject { put("id", result.id.toString()) }, HttpStatusCode.Created)
+        Announcements.Created.NotFound -> refuse(HttpStatusCode.NotFound, "not_found")
+        Announcements.Created.Denied -> refuse(HttpStatusCode.Forbidden, "forbidden")
+    }
+}
+
+private fun Announcements.Announcement.toJson() = buildJsonObject {
+    put("id", id.toString())
+    put("teamId", teamId?.toString())
+    put("teamName", teamName)
+    put("title", title); put("body", body)
+    put("showUntil", showUntil.toString()); put("createdAt", createdAt.rfc3339())
+    put("canManage", canManage)
 }
 
 /** 5,000 characters of text can take up to 30 KiB as JSON (multi-byte letters, escaped line breaks). */
@@ -131,8 +117,6 @@ private fun JsonObject.content(today: LocalDate): Content {
     require(!until.isBefore(today) && !until.isAfter(today.plusYears(1))) { "showUntil" }
     return Content(title, body, until)
 }
-
-private fun ApplicationCall.uuid(): UUID? = runCatching { UUID.fromString(parameters["announcementId"]) }.getOrNull()
 
 /** The shared order for changes, plus: no right to post anywhere is 403 before the input is read. */
 private suspend fun ApplicationCall.changing(

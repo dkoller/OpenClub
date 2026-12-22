@@ -37,6 +37,7 @@ Declared in the server files below (a shared route file lists all of its operati
 ## Server files
 
 - `apps/api/src/main/kotlin/org/openclub/api/fees/FeeHttpRoutes.kt`
+- `apps/api/src/main/kotlin/org/openclub/api/fees/FeeRouteInputs.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/fees/MembershipFees.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/fees/QrBillHttpRoutes.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/fees/QrBills.kt`

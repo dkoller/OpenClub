@@ -15,16 +15,9 @@
     <ID>ComplexCondition:WebPush.kt$PushConfig$uri.scheme != "https" || uri.rawUserInfo != null || (uri.port != -1 &amp;&amp; uri.port != 443)</ID>
     <ID>ComplexCondition:WebPush.kt$address.isAnyLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress || address.isSiteLocalAddress || address.isMulticastAddress</ID>
     <ID>CyclomaticComplexMethod:AbsenceHttpRoutes.kt$internal fun Application.installAbsenceHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, )</ID>
-    <ID>CyclomaticComplexMethod:AnnouncementHttpRoutes.kt$internal fun Application.installAnnouncementHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, notifier: Notifier = Notifier.DISABLED, )</ID>
     <ID>CyclomaticComplexMethod:BrowserOrigin.kt$BrowserOrigin$fun canonicalIpv6(literal: String): String</ID>
     <ID>CyclomaticComplexMethod:BulkEvents.kt$BulkEvents$fun apply(actor: UUID, input: Input): Result</ID>
     <ID>CyclomaticComplexMethod:CapabilityGrants.kt$CapabilityGrants$private fun mutate( actorAccountId: UUID, memberId: UUID, capability: ClubCapabilityAccess.Capability, scope: Scope, teamId: UUID?, granting: Boolean, ): Change</ID>
-    <ID>CyclomaticComplexMethod:ClubLookRoutes.kt$internal fun Application.installClubLookRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, )</ID>
-    <ID>CyclomaticComplexMethod:EventAnswerHttpRoutes.kt$internal fun Application.installEventAnswerHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, notifier: Notifier = Notifier.DISABLED, )</ID>
-    <ID>CyclomaticComplexMethod:EventShiftHttpRoutes.kt$internal fun Application.installEventShiftHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, )</ID>
-    <ID>CyclomaticComplexMethod:FeeHttpRoutes.kt$internal fun Application.installFeeHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, )</ID>
-    <ID>CyclomaticComplexMethod:GuardianHttpRoutes.kt$internal fun Application.installGuardianHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, )</ID>
-    <ID>CyclomaticComplexMethod:JoinRequestHttpRoutes.kt$internal fun Application.installJoinRequestHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, mail: InvitationMail? = null, limiter: JoinRequestLimiter = JoinRequestLimiter(), )</ID>
     <ID>CyclomaticComplexMethod:JoinRequests.kt$JoinRequests$fun accept(actor: UUID, requestId: UUID, mail: InvitationMail? = null): Accepted</ID>
     <ID>CyclomaticComplexMethod:Main.kt$fun main()</ID>
     <ID>CyclomaticComplexMethod:MemberCsv.kt$MemberCsv$fun parse(text: String): List&lt;List&lt;String&gt;&gt;</ID>
@@ -33,15 +26,9 @@
     <ID>CyclomaticComplexMethod:MemberExport.kt$MemberExport$private fun build(db: DSLContext, memberId: UUID, exportedAt: Instant): JsonObject?</ID>
     <ID>CyclomaticComplexMethod:MemberInvitationHttpRoutes.kt$internal fun Application.installMemberInvitationHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, admission: AuthAdmissionLimiter, mail: InvitationMail? = null, )</ID>
     <ID>CyclomaticComplexMethod:MemberInvitations.kt$MemberInvitations$fun create( actorAccountId: UUID, memberId: UUID, options: Options = Options(), mail: InvitationMail? = null, ): CreateResult</ID>
-    <ID>CyclomaticComplexMethod:MemberListHttpRoutes.kt$internal fun Application.installMemberListHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, )</ID>
-    <ID>CyclomaticComplexMethod:MyProfileHttpRoutes.kt$internal fun Application.installMyProfileHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, )</ID>
     <ID>CyclomaticComplexMethod:OidcRuntimeConfig.kt$OidcRuntimeConfig.Companion$fun fromEnvironment(env: Map&lt;String, String&gt;): OidcRuntimeConfig?</ID>
     <ID>CyclomaticComplexMethod:QrBillHttpRoutes.kt$internal fun Application.installQrBillHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, )</ID>
     <ID>CyclomaticComplexMethod:QrBills.kt$QrBills.Companion$fun validate( iban: String, holderName: String, street: String?, buildingNumber: String?, postalCode: String, town: String, country: String, ): Details?</ID>
-    <ID>CyclomaticComplexMethod:RideHttpRoutes.kt$internal fun Application.installRideHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, notifier: Notifier = Notifier.DISABLED, )</ID>
-    <ID>CyclomaticComplexMethod:TeamEventHttpRoutes.kt$internal fun Application.installTeamEventHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, notifier: Notifier = Notifier.DISABLED, )</ID>
-    <ID>CyclomaticComplexMethod:TeamEventHttpRoutes.kt$private fun TeamEvents.Event.json(withFor: Boolean)</ID>
-    <ID>CyclomaticComplexMethod:VenueHttpRoutes.kt$internal fun Application.installVenueHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, )</ID>
     <ID>CyclomaticComplexMethod:WebPush.kt$internal fun isPublic(address: InetAddress): Boolean</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:NotificationRemindersTest.kt$NotificationRemindersTest$val (_, kind, subject, body) = mails.single()</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:NotificationRemindersTest.kt$NotificationRemindersTest$val (bar, grill, full, offShift, later) = shifts</ID>
@@ -53,7 +40,6 @@
     <ID>LongMethod:AdminRecoverySessionRaceTest.kt$AdminRecoverySessionRaceTest$@Test fun recoveryWaitsForInFlightReplacementLoginThenRevokesItsSession()</ID>
     <ID>LongMethod:AdminRecoveryTest.kt$AdminRecoveryTest$@Test fun competingRecoveriesCannotBothReplaceTheSameAdministrator()</ID>
     <ID>LongMethod:AdminRecoveryTest.kt$AdminRecoveryTest$@Test fun rebindsOnlySoleAdminToVerifiedUnlinkedAccountAndRevokesOldSessions()</ID>
-    <ID>LongMethod:AnnouncementHttpRoutes.kt$internal fun Application.installAnnouncementHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, notifier: Notifier = Notifier.DISABLED, )</ID>
     <ID>LongMethod:AnnouncementHttpTest.kt$AnnouncementHttpTest$@Test fun theBoardPostsClubWideCoachesTheirTeamAndEveryoneSeesTheirOwn()</ID>
     <ID>LongMethod:ArchivedActorAuthorizationTest.kt$ArchivedActorAuthorizationTest$@Test fun archivedLinkedActorCannotRecoverPermissionsOrManageTeam()</ID>
     <ID>LongMethod:ArchivedMemberConcurrencyTest.kt$ArchivedMemberConcurrencyTest$@Test fun aGrantWaitingOnAnArchivalRowLockCannotReactivateTheMember()</ID>
@@ -62,45 +48,33 @@
     <ID>LongMethod:CapabilityGrantsTest.kt$CapabilityGrantsTest$@Test fun concurrentGrantRequestsCreateOneRowAndDoNotDeadlock()</ID>
     <ID>LongMethod:CapabilityGrantsTest.kt$CapabilityGrantsTest$@Test fun permissionManagerCanGrantAndRevokeWithoutSelfEscalationOrLastManagerRemoval()</ID>
     <ID>LongMethod:ClubCapabilityAccessTest.kt$ClubCapabilityAccessTest$@Test fun grantsAreExplicitRevocableAndPermissionManagementAlsoRequiresAdminRole()</ID>
-    <ID>LongMethod:ClubLookRoutes.kt$internal fun Application.installClubLookRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, )</ID>
-    <ID>LongMethod:EventAnswerHttpRoutes.kt$internal fun Application.installEventAnswerHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, notifier: Notifier = Notifier.DISABLED, )</ID>
-    <ID>LongMethod:EventShiftHttpRoutes.kt$internal fun Application.installEventShiftHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, )</ID>
-    <ID>LongMethod:FeeHttpRoutes.kt$internal fun Application.installFeeHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, )</ID>
     <ID>LongMethod:FeeHttpTest.kt$FeeHttpTest$@Test fun theTreasurerManagesPeriodsAndFeesAndEveryChangeIsAudited()</ID>
     <ID>LongMethod:FirstClubBootstrapTest.kt$FirstClubBootstrapTest$@Test fun verifiedAccountBecomesOnlyFirstAdminAtomically()</ID>
     <ID>LongMethod:GrantHttpRoutesTest.kt$GrantHttpRoutesTest$@Test fun verifiedManagerDelegatesAndRevokesWithSessionCsrfAndScopeGuards()</ID>
-    <ID>LongMethod:GuardianHttpRoutes.kt$internal fun Application.installGuardianHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, )</ID>
-    <ID>LongMethod:JoinRequestHttpRoutes.kt$internal fun Application.installJoinRequestHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, mail: InvitationMail? = null, limiter: JoinRequestLimiter = JoinRequestLimiter(), )</ID>
     <ID>LongMethod:MemberArchiveTest.kt$MemberArchiveTest$@Test fun archivesOrdinaryMembersEndingTheirSignInAndRevokesActiveAccessAtomically()</ID>
     <ID>LongMethod:MemberCreationTest.kt$MemberCreationTest$@Test fun accountlessCreationRequiresExplicitGrantAndDatabaseFieldPolicy()</ID>
     <ID>LongMethod:MemberDetailsRead.kt$MemberDetailsRead$fun read(actorAccountId: UUID, memberId: UUID): Result</ID>
     <ID>LongMethod:MemberDetailsUpdateTest.kt$MemberDetailsUpdateTest$@Test fun updatesOnlyPrivateMemberDetailsAndNeverRoleAccountOrGrants()</ID>
     <ID>LongMethod:MemberDirectoryTest.kt$MemberDirectoryTest$@Test fun filtersPaginatesAndDeniesUnlinkedAccounts()</ID>
     <ID>LongMethod:MemberExport.kt$MemberExport$private fun build(db: DSLContext, memberId: UUID, exportedAt: Instant): JsonObject?</ID>
-    <ID>LongMethod:MemberInvitationHttpRoutes.kt$internal fun Application.installMemberInvitationHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, admission: AuthAdmissionLimiter, mail: InvitationMail? = null, )</ID>
-    <ID>LongMethod:MemberListHttpRoutes.kt$internal fun Application.installMemberListHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, )</ID>
     <ID>LongMethod:MemberRoleHttpRoutesTest.kt$MemberRoleHttpRoutesTest$@Test fun roleAdministrationRequiresActiveVerifiedManagerAndPreservesLastAdmin()</ID>
     <ID>LongMethod:MemberRolesTest.kt$MemberRolesTest$@Test fun concurrentReciprocalDemotionsKeepAnAdministratorAndPermissionManager()</ID>
     <ID>LongMethod:MemberRolesTest.kt$MemberRolesTest$@Test fun roleTransitionsPreserveAdminAndPermissionManager()</ID>
     <ID>LongMethod:MemberSchemaTest.kt$MemberSchemaTest$@Test fun onlyOneClubAndAccountlessMembersNeedBirthDates()</ID>
-    <ID>LongMethod:MyProfileHttpRoutes.kt$internal fun Application.installMyProfileHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, )</ID>
     <ID>LongMethod:PrivateRoutesRevocationTest.kt$PrivateRoutesRevocationTest$private fun routes(): List&lt;Route&gt;</ID>
     <ID>LongMethod:PublicMemberNamesTest.kt$PublicMemberNamesTest$@Test fun anonymousDirectoryMasksMinorsAndNeverLeaksPrivateFields()</ID>
     <ID>LongMethod:QrBillHttpRoutes.kt$internal fun Application.installQrBillHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, )</ID>
     <ID>LongMethod:QrBillHttpTest.kt$QrBillHttpTest$@Test fun membersAndGuardiansDownloadTheBillOfAnOpenFee()</ID>
-    <ID>LongMethod:RideHttpRoutes.kt$internal fun Application.installRideHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, notifier: Notifier = Notifier.DISABLED, )</ID>
     <ID>LongMethod:Rides.kt$Rides$fun list(actor: UUID, eventId: UUID): Listing</ID>
     <ID>LongMethod:SessionIdentityHttpTest.kt$SessionIdentityHttpTest$@Test fun removingVerifiedIdentityImmediatelyDeniesExistingCookieAndStillAllowsLogout()</ID>
     <ID>LongMethod:SingleClubRoutesTest.kt$SingleClubRoutesTest$@Test fun clubNameMutationRequiresVerifiedAdminLiveGrantOriginAndCsrf()</ID>
     <ID>LongMethod:SingleClubRoutesTest.kt$SingleClubRoutesTest$@Test fun requiresVerifiedSessionAndLinkedLocalMember()</ID>
     <ID>LongMethod:TeamAssignmentsTest.kt$TeamAssignmentsTest$@Test fun teamsAreLocalAndEveryOperationChecksExplicitCapability()</ID>
-    <ID>LongMethod:TeamEventHttpRoutes.kt$internal fun Application.installTeamEventHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, notifier: Notifier = Notifier.DISABLED, )</ID>
     <ID>LongMethod:TeamEventHttpTest.kt$TeamEventHttpTest$@Test fun membersAndGuardiansAnswerUntilTheStartAndTeamViewersSeeTheAnswers()</ID>
     <ID>LongMethod:TeamHttpRoutesTest.kt$TeamHttpRoutesTest$@Test fun teamDirectoryRequiresVerifiedGrantAndLimitsScopedVisibility()</ID>
     <ID>LongMethod:TeamMemberDirectoryTest.kt$TeamMemberDirectoryTest$@Test fun requiresBothDirectoryAndTeamRightsForEachBoundedPage()</ID>
     <ID>LongMethod:TeamMemberHttpRoutesTest.kt$TeamMemberHttpRoutesTest$@Test fun rosterRequiresDualVisibilityAndAssignmentsRequireLiveTeamManagement()</ID>
     <ID>LongMethod:TeamScopedGrantsTest.kt$TeamScopedGrantsTest$@Test fun scopedGrantRestrictsTeamReadsAndAssignmentsAndRevokesImmediately()</ID>
-    <ID>LongMethod:VenueHttpRoutes.kt$internal fun Application.installVenueHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, )</ID>
     <ID>LongParameterList:AnnouncementHttpTest.kt$AnnouncementHttpTest$( method: HttpMethod, path: String, handle: String?, body: String? = null, withOrigin: String? = origin, withCsrf: String? = csrf, )</ID>
     <ID>LongParameterList:Announcements.kt$Announcements$(actor: UUID, teamId: UUID?, title: String, body: String, showUntil: LocalDate, notifier: Notifier)</ID>
     <ID>LongParameterList:Application.kt$( login: BrowserLoginOperations? = null, cookiePolicy: AuthCookiePolicy? = null, sessions: BrowserSessionOperations? = null, publicOrigin: String? = null, authAdmission: AuthAdmissionLimiter = AuthAdmissionLimiter(), database: DatabaseRuntime? = null, notifier: Notifier = Notifier.DISABLED, buildId: String = "", )</ID>
@@ -132,7 +106,6 @@
     <ID>LongParameterList:QrBillHttpTest.kt$QrBillHttpTest$( method: HttpMethod, path: String, handle: String?, body: String? = null, withOrigin: String? = origin, withCsrf: String? = csrf, )</ID>
     <ID>LongParameterList:QrBillHttpTest.kt$QrBillHttpTest$(iban: String = normalIban, holder: String = "FC Beispiel", street: String = "\"Seeweg\"", number: String = "\"3\"", postal: String = "8000", town: String = "Zürich", country: String = "CH")</ID>
     <ID>LongParameterList:QrBills.kt$QrBills.Companion$( iban: String, holderName: String, street: String?, buildingNumber: String?, postalCode: String, town: String, country: String, )</ID>
-    <ID>LongParameterList:RideHttpRoutes.kt$( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, notifier: Notifier, withdraw: Boolean, )</ID>
     <ID>LongParameterList:RoleHttpInputAndEscalationTest.kt$RoleHttpInputAndEscalationTest.Cases$( expected: HttpStatusCode, label: String, path: String, body: String?, handle: String = "manager", contentType: String? = "application/json", )</ID>
     <ID>LongParameterList:TeamEventHttpTest.kt$TeamEventHttpTest$( method: HttpMethod, path: String, handle: String?, body: String? = null, withOrigin: String? = origin, withCsrf: String? = csrf, )</ID>
     <ID>LongParameterList:TeamHttpInputAndEscalationTest.kt$TeamHttpInputAndEscalationTest.Cases$( expected: HttpStatusCode, label: String, method: HttpMethod, path: String, body: String? = null, handle: String = "manager", contentType: String? = "application/json", )</ID>
@@ -160,7 +133,6 @@
     <ID>ReturnCount:HttpAnswers.kt$internal fun ApplicationCall.isSameOriginWrite(actor: ActiveSession, origin: String): Boolean</ID>
     <ID>ReturnCount:HttpAnswers.kt$internal suspend fun ApplicationCall.guarded( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, capability: ClubCapabilityAccess.Capability?, block: suspend (ActiveSession) -&gt; Unit, )</ID>
     <ID>ReturnCount:InvitationMail.kt$InvitationMail$fun queue(db: DSLContext, memberId: UUID, secret: String, minors: List&lt;UUID&gt; = emptyList()): Boolean</ID>
-    <ID>ReturnCount:JoinRequestHttpRoutes.kt$private fun JsonObject.optionalString(key: String): String?</ID>
     <ID>ReturnCount:JoinRequests.kt$JoinRequestLimiter$fun allow(client: String, now: Long = System.currentTimeMillis()): Boolean</ID>
     <ID>ReturnCount:JoinRequests.kt$JoinRequests$private fun invite(db: DSLContext, actor: UUID, memberId: UUID, minors: List&lt;UUID&gt;, mail: InvitationMail?): Boolean</ID>
     <ID>ReturnCount:MemberDetailsUpdate.kt$MemberDetailsUpdate$fun setJsNumber(actorAccountId: UUID, memberId: UUID, number: String?, expectedVersion: Long): Replaced</ID>
@@ -183,11 +155,8 @@
     <ID>SpreadOperator:AuditTrailCli.kt$AuditTrail$( """SELECT id, occurred_at, event_type, actor_account_id, target_member_id, capability, scope, team_id, new_role, related_member_id FROM audit_events $where ORDER BY id DESC LIMIT ?""", *values.toTypedArray(), filter.limit, )</ID>
     <ID>SpreadOperator:TeamEvents.kt$TeamEvents$( """WITH me AS (SELECT m.id, m.first_name FROM members m WHERE m.account_id = ? AND ${ActorSql.activeVerified("m")}), people AS ( SELECT me.id, me.first_name FROM me UNION SELECT minor.id, minor.first_name FROM me JOIN member_guardianships gs ON gs.guardian_member_id = me.id JOIN members guardian ON guardian.id = gs.guardian_member_id JOIN members minor ON minor.id = gs.minor_member_id JOIN clubs c ON TRUE WHERE ${AgeSql.adult("guardian")} AND minor.archived_at IS NULL AND ${AgeSql.minor("minor")}) SELECT e.id, e.team_id, team.name AS team_name, e.kind, e.title, e.starts_at, e.ends_at, e.location, e.notes, e.cancelled, ${EventAttendance.COUNTS}, e.venue_id, e.answers_until, (SELECT v.name FROM venues v WHERE v.id = e.venue_id) AS venue_name, json_agg(json_build_object('id', p.id, 'firstName', p.first_name, 'response', (SELECT ea.response FROM effective_attendance ea WHERE ea.event_id = e.id AND ea.member_id = p.id), 'note', (SELECT ea.note FROM effective_attendance ea WHERE ea.event_id = e.id AND ea.member_id = p.id), 'squad', (SELECT json_build_object('called', sm.member_id IS NOT NULL, 'meetAt', CASE WHEN sm.member_id IS NOT NULL THEN es.meet_at END, 'meetingPoint', CASE WHEN sm.member_id IS NOT NULL THEN es.meeting_point END) FROM event_squads es LEFT JOIN squad_members sm ON sm.event_id = es.event_id AND sm.member_id = p.id WHERE es.event_id = e.id AND e.kind = 'MATCH')) ORDER BY p.first_name, p.id)::text AS for_members FROM team_events e JOIN teams team ON team.id = e.team_id JOIN member_team_assignments a ON a.team_id = e.team_id JOIN people p ON p.id = a.member_id WHERE $where GROUP BY e.id, team.name ORDER BY e.starts_at, e.id LIMIT ${LIMIT + 1}""", actor, *binds)</ID>
     <ID>SwallowedException:UnavailableOnFailureTest.kt$UnavailableOnFailureTest$cancelled: CancellationException</ID>
-    <ID>ThrowsCount:EventAnswerHttpRoutes.kt$internal fun Application.installEventAnswerHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, notifier: Notifier = Notifier.DISABLED, )</ID>
     <ID>ThrowsCount:OidcAuthorizationCodeExchange.kt$OidcAuthorizationCodeExchange$fun redeem(code: String, login: ConsumedOidcLogin): VerifiedOidcIdentity</ID>
     <ID>ThrowsCount:OidcProviderDiscovery.kt$private fun fetchOidcDocument(uri: URI): String</ID>
-    <ID>ThrowsCount:TeamEventHttpRoutes.kt$internal fun Application.installTeamEventHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, notifier: Notifier = Notifier.DISABLED, )</ID>
-    <ID>ThrowsCount:TeamEventHttpRoutes.kt$private fun JsonObject.eventInput(): TeamEvents.Input</ID>
     <ID>TooGenericExceptionCaught:AuthRecordCleanup.kt$AuthRecordCleanup$failure: Exception</ID>
     <ID>TooGenericExceptionCaught:DatabaseRuntime.kt$DatabaseRuntime$failure: Exception</ID>
     <ID>TooGenericExceptionCaught:DatabaseRuntime.kt$DatabaseRuntime.Companion$failure: Exception</ID>
@@ -200,7 +169,6 @@
     <ID>TooManyFunctions:RetentionCleanup.kt$RetentionCleanup</ID>
     <ID>TooManyFunctions:Rides.kt$Rides</ID>
     <ID>TooManyFunctions:TeamAssignments.kt$TeamAssignments</ID>
-    <ID>TooManyFunctions:TeamEventHttpRoutes.kt$org.openclub.api.teams.TeamEventHttpRoutes.kt</ID>
     <ID>TooManyFunctions:TeamEvents.kt$TeamEvents</ID>
     <ID>TooManyFunctions:Venues.kt$Venues</ID>
     <ID>UnusedPrivateProperty:ArchivedMemberConcurrencyTest.kt$ArchivedMemberConcurrencyTest$attempt</ID>
@@ -208,10 +176,5 @@
     <ID>UnusedPrivateProperty:RetentionCleanup.kt$RetentionCleanup$batch</ID>
     <ID>UseCheckOrError:OidcAuthorizationCodeExchange.kt$OidcAuthorizationCodeExchange$throw IllegalStateException("OIDC token verification failed")</ID>
     <ID>UseCheckOrError:VerifiedAccounts.kt$VerifiedAccounts$throw IllegalStateException("Verified OIDC identity binding unavailable")</ID>
-    <ID>UseRequire:EventAnswerHttpRoutes.kt$throw IllegalArgumentException("meetAt")</ID>
-    <ID>UseRequire:EventAnswerHttpRoutes.kt$throw IllegalArgumentException("point")</ID>
-    <ID>UseRequire:GuardianHttpRoutes.kt$throw IllegalArgumentException("Expected a string")</ID>
-    <ID>UseRequire:TeamEventHttpRoutes.kt$throw IllegalArgumentException("location")</ID>
-    <ID>UseRequire:TeamEventHttpRoutes.kt$throw IllegalArgumentException("venueId")</ID>
   </CurrentIssues>
 </SmellBaseline>

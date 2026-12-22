@@ -33,6 +33,7 @@ Declared in the server files below (a shared route file lists all of its operati
 ## Server files
 
 - `apps/api/src/main/kotlin/org/openclub/api/join/JoinRequestHttpRoutes.kt`
+- `apps/api/src/main/kotlin/org/openclub/api/join/JoinRequestRouteBodies.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/join/JoinRequests.kt`
 
 ## Web files

@@ -103,4 +103,13 @@ class JsonRequestBodiesTest {
             assertEquals(HttpStatusCode.BadRequest, send(body).status, body.take(40))
         }
     }
+
+    @Test
+    fun wholeNumbersStayInRange() {
+        fun read(value: String) = parseJsonObject("""{"n":$value}""".toByteArray(), setOf("n")).requiredInt("n", 1..4)
+        assertEquals(3, read("3"))
+        for (value in listOf("0", "5", "1.5", "\"3\"", "null", "true", "[3]")) {
+            assertThrows(IllegalArgumentException::class.java, { read(value) }, value)
+        }
+    }
 }

@@ -19,7 +19,6 @@ internal interface BrowserLoginOperations {
     suspend fun finish(state: String, browserBinding: String?, code: String, previousSession: String?, device: String?): IssuedSession?
 }
 
-private const val RATE_LIMITED = "Authentication rate limited"
 private const val UNAVAILABLE = "Authentication unavailable"
 
 internal fun Application.installBrowserLogin(
@@ -62,7 +61,7 @@ internal fun Application.installBrowserLogin(
 
 private suspend fun ApplicationCall.refuseRateLimited() {
     response.headers.append(HttpHeaders.RetryAfter, "60")
-    refuse(HttpStatusCode.TooManyRequests, "rate_limited", RATE_LIMITED)
+    refuse(HttpStatusCode.TooManyRequests, "rate_limited", "Authentication rate limited")
 }
 
 /** Exactly one `state` and one usable `code`, and no provider `error`; anything else is null. */
