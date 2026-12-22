@@ -4,6 +4,7 @@ import org.jooq.DSLContext
 import org.jooq.exception.DataAccessException
 import org.jooq.impl.DSL
 import org.openclub.api.database.AuditEvents
+import org.openclub.api.database.executeNamed
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.AgeSql
 import org.openclub.api.members.ClubCapabilityAccess.Capability
@@ -103,22 +104,24 @@ internal class MembershipFees(private val database: DSLContext) {
             val db = DSL.using(configuration)
             if (!lockManager(db, actor)) return@transactionResult Created.Denied
             val id = UUID.randomUUID()
-            db.execute(
+            db.executeNamed(
                 """INSERT INTO fee_periods (id, name, due_date, amount_cents, child_amount_cents, player_amount_cents)
-                   VALUES (?, ?, ?::date, ?, ?::int, ?::int)""",
-                id, name, dueDate.toString(), amounts.base, amounts.children, amounts.players)
-            db.execute(
+                   VALUES (:id, :name, :dueDate::date, :amount, :childAmount::int, :playerAmount::int)""",
+                "id" to id, "name" to name, "dueDate" to dueDate.toString(), "amount" to amounts.base,
+                "childAmount" to amounts.children, "playerAmount" to amounts.players)
+            db.executeNamed(
                 """WITH included AS (
                      INSERT INTO member_fees (period_id, member_id, amount_cents)
-                     SELECT ?, m.id, a.amount FROM members m CROSS JOIN clubs c
-                     CROSS JOIN LATERAL (SELECT CASE WHEN ${AgeSql.minor("m")} THEN COALESCE(?::int, ?::int)
-                                                     WHEN m.is_player THEN COALESCE(?::int, ?::int)
-                                                     ELSE ?::int END AS amount) a
+                     SELECT :period, m.id, a.amount FROM members m CROSS JOIN clubs c
+                     CROSS JOIN LATERAL (SELECT CASE WHEN ${AgeSql.minor("m")} THEN COALESCE(:childAmount::int, :amount::int)
+                                                     WHEN m.is_player THEN COALESCE(:playerAmount::int, :amount::int)
+                                                     ELSE :amount::int END AS amount) a
                      WHERE m.archived_at IS NULL AND a.amount > 0
                      RETURNING member_id)
                    INSERT INTO audit_events (event_type, actor_account_id, target_member_id)
-                   SELECT 'FEE_ASSIGNED', ?, member_id FROM included""",
-                id, amounts.children, amounts.base, amounts.players, amounts.base, amounts.base, actor)
+                   SELECT 'FEE_ASSIGNED', :actor, member_id FROM included""",
+                "period" to id, "childAmount" to amounts.children, "playerAmount" to amounts.players, "amount" to amounts.base,
+                "actor" to actor)
             auditPeriod(db, AuditEvents.Type.FEE_PERIOD_CREATED, actor)
             Created.Done(id)
         }
@@ -198,16 +201,16 @@ internal class MembershipFees(private val database: DSLContext) {
                 "SELECT amount_cents, paid_on FROM member_fees WHERE period_id = ? AND member_id = ? FOR UPDATE", periodId, memberId)
             if (current == null) {
                 if (member.get(0, Boolean::class.java)) return@transactionResult Change.CONFLICT
-                db.execute("INSERT INTO member_fees (period_id, member_id, amount_cents, paid_on) VALUES (?, ?, ?, ?::date)",
-                    periodId, memberId, amountCents, paidOn?.toString())
+                db.executeNamed("INSERT INTO member_fees (period_id, member_id, amount_cents, paid_on) VALUES (:period, :member, :amount, :paidOn::date)",
+                    "period" to periodId, "member" to memberId, "amount" to amountCents, "paidOn" to paidOn?.toString())
                 audit(db, "FEE_ASSIGNED", actor, memberId)
                 if (paidOn != null) audit(db, "FEE_PAID", actor, memberId)
                 return@transactionResult Change.DONE
             }
             val oldAmount = current.get(0, Int::class.java)
             val oldPaid = current.get(1, LocalDate::class.java)
-            db.execute("UPDATE member_fees SET amount_cents = ?, paid_on = ?::date WHERE period_id = ? AND member_id = ?",
-                amountCents, paidOn?.toString(), periodId, memberId)
+            db.executeNamed("UPDATE member_fees SET amount_cents = :amount, paid_on = :paidOn::date WHERE period_id = :period AND member_id = :member",
+                "amount" to amountCents, "paidOn" to paidOn?.toString(), "period" to periodId, "member" to memberId)
             if (oldAmount != amountCents) audit(db, "FEE_CHANGED", actor, memberId)
             if (oldPaid != paidOn) audit(db, if (paidOn == null) "FEE_UNPAID" else "FEE_PAID", actor, memberId)
             Change.DONE

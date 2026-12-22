@@ -4,6 +4,8 @@ import org.jooq.DSLContext
 import org.jooq.exception.DataAccessException
 import org.jooq.impl.DSL
 import org.openclub.api.database.AuditEvents
+import org.openclub.api.database.executeNamed
+import org.openclub.api.database.fetchOneNamed
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.AgeSql
 import org.openclub.api.members.ClubCapabilityAccess
@@ -81,28 +83,30 @@ internal class JoinRequests(private val database: DSLContext) {
         val db = org.jooq.impl.DSL.using(config)
         // The club row is locked, so concurrent submissions count one after the other and the cap of MAX_OPEN holds
         // (security review 2026-11-26).
-        val open = db.fetchOne(
+        val open = db.fetchOneNamed(
             """SELECT c.join_requests_open, (SELECT count(*) FROM join_requests) AS open_requests,
-                      CASE WHEN ?::text = 'SELF' THEN ?::date <= (CURRENT_DATE - make_interval(years => c.adult_age_years))::date
-                           ELSE ?::date > (CURRENT_DATE - make_interval(years => c.adult_age_years))::date
-                                AND (?::date IS NULL OR ?::date <= (CURRENT_DATE - make_interval(years => c.adult_age_years))::date)
+                      CASE WHEN :kind::text = 'SELF' THEN :birthDate::date <= (CURRENT_DATE - make_interval(years => c.adult_age_years))::date
+                           ELSE :birthDate::date > (CURRENT_DATE - make_interval(years => c.adult_age_years))::date
+                                AND (:parentBirthDate::date IS NULL OR :parentBirthDate::date <= (CURRENT_DATE - make_interval(years => c.adult_age_years))::date)
                       END AS age_fits,
-                      (?::uuid IS NULL OR EXISTS (SELECT 1 FROM teams WHERE id = ?::uuid)) AS team_fits
+                      (:team::uuid IS NULL OR EXISTS (SELECT 1 FROM teams WHERE id = :team::uuid)) AS team_fits
                FROM clubs c LIMIT 1 FOR NO KEY UPDATE OF c""",
-            application.kind.name, application.dateOfBirth.toString(), application.dateOfBirth.toString(),
-            application.parentDateOfBirth?.toString(), application.parentDateOfBirth?.toString(),
-            application.teamId?.toString(), application.teamId?.toString()) ?: return@transactionResult Submitted.CLOSED
+            "kind" to application.kind.name, "birthDate" to application.dateOfBirth.toString(),
+            "parentBirthDate" to application.parentDateOfBirth?.toString(), "team" to application.teamId?.toString()) ?: return@transactionResult Submitted.CLOSED
         if (open.get(0, Boolean::class.java) != true) return@transactionResult Submitted.CLOSED
         if (open.get(1, Int::class.java) >= MAX_OPEN) return@transactionResult Submitted.FULL
         if (open.get(2, Boolean::class.java) != true || open.get(3, Boolean::class.java) != true) return@transactionResult Submitted.INVALID
         // The same person already has an open request: answer as if accepted, revealing nothing.
-        db.execute(
+        db.executeNamed(
             """INSERT INTO join_requests (id, kind, first_name, last_name, date_of_birth, email, phone,
                    parent_first_name, parent_last_name, team_id, message, parent_date_of_birth)
-               VALUES (?, ?, ?, ?, ?::date, ?, ?, ?, ?, ?::uuid, ?, ?::date) ON CONFLICT DO NOTHING""",
-            UUID.randomUUID(), application.kind.name, application.firstName, application.lastName,
-            application.dateOfBirth.toString(), application.email, application.phone, application.parentFirstName,
-            application.parentLastName, application.teamId?.toString(), application.message, application.parentDateOfBirth?.toString())
+               VALUES (:id, :kind, :firstName, :lastName, :birthDate::date, :email, :phone,
+                   :parentFirstName, :parentLastName, :team::uuid, :message, :parentBirthDate::date) ON CONFLICT DO NOTHING""",
+            "id" to UUID.randomUUID(), "kind" to application.kind.name, "firstName" to application.firstName,
+            "lastName" to application.lastName, "birthDate" to application.dateOfBirth.toString(),
+            "email" to application.email, "phone" to application.phone, "parentFirstName" to application.parentFirstName,
+            "parentLastName" to application.parentLastName, "team" to application.teamId?.toString(),
+            "message" to application.message, "parentBirthDate" to application.parentDateOfBirth?.toString())
         Submitted.ACCEPTED
     }
 

@@ -2,6 +2,7 @@ package org.openclub.api.auth
 
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
+import org.openclub.api.database.executeNamed
 import java.util.UUID
 
 /**
@@ -31,11 +32,11 @@ internal class VerifiedAccounts(
                 "INSERT INTO accounts (id, display_name) VALUES (?, ?)",
                 candidate, "Unlinked OpenClub account",
             )
-            val inserted = tx.execute(
+            val inserted = tx.executeNamed(
                 """INSERT INTO account_identities (id, account_id, issuer, subject)
-                   VALUES (?, ?, ?, ?)
+                   VALUES (:id, :account, :issuer, :subject)
                    ON CONFLICT (issuer, subject) DO NOTHING""",
-                UUID.randomUUID(), candidate, identity.issuer, identity.subject,
+                "id" to UUID.randomUUID(), "account" to candidate, "issuer" to identity.issuer, "subject" to identity.subject,
             )
             if (inserted == 1) {
                 candidate

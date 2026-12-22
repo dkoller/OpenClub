@@ -28,11 +28,12 @@ internal object AuditEvents {
         newRole: String? = null,
         relatedMemberId: UUID? = null,
     ) {
-        db.execute(
+        db.executeNamed(
             """INSERT INTO audit_events
                (event_type, actor_account_id, target_member_id, capability, scope, team_id, new_role, related_member_id)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-            type.name, actorAccountId, targetMemberId, capability, scope, teamId, newRole, relatedMemberId,
+               VALUES (:type, :actor, :target, :capability, :scope, :team, :newRole, :related)""",
+            "type" to type.name, "actor" to actorAccountId, "target" to targetMemberId, "capability" to capability,
+            "scope" to scope, "team" to teamId, "newRole" to newRole, "related" to relatedMemberId,
         )
     }
 }

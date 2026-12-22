@@ -96,5 +96,10 @@ The implementation now uses a **GitHub Actions PostgreSQL service** for integrat
 - *2026-11-27:* the `generateJooq` task, its generator configuration and `jooq-codegen.xml` were removed: nothing used the
   generated classes and the step cost CI time. jOOQ runs plain SQL only; Flyway migrations and the PostgreSQL-backed
   tests are the schema check. Bringing generation back is part of the revisit below.
+- *2026-12-22 (backend review):* values matched to `?` by position can be swapped without a compile error. Statements
+  with six or more values, or several easily swapped ones, now use **named values** (`:event`), through the small helper
+  `apps/api/src/main/kotlin/org/openclub/api/database/NamedSql.kt`. It rewrites each name to `?` with its bind value, so
+  this is still jOOQ plain SQL with bind parameters and needs no new dependency; small statements keep `?`. The rules are
+  in [apps/api/AGENTS.md](../../apps/api/AGENTS.md).
 
 **Revisit when** the schema stabilises after R04/M2, or before a large data-access change. Moving to typed queries requires generation that needs no live database at image build time (for example checked-in generated sources or a migration-driven generator), plus a migration plan. Record that as a new ADR or amendment.

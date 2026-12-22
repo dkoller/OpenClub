@@ -3,6 +3,8 @@ package org.openclub.api.announcements
 import org.jooq.DSLContext
 import org.jooq.exception.DataAccessException
 import org.jooq.impl.DSL
+import org.openclub.api.database.executeNamed
+import org.openclub.api.database.fetchNamed
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.AgeSql
 import org.openclub.api.members.ClubCapabilityAccess.Capability
@@ -43,17 +45,17 @@ internal class Announcements(private val database: DSLContext) {
                   OR ${ActorSql.holdsTeamCapability(null, Capability.MANAGE_TEAMS)}""", actor, actor)
         ?.get(0, Boolean::class.java) == true
 
-    /** SQL: may the actor (two binds, both the actor) manage an announcement for [team] (NULL means club-wide)? */
+    /** SQL: may the actor (binds `:actor`) manage an announcement for [team] (NULL means club-wide)? */
     private fun manages(team: String) = """CASE WHEN $team IS NULL
-            THEN ${ActorSql.holdsClubCapability(Capability.POST_ANNOUNCEMENTS)}
-            ELSE ${ActorSql.holdsTeamCapability(team, Capability.MANAGE_TEAMS)} END"""
+            THEN ${ActorSql.holdsClubCapability(Capability.POST_ANNOUNCEMENTS, actor = ":actor")}
+            ELSE ${ActorSql.holdsTeamCapability(team, Capability.MANAGE_TEAMS, actor = ":actor")} END"""
 
     fun mine(actor: UUID, today: LocalDate): Page? {
         if (database.fetchOne("SELECT 1 FROM members m WHERE m.account_id = ? AND ${ActorSql.activeVerified("m")}", actor) == null) {
             return null
         }
-        val items = database.fetch(
-            """WITH me AS (SELECT m.id FROM members m WHERE m.account_id = ? AND ${ActorSql.activeVerified("m")}),
+        val items = database.fetchNamed(
+            """WITH me AS (SELECT m.id FROM members m WHERE m.account_id = :actor AND ${ActorSql.activeVerified("m")}),
                     people AS (
                       SELECT me.id FROM me
                       UNION
@@ -65,14 +67,13 @@ internal class Announcements(private val database: DSLContext) {
                SELECT an.id, an.team_id, team.name AS team_name, an.title, an.body, an.show_until, an.created_at,
                       ${manages("an.team_id")} AS can_manage
                FROM announcements an LEFT JOIN teams team ON team.id = an.team_id
-               WHERE an.show_until >= ?::date
+               WHERE an.show_until >= :today::date
                  AND (an.team_id IS NULL
                       OR EXISTS (SELECT 1 FROM member_team_assignments a JOIN people p ON p.id = a.member_id
                                  WHERE a.team_id = an.team_id)
-                      OR ${ActorSql.holdsTeamCapability("an.team_id", Capability.MANAGE_TEAMS)})
+                      OR ${ActorSql.holdsTeamCapability("an.team_id", Capability.MANAGE_TEAMS, actor = ":actor")})
                ORDER BY an.created_at DESC, an.id LIMIT 100""",
-            // Binds: the member CTE, manages (2), the date, the team-manager visibility.
-            actor, actor, actor, today.toString(), actor).map {
+            "actor" to actor, "today" to today.toString()).map {
             Announcement(it.get("id", UUID::class.java), it.get("team_id", UUID::class.java), it.get("team_name", String::class.java),
                 it.get("title", String::class.java), it.get("body", String::class.java), it.get("show_until", LocalDate::class.java),
                 it.get("created_at", OffsetDateTime::class.java).withOffsetSameInstant(ZoneOffset.UTC),
@@ -107,11 +108,12 @@ internal class Announcements(private val database: DSLContext) {
             return if (clubWide(actor)) Created.NotFound else Created.Denied
         }
         val id = UUID.randomUUID()
-        val created = try { database.execute(
+        val created = try { database.executeNamed(
             """INSERT INTO announcements (id, team_id, title, body, show_until)
-               SELECT ?, t.team_id, ?, ?, ?::date FROM (SELECT ?::uuid AS team_id) t
+               SELECT :id, t.team_id, :title, :body, :showUntil::date FROM (SELECT :team::uuid AS team_id) t
                WHERE ${manages("t.team_id")}""",
-            id, title, body, showUntil.toString(), teamId, actor, actor) == 1
+            "id" to id, "title" to title, "body" to body, "showUntil" to showUntil.toString(), "team" to teamId,
+            "actor" to actor) == 1
         } catch (failure: DataAccessException) {
             // The team was deleted after the check above.
             if (failure.sqlState() == "23503") return if (clubWide(actor)) Created.NotFound else Created.Denied
@@ -121,14 +123,16 @@ internal class Announcements(private val database: DSLContext) {
     }
 
     fun replace(actor: UUID, id: UUID, title: String, body: String, showUntil: LocalDate): Change {
-        val changed = database.execute(
-            """UPDATE announcements an SET title = ?, body = ?, show_until = ?::date, updated_at = now()
-               WHERE an.id = ? AND ${manages("an.team_id")}""", title, body, showUntil.toString(), id, actor, actor) == 1
+        val changed = database.executeNamed(
+            """UPDATE announcements an SET title = :title, body = :body, show_until = :showUntil::date, updated_at = now()
+               WHERE an.id = :id AND ${manages("an.team_id")}""",
+            "title" to title, "body" to body, "showUntil" to showUntil.toString(), "id" to id, "actor" to actor) == 1
         return if (changed) Change.DONE else missing(id, actor)
     }
 
     fun delete(actor: UUID, id: UUID): Change {
-        val deleted = database.execute("DELETE FROM announcements an WHERE an.id = ? AND ${manages("an.team_id")}", id, actor, actor) == 1
+        val deleted = database.executeNamed("DELETE FROM announcements an WHERE an.id = :id AND ${manages("an.team_id")}",
+            "id" to id, "actor" to actor) == 1
         return if (deleted) Change.DONE else missing(id, actor)
     }
 

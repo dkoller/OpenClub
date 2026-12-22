@@ -1,6 +1,7 @@
 package org.openclub.api.teams
 
 import org.jooq.DSLContext
+import org.openclub.api.database.namedSql
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.ClubCapabilityAccess.Capability
 import java.util.UUID
@@ -17,24 +18,24 @@ internal class TeamMemberDirectory(private val database: DSLContext) {
     fun list(accountId: UUID, teamId: UUID, limit: Int = 20, after: After? = null): Page {
         require(limit in 1..50) { "Page size must be between 1 and 50" }
         val cursorSql = if (after == null) "" else
-            "AND (target.last_name, target.first_name, target.id) > (?, ?, ?)"
-        // Binds: team, actor (directory right), actor (team right), the cursor if any, the limit.
-        val args = mutableListOf<Any>(teamId, accountId, accountId)
-        if (after != null) args.addAll(listOf(after.lastName, after.firstName, after.id))
-        args.add(limit + 1)
+            "AND (target.last_name, target.first_name, target.id) > (:afterLastName, :afterFirstName, :afterId)"
+        val values = mutableListOf<Pair<String, Any?>>("team" to teamId, "actor" to accountId, "limit" to limit + 1)
+        if (after != null) {
+            values += listOf("afterLastName" to after.lastName, "afterFirstName" to after.firstName, "afterId" to after.id)
+        }
 
-        val rows = database.fetch(
+        val rows = database.fetch(namedSql(
             """SELECT target.id, target.first_name, target.last_name
                FROM member_team_assignments a
                JOIN members target ON target.id = a.member_id
-               WHERE a.team_id = ? AND target.archived_at IS NULL
-                 AND ${ActorSql.holdsClubCapability(Capability.VIEW_MEMBER_DIRECTORY)}
-                 AND ${ActorSql.holdsTeamCapability("a.team_id", Capability.VIEW_TEAMS, Capability.MANAGE_TEAMS)}
+               WHERE a.team_id = :team AND target.archived_at IS NULL
+                 AND ${ActorSql.holdsClubCapability(Capability.VIEW_MEMBER_DIRECTORY, actor = ":actor")}
+                 AND ${ActorSql.holdsTeamCapability("a.team_id", Capability.VIEW_TEAMS, Capability.MANAGE_TEAMS, actor = ":actor")}
                $cursorSql
                ORDER BY target.last_name, target.first_name, target.id
-               LIMIT ?""",
-            *args.toTypedArray(),
-        ).map {
+               LIMIT :limit""",
+            values,
+        )).map {
             Summary(
                 requireNotNull(it.get("id", UUID::class.java)),
                 requireNotNull(it.get("first_name", String::class.java)),

@@ -14,6 +14,8 @@ import org.jooq.DSLContext
 import org.jooq.Record
 import org.jooq.impl.DSL
 import org.openclub.api.database.AuditEvents
+import org.openclub.api.database.executeNamed
+import org.openclub.api.database.fetchOneNamed
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.AgeSql
 import org.openclub.api.members.ClubCapabilityAccess
@@ -131,15 +133,17 @@ internal class QrBills(private val database: DSLContext) {
      */
     fun replace(actor: UUID, details: Details): Boolean = database.transactionResult { configuration ->
         val db = DSL.using(configuration)
-        val changed = db.execute(
+        val changed = db.executeNamed(
         """INSERT INTO club_payment_details (club_id, iban, holder_name, street, building_number, postal_code, town, country)
-           SELECT c.id, ?::text, ?::text, ?::text, ?::text, ?::text, ?::text, ?::text FROM clubs c
-           WHERE ${ActorSql.holdsClubCapability(Capability.MANAGE_FEES)}
+           SELECT c.id, :iban::text, :holderName::text, :street::text, :buildingNumber::text,
+             :postalCode::text, :town::text, :country::text FROM clubs c
+           WHERE ${ActorSql.holdsClubCapability(Capability.MANAGE_FEES, actor = ":actor")}
            ON CONFLICT (club_id) DO UPDATE SET iban = EXCLUDED.iban, holder_name = EXCLUDED.holder_name,
              street = EXCLUDED.street, building_number = EXCLUDED.building_number, postal_code = EXCLUDED.postal_code,
              town = EXCLUDED.town, country = EXCLUDED.country, updated_at = now()""",
-        details.iban, details.holderName, details.street, details.buildingNumber, details.postalCode, details.town,
-        details.country, actor) == 1
+        "iban" to details.iban, "holderName" to details.holderName, "street" to details.street,
+        "buildingNumber" to details.buildingNumber, "postalCode" to details.postalCode, "town" to details.town,
+        "country" to details.country, "actor" to actor) == 1
         // The trail needs a member: the change is recorded against the treasurer's own member row.
         if (changed) db.execute(
             """INSERT INTO audit_events (event_type, actor_account_id, target_member_id)
@@ -150,24 +154,24 @@ internal class QrBills(private val database: DSLContext) {
 
     /** The bill of [memberId]'s fee in [periodId], for the member themselves or a guardian of a current minor. */
     fun bill(actor: UUID, periodId: UUID, memberId: UUID): Outcome {
-        val row = database.fetchOne(
-            """WITH me AS (SELECT m.id FROM members m WHERE m.account_id = ? AND ${ActorSql.activeVerified("m")}),
+        val row = database.fetchOneNamed(
+            """WITH me AS (SELECT m.id FROM members m WHERE m.account_id = :actor AND ${ActorSql.activeVerified("m")}),
                     allowed AS (
-                      SELECT me.id FROM me WHERE me.id = ?
+                      SELECT me.id FROM me WHERE me.id = :member
                       UNION
                       SELECT minor.id
                       FROM me JOIN member_guardianships gs ON gs.guardian_member_id = me.id
                       JOIN members guardian ON guardian.id = gs.guardian_member_id
                       JOIN members minor ON minor.id = gs.minor_member_id
                       JOIN clubs c ON TRUE
-                      WHERE minor.id = ? AND ${AgeSql.adult("guardian")} AND minor.archived_at IS NULL
+                      WHERE minor.id = :member AND ${AgeSql.adult("guardian")} AND minor.archived_at IS NULL
                         AND ${AgeSql.minor("minor")})
                SELECT m.first_name, m.last_name, f.member_id IS NOT NULL AS has_fee, f.amount_cents, f.paid_on,
                       f.reference_no AS fee_no, p.name, p.due_date, p.reference_no AS period_no
                FROM allowed a JOIN members m ON m.id = a.id
-               LEFT JOIN member_fees f ON f.member_id = a.id AND f.period_id = ?
+               LEFT JOIN member_fees f ON f.member_id = a.id AND f.period_id = :period
                LEFT JOIN fee_periods p ON p.id = f.period_id""",
-            actor, memberId, memberId, periodId) ?: return Outcome.Denied
+            "actor" to actor, "member" to memberId, "period" to periodId) ?: return Outcome.Denied
         if (!row.get("has_fee", Boolean::class.java)) return Outcome.NotFound
         val amount = row.get("amount_cents", Int::class.java)
         if (row.get("paid_on", LocalDate::class.java) != null || amount <= 0) return Outcome.NotOpen

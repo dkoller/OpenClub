@@ -2,6 +2,7 @@ package org.openclub.api.teams
 
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
+import org.openclub.api.database.namedSql
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.ClubCapabilityAccess.Capability
 import org.openclub.api.notifications.Notifier
@@ -48,41 +49,41 @@ internal class BulkEvents(private val database: DSLContext, private val notifier
         if (input.venueId != null && db.fetchOne("SELECT 1 FROM venues WHERE id = ?", input.venueId) == null) {
             return@transactionResult Result.UnknownVenue
         }
-        val selection = """e.team_id = ANY (?::uuid[]) AND e.kind = ANY (?::text[]) AND e.starts_at > now()
-                 AND e.starts_at >= (?::date)::timestamp AT TIME ZONE club_time_zone()
-                 AND e.starts_at < ((?::date) + 1)::timestamp AT TIME ZONE club_time_zone()"""
-        val binds = arrayOf<Any>(input.teams.map(UUID::toString).toTypedArray(), input.kinds.map { it.name }.toTypedArray(),
-            input.from.toString(), input.to.toString())
+        val selection = """e.team_id = ANY (:teams::uuid[]) AND e.kind = ANY (:kinds::text[]) AND e.starts_at > now()
+                 AND e.starts_at >= (:from::date)::timestamp AT TIME ZONE club_time_zone()
+                 AND e.starts_at < ((:to::date) + 1)::timestamp AT TIME ZONE club_time_zone()"""
+        val selectionValues = listOf("teams" to input.teams.map(UUID::toString).toTypedArray(),
+            "kinds" to input.kinds.map { it.name }.toTypedArray(), "from" to input.from.toString(), "to" to input.to.toString())
         val change = when (input.action) {
             Action.CANCEL -> "NOT e.cancelled"
             Action.REINSTATE -> "e.cancelled"
-            Action.SET_LOCATION -> "e.location IS DISTINCT FROM ?::text"
-            Action.SET_VENUE -> "e.venue_id IS DISTINCT FROM ?::uuid"
+            Action.SET_LOCATION -> "e.location IS DISTINCT FROM :location::text"
+            Action.SET_VENUE -> "e.venue_id IS DISTINCT FROM :venue::uuid"
             Action.SET_TIMES -> "(e.starts_at, e.ends_at) IS DISTINCT FROM ($NEW_START, $NEW_END)"
         }
-        val changeBinds = when (input.action) {
-            Action.SET_LOCATION -> arrayOf<Any?>(input.location)
-            Action.SET_VENUE -> arrayOf<Any?>(input.venueId?.toString())
-            Action.SET_TIMES -> arrayOf<Any?>(input.startTime.toString(), input.endTime.toString())
-            else -> emptyArray()
+        // The same names in the condition above and in the change below.
+        val changeValues = when (input.action) {
+            Action.SET_LOCATION -> listOf("location" to input.location)
+            Action.SET_VENUE -> listOf("venue" to input.venueId?.toString())
+            Action.SET_TIMES -> listOf("startTime" to input.startTime.toString(), "endTime" to input.endTime.toString())
+            else -> emptyList()
         }
-        val matched = db.fetch("SELECT e.id FROM team_events e WHERE $selection AND $change FOR NO KEY UPDATE OF e",
-            *binds, *changeBinds).map { it.get(0, UUID::class.java) }
+        val matched = db.fetch(namedSql("SELECT e.id FROM team_events e WHERE $selection AND $change FOR NO KEY UPDATE OF e",
+            selectionValues + changeValues)).map { it.get(0, UUID::class.java) }
         if (matched.size > MAX_EVENTS) return@transactionResult Result.TooMany
         if (input.preview || matched.isEmpty()) return@transactionResult Result.Done(matched.size, 0)
         val set = when (input.action) {
             Action.CANCEL -> "cancelled = TRUE"
             Action.REINSTATE -> "cancelled = FALSE"
-            Action.SET_LOCATION -> "location = ?::text"
-            Action.SET_VENUE -> "venue_id = ?::uuid"
+            Action.SET_LOCATION -> "location = :location::text"
+            Action.SET_VENUE -> "venue_id = :venue::uuid"
             // The answer deadline (1.39.0) moves with the start, so it keeps its lead and stays before it.
             Action.SET_TIMES -> "starts_at = $NEW_START, ends_at = $NEW_END, answers_until = e.answers_until + ($NEW_START - e.starts_at)"
         }
-        val setBinds = if (input.action == Action.SET_TIMES) arrayOf<Any?>(input.startTime.toString(), input.endTime.toString(), input.startTime.toString()) else changeBinds
-        val updated = db.execute(
+        val updated = db.execute(namedSql(
             """UPDATE team_events e SET $set
-               WHERE e.id = ANY (?::uuid[]) AND ${ActorSql.holdsTeamCapability("e.team_id", Capability.MANAGE_TEAMS)}""",
-            *setBinds, matched.map(UUID::toString).toTypedArray(), actor)
+               WHERE e.id = ANY (:matched::uuid[]) AND ${ActorSql.holdsTeamCapability("e.team_id", Capability.MANAGE_TEAMS, actor = ":actor")}""",
+            changeValues + listOf("matched" to matched.map(UUID::toString).toTypedArray(), "actor" to actor)))
         check(updated == matched.size) { "Grant changed during a bulk change" }
         notifier.eventsBulkChanged(db, matched, cancelled = input.action == Action.CANCEL)
         Result.Done(matched.size, updated)
@@ -91,8 +92,8 @@ internal class BulkEvents(private val database: DSLContext, private val notifier
     companion object {
         const val MAX_EVENTS = 500
 
-        /** The event's own day in the club's time zone at a new local start or end time; each binds one time. */
-        private const val NEW_START = "(((e.starts_at AT TIME ZONE club_time_zone())::date + ?::time) AT TIME ZONE club_time_zone())"
-        private const val NEW_END = "(((e.starts_at AT TIME ZONE club_time_zone())::date + ?::time) AT TIME ZONE club_time_zone())"
+        /** The event's own day in the club's time zone at a new local start or end time; binds `:startTime` and `:endTime`. */
+        private const val NEW_START = "(((e.starts_at AT TIME ZONE club_time_zone())::date + :startTime::time) AT TIME ZONE club_time_zone())"
+        private const val NEW_END = "(((e.starts_at AT TIME ZONE club_time_zone())::date + :endTime::time) AT TIME ZONE club_time_zone())"
     }
 }
