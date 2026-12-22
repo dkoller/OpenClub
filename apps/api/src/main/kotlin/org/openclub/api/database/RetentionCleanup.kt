@@ -187,7 +187,7 @@ internal object RetentionCleanup {
      * Archived members are erased 24 months after archiving (owner-approved default). Deleting the row is the
      * whole erasure: archiving already removed grants and assignments, and the `MEMBER_ERASED` event is written
      * in the same statement, so an event exists exactly when a member was deleted. There is no legal-hold
-     * switch yet; the controller must decide on one before real member data.
+     * switch, by the controller's decision for the pilot (ADR-0008 decision 128).
      */
     private fun eraseArchivedMembers(db: DSLContext, batchSize: Int): Int = db.execute(
         """WITH batch AS MATERIALIZED (

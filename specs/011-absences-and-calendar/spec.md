@@ -50,7 +50,7 @@ revoked, archived or unlinked.
 
 ### Functional Requirements
 
-- **FR-001**: Absences count as No unless an explicit answer exists; they have no reason field, only an optional note of at most 100 characters that the team's viewers and managers see (OpenAPI 1.39.0). A person has at most 20 current or future absences; a guardian enters them for a current minor child. → US1-1, US1-2, US1-3
+- **FR-001**: Absences count as No unless an explicit answer exists; they have no reason field, only an optional note of at most 100 characters that the team's viewers and managers, the member and a child's guardians see (OpenAPI 1.39.0, decision 125). A person has at most 20 current or future absences; a guardian enters them for a current minor child. → US1-1, US1-2, US1-3
 - **FR-002**: A calendar feed shows only the owner's and their current minor children's events, from four weeks back to six months ahead, and ends on revoke, replacement, archive or unlink. → US2-1, US2-2, US2-3, US2-4, US2-5
 
 ### Key Entities

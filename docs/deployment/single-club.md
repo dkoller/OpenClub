@@ -88,7 +88,7 @@ Erasure permanently deletes one **archived** member (owner-approved default: har
 4. **Check** that the command reported success; an identifier-only `MEMBER_ERASED` event is in the audit trail (`showAuditTrail`), kept for the 12-month audit retention. Record the outcome in the private register.
 5. **Backups.** Erasure does not edit backups; the member remains in older backups until they expire (proposed default: 30 days rolling). **After any restore, re-run the erasures recorded since that backup was taken** before the system is used again.
 
-Archived members are also erased automatically **24 months after archiving** by the hourly retention job ([retention cleanup](../security/retention-cleanup.md)). There is **no legal-hold switch yet**: the controller must decide on one before any real member data.
+Archived members are also erased automatically **24 months after archiving** by the hourly retention job ([retention cleanup](../security/retention-cleanup.md)). There is **no legal-hold switch**, by the controller's decision for the pilot (ADR-0008 decision 128): data needed longer, for example in a dispute, must be exported before it is deleted.
 
 ## Fresh database only — schema reset
 

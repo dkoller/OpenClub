@@ -39,6 +39,8 @@ class MemberCsvTest {
             Bad;Date;31.02.2010;;;;no
             Future;Born;2027-01-01;;;;no
             Adult;Nocontacts;1990-01-01;;;;no
+            Adult;Onlyemail;1990-01-01;one@example.invalid;;;no
+            Adult;Onlyphone;1990-01-01;;+41;;no
             Adult;Email;1990-01-01;not-an-email;+41;;no
             Kid;Player;2014-01-01;;;;maybe
             Kid;Nogender;2014-01-01;;;;yes
@@ -48,6 +50,7 @@ class MemberCsvTest {
         val problems = rows(text, genderRequired = true).map { it.problems }
         assertEquals(listOf(
             setOf(MemberCsv.Problem.FIRST_NAME), setOf(MemberCsv.Problem.DATE_OF_BIRTH), setOf(MemberCsv.Problem.DATE_OF_BIRTH),
+            setOf(MemberCsv.Problem.ADULT_CONTACTS), setOf(MemberCsv.Problem.ADULT_CONTACTS),
             setOf(MemberCsv.Problem.ADULT_CONTACTS), setOf(MemberCsv.Problem.EMAIL), setOf(MemberCsv.Problem.PLAYER),
             setOf(MemberCsv.Problem.GENDER_REQUIRED), emptySet(), setOf(MemberCsv.Problem.DUPLICATE_IN_FILE),
         ), problems)

@@ -5,7 +5,8 @@
 > Anwesenheit (10 Jahre) vom Verein entschieden, keine Rechtsberatung.** Grundlage: [Entscheidungsblatt](controller-decisions.md) und
 > [Bearbeitungsverzeichnis](processing-record.md). Am 14.12.2026 vom Verein bestätigt (ADR-0008 Entscheid 114). Mündigkeitsalter 18 und E-Mail-Versand über
 > Infomaniak am 14.12.2026 vom Verein bestätigt (ADR-0008 Entscheid 115). Am 18.12.2026 geändert: Der Text einer
-> versendeten E-Mail bleibt 7 Tage (Entscheid 119); diese Änderung muss der Verein noch bestätigen. Übersetzungen: [französisch](declaration-protection-donnees-projet.md),
+> versendeten E-Mail bleibt 7 Tage (Entscheid 119). Am 22.12.2026 präzisiert: wer Hinweise und die
+> Kontaktdaten eines Kindes sieht (Entscheide 124 und 125). Diese Änderungen muss der Verein noch bestätigen. Übersetzungen: [französisch](declaration-protection-donnees-projet.md),
 > [italienisch](informativa-privacy-bozza.md); bei jeder Änderung hier mit anpassen.
 
 ## Wer ist verantwortlich?
@@ -74,15 +75,16 @@ Wir bearbeiten Ihre Daten, um den Verein gemäss Statuten zu führen:
   Kassier, wie viele Einsätze jede erwachsene Person (inkl. ihrer Kinder) geleistet hat; Sie sehen Ihre eigene Zahl.
 
 Gesundheitsdaten erfassen wir nicht. Zu einer Antwort oder Abwesenheit können Sie einen kurzen Hinweis für die
-Trainerinnen und Trainer schreiben (höchstens 100 Zeichen, zum Beispiel «Lager»); nur sie sehen ihn. Bitte schreiben
+Trainerinnen und Trainer schreiben (höchstens 100 Zeichen, zum Beispiel «Lager»); nur sie, Sie selbst und
+bei Kindern beide Erziehungsberechtigten sehen ihn, wer auch immer ihn geschrieben hat. Bitte schreiben
 Sie dort, in Mitteilungen oder Notizen keine Gesundheitsangaben.
 
 ## Kinder und Jugendliche
 
 Kinder unter 18 Jahren melden sich nicht selbst an. Der Verein kann bis zu zwei Erziehungsberechtigte erfassen
 (direkt, über eine Einladung oder ein Aufnahmegesuch), die dann die Kontaktdaten und Antworten ihres Kindes pflegen.
-Die Trainerinnen und Trainer des Kindes sehen Namen, E-Mail und Telefon der Erziehungsberechtigten; jeder solche
-Zugriff wird protokolliert. Diese Zuordnung endet automatisch, wenn das Kind volljährig im Sinne des Vereins wird.
+Die Trainerinnen und Trainer des Kindes sehen E-Mail und Telefon des Kindes, falls erfasst, sowie Namen, E-Mail und
+Telefon der Erziehungsberechtigten; jeder solche Zugriff wird protokolliert. Diese Zuordnung endet automatisch, wenn das Kind volljährig im Sinne des Vereins wird.
 
 ## Wer sieht Ihre Daten?
 

@@ -75,6 +75,7 @@ None.
 - `apps/api/src/test/kotlin/org/openclub/api/ContractCheckTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/FailureLogTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/JsonRequestBodiesTest.kt`
+- `apps/api/src/test/kotlin/org/openclub/api/LargeRequestBodiesHttpTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/PrivacyInvariantsHttpTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/PrivateRoutesRevocationTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/RouteFilesAreHttpOnlyTest.kt`

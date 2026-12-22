@@ -4,7 +4,8 @@
 > non è una consulenza legale.** In caso di divergenze vale il testo tedesco finché il club non ha approvato entrambe
 > le versioni. Responsabile e conservazione della presenza effettiva (10 anni) decisi dal club il 14.12.2026. Confermata dal club il 14.12.2026
 > (ADR-0008 decisione 114). Maggiore età 18 anni e invio delle email tramite Infomaniak confermati il 14.12.2026 (decisione 115). Il 18.12.2026
-> il testo di un'email inviata viene conservato 7 giorni (decisione 119); la modifica deve ancora essere approvata dal club.
+> il testo di un'email inviata viene conservato 7 giorni (decisione 119). Il 22.12.2026 precisato chi vede le note e i contatti di un
+> minore (decisioni 124 e 125). Le modifiche devono ancora essere approvate dal club.
 
 ## Chi è responsabile?
 
@@ -72,14 +73,15 @@ Trattiamo i vostri dati per gestire il club secondo gli statuti:
   ogni adulto (inclusi i figli) ha svolto; voi vedete il vostro numero.
 
 Non registriamo dati sanitari. Per una risposta o un'assenza potete scrivere una breve nota per allenatrici e
-allenatori (al massimo 100 caratteri, ad esempio «campo scuola»); solo loro la vedono. Vi preghiamo di non scrivervi, come
+allenatori (al massimo 100 caratteri, ad esempio «campo scuola»); solo loro, voi stessi e,
+per i minori, entrambi i genitori o tutori la vedono, chiunque l'abbia scritta. Vi preghiamo di non scrivervi, come
 neppure negli annunci o nelle note, alcuna informazione sanitaria.
 
 ## Bambini e ragazzi
 
 I minori di 18 anni non accedono da soli. Il club può registrare fino a due genitori o tutori (direttamente, tramite
 un invito o una domanda di ammissione), che gestiscono poi i contatti e le risposte del figlio. Allenatrici e
-allenatori del figlio vedono nome, email e telefono dei genitori o tutori; ogni accesso è registrato. Questo
+allenatori del figlio vedono email e telefono del figlio, se registrati, e nome, email e telefono dei genitori o tutori; ogni accesso è registrato. Questo
 collegamento termina automaticamente quando il figlio diventa maggiorenne ai sensi del club.
 
 ## Chi vede i vostri dati?

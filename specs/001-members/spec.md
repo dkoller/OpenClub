@@ -46,7 +46,7 @@ player's gender.
 
 1. **Given** a name with spaces, **When** it is saved, **Then** it is trimmed and checked against the limits. Test: `apps/api/src/test/kotlin/org/openclub/api/members/MemberFieldValidationTest.kt::trimsAndValidatesNames`, `apps/api/src/test/kotlin/org/openclub/api/members/MemberFieldValidationTest.kt::trimsOptionalFieldsAndEnforcesExistingLimits`
 2. **Given** a birth date outside the allowed range, **When** it is saved, **Then** it is refused. Test: `apps/api/src/test/kotlin/org/openclub/api/members/MemberFieldValidationTest.kt::validatesBirthDateBoundaries`
-3. **Given** an adult without email or phone, **When** an editor saves, **Then** the server refuses it, and the browser shows that. Test: `dev/auth-e2e/club-b-members.spec.js::adult contacts are enforced by the server and an archive can be cancelled`, `apps/web/src/members.test.ts::omits empty optional contacts so the server applies the adult/minor rule`
+3. **Given** an adult without email, without phone or without both, **When** an editor saves, **Then** the server refuses it, and the browser shows that; a CSV row like that is reported (decision 122). Test: `apps/api/src/test/kotlin/org/openclub/api/members/MemberHttpRoutesTest.kt::anAdultNeedsBothEmailAndPhone`, `apps/api/src/test/kotlin/org/openclub/api/members/MemberCsvTest.kt::eachRowReportsItsProblemsWithoutStoppingTheOthers`, `dev/auth-e2e/club-b-members.spec.js::adult contacts are enforced by the server and an archive can be cancelled`, `apps/web/src/members.test.ts::omits empty optional contacts so the server applies the adult/minor rule`
 4. **Given** a club that requires a player's gender, **When** a player is saved without one, **Then** it is refused, while the app never asks non-players for one (for them it stays optional) and the directory never shows it. Test: `apps/api/src/test/kotlin/org/openclub/api/members/MemberHttpRoutesTest.kt::aClubMayRequirePlayerGenderWhileItStaysOptionalForOthersAndOutOfTheDirectory`, `apps/web/src/members.test.ts::never sends gender for non-players`
 5. **Given** a member without a sign-in, **When** they are created, **Then** this needs the explicit permission and the database field rules, and they need a birth date. Test: `apps/api/src/test/kotlin/org/openclub/api/members/MemberCreationTest.kt::accountlessCreationRequiresExplicitGrantAndDatabaseFieldPolicy`, `apps/api/src/test/kotlin/org/openclub/api/members/MemberSchemaTest.kt::onlyOneClubAndAccountlessMembersNeedBirthDates`
 
@@ -92,7 +92,8 @@ checked before anything is created, and existing members are never changed.
 
 ### User Story 5 - Erasure (Priority: P3)
 
-An archived member is erased completely by the operator command (no button, owner decision); the log keeps only the ID.
+An archived member is erased completely by an editor through the API or by the operator command (no button in the app,
+owner decisions 27 and 123); the log keeps only the ID.
 
 **Why this priority**: required on request and by the retention rules, but rare.
 
@@ -118,10 +119,10 @@ An archived member is erased completely by the operator command (no button, owne
 - **FR-001**: Only members with the member-editing permission create, edit, archive, reactivate, import, export or erase members; the server checks this on every request. → US1-1, US3-1, EC-1, EC-2, EC-4
 - **FR-002**: Archiving ends the member's sign-in and access atomically; archived members leave every list. → US1-4, US1-5, US1-6
 - **FR-003**: An edit applies only to the version the editor read. → US1-3
-- **FR-004**: Adults need an email or phone; members without a sign-in need a birth date; a club may require a player's gender. → US2-3, US2-4, US2-5
+- **FR-004**: Adults need both an email and a phone (decision 122); members without a sign-in need a birth date; a club may require a player's gender. → US2-3, US2-4, US2-5
 - **FR-005**: The JSON export holds the member's own stored data only, and every export is logged. → US3-3, US4-5, US3-2, US3-4
 - **FR-006**: A CSV import is checked as a whole before anything is created and never changes existing members. → US4-2, US4-3, US4-1, US4-4
-- **FR-007**: Erasure removes an archived member completely, only through the operator command; the log keeps the identifier. → US5-1, US5-2, US5-3
+- **FR-007**: Erasure removes an archived member completely, through the API by a member with the member-editing permission or through the operator command, never through a button in the app (decision 123); the log keeps the identifier. → US5-1, US5-2, US5-3
 - **FR-008**: Searching members needs the directory or member-editing permission; results are paged with an opaque cursor bound to the account and the search. → US1-2
 - **FR-009**: Reactivation restores only the active status, under the field rules in force at that time. → US1-7
 - **FR-010**: Names are trimmed and kept within their limits; a birth date outside the allowed range is refused. → US2-1, US2-2

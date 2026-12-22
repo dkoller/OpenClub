@@ -50,7 +50,7 @@ child. See the [overview](README.md) for finding your way and signing in.
   message without a name, and booking a seat ends the request. *No longer needed* withdraws it.
 - **Absences** (*Family* → *Absences*): enter the days you or your child are away. Every unanswered event on those days
   counts as *No*; you can still answer *Yes*. *Note for the coach (optional)* adds a short note (at most 100
-  characters, for example *School camp*) that only the coaches see. Please write no health details.
+  characters, for example *School camp*) that only the coaches and, for a child, both parents see. Please write no health details.
 
   <img src="images/member-family-absences.png" alt="Family → Absences on a phone" width="300">
 

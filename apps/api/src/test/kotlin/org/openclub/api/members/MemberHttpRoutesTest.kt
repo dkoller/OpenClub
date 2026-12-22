@@ -128,6 +128,20 @@ class MemberHttpRoutesTest {
     }
 
     @Test
+    fun anAdultNeedsBothEmailAndPhone() = app {
+        // Decision 122: one of the two is not enough.
+        val email = ""","email":"ada@example.invalid" """
+        val phone = ""","phone":"+41790000009" """
+        fun adult(contacts: String) = """{"firstName":"Ada","lastName":"Both","dateOfBirth":"1990-01-01"$contacts}"""
+        for (contacts in listOf("", email, phone)) {
+            assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Post, "/api/v1/members", "admin", adult(contacts)).status, contacts)
+        }
+        val created = send(HttpMethod.Post, "/api/v1/members", "admin", adult(email + phone))
+        assertEquals(HttpStatusCode.Created, created.status, created.bodyAsText())
+        made += UUID.fromString(created.json().getValue("id").jsonPrimitive.content)
+    }
+
+    @Test
     fun aClubMayRequirePlayerGenderWhileItStaysOptionalForOthersAndOutOfTheDirectory() = app {
         sql { it.execute("UPDATE clubs SET gender_required_for_players = TRUE WHERE id = ?", club) }
         try {
