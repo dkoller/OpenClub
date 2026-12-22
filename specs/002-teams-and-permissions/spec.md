@@ -73,7 +73,8 @@ working at once.
 ### User Story 4 - Team managers read their team's contacts (Priority: P2)
 
 Team managers read the contacts of their own team's active members and, for a child, the child's own contacts if stored
-and its guardians' contacts (decision 124); every such read is logged.
+and its guardians' contacts (decision 124); every such read is logged. Member editors read
+members under their own permission (001), which logs exports but not opening the details.
 
 **Why this priority**: coaches must reach players and parents; contacts stay limited (ADR-0007).
 
@@ -98,7 +99,7 @@ and its guardians' contacts (decision 124); every such read is logged.
 - **FR-001**: Team management and assignments require an explicit club- or team-scoped permission, checked on the server on every request. → US1-4, US1-6, US3-3, EC-3, US1-1, US1-2, US1-3
 - **FR-002**: The club always keeps at least one administrator and one permission manager, also under concurrent changes. → US2-1, US2-2
 - **FR-003**: Nobody grants themselves a permission they do not hold; revocation applies immediately to live sessions. → US3-1, US3-2, US3-3, EC-1, EC-2
-- **FR-004**: Team managers read contacts only of active members of their teams, children included, and of those children's guardians; every read is logged. → US4-1, US4-2
+- **FR-004**: Team managers read contacts only of active members of their teams, children included, and of those children's guardians; every read made with this permission is logged. → US4-1, US4-2
 - **FR-005**: Moving or copying members between teams handles at most 200 members and needs management of both teams. → US1-5
 - **FR-006**: The browser never applies a stale answer: an older lookup or search never overwrites a newer one, and a denied write hides the editor. → US2-3, US3-4, EC-4
 - **FR-007**: The administrator role alone grants nothing private; each area needs its explicit permission. → US3-5

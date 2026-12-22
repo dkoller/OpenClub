@@ -80,7 +80,8 @@ Nous traitons vos données pour gérer le club conformément à ses statuts :
 
 Nous ne saisissons pas de données de santé. Pour une réponse ou une absence, vous pouvez écrire une courte remarque
 pour les entraîneur·es (100 caractères au plus, par exemple « camp ») ; seuls eux, vous-même et,
-pour un enfant, ses deux représentants légaux la voient, quelle que soit la personne qui l'a écrite. Merci de n'y écrire,
+pour un enfant, ses deux représentants légaux la voient dans l'application, quelle que soit la personne qui l'a écrite. L'administration
+des membres ne peut la lire que par l'export des données ; chaque export est journalisé. Merci de n'y écrire,
 pas plus que dans les annonces ou les notes, aucune information de santé.
 
 ## Enfants et adolescents

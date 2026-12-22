@@ -80,7 +80,7 @@ The export holds the member's own stored fields (names, date of birth, email, ph
 
 ## Erasing a member (operator-only, permanent)
 
-Erasure permanently deletes one **archived** member (owner-approved default: hard delete after archive). It is irreversible and has no undo. If the requester also asked for a copy, [export the member first](#exporting-one-members-data-operator-only).
+Erasure permanently deletes one **archived** member (owner-approved default: hard delete after archive). This section is the operator's way; holders of `EDIT_MEMBERS` can also erase through `POST /api/v1/members/{memberId}/erase` (decision 123), after the same checks. It is irreversible and has no undo. If the requester also asked for a copy, [export the member first](#exporting-one-members-data-operator-only).
 
 1. **Verify first, outside the repository.** Record the verified request, the requester's identity check and the controller's decision in the private register (not in committed files, tickets or command arguments). Respond within the controller's deadline (proposed default: 30 days) unless a statutory duty to keep the data applies.
 2. **Archive the member** in the administration screen. Archiving clears team assignments and grants. Linked members and administrators cannot be archived, so they cannot be erased: there is no member unlink operation yet (it comes with invitations).

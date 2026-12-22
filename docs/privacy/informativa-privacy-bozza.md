@@ -74,7 +74,8 @@ Trattiamo i vostri dati per gestire il club secondo gli statuti:
 
 Non registriamo dati sanitari. Per una risposta o un'assenza potete scrivere una breve nota per allenatrici e
 allenatori (al massimo 100 caratteri, ad esempio «campo scuola»); solo loro, voi stessi e,
-per i minori, entrambi i genitori o tutori la vedono, chiunque l'abbia scritta. Vi preghiamo di non scrivervi, come
+per i minori, entrambi i genitori o tutori la vedono nell'app, chiunque l'abbia scritta. L'amministrazione dei
+membri può leggerla solo tramite l'esportazione dei dati; ogni esportazione è registrata. Vi preghiamo di non scrivervi, come
 neppure negli annunci o nelle note, alcuna informazione sanitaria.
 
 ## Bambini e ragazzi

@@ -160,14 +160,19 @@ class AnswerNotesHttpTest {
         // Decision 125: whoever wrote the note, the whole family reads it.
         val kid = UUID.randomUUID().also { memberOf["kid"] = it }
         sql { db ->
-            db.insertMember(kid, "Kid", "Notes", CHILD_BORN)
-            db.execute("INSERT INTO member_team_assignments VALUES (?, ?)", team, kid)
-            for (handle in listOf("mother", "father")) {
+            val otherKid = UUID.randomUUID().also { memberOf["otherKid"] = it }
+            for ((id, name) in listOf(kid to "Kid", otherKid to "Other")) {
+                db.insertMember(id, name, "Notes", CHILD_BORN)
+                db.execute("INSERT INTO member_team_assignments VALUES (?, ?)", team, id)
+            }
+            for (handle in listOf("mother", "father", "otherParent", "assistant")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
                 db.insertAccount(account, "notes-$account")
                 val guardian = UUID.randomUUID().also { memberOf[handle] = it }
                 db.insertMember(guardian, handle, "Notes", ADULT_BORN, accountId = account, email = "n@example.invalid", phone = "+41000000061")
-                db.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)", kid, guardian)
+                if (handle == "assistant") db.execute("INSERT INTO team_capability_grants (team_id, member_id, capability) VALUES (?, ?, 'VIEW_TEAMS')", team, guardian)
+                else db.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)",
+                    if (handle == "otherParent") otherKid else kid, guardian)
             }
         }
         val answered = event(6)
@@ -183,10 +188,18 @@ class AnswerNotesHttpTest {
                     it.getValue("for").jsonArray.single().jsonObject.getValue("note").jsonPrimitive.content }
             assertEquals("comes later" to "school camp", notes[answered] to notes[absent], handle)
         }
-        // A teammate sees the same events, never the notes.
-        val teammate = send(HttpMethod.Get, "/api/v1/me/events?to=${at(10)}", "mate").bodyAsText()
-        assertTrue(teammate.contains(answered) && teammate.contains(absent))
-        assertFalse(teammate.contains("comes later") || teammate.contains("school camp"))
+        assertTrue(send(HttpMethod.Get, "/api/v1/me/absences", "father").bodyAsText().contains("school camp"), "the absence itself, too")
+        // A team viewer reads the note in the answer list.
+        val viewed = send(HttpMethod.Get, "/api/v1/events/$answered/attendance", "assistant").json().getValue("items").jsonArray
+            .map { it.jsonObject }.single { it.getValue("displayName").jsonPrimitive.content.startsWith("Kid ") }
+        assertEquals("comes later", viewed.getValue("note").jsonPrimitive.content)
+        // A teammate and another child's parent see the same events, never the notes.
+        for (handle in listOf("mate", "otherParent")) {
+            val events = send(HttpMethod.Get, "/api/v1/me/events?to=${at(10)}", handle).bodyAsText()
+            assertTrue(events.contains(answered) && events.contains(absent), handle)
+            assertFalse(events.contains("comes later") || events.contains("school camp"), handle)
+            assertFalse(send(HttpMethod.Get, "/api/v1/me/absences", handle).bodyAsText().contains("school camp"), handle)
+        }
     }
 
     @Test

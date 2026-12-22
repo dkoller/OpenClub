@@ -10,7 +10,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** Upper bound for every JSON request body accepted by the administration API. */
+/** Upper bound of a JSON request body, unless the route passes a larger one (019 FR-007, decision 127). */
 internal const val MAX_JSON_BODY_BYTES = 4096
 
 /**

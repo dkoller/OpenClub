@@ -26,6 +26,7 @@ import org.openclub.api.support.insertMember
 import org.openclub.api.support.openTestDatabase
 import org.openclub.api.support.sql
 import org.openclub.api.support.testApp
+import java.io.File
 import java.util.UUID
 
 /** The routes that take more than the default 4 KiB (019 FR-007, decision 127), each at its exact limit. */
@@ -98,6 +99,15 @@ class LargeRequestBodiesHttpTest {
         }
         assertEquals(routes.map { Triple("${it.method.value} ${it.path}", it.unknown, HttpStatusCode.BadRequest) }, answers)
     })
+
+    @Test
+    fun noOtherRouteRaisesTheLimit() {
+        // A call of receiveJsonObject that passes a limit names maxBytes or a constant ending in _BODY.
+        val raised = Regex("""receiveJsonObject\([^\n]*(maxBytes|_BODY)""")
+        val found = File("src/main/kotlin/org/openclub/api").walkTopDown().filter { it.extension == "kt" && it.name != "JsonRequestBodies.kt" }
+            .sumOf { raised.findAll(it.readText()).count() }
+        assertEquals(9, found, "a new larger limit needs an owner decision, 019 FR-007 and a line in the test above")
+    }
 
     private class Route(val method: HttpMethod, val path: String, val body: String, val kib: Int,
         val unknown: HttpStatusCode = HttpStatusCode.NotFound)

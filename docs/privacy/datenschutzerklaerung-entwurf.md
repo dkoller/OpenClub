@@ -76,7 +76,8 @@ Wir bearbeiten Ihre Daten, um den Verein gemäss Statuten zu führen:
 
 Gesundheitsdaten erfassen wir nicht. Zu einer Antwort oder Abwesenheit können Sie einen kurzen Hinweis für die
 Trainerinnen und Trainer schreiben (höchstens 100 Zeichen, zum Beispiel «Lager»); nur sie, Sie selbst und
-bei Kindern beide Erziehungsberechtigten sehen ihn, wer auch immer ihn geschrieben hat. Bitte schreiben
+bei Kindern beide Erziehungsberechtigten sehen ihn in der App, wer auch immer ihn geschrieben hat. Die Mitgliederverwaltung kann ihn
+nur über den Datenexport lesen; jeder Export wird protokolliert. Bitte schreiben
 Sie dort, in Mitteilungen oder Notizen keine Gesundheitsangaben.
 
 ## Kinder und Jugendliche

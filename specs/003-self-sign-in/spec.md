@@ -51,7 +51,7 @@ adult ordinary members can be invited.
 5. **Given** an expired invitation, **When** a new one is created, **Then** the old one is retired. Test: `apps/api/src/test/kotlin/org/openclub/api/members/MemberInvitationsTest.kt::anExpiredInvitationIsRetiredWhenANewOneIsCreated`
 6. **Given** a revoked invitation whose email is still waiting, **When** the mail is sent, **Then** it is not sent. Test: `apps/api/src/test/kotlin/org/openclub/api/members/InvitationJourneyHttpTest.kt::aRevokedInvitationsWaitingEmailIsNotSent`
 7. **Given** an open invitation, **When** an editor revokes it, **Then** it is logged only if something was open. Test: `apps/api/src/test/kotlin/org/openclub/api/members/MemberInvitationsTest.kt::revokingIsAuditedOnlyWhenSomethingWasOpenAndNeedsEditMembers`
-8. **Given** an invitation sent by email, **When** the mail waits in the queue, **Then** its text holds the full link, and the text is cleared once the mail is sent; an unsent mail is deleted after 2 days. Test: `apps/api/src/test/kotlin/org/openclub/api/members/InvitationJourneyHttpTest.kt::anInvitationGoesOutByEmailAndMakesTheInviteeAGuardian`, `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationDeliveryTest.kt::theOutboxSendsRetriesSkipsAndCleansUp`
+8. **Given** an invitation sent by email, **When** the mail waits in the queue, **Then** its text holds the full link, and the text is cleared once the mail is sent or given up; an unsent mail is deleted after 2 days. Test: `apps/api/src/test/kotlin/org/openclub/api/members/InvitationJourneyHttpTest.kt::anInvitationGoesOutByEmailAndMakesTheInviteeAGuardian`, `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationDeliveryTest.kt::theOutboxSendsRetriesSkipsAndCleansUp`
 
 ---
 
@@ -96,7 +96,7 @@ An administrator unlinks a sign-in from a member; the session ends at once and t
 ### Functional Requirements
 
 - **FR-001**: A verified sign-in grants no club permission until an invitation links it to a member. → US1-2, US1-3
-- **FR-002**: An invitation is single-use; its record holds only a hash; every refusal looks the same. An emailed invitation's text, with the full link, waits in the mail queue, at most 2 days, until it is sent, given up or revoked, and is then cleared or deleted (decision 126). → US1-5, US1-6, US2-1, US2-5, US2-6, US2-8, US4-2
+- **FR-002**: An invitation is single-use; its record holds only a hash; every refusal looks the same. An emailed invitation's text, with the full link, waits in the mail queue, at most 2 days, until it is sent, given up or revoked, and is then cleared or deleted; an encrypted backup taken meanwhile keeps it until the backup expires (decision 126). → US1-5, US1-6, US2-1, US2-5, US2-6, US2-8, US4-2
 - **FR-003**: Only active, unlinked, adult ordinary members are invitable; email invitations need a club that sends email. → US2-2, US2-4, US2-3
 - **FR-004**: Children named in an invitation are linked on acceptance only if the naming editor still holds the right. → US3-1, US3-2, US3-3
 - **FR-005**: Unlinking ends the account's sessions at once and clears its rights. → US4-1
