@@ -40,8 +40,7 @@ fun main() {
         // Wrong provider metadata fails the start; a provider that is only unavailable does not (OidcProvider).
         // Discovery runs before starting Netty, not on a request event loop.
         val login = authConfig?.let { config ->
-            val provider = OidcProvider { OidcProviderDiscovery(config.settings).load() }
-            provider.availableAtStart()
+            val provider = OidcProvider.of(config).apply { tryAtStart() }
             PostgresBrowserLogin(requireNotNull(database), config, provider)
         }
         if (login != null) {

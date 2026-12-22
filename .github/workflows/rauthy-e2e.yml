@@ -417,25 +417,42 @@ jobs:
         run: |
           set -euo pipefail
           overlay=(docker compose -f ../../compose.yaml -f ../../compose.rauthy.eval.yaml)
-          login() { curl --silent --insecure --max-time 20 -o /dev/null -w '%{http_code}' https://localhost:5443/api/v1/auth/login; }
+          code() { curl --silent --insecure --max-time 20 -o /dev/null -w '%{http_code}' "https://localhost:5443/api/v1/auth/$1" || true; }
+          failed() {
+            echo "$1" >&2
+            # Exception classes only: a complete log can contain tokens.
+            grep -oE '[A-Za-z.]+(Exception|Error)' "$RUNNER_TEMP/rauthy-api-outage.log" | sort | uniq -c >&2 || true
+            exit 1
+          }
+          # Rauthy makes a new local certificate when it starts, so trust that one, then freeze the running provider:
+          # connections to it get no answer, and it comes back with the same certificate.
+          "${overlay[@]}" start rauthy >/dev/null
+          for _ in {1..60}; do
+            curl --fail --silent --insecure --max-time 3 https://localhost:8443/.well-known/openid-configuration -o /dev/null && break
+            sleep 2
+          done
+          openssl s_client -connect localhost:8443 -servername localhost </dev/null 2>/dev/null | openssl x509 -out "$RUNNER_TEMP/rauthy-again.pem"
+          keytool -importcert -noprompt -alias rauthy-again -file "$RUNNER_TEMP/rauthy-again.pem" \
+            -keystore "$RUNNER_TEMP/rauthy-local.p12" -storepass disposable-local-truststore
+          "${overlay[@]}" pause rauthy >/dev/null
           pkill -f org.openclub.api.MainKt
           for _ in {1..30}; do curl --silent --max-time 2 http://localhost:8080/health -o /dev/null || break; sleep 1; done
-          # The provider is still stopped from the step before.
           nohup build/install/openclub-api/bin/openclub-api > "$RUNNER_TEMP/rauthy-api-outage.log" 2>&1 &
           healthy=false
           for _ in {1..60}; do
             if curl --fail --silent --max-time 2 http://localhost:8080/health -o /dev/null; then healthy=true; break; fi
             sleep 2
           done
-          [[ "$healthy" == true ]] || { echo 'The API did not start without its identity provider' >&2; exit 1; }
-          [[ "$(login)" == 503 ]] || { echo 'Signing in must answer 503 while the provider is down' >&2; exit 1; }
-          "${overlay[@]}" start rauthy >/dev/null
-          for _ in {1..60}; do
-            if [[ "$(login)" == 302 ]]; then echo 'Signing in works again without a restart.'; exit 0; fi
+          [[ "$healthy" == true ]] || failed 'The API did not start without its identity provider'
+          [[ "$(code login)" == 503 ]] || failed 'Signing in must answer 503 while the provider is away'
+          # Sessions are the API's own: reading one is answered (401 without a cookie), not unavailable.
+          [[ "$(code me)" == 401 ]] || failed 'Reading a session must not need the provider'
+          "${overlay[@]}" unpause rauthy >/dev/null
+          for _ in {1..30}; do
+            if [[ "$(code login)" == 302 ]]; then echo 'Signing in works again without a restart.'; exit 0; fi
             sleep 3
           done
-          echo 'Signing in did not recover after the provider came back' >&2
-          exit 1
+          failed 'Signing in did not recover after the provider came back'
       # Never upload browser traces, storage states, API logs, certificates or
       # Rauthy first-boot logs: they may contain authentication material.
       - name: Clean up local HTTPS proxy and disposable identity stack

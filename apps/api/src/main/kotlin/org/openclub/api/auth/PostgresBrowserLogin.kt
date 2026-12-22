@@ -25,13 +25,13 @@ internal class PostgresBrowserLogin(
     private val provider: OidcProvider,
 ) : BrowserLoginOperations {
     private val requests = OidcAuthorizationRequests(config.settings)
-    private val exchange by lazy { OidcAuthorizationCodeExchange(config.settings, provider.get(), config.clientSecret) }
     private val settings = config.settings
     private val tokenExchange = BoundedOidcExchange()
 
-    /** Fails (503) while the identity provider is unavailable, instead of sending the browser to a dead page. */
+    /** Until the identity provider was reached once this fails (503), instead of sending the browser to a dead page. */
     override suspend fun begin(): PendingOidcLogin {
-        tokenExchange.run { provider.get() }
+        // Only then on the shared workers: a slow provider must not delay the logins of a provider that is known.
+        if (!provider.ready) tokenExchange.run { provider.get() }
         return database.onDatabaseThread { db -> OidcLoginTransactions(db, requests).start() }
     }
 
@@ -42,7 +42,7 @@ internal class PostgresBrowserLogin(
             OidcLoginTransactions(db, requests).consume(state, browserBinding)
         } ?: return null
         val verified = tokenExchange.run {
-            exchange.redeem(code, consumed)
+            provider.get().redeem(code, consumed)
         }
         return database.onDatabaseThread { db ->
             val person = VerifiedAccounts(db, settings).resolveOrCreate(verified)

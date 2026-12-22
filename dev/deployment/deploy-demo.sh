@@ -100,8 +100,8 @@ demo() { bash "$here/demo-compose.sh" "$@"; }
 demo config --quiet
 
 step "Starting Rauthy and the HTTPS proxy"
-# The API checks the identity provider over public HTTPS through Caddy before it starts, and Compose would start
-# Caddy only after the web app, which waits for a healthy API. So Caddy starts first, on its own, and the rest only
+# The API reaches the identity provider over public HTTPS through Caddy (without it nobody can sign in), and Compose
+# would start Caddy only after the web app, which waits for a healthy API. So Caddy starts first, on its own, and the rest only
 # once the issuer answers over HTTPS (independent review 2026-12-04: a fresh server never got past this).
 demo up -d --no-deps rauthy demo-https
 issuer_url="https://$id_host/.well-known/openid-configuration"
