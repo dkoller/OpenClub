@@ -29,8 +29,8 @@ internal fun Application.installPublicRoutes(database: DatabaseRuntime?, buildId
                 else call.respondText(names, ContentType.Application.Json)
             }
         }
-        // For visitors and not-yet-members: the club's name, its colour, the version of its logo, its heading style and
-        // button shape, nothing else.
+        // For visitors and not-yet-members: the club's name, its two colours, the version of its logo, its
+        // heading style and button shape, nothing else.
         get("/api/v1/public/club") {
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")
             call.unavailableOnFailure {

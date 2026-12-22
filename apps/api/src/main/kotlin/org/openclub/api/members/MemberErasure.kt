@@ -8,8 +8,9 @@ import java.util.UUID
 /**
  * Permanent erasure of an **archived** member (privacy proposal section 4: hard delete after archive). Archiving
  * already ended the sign-in and cleared the member's grants and team assignments, and administrators cannot be
- * archived, so the row has no dependents and one `DELETE` removes everything stored about the person. An
- * identifier-only `MEMBER_ERASED` audit event is written in the same transaction.
+ * archived, and every other row about the person (fees, answers, absences) refers to the member with `ON DELETE
+ * CASCADE`, so one `DELETE` removes it all; a new table about members must do the same. An identifier-only
+ * `MEMBER_ERASED` audit event is written in the same transaction.
  *
  * Active members, linked members and administrators are never erasable: they must be archived first, which ends a
  * sign-in, and an administrator never is. That keeps the last-administrator and recovery protections intact. The caller

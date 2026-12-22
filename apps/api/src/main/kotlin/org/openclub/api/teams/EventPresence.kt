@@ -124,7 +124,7 @@ internal class EventPresence(private val database: DSLContext) {
 
     /**
      * The J+S attendance (NDS import "Anwesenheitskontrolle") for the team's trainings and matches that started on
-     * [from]..[to] (dates in Swiss time) and were not cancelled: one row per recorded person with a J+S number.
+     * [from]..[to] (dates in the club's time zone) and were not cancelled: one row per recorded person with a J+S number.
      * People without a number and trainings without a place are reported instead, by name or title and date.
      * [audit] records one JS_ATTENDANCE_EXPORTED event per person whose number is in the file, in the same transaction.
      */

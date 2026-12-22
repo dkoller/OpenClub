@@ -25,9 +25,10 @@ import org.openclub.api.validInput
 import java.util.UUID
 
 /**
- * Club colour, heading style, button shape and logo. Changing them needs what changing the club's name needs: a live,
- * identity-bound ADMIN with MANAGE_PERMISSIONS, exact Origin and the session's CSRF token; the grant is checked again
- * in the same statement as the update. The logo is public, like the club's name, because the sign-in page shows it.
+ * Club colour, accent colour, heading style, button shape and logo. Changing them needs what changing the club's name
+ * needs: a live, identity-bound ADMIN with MANAGE_PERMISSIONS, exact Origin and the session's CSRF token; the grant is
+ * checked again in the same statement as the update. The logo is public, like the club's name, because the sign-in page
+ * shows it.
  */
 internal fun Application.installClubLookRoutes(
     sessions: BrowserSessionOperations,

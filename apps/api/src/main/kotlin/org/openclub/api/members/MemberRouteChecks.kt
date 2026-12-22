@@ -8,7 +8,7 @@ import java.util.UUID
 
 // What several member routes read from a request besides its body: the member ID, the version and where it came from.
 
-/** For routes that answer a malformed ID like an unknown member; elsewhere [uuidParameter] gives a 400. */
+/** For routes that answer a malformed ID like an unknown member; elsewhere `uuidParameter` gives a 400. */
 internal fun ApplicationCall.memberId(): UUID? = runCatching { UUID.fromString(parameters["memberId"]) }.getOrNull()
 
 /**

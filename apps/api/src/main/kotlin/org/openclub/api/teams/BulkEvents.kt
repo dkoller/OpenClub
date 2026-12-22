@@ -11,7 +11,7 @@ import java.time.LocalTime
 import java.util.UUID
 
 /**
- * Changing several events at once: for one or more teams and a range of Swiss dates, cancel, reinstate, give a new
+ * Changing several events at once: for one or more teams and a range of club dates, cancel, reinstate, give a new
  * place, or new local start and end times on its own day to every event of the chosen kinds that has not started. The
  * actor needs `MANAGE_TEAMS` for every team; the update checks it again for each row in the same statement, and
  * anything short of all matching rows rolls the whole change back. A preview counts without changing anything. People

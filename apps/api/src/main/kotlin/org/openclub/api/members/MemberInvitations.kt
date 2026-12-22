@@ -13,9 +13,9 @@ import java.util.UUID
 
 /**
  * Invitations so that an administrator-managed adult member can sign in themselves (invitation design). Linking needs
- * **two proofs**: the invitation secret and a verified OIDC session account. The secret is 256 random bits; only its
- * SHA-256 hash is stored. Linking grants nothing: the member keeps role MEMBER and no capability. Email and name are
- * never inputs.
+ * **two proofs**: the invitation secret and a verified OIDC session account. The secret is 256 random bits; the
+ * invitation row holds only its SHA-256 hash, and an emailed link also sits in the outbox until it is sent or given up.
+ * Linking grants nothing: the member keeps role MEMBER and no capability. Email and name are never inputs.
  *
  * Lock order is always account, then invitation, then member, so concurrent calls cannot deadlock; [revoke]
  * deliberately never locks the member row.

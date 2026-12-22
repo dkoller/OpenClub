@@ -82,7 +82,7 @@ internal object MailWorker {
                         ORDER BY next_attempt_at, id LIMIT ? FOR UPDATE SKIP LOCKED)
            UPDATE email_outbox o SET attempts = o.attempts + 1, next_attempt_at = now() + INTERVAL '30 minutes'
            FROM due, members m WHERE o.id = due.id AND m.id = o.member_id
-           -- An invitation (1.45.0) goes to a member who has no sign-in yet, while active and still unlinked.
+           -- An invitation goes to a member who has no sign-in yet, while active and still unlinked.
            RETURNING o.id, o.subject, o.body, o.attempts,
                      CASE WHEN o.kind = 'INVITATION' THEN (CASE WHEN m.archived_at IS NULL AND m.account_id IS NULL THEN m.email END)
                           WHEN ${ActorSql.activeVerified("m")} THEN m.email END AS address""",
