@@ -15,18 +15,17 @@ import org.openclub.api.rfc3339
 import java.util.UUID
 
 /**
- * Restricted read of one member's private fields (privacy proposal section 2, owner-approved defaults).
+ * Restricted read of one member's private fields (privacy proposal section 2).
  *
- * - A live club-wide EDIT_MEMBERS holder with a current verified identity reads every field, including of an
- *   archived member (solely so the record can be exported, reactivated or erased). A missing member is
- *   [Result.NotFound] for them only.
- * - A MANAGE_TEAMS holder (club-wide, or on a team the member belongs to) reads names, email, phone and the
- *   player flag of an **active member of that team**, and each such read writes an identifier-only
- *   `CONTACT_READ` audit event in the same transaction. For a minor the answer also lists the guardians' names,
- *   email and phone (OpenAPI 1.46.0, decision 93), each guardian's read audited as `CONTACT_READ` with the minor as
- *   related member.
- * - Everyone else, including a manager asking about a member outside their teams and any request about an
- *   unknown member, gets [Result.Denied], so existence is not revealed.
+ * - A live club-wide EDIT_MEMBERS holder with a current verified identity reads every field, including of an archived
+ *   member (solely so the record can be exported, reactivated or erased). A missing member is [Result.NotFound] for
+ *   them only.
+ * - A MANAGE_TEAMS holder (club-wide, or on a team the member belongs to) reads names, email, phone and the player flag
+ *   of an **active member of that team**, and each such read writes an identifier-only `CONTACT_READ` audit event in
+ *   the same transaction. For a minor the answer also lists the guardians' names, email and phone (decision 93), each
+ *   guardian's read audited as `CONTACT_READ` with the minor as related member.
+ * - Everyone else, including a manager asking about a member outside their teams and any request about an unknown
+ *   member, gets [Result.Denied], so existence is not revealed.
  *
  * A field the caller may not read is absent; null means readable and not set.
  */
@@ -78,7 +77,7 @@ internal class MemberDetailsRead(private val database: DSLContext) {
             memberId, actorAccountId) ?: return@transactionResult Result.Denied
         AuditEvents.record(db, AuditEvents.Type.CONTACT_READ, actorAccountId, memberId)
         fun text(name: String): JsonElement = row.get(name)?.toString()?.let(::JsonPrimitive) ?: JsonNull
-        // A child's coach reaches the parents (decision 93); guardianships exist only between active members.
+        // A child's coach reaches the parents; guardianships exist only between active members.
         val guardians = if (row.get("minor", Boolean::class.java) != true) null else db.fetch(
             """SELECT g.id, g.first_name, g.last_name, g.email, g.phone FROM member_guardianships mg
                JOIN members g ON g.id = mg.guardian_member_id AND g.archived_at IS NULL

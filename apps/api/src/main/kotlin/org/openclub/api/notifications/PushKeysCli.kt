@@ -7,9 +7,9 @@ import java.security.spec.ECGenParameterSpec
 import java.util.Base64
 
 /**
- * Operator command (OpenAPI 1.33.0): prints a new VAPID key pair for push notifications as the two environment
- * lines `OPENCLUB_PUSH_PUBLIC_KEY` and `OPENCLUB_PUSH_PRIVATE_KEY`. Store them in the private env file; replacing
- * them later makes every device subscribe again.
+ * Operator command: prints a new VAPID key pair for push notifications as the two environment lines
+ * `OPENCLUB_PUSH_PUBLIC_KEY` and `OPENCLUB_PUSH_PRIVATE_KEY`. Store them in the private env file; replacing them later
+ * makes every device subscribe again.
  */
 fun main() {
     val pair = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()

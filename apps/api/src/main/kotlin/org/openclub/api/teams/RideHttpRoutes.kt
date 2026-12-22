@@ -29,13 +29,12 @@ import org.openclub.api.validInput
 import java.time.OffsetDateTime
 
 /**
- * Carpooling (OpenAPI 1.21.0, ADR-0008 addendum 25). Order of answers: session (401); for changes exact Origin and
- * CSRF (403); an active membership (403); the IDs and body (400); then 403 for a ride or event the caller may not
- * see or change (404 for unknown ones only to club-wide team holders), 409 `exists` for a second offer on one event,
- * 409 `closed` after departure or for a cancelled event, 409 `full` and 409 `conflict` for fewer seats than bookings.
- * Phones only between a driver and the people they carry. Responses are `no-store`. Ride requests (1.41.0) follow the
- * booking rules: one 403 for a person or event the caller may not ask for, 409 `closed` once the event started or is
- * cancelled.
+ * Carpooling. Order of answers: session (401); for changes exact Origin and CSRF (403); an active membership (403); the
+ * IDs and body (400); then 403 for a ride or event the caller may not see or change (404 for unknown ones only to
+ * club-wide team holders), 409 `exists` for a second offer on one event, 409 `closed` after departure or for a
+ * cancelled event, 409 `full` and 409 `conflict` for fewer seats than bookings. Phones only between a driver and the
+ * people they carry. Responses are `no-store`. Ride requests follow the booking rules: one 403 for a person or event
+ * the caller may not ask for, 409 `closed` once the event started or is cancelled.
  */
 internal fun Application.installRideHttpRoutes(
     sessions: BrowserSessionOperations,
@@ -145,8 +144,8 @@ private suspend fun ApplicationCall.passenger(actor: ActiveSession, database: Da
 }
 
 /**
- * Ask for a ride (PUT, body `direction`) or withdraw the request (DELETE) for oneself or one's minor (1.41.0). The
- * first request of an event tells its drivers, without a name.
+ * Ask for a ride (PUT, body `direction`) or withdraw the request (DELETE) for oneself or one's minor. The first request
+ * of an event tells its drivers, without a name.
  */
 private suspend fun ApplicationCall.rideRequest(actor: ActiveSession, database: DatabaseRuntime, notifier: Notifier, withdraw: Boolean) {
     val (event, member, direction) = validInput {

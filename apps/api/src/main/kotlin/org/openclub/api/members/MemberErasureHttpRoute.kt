@@ -14,11 +14,11 @@ import org.openclub.api.refuse
 import org.openclub.api.requiredString
 
 /**
- * `POST /api/v1/members/{memberId}/erase` (OpenAPI 1.3.0; owner-approved 2026-11-18): permanent erasure of an
- * archived member by a holder of EDIT_MEMBERS. Authorization comes first, so a caller without the grant
- * never learns what input is expected. After that, a malformed ID or body is 400; every other refusal (active,
- * linked or administrator member, unknown ID, wrong typed name) is the same 403, so nothing is revealed about
- * members the caller may not erase. The service repeats the authorization atomically.
+ * `POST /api/v1/members/{memberId}/erase`: permanent erasure of an archived member by a holder of EDIT_MEMBERS.
+ * Authorization comes first, so a caller without the grant never learns what input is expected. After that, a malformed
+ * ID or body is 400; every other refusal (active, linked or administrator member, unknown ID, wrong typed name) is the
+ * same 403, so nothing is revealed about members the caller may not erase. The service repeats the authorization
+ * atomically.
  */
 internal fun Application.installMemberErasureHttpRoute(
     sessions: BrowserSessionOperations,

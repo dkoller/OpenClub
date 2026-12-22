@@ -18,8 +18,8 @@ import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.database.clubZone
 import org.openclub.api.members.ClubCapabilityAccess.Capability
 import org.openclub.api.members.isCrossSiteRequest
-import org.openclub.api.members.optionalText
 import org.openclub.api.notifications.Notifier
+import org.openclub.api.optionalText
 import org.openclub.api.readSession
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.refuse
@@ -135,7 +135,7 @@ internal suspend fun ApplicationCall.sendCoachMessage(actor: ActiveSession, data
 }
 
 /**
- * The J+S check (JSON) or the NDS import file (CSV, audited) for a team's dates `from`..`to` (ISO dates, Swiss time,
+ * The J+S check (JSON) or the NDS import file (CSV, audited) for a team's dates `from`..`to` (ISO dates, club time,
  * defaults as for the statistics). Session (401), cross-site request for the file (403), `MANAGE_TEAMS` somewhere
  * (403), input (400), then the team (403/404).
  */

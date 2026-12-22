@@ -29,10 +29,10 @@ import org.openclub.api.uuidParameter
 import org.openclub.api.validInput
 
 /**
- * Membership fees (OpenAPI 1.12.0, ADR-0008 addendum 15). Treasurer routes need the club-wide `MANAGE_FEES`
- * capability: session (401), for changes exact Origin and CSRF (403), the capability (403), then the input (400),
- * then the period or member (404) and conflicts (409). `GET /api/v1/me/fees` shows an active member their own fees and
- * their current minors'. Every response is `no-store`.
+ * Membership fees. Treasurer routes need the club-wide `MANAGE_FEES` capability: session (401), for changes exact
+ * Origin and CSRF (403), the capability (403), then the input (400), then the period or member (404) and conflicts
+ * (409). `GET /api/v1/me/fees` shows an active member their own fees and their current minors'. Every response is
+ * `no-store`.
  */
 internal fun Application.installFeeHttpRoutes(
     sessions: BrowserSessionOperations,
@@ -68,7 +68,7 @@ internal fun Application.installFeeHttpRoutes(
         get("/api/v1/fee-periods/{periodId}/fees") {
             call.readSession(sessions, cookies) { call.periodFees(it, database) }
         }
-        // 1.46.0 (decision 97): the browser reads the bank file and sends only the references it matched.
+        // The browser reads the bank file and sends only the references it matched.
         post("/api/v1/fee-periods/{periodId}/payments") {
             call.guarded(sessions, cookies, origin, database, Capability.MANAGE_FEES) { call.markPaid(it, database) }
         }

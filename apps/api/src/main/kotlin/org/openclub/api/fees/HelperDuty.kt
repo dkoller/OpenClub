@@ -9,10 +9,10 @@ import java.time.LocalDate
 import java.util.UUID
 
 /**
- * Helper duty (OpenAPI 1.32.0, ADR-0008 addendum 36): how many helper shifts each liable person has done this season
- * against the club's quota. Liable are active adults who are in a team or are the guardian of an active minor in a
- * team. A shift counts once it has started, its event was not cancelled, for the volunteer and for the guardians of a
- * current minor volunteer. The season starts on the first day of the club's season month (Swiss dates).
+ * Helper duty: how many helper shifts each liable person has done this season against the club's quota. Liable are
+ * active adults who are in a team or are the guardian of an active minor in a team. A shift counts once it has started,
+ * its event was not cancelled, for the volunteer and for the guardians of a current minor volunteer. The season starts
+ * on the first day of the club's season month (club dates).
  */
 internal class HelperDuty(private val database: DSLContext) {
     data class Settings(val quota: Int, val seasonStartMonth: Int)

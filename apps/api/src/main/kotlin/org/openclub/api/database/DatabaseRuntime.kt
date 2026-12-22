@@ -65,8 +65,8 @@ internal class DatabaseRuntime private constructor(
             val config = HikariConfig().apply {
                 // Every calendar day is the club's: `TimeZone` sets CURRENT_DATE (ages, end dates, retention, also in
                 // triggers) and `openclub.time_zone` is what club_time_zone() (V32) reads. The ID was validated above.
-                // No statement runs longer than 30 s and no transaction idles for more than 60 s, so one slow query
-                // or a forgotten transaction cannot hold one of the four connections for good (backend review 2026-11-29).
+                // No statement runs longer than 30 s and no transaction idles for more than 60 s, so one slow query or
+                // a forgotten transaction cannot hold one of the four connections for good.
                 connectionInitSql = "SELECT set_config('TimeZone', '$zone', false), set_config('openclub.time_zone', '$zone', false), " +
                     "set_config('statement_timeout', '30s', false), set_config('idle_in_transaction_session_timeout', '60s', false)"
                 jdbcUrl = url
@@ -80,7 +80,7 @@ internal class DatabaseRuntime private constructor(
             val source = HikariDataSource(config)
             try {
                 // Migrations may take longer than a request; they run without the statement limit, on Flyway's own
-                // connection, so no pooled connection keeps "no limit" afterwards (security review 2026-12-03).
+                // connection, so no pooled connection keeps "no limit" afterwards.
                 Flyway.configure().dataSource(url, user, password).initSql("SET statement_timeout = 0").load().migrate()
                 check(DSL.using(source, SQLDialect.POSTGRES).fetchValue("SELECT 1") == 1) {
                     "PostgreSQL connectivity check failed"

@@ -18,6 +18,7 @@ import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.guarded
+import org.openclub.api.members.ClubCapabilityAccess.Capability
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.refuse
 import org.openclub.api.requiredBoolean
@@ -28,9 +29,9 @@ import org.openclub.api.validInput
 import java.util.UUID
 
 /**
- * Invitations and account unlinking (OpenAPI 1.2.0; owner-approved 2026-11-18). Every route is `no-store`, decides
- * authorization before it validates anything, and ends in one generic outcome per class of refusal. The services
- * repeat their checks atomically and stay authoritative; the up-front check only fixes the order of answers.
+ * Invitations and account unlinking. Every route is `no-store`, decides authorization before it validates anything, and
+ * ends in one generic outcome per class of refusal. The services repeat their checks atomically and stay authoritative;
+ * the up-front check only fixes the order of answers.
  */
 internal fun Application.installMemberInvitationHttpRoutes(
     sessions: BrowserSessionOperations,
@@ -42,40 +43,16 @@ internal fun Application.installMemberInvitationHttpRoutes(
 ) {
     routing {
         post("/api/v1/members/{memberId}/invitation") {
-            call.guarded(sessions, cookies, origin, database, ClubCapabilityAccess.Capability.EDIT_MEMBERS) { call.createInvitation(it, database, mail) }
+            call.guarded(sessions, cookies, origin, database, Capability.EDIT_MEMBERS) { call.createInvitation(it, database, mail) }
         }
-        // 1.45.0 (decision 90): invite by email everyone who can be invited and has an address.
         post("/api/v1/invitations/bulk") {
-            call.guarded(sessions, cookies, origin, database, ClubCapabilityAccess.Capability.EDIT_MEMBERS) { actor ->
-                if (mail == null) return@guarded call.refuse(HttpStatusCode.Conflict, "email_off")
-                val result = database.onDatabaseThread { MemberInvitations(it).inviteAll(actor.accountId, mail) }
-                    ?: return@guarded call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                call.respondJson(buildJsonObject {
-                    put("sent", result.sent); put("alreadyInvited", result.alreadyInvited); put("withoutEmail", result.withoutEmail)
-                })
-            }
+            call.guarded(sessions, cookies, origin, database, Capability.EDIT_MEMBERS) { call.inviteAll(it, database, mail) }
         }
         delete("/api/v1/members/{memberId}/invitation") {
-            call.guarded(sessions, cookies, origin, database, ClubCapabilityAccess.Capability.EDIT_MEMBERS) { actor ->
-                val id = call.validInput { call.uuidParameter("memberId") } ?: return@guarded
-                when (database.onDatabaseThread { MemberInvitations(it).revoke(actor.accountId, id) }) {
-                    MemberInvitations.RevokeResult.REVOKED, MemberInvitations.RevokeResult.NOTHING_OPEN ->
-                        call.respondText("", status = HttpStatusCode.NoContent)
-                    MemberInvitations.RevokeResult.DENIED -> call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                    MemberInvitations.RevokeResult.NOT_FOUND -> call.refuse(HttpStatusCode.NotFound, "not_found")
-                }
-            }
+            call.guarded(sessions, cookies, origin, database, Capability.EDIT_MEMBERS) { call.revokeInvitation(it, database) }
         }
         delete("/api/v1/members/{memberId}/account-link") {
-            call.guarded(sessions, cookies, origin, database, ClubCapabilityAccess.Capability.MANAGE_PERMISSIONS) { actor ->
-                val id = call.validInput { call.uuidParameter("memberId") } ?: return@guarded
-                when (database.onDatabaseThread { MemberAccountLink(it).unlink(actor.accountId, id) }) {
-                    MemberAccountLink.Result.UNLINKED -> call.respondText("", status = HttpStatusCode.NoContent)
-                    MemberAccountLink.Result.DENIED -> call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                    MemberAccountLink.Result.NOT_FOUND -> call.refuse(HttpStatusCode.NotFound, "not_found")
-                    MemberAccountLink.Result.CONFLICT -> call.refuse(HttpStatusCode.Conflict, "conflict")
-                }
-            }
+            call.guarded(sessions, cookies, origin, database, Capability.MANAGE_PERMISSIONS) { call.unlinkAccount(it, database) }
         }
         // No capability: the proofs are the secret and a verified session. The same admission budget as the
         // authentication routes bounds guessing before any database work.
@@ -85,15 +62,47 @@ internal fun Application.installMemberInvitationHttpRoutes(
                 call.response.headers.append(HttpHeaders.RetryAfter, "60")
                 return@post call.refuse(HttpStatusCode.TooManyRequests, "rate_limited")
             }
-            call.guarded(sessions, cookies, origin, database, capability = null) { actor ->
-                val secret = call.validInput { call.receiveJsonObject(required = setOf("secret")).requiredString("secret") } ?: return@guarded
-                when (database.onDatabaseThread { MemberInvitations(it).accept(actor.accountId, secret) }) {
-                    MemberInvitations.AcceptResult.ACCEPTED -> call.respondText("", status = HttpStatusCode.NoContent)
-                    // One answer for every reason, so nothing about members or invitations is revealed.
-                    MemberInvitations.AcceptResult.REFUSED -> call.refuse(HttpStatusCode.BadRequest, "invalid")
-                }
-            }
+            call.guarded(sessions, cookies, origin, database, capability = null) { call.acceptInvitation(it, database) }
         }
+    }
+}
+
+/** Invites by email everyone who can be invited and has an address. */
+private suspend fun ApplicationCall.inviteAll(actor: ActiveSession, database: DatabaseRuntime, mail: InvitationMail?) {
+    if (mail == null) return refuse(HttpStatusCode.Conflict, "email_off")
+    val result = database.onDatabaseThread { MemberInvitations(it).inviteAll(actor.accountId, mail) }
+        ?: return refuse(HttpStatusCode.Forbidden, "forbidden")
+    respondJson(buildJsonObject {
+        put("sent", result.sent); put("alreadyInvited", result.alreadyInvited); put("withoutEmail", result.withoutEmail)
+    })
+}
+
+private suspend fun ApplicationCall.revokeInvitation(actor: ActiveSession, database: DatabaseRuntime) {
+    val id = validInput { uuidParameter("memberId") } ?: return
+    when (database.onDatabaseThread { MemberInvitations(it).revoke(actor.accountId, id) }) {
+        MemberInvitations.RevokeResult.REVOKED, MemberInvitations.RevokeResult.NOTHING_OPEN ->
+            respondText("", status = HttpStatusCode.NoContent)
+        MemberInvitations.RevokeResult.DENIED -> refuse(HttpStatusCode.Forbidden, "forbidden")
+        MemberInvitations.RevokeResult.NOT_FOUND -> refuse(HttpStatusCode.NotFound, "not_found")
+    }
+}
+
+private suspend fun ApplicationCall.unlinkAccount(actor: ActiveSession, database: DatabaseRuntime) {
+    val id = validInput { uuidParameter("memberId") } ?: return
+    when (database.onDatabaseThread { MemberAccountLink(it).unlink(actor.accountId, id) }) {
+        MemberAccountLink.Result.UNLINKED -> respondText("", status = HttpStatusCode.NoContent)
+        MemberAccountLink.Result.DENIED -> refuse(HttpStatusCode.Forbidden, "forbidden")
+        MemberAccountLink.Result.NOT_FOUND -> refuse(HttpStatusCode.NotFound, "not_found")
+        MemberAccountLink.Result.CONFLICT -> refuse(HttpStatusCode.Conflict, "conflict")
+    }
+}
+
+private suspend fun ApplicationCall.acceptInvitation(actor: ActiveSession, database: DatabaseRuntime) {
+    val secret = validInput { receiveJsonObject(required = setOf("secret")).requiredString("secret") } ?: return
+    when (database.onDatabaseThread { MemberInvitations(it).accept(actor.accountId, secret) }) {
+        MemberInvitations.AcceptResult.ACCEPTED -> respondText("", status = HttpStatusCode.NoContent)
+        // One answer for every reason, so nothing about members or invitations is revealed.
+        MemberInvitations.AcceptResult.REFUSED -> refuse(HttpStatusCode.BadRequest, "invalid")
     }
 }
 
@@ -112,7 +121,7 @@ private suspend fun ApplicationCall.createInvitation(actor: ActiveSession, datab
     }
 }
 
-/** 1.45.0: an optional body asks to send the link by email and names the children (no body: as before). */
+/** An optional body asks to send the link by email and names the children; without a body the link is only shown. */
 private suspend fun ApplicationCall.invitationOptions(): MemberInvitations.Options {
     if (request.headers[HttpHeaders.ContentType] == null) return MemberInvitations.Options()
     val body = receiveJsonObject(emptySet(), setOf("sendEmail", "guardianOf"))
@@ -124,32 +133,4 @@ private suspend fun ApplicationCall.invitationOptions(): MemberInvitations.Optio
             UUID.fromString(requireNotNull((child as? JsonPrimitive)?.takeIf(JsonPrimitive::isString)?.content) { "uuid" })
         },
     )
-}
-
-/** For routes that answer a malformed ID like an unknown member; elsewhere [uuidParameter] gives a 400. */
-internal fun ApplicationCall.memberId(): UUID? = runCatching { UUID.fromString(parameters["memberId"]) }.getOrNull()
-
-/**
- * True for a request another site started, such as a link or form on a third-party page. Reads that write an audit
- * event (details, export, a dependent's record) refuse these, so no other site can make a member's browser
- * produce a false audit entry or a download. Browsers without Fetch Metadata send no header and are allowed:
- * the session cookie is `SameSite=Lax` and these responses are never readable cross-origin.
- */
-internal fun ApplicationCall.isCrossSiteRequest(): Boolean =
-    request.headers["Sec-Fetch-Site"]?.let { it != "same-origin" && it != "none" } ?: false
-
-/** A member's row version as a strong ETag (OpenAPI 1.8.0), and its strict inverse for `If-Match`. */
-internal fun memberETag(version: Long): String = "\"$version\""
-
-internal fun parseMemberETag(value: String): Long? =
-    Regex("^\"([1-9][0-9]{0,18})\"$").matchEntire(value.trim())?.groupValues?.get(1)?.toLongOrNull()
-
-/**
- * `If-Match` with the member's version: missing is 428; anything that is not a well-formed version, `*` included, is
- * 412 like a version that is no longer current. Null after refusing.
- */
-internal suspend fun ApplicationCall.expectedVersion(): Long? {
-    val ifMatch = request.headers[HttpHeaders.IfMatch]
-        ?: return null.also { refuse(HttpStatusCode.PreconditionRequired, "precondition_required") }
-    return parseMemberETag(ifMatch) ?: null.also { refuse(HttpStatusCode.PreconditionFailed, "changed") }
 }

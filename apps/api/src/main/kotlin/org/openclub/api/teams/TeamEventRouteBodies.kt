@@ -7,7 +7,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import org.openclub.api.members.optionalText
+import org.openclub.api.optionalText
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.requiredBoolean
 import org.openclub.api.requiredInt
@@ -29,7 +29,7 @@ private val OPTIONAL_FIELDS = setOf("location", "notes", "venueId", "answersUnti
 /** Notes of 2,000 characters and a 200-character title and place can exceed 4 KiB as JSON. */
 private const val EVENT_BODY = 16 * 1024
 
-/** A note with an answer or an absence (1.39.0). */
+/** A note with an answer or an absence. */
 internal const val NOTE_LENGTH = 100
 private val EARLIEST = OffsetDateTime.parse("2000-01-01T00:00:00Z")
 private val LATEST = OffsetDateTime.parse("2100-01-01T00:00:00Z")
@@ -46,7 +46,7 @@ internal suspend fun ApplicationCall.newEventsInput(): NewEventsInput {
     val until = body.optionalText("repeatWeeklyUntil")?.let(LocalDate::parse)
     val zone = body.optionalText("timeZone")?.let(ZoneId::of)
     require((until == null) == (zone == null)) { "A weekly repeat needs both an end date and a time zone" }
-    // Every 1–4 weeks (1.40.0), only with a repeat; default every week.
+    // Every 1–4 weeks, only with a repeat; default every week.
     val every = if ("repeatEveryWeeks" in body) body.requiredInt("repeatEveryWeeks", 1..4) else 1
     require(until != null || "repeatEveryWeeks" !in body) { "repeatEveryWeeks" }
     val starts = requireNotNull(TeamEvents.weeklyStarts(event.startsAt, until, zone, every.toLong())) { "Too many copies" }
@@ -73,10 +73,10 @@ internal suspend fun ApplicationCall.bulkEventsInput(): BulkEvents.Input {
     val action = BulkEvents.Action.valueOf(body.requiredString("action"))
     val location = text(body.optionalText("location"), 200)
     require(action == BulkEvents.Action.SET_LOCATION || location == null)
-    // SET_VENUE (1.30.0) names a venue, or null to clear it; other actions take no venue.
+    // SET_VENUE names a venue, or null to clear it; other actions take no venue.
     val venue = body.optionalText("venueId")?.let(UUID::fromString)
     require(action == BulkEvents.Action.SET_VENUE || venue == null)
-    // SET_TIMES (1.40.0) needs both times ("18:30"), the end after the start; other actions take none.
+    // SET_TIMES needs both times ("18:30"), the end after the start; other actions take none.
     val startTime = body.optionalText("startTime")?.let(::localTime)
     val endTime = body.optionalText("endTime")?.let(::localTime)
     if (action == BulkEvents.Action.SET_TIMES) require(startTime != null && endTime != null && endTime.isAfter(startTime))
@@ -95,7 +95,7 @@ private fun JsonObject.eventInput(): TeamEvents.Input {
     val endsAt = OffsetDateTime.parse(requiredString("endsAt"))
     require(startsAt.isPlausible()) { "start" }
     require(endsAt.isAfter(startsAt) && Duration.between(startsAt, endsAt) <= Duration.ofDays(7)) { "end" }
-    // The answer deadline (1.39.0) lies before the start and at most 60 days before it.
+    // The answer deadline lies before the start and at most 60 days before it.
     val answersUntil = optionalText("answersUntil")?.let(OffsetDateTime::parse)
     require(answersUntil == null || (answersUntil.isBefore(startsAt) && Duration.between(answersUntil, startsAt) <= Duration.ofDays(60))) { "answersUntil" }
     return TeamEvents.Input(kind, title, startsAt, endsAt, text(optionalText("location"), 200), text(optionalText("notes"), 2000, multiline = true),

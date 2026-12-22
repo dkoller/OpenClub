@@ -9,11 +9,10 @@ import java.time.LocalDate
 import java.util.UUID
 
 /**
- * Member field updates: session-derived actor, explicit EDIT_MEMBERS grant and
- * current verified identity are checked inside the modifying SQL statement.
- * The full replacement [update] backs `PUT /api/v1/members/{id}` (OpenAPI 1.4.0, owner-approved 2026-11-19). Since
- * OpenAPI 1.8.0 it applies only when the row still has the version the editor read (`If-Match`), so a change made in
- * between, such as a guardian's contact update, is never silently overwritten.
+ * Member field updates: session-derived actor, explicit EDIT_MEMBERS grant and current verified identity are checked
+ * inside the modifying SQL statement. The full replacement [update] backs `PUT /api/v1/members/{id}`. It applies only
+ * when the row still has the version the editor read (`If-Match`), so a change made in between, such as a guardian's
+ * contact update, is never silently overwritten.
  */
 internal class MemberDetailsUpdate(private val database: DSLContext) {
     data class Input(
@@ -26,10 +25,7 @@ internal class MemberDetailsUpdate(private val database: DSLContext) {
         val isPlayer: Boolean = false,
     )
 
-    /**
-     * Change only directory-visible names; leave DOB, contacts, gender,
-     * identity, role and grants untouched; synthetic name-only HTTP is guarded.
-     */
+    /** Change only directory-visible names; leave DOB, contacts, gender, identity, role and grants untouched. */
     fun updateNames(actorAccountId: UUID, memberId: UUID, firstName: String, lastName: String): Boolean {
         val first = MemberFieldValidation.name(firstName)
         val last = MemberFieldValidation.name(lastName)
@@ -96,8 +92,8 @@ internal class MemberDetailsUpdate(private val database: DSLContext) {
     }
 
     /**
-     * Sets or clears an active member's J+S person number (OpenAPI 1.27.0, ADR-0008 addendum 31), audited as
-     * JS_NUMBER_CHANGED in the same statement. Same version rule as [update].
+     * Sets or clears an active member's J+S person number, audited as JS_NUMBER_CHANGED in the same statement. Same
+     * version rule as [update].
      */
     fun setJsNumber(actorAccountId: UUID, memberId: UUID, number: String?, expectedVersion: Long): Replaced {
         val version = database.fetchOneNamed(
@@ -119,8 +115,8 @@ internal class MemberDetailsUpdate(private val database: DSLContext) {
     }
 
     /**
-     * Shows or hides an active member's name on the public member list (OpenAPI 1.15.0, controller decision C5: the
-     * club honours a member's objection, including for minors who cannot sign in). Same version rule as [update].
+     * Shows or hides an active member's name on the public member list (controller decision C5: the club honours a
+     * member's objection, including for minors who cannot sign in). Same version rule as [update].
      */
     fun setListing(actorAccountId: UUID, memberId: UUID, listed: Boolean, expectedVersion: Long): Replaced {
         val version = database.fetchOneNamed(

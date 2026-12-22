@@ -31,8 +31,8 @@ import java.time.OffsetDateTime
 import java.util.UUID
 
 /**
- * Fields and halls (OpenAPI 1.30.0, ADR-0008 addendum 34). Reads need an active membership (403); changes need
- * exact Origin and CSRF, then `MANAGE_VENUES` (403) before the body is read (400). Never cacheable.
+ * Fields and halls. Reads need an active membership (403); changes need exact Origin and CSRF, then `MANAGE_VENUES`
+ * (403) before the body is read (400). Never cacheable.
  */
 internal fun Application.installVenueHttpRoutes(
     sessions: BrowserSessionOperations,
@@ -56,7 +56,7 @@ internal fun Application.installVenueHttpRoutes(
         get("/api/v1/venues/{venueId}/bookings") {
             call.readSession(sessions, cookies) { call.venueBookings(it, database) }
         }
-        // Every field and hall in one read (1.42.0): the same rules and fields as one venue's bookings, plus venueId.
+        // Every field and hall in one read: the same rules and fields as one venue's bookings, plus venueId.
         get("/api/v1/venue-bookings") {
             call.readSession(sessions, cookies) { call.allBookings(it, database) }
         }

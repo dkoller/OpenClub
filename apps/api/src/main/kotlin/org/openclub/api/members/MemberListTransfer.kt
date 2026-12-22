@@ -12,12 +12,12 @@ import java.util.Locale
 import java.util.UUID
 
 /**
- * Member list import and export for editors (OpenAPI 1.13.0, ADR-0008 addendum 17). Each runs in one transaction that
- * first takes a share lock on the actor's live `EDIT_MEMBERS` grant and member row. The export audits every listed
- * member as `MEMBER_LISTED`; the import only creates members (never changes one), skips rows matching an existing
- * member (same first name, last name and birth date, ignoring case, archived members included) and rows with problems,
- * and audits each created member as `MEMBER_CREATED`. Since 1.46.0 (decision 95) an optional Team column names one
- * existing team (ignoring case); an unknown name makes the row invalid, and a created member joins that team.
+ * Member list import and export for editors. Each runs in one transaction that first takes a share lock on the actor's
+ * live `EDIT_MEMBERS` grant and member row. The export audits every listed member as `MEMBER_LISTED`; the import only
+ * creates members (never changes one), skips rows matching an existing member (same first name, last name and birth
+ * date, ignoring case, archived members included) and rows with problems, and audits each created member as
+ * `MEMBER_CREATED`. An optional Team column names one existing team (ignoring case); an unknown name makes the row
+ * invalid, and a created member joins that team.
  */
 internal class MemberListTransfer(private val database: DSLContext) {
     enum class Status { OK, DUPLICATE, INVALID }

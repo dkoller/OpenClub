@@ -22,8 +22,8 @@ internal fun ApplicationCall.range(): Pair<OffsetDateTime, OffsetDateTime> {
 }
 
 /**
- * `from` and `to` as ISO dates in the club's time zone (since 1.47.2), both optional: `to` defaults to [today] (the club's
- * date), `from` to 12 months before `to`.
+ * `from` and `to` as ISO dates in the club's time zone, both optional: `to` defaults to [today] (the club's date),
+ * `from` to 12 months before `to`.
  */
 internal fun ApplicationCall.dateRange(today: LocalDate): Pair<LocalDate, LocalDate> {
     requireOnlyFromAndTo()

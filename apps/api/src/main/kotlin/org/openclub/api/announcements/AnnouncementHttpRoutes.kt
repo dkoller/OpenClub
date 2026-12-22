@@ -17,8 +17,8 @@ import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.guarded
-import org.openclub.api.members.optionalText
 import org.openclub.api.notifications.Notifier
+import org.openclub.api.optionalText
 import org.openclub.api.readSession
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.refuse
@@ -31,9 +31,9 @@ import java.time.LocalDate
 import java.util.UUID
 
 /**
- * Announcements (OpenAPI 1.14.0, ADR-0008 addendum 18). Reading: session (401), an active membership (403). Changes:
- * session (401), exact Origin and CSRF (403), `POST_ANNOUNCEMENTS` or `MANAGE_TEAMS` somewhere (403), then the input
- * (400), then the audience or announcement itself (403 without the right for it, 404 when it does not exist).
+ * Announcements. Reading: session (401), an active membership (403). Changes: session (401), exact Origin and CSRF
+ * (403), `POST_ANNOUNCEMENTS` or `MANAGE_TEAMS` somewhere (403), then the input (400), then the audience or
+ * announcement itself (403 without the right for it, 404 when it does not exist).
  */
 internal fun Application.installAnnouncementHttpRoutes(
     sessions: BrowserSessionOperations,
@@ -82,7 +82,7 @@ private suspend fun ApplicationCall.announce(actor: UUID, database: DatabaseRunt
         val body = receiveJsonObject(setOf("teamId", "title", "body"), setOf("showUntil"), LARGE_BODY)
         body.optionalText("teamId")?.let(UUID::fromString) to body.content(database.today())
     } ?: return
-    // The email notification (OpenAPI 1.19.0) is queued in the same transaction as the announcement.
+    // The email notification is queued in the same transaction as the announcement.
     val result = database.onDatabaseThread {
         Announcements(it).createNotifying(actor, team, content.title, content.body, content.showUntil, notifier)
     }

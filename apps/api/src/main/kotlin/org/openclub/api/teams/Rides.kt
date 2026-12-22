@@ -20,18 +20,18 @@ import java.time.ZoneOffset
 import java.util.UUID
 
 /**
- * Carpooling (OpenAPI 1.21.0, ADR-0008 addendum 25). A signed-in adult who belongs to the event's team, or who is the
- * guardian of a current minor in it, offers one ride per event. Team members book a seat for themselves, guardians
- * for their current minors, until departure (not for a cancelled event) and while seats are free; the ride is locked,
- * so the last seat goes to one person. The team (members, guardians, `VIEW_TEAMS`/`MANAGE_TEAMS` holders) sees each
- * ride with display names. Phone numbers (owner decision) go only between a driver and the people they carry: the
- * driver sees each passenger's phone (for a minor, the phone of the guardian who booked), and whoever booked sees
- * the driver's. Not audited. Rides go with their event and are deleted 12 months after it.
+ * Carpooling. A signed-in adult who belongs to the event's team, or who is the guardian of a current minor in it,
+ * offers one ride per event. Team members book a seat for themselves, guardians for their current minors, until
+ * departure (not for a cancelled event) and while seats are free; the ride is locked, so the last seat goes to one
+ * person. The team (members, guardians, `VIEW_TEAMS`/`MANAGE_TEAMS` holders) sees each ride with display names. Phone
+ * numbers (ADR-0008 addendum 25) go only between a driver and the people they carry: the driver sees each passenger's
+ * phone (for a minor, the phone of the guardian who booked), and whoever booked sees the driver's. Not audited. Rides
+ * go with their event and are deleted 12 months after it.
  *
- * Ride requests (OpenAPI 1.41.0, ADR-0008 addendum 44): a member, or a guardian for their current minor, says the
- * person needs a ride (there, back or both) until the event starts; one per person and event. They are seen like the
- * rides, by display name and never with a phone, and disappear when the person books a seat on a ride covering the
- * direction. The first request of an event tells its drivers, without a name.
+ * Ride requests: a member, or a guardian for their current minor, says the person needs a ride (there, back or both)
+ * until the event starts; one per person and event. They are seen like the rides, by display name and never with a
+ * phone, and disappear when the person books a seat on a ride covering the direction. The first request of an event
+ * tells its drivers, without a name.
  */
 internal class Rides(private val database: DSLContext) {
     enum class Direction { THERE, BACK, BOTH }
@@ -44,7 +44,7 @@ internal class Rides(private val database: DSLContext) {
         val departsAt: OffsetDateTime, val passengers: List<Passenger>, val booked: List<UUID>, val driverPhone: String?,
     )
 
-    /** A ride request (1.41.0); [memberId] only for the caller and their minors, so they can withdraw it. */
+    /** A ride request; [memberId] only for the caller and their minors, so they can withdraw it. */
     data class Request(val displayName: String, val direction: Direction, val memberId: UUID?)
 
     sealed interface Listing {
@@ -64,7 +64,7 @@ internal class Rides(private val database: DSLContext) {
     enum class Change { DONE, INVALID, CONFLICT, NOT_FOUND, DENIED }
     enum class Booking { DONE, CLOSED, FULL, DENIED }
 
-    /** [first]: this was the event's only request, so its drivers are told (1.41.0). */
+    /** [first]: this was the event's only request, so its drivers are told. */
     data class Requested(val change: Booking, val first: Boolean = false)
 
     /** The actor (`me`) and their current minors (`people`). Binds the [actor] account. */
@@ -131,8 +131,8 @@ internal class Rides(private val database: DSLContext) {
                ORDER BY r.departs_at, r.id""", eventId).map { row ->
             val passengers = Json.parseToJsonElement(row.get("passengers", String::class.java)).jsonArray.map { it.jsonObject }
             val isDriver = me != null && row.get("driver_member_id", UUID::class.java) == me
-            // Only the caller and their current minors count: a former guardian who booked the seat no longer gets
-            // the driver's phone (independent review 2026-12-04; the passenger side re-checks the same way).
+            // Only the caller and their current minors count: a former guardian who booked the seat no longer gets the
+            // driver's phone (the passenger side re-checks the same way).
             val bookedHere = passengers.filter { UUID.fromString(it.getValue("member").jsonPrimitive.content) in own }
             Ride(
                 row.get("id", UUID::class.java), row.get("driver", String::class.java), isDriver,
@@ -192,15 +192,15 @@ internal class Rides(private val database: DSLContext) {
     }
 
     /**
-     * Who offers a ride to the event, other than [memberId] themselves. Only drivers who may still drive for the team, as
-     * everywhere else for rides (security review 2026-12-03).
+     * Who offers a ride to the event, other than [memberId] themselves. Only drivers who may still drive for the team,
+     * as everywhere else for rides.
      */
     private fun otherDrivers(db: DSLContext, eventId: UUID, memberId: UUID): List<UUID> = db.fetch(
         """SELECT r.driver_member_id AS id FROM event_rides r
            JOIN team_events e ON e.id = r.event_id JOIN members d ON d.id = r.driver_member_id JOIN clubs c ON TRUE
            WHERE r.event_id = ? AND r.driver_member_id <> ? AND $ELIGIBLE_DRIVER""", eventId, memberId).map { it.get("id", UUID::class.java) }
 
-    /** Asks for a ride for [memberId], or changes the direction of their request (1.41.0). */
+    /** Asks for a ride for [memberId], or changes the direction of their request. */
     fun request(actor: UUID, eventId: UUID, memberId: UUID, direction: Direction): Requested = database.transactionResult { configuration ->
         val db = DSL.using(configuration)
         // Requests for one event take turns, so exactly one of two simultaneous first requests tells the drivers.
@@ -332,7 +332,7 @@ internal class Rides(private val database: DSLContext) {
                        SELECT ride_id, member_id, booked_by FROM allowed WHERE NOT closed AND taken < seats
                        ON CONFLICT (ride_id, member_id) DO NOTHING""", "actor" to actor, "member" to memberId, "ride" to rideId)
                 if (inserted != 1) return@transactionResult Booking.DENIED
-                // A booked seat answers the person's ride request when the ride covers its direction (1.41.0).
+                // A booked seat answers the person's ride request when the ride covers its direction.
                 db.execute(
                     """DELETE FROM ride_requests q USING event_rides r
                        WHERE r.id = ? AND q.event_id = r.event_id AND q.member_id = ?
@@ -365,10 +365,10 @@ internal class Rides(private val database: DSLContext) {
         private const val FITS_EVENT = "x.departs >= e.starts_at - INTERVAL '1 day' AND x.departs <= e.ends_at"
 
         /**
-         * The driver `d` may still drive for `e.team_id` (security review 2026-11-26): an active adult with a login in
-         * the team, or the current guardian of an active minor in it. An offer whose driver left, was archived or is no
-         * longer a guardian there is hidden and cannot be booked or changed, so nobody keeps seeing their phone.
-         * Needs `clubs c`; binds nothing.
+         * The driver `d` may still drive for `e.team_id`: an active adult with a login in the team, or the current
+         * guardian of an active minor in it. An offer whose driver left, was archived or is no longer a guardian there
+         * is hidden and cannot be booked or changed, so nobody keeps seeing their phone. Needs `clubs c`; binds
+         * nothing.
          */
         private val ELIGIBLE_DRIVER = """(${ActorSql.activeVerified("d")} AND ${AgeSql.adult("d")} AND (
             EXISTS (SELECT 1 FROM member_team_assignments da WHERE da.member_id = d.id AND da.team_id = e.team_id)

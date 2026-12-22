@@ -8,9 +8,9 @@ import java.time.OffsetDateTime
 import java.util.UUID
 
 /**
- * Undelivered emails (OpenAPI 1.43.0, ADR-0008 addendum 47): messages the mail worker gave up on in the last 30 days
- * and nobody dismissed, for `EDIT_MEMBERS` holders, so the address can be fixed. Only the member's name, the subject
- * and the time: the text is cleared when a message is given up.
+ * Undelivered emails: messages the mail worker gave up on in the last 30 days and nobody dismissed, for `EDIT_MEMBERS`
+ * holders, so the address can be fixed. Only the member's name, the subject and the time: the text is cleared when a
+ * message is given up.
  */
 internal class EmailFailures(private val database: DSLContext) {
     data class Failure(

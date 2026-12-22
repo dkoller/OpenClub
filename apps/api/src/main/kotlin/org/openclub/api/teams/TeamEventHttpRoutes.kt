@@ -26,11 +26,11 @@ import org.openclub.api.uuidParameter
 import org.openclub.api.validInput
 
 /**
- * Trainings and events (OpenAPI 1.10.0, ADR-0008 addendum 13): reading, creating, changing in bulk and deleting them.
- * Answers, presence, call-ups and coach messages are in EventAnswerHttpRoutes.kt. Order of answers: session (401); for changes exact
- * Origin and CSRF (403); a team grant on some team, or for `/me/events` an active membership (403); then the input
- * (400); then the team or event itself (403 without the grant for it, 404 when it does not exist). Responses are
- * `no-store`; times are RFC 3339 and answered in UTC.
+ * Trainings and events: reading, creating, changing in bulk and deleting them. Answers, presence, call-ups and coach
+ * messages are in EventAnswerHttpRoutes.kt. Order of answers: session (401); for changes exact Origin and CSRF (403); a
+ * team grant on some team, or for `/me/events` an active membership (403); then the input (400); then the team or event
+ * itself (403 without the grant for it, 404 when it does not exist). Responses are `no-store`; times are RFC 3339 and
+ * answered in UTC.
  */
 internal fun Application.installTeamEventHttpRoutes(
     sessions: BrowserSessionOperations,
@@ -43,7 +43,7 @@ internal fun Application.installTeamEventHttpRoutes(
         get("/api/v1/me/events") {
             call.readAsMember(sessions, cookies, database) { call.myEvents(it, database) }
         }
-        // One event of My schedule (1.42.0): 404 for an event none of the caller's people can see, as for a missing one.
+        // One event of My schedule: 404 for an event none of the caller's people can see, as for a missing one.
         get("/api/v1/me/events/{eventId}") {
             call.readAsMember(sessions, cookies, database) { call.myEvent(it, database) }
         }
@@ -53,7 +53,7 @@ internal fun Application.installTeamEventHttpRoutes(
         post("/api/v1/teams/{teamId}/events") {
             call.changeAsTeamManager(sessions, cookies, origin, database) { call.createEvents(it, database, notifier) }
         }
-        // Several events at once (1.29.0): cancel, reinstate or move to another place, with a preview.
+        // Several events at once: cancel, reinstate or move to another place, with a preview.
         post("/api/v1/events/bulk") {
             call.changeAsTeamManager(sessions, cookies, origin, database) { call.changeEvents(it, database, notifier) }
         }

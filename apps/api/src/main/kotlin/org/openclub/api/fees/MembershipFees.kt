@@ -12,24 +12,24 @@ import java.time.LocalDate
 import java.util.UUID
 
 /**
- * Membership fees (OpenAPI 1.12.0, ADR-0008 addendum 15). Tracking only. Every change needs the club-wide
- * `MANAGE_FEES` capability, and each write transaction first takes a share lock on the actor's live grant (and their
- * member row), so a revocation either waits for the write or is seen by it. Every change to one member's fee is
- * audited with identifiers only: FEE_ASSIGNED, FEE_CHANGED, FEE_PAID, FEE_UNPAID, FEE_REMOVED; and every change to a period
- * (FEE_PERIOD_CREATED, FEE_PERIOD_CHANGED, FEE_PERIOD_DELETED, V56) against the treasurer's own member row.
+ * Membership fees. Tracking only. Every change needs the club-wide `MANAGE_FEES` capability, and each write transaction
+ * first takes a share lock on the actor's live grant (and their member row), so a revocation either waits for the write
+ * or is seen by it. Every change to one member's fee is audited with identifiers only: FEE_ASSIGNED, FEE_CHANGED,
+ * FEE_PAID, FEE_UNPAID, FEE_REMOVED; and every change to a period (FEE_PERIOD_CREATED, FEE_PERIOD_CHANGED,
+ * FEE_PERIOD_DELETED, V56) against the treasurer's own member row.
  */
 internal class MembershipFees(private val database: DSLContext) {
-    /** [childAmountCents] and [playerAmountCents]: the group amounts the period was created with (1.46.0), or null. */
+    /** [childAmountCents] and [playerAmountCents]: the group amounts the period was created with, or null. */
     data class Period(
         val id: UUID, val name: String, val dueDate: LocalDate, val amountCents: Int,
         val members: Int, val paid: Int, val totalCents: Long, val paidCents: Long,
         val childAmountCents: Int? = null, val playerAmountCents: Int? = null,
     )
 
-    /** The fee groups of a new period (1.46.0, decision 96); a null group pays the base amount, 0 means no fee. */
+    /** The fee groups of a new period; a null group pays the base amount, 0 means no fee. */
     data class Amounts(val base: Int, val children: Int? = null, val players: Int? = null)
 
-    /** What reading a bank file did (1.46.0, decision 97). */
+    /** What reading a bank file did. */
     sealed interface Payments {
         data class Done(val marked: Int, val alreadyPaid: Int, val unknown: Int) : Payments
         data object NotFound : Payments
@@ -37,8 +37,8 @@ internal class MembershipFees(private val database: DSLContext) {
     }
 
     /**
-     * One member's fee in a period; [amountCents] is null when the active member is excluded. [reference] is the QR bill
-     * payment reference (1.26.0), null when excluded or while the club has no payment details.
+     * One member's fee in a period; [amountCents] is null when the active member is excluded. [reference] is the QR
+     * bill payment reference, null when excluded or while the club has no payment details.
      */
     data class Fee(
         val memberId: UUID, val firstName: String, val lastName: String, val archived: Boolean,
@@ -73,9 +73,10 @@ internal class MembershipFees(private val database: DSLContext) {
         "INSERT INTO audit_events (event_type, actor_account_id, target_member_id) VALUES (?, ?, ?)", type, actor, member)
 
     /** A period change: the trail needs a member, so it is recorded against the treasurer's own member row. */
-    private fun auditPeriod(db: DSLContext, type: AuditEvents.Type, actor: UUID) = db.execute(
+    private fun auditPeriod(db: DSLContext, type: AuditEvents.Type, actor: UUID) = db.executeNamed(
         """INSERT INTO audit_events (event_type, actor_account_id, target_member_id)
-           SELECT ?, ?, m.id FROM members m WHERE m.account_id = ? AND m.archived_at IS NULL""", type.name, actor, actor)
+           SELECT :type, :actor, m.id FROM members m WHERE m.account_id = :actor AND m.archived_at IS NULL""",
+        "type" to type.name, "actor" to actor)
 
     fun periods(actor: UUID): List<Period>? = database.transactionResult { configuration ->
         val db = DSL.using(configuration)
@@ -96,8 +97,8 @@ internal class MembershipFees(private val database: DSLContext) {
 
     /**
      * Creates the period and includes every active member at their group's amount, all in one transaction: children
-     * under the adult age, adult players, everyone else at the base amount (1.46.0). A group whose amount is 0 pays no
-     * fee and is not included; it can still be included one by one.
+     * under the adult age, adult players, everyone else at the base amount. A group whose amount is 0 pays no fee and
+     * is not included; it can still be included one by one.
      */
     fun create(actor: UUID, name: String, dueDate: LocalDate, amounts: Amounts): Created = try {
         database.transactionResult { configuration ->
@@ -217,9 +218,9 @@ internal class MembershipFees(private val database: DSLContext) {
         }
 
     /**
-     * Marks open fees of the period paid from a bank file (1.46.0, decision 97): each payment names a QR or creditor
-     * reference (spaces and case ignored) and its booking date. Either reference form of a fee matches, so bills
-     * printed before the club changed its account still count. Fees paid already and unknown references only count.
+     * Marks open fees of the period paid from a bank file: each payment names a QR or creditor reference (spaces and
+     * case ignored) and its booking date. Either reference form of a fee matches, so bills printed before the club
+     * changed its account still count. Fees paid already and unknown references only count.
      */
     fun markPaid(actor: UUID, periodId: UUID, payments: List<Pair<String, LocalDate>>): Payments =
         database.transactionResult { configuration ->

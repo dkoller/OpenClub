@@ -10,10 +10,10 @@ import org.openclub.api.notifications.Notifier
 import java.util.UUID
 
 /**
- * Coach messages (OpenAPI 1.31.0, ADR-0008 addendum 35). A holder of `MANAGE_TEAMS` for the event's team emails a part
- * of the event's people through the server: everyone in the team, those who said yes, those without an answer, or
- * the squad of a match. The team row is locked while counting the day's messages, so the limit of [DAILY_LIMIT] per
- * team holds under concurrent sends. Only the time, audience and number of members are kept, never the text.
+ * Coach messages. A holder of `MANAGE_TEAMS` for the event's team emails a part of the event's people through the
+ * server: everyone in the team, those who said yes, those without an answer, or the squad of a match. The team row is
+ * locked while counting the day's messages, so the limit of [DAILY_LIMIT] per team (ADR-0008 addendum 35) holds under
+ * concurrent sends. Only the time, audience and number of members are kept, never the text.
  */
 internal class CoachMessages(private val database: DSLContext, private val notifier: Notifier) {
     enum class Audience { ALL, YES, NO_ANSWER, SQUAD }

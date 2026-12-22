@@ -4,10 +4,9 @@ import org.jooq.DSLContext
 import java.util.UUID
 
 /**
- * Installation-local, live database permission check. Use only an account ID
- * from a verified session; never trust a caller-supplied actor or capability.
- * Team-scoped checks allow only VIEW_TEAMS and MANAGE_TEAMS. Delegation
- * and member-field visibility remain separate review gates.
+ * Installation-local, live database permission check. Use only an account ID from a verified session; never trust a
+ * caller-supplied actor or capability. Team-scoped checks allow only VIEW_TEAMS and MANAGE_TEAMS. Who may grant rights
+ * and who may read which member fields is decided elsewhere ([CapabilityGrants], [MemberDetailsRead]).
  */
 internal class ClubCapabilityAccess(private val database: DSLContext) {
     enum class Capability { VIEW_MEMBER_DIRECTORY, EDIT_MEMBERS, MANAGE_PERMISSIONS, VIEW_TEAMS, MANAGE_TEAMS, MANAGE_FEES, POST_ANNOUNCEMENTS, MANAGE_VENUES }

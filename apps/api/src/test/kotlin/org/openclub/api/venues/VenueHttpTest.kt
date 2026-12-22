@@ -199,6 +199,8 @@ class VenueHttpTest {
         assertEquals(setOf("venueId", "eventId", "teamName", "kind", "title", "startsAt", "endsAt"), mine.first().keys)
         assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Get, "/api/v1/venue-bookings?from=$start&to=${start.plusDays(63)}".replace("+", "%2B"), "member").status)
         assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Get, "/api/v1/venue-bookings?venueId=$venue", "member").status)
+        assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Get, "/api/v1/venue-bookings?from=%2B999999999-12-31T23:59:59Z", "member").status,
+            "the default end overflows")
         assertEquals(HttpStatusCode.Unauthorized, send(HttpMethod.Get, "/api/v1/venue-bookings", null).status)
     }
 

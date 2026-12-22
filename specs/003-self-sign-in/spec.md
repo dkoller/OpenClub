@@ -9,7 +9,7 @@
 **Input**: [features.md](../../docs/features.md), *Self sign-in*; design in
 [invitation-linking-design.md](../../docs/security/invitation-linking-design.md). Describes `main` on 2026-12-16.
 
-**Code**: `apps/api/src/main/kotlin/org/openclub/api/members/{MemberInvitationHttpRoutes,MemberInvitations,InvitationMail,MemberAccountLink}.kt`, `apps/web/src/{AcceptInvitation,InvitationAdmin}.tsx`, `apps/web/src/invitations.ts`
+**Code**: `apps/api/src/main/kotlin/org/openclub/api/members/{MemberInvitationHttpRoutes,MemberRouteChecks,MemberInvitations,InvitationMail,MemberAccountLink}.kt`, `apps/web/src/{AcceptInvitation,InvitationAdmin}.tsx`, `apps/web/src/invitations.ts`
 
 ## User Scenarios & Testing *(mandatory)*
 

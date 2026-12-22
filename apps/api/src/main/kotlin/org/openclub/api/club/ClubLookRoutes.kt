@@ -15,7 +15,7 @@ import io.ktor.server.routing.routing
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.members.optionalText
+import org.openclub.api.optionalText
 import org.openclub.api.readBounded
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.refuse
@@ -25,10 +25,10 @@ import org.openclub.api.validInput
 import java.util.UUID
 
 /**
- * Club colour, style and logo (OpenAPI 1.48.0, decision 104; accent 1.49.0; heading style and button shape 1.50.0,
- * decision 106). Changing them needs what changing the club's name needs: a live,
- * identity-bound ADMIN with MANAGE_PERMISSIONS, exact Origin and the session's CSRF token; the grant is checked again
- * in the same statement as the update. The logo is public, like the club's name, because the sign-in page shows it.
+ * Club colour, accent colour, heading style, button shape and logo. Changing them needs what changing the club's name
+ * needs: a live, identity-bound ADMIN with MANAGE_PERMISSIONS, exact Origin and the session's CSRF token; the grant is
+ * checked again in the same statement as the update. The logo is public, like the club's name, because the sign-in page
+ * shows it.
  */
 internal fun Application.installClubLookRoutes(
     sessions: BrowserSessionOperations,

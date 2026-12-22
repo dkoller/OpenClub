@@ -9,8 +9,8 @@ import java.time.Duration
 import java.util.Base64
 
 /**
- * A pre-authentication browser binding, not a logged-in session.
- * Only a later, trusted Ktor route may place [browserBinding] in an HttpOnly cookie.
+ * A pre-authentication browser binding, not a logged-in session. Only a trusted Ktor route may place [browserBinding]
+ * in an HttpOnly cookie.
  */
 internal data class PendingOidcLogin(
     val authorization: OidcAuthorizationRequest,

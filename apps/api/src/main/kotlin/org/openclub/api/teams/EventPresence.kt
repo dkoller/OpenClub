@@ -12,11 +12,11 @@ import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 /**
- * Actual attendance and the J+S export (OpenAPI 1.27.0, ADR-0008 addendum 31). Only holders of `MANAGE_TEAMS` for the
- * event's team (club-wide or team-scoped) read or record who came, checked inside the same statement as each read
- * and write. People: active team members as participants, active members with a team-scoped `MANAGE_TEAMS` grant
- * for the team as leaders (a leader who is also in the team counts as leader), and anyone already recorded. Names
- * follow the attendance rule (minors as first name and surname initial); no contacts, no birth dates.
+ * Actual attendance and the J+S export. Only holders of `MANAGE_TEAMS` for the event's team (club-wide or team-scoped)
+ * read or record who came, checked inside the same statement as each read and write. People: active team members as
+ * participants, active members with a team-scoped `MANAGE_TEAMS` grant for the team as leaders (a leader who is also in
+ * the team counts as leader), and anyone already recorded. Names follow the attendance rule (minors as first name and
+ * surname initial); no contacts, no birth dates.
  */
 internal class EventPresence(private val database: DSLContext) {
     enum class Role { PARTICIPANT, LEADER }
@@ -32,7 +32,7 @@ internal class EventPresence(private val database: DSLContext) {
     enum class Change { DONE, NOT_FOUND, DENIED, CLOSED, INVALID }
 
     // An unknown ID is 404 only for a club-wide MANAGE_TEAMS holder; a team-scoped coach cannot tell it from another
-    // team's (security review 2026-11-26).
+    // team's.
     private fun managesSomeTeam(actor: UUID): Boolean = ActorSql.holdsClubWide(database, actor, Capability.MANAGE_TEAMS)
 
     private fun missing(actor: UUID): Change = if (managesSomeTeam(actor)) Change.NOT_FOUND else Change.DENIED
@@ -99,7 +99,7 @@ internal class EventPresence(private val database: DSLContext) {
         db.execute(
             "DELETE FROM event_presence WHERE event_id = ? AND NOT (member_id = ANY (?::uuid[]))",
             eventId, present.map(UUID::toString).toTypedArray())
-        // One statement for the whole list (backend review 2026-11-29).
+        // One statement for the whole list.
         val ticked = present.toList()
         db.execute(
             """INSERT INTO event_presence (event_id, member_id, role)
@@ -124,7 +124,7 @@ internal class EventPresence(private val database: DSLContext) {
 
     /**
      * The J+S attendance (NDS import "Anwesenheitskontrolle") for the team's trainings and matches that started on
-     * [from]..[to] (dates in Swiss time) and were not cancelled: one row per recorded person with a J+S number.
+     * [from]..[to] (dates in the club's time zone) and were not cancelled: one row per recorded person with a J+S number.
      * People without a number and trainings without a place are reported instead, by name or title and date.
      * [audit] records one JS_ATTENDANCE_EXPORTED event per person whose number is in the file, in the same transaction.
      */

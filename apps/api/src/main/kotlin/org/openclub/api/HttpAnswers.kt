@@ -207,7 +207,7 @@ internal suspend fun ApplicationCall.respondJson(body: JsonObject, status: HttpS
 
 /**
  * A timestamp as the contract promises it: RFC 3339 in UTC, always with seconds ("2026-12-01T17:00:00Z").
- * `OffsetDateTime.toString()` drops ":00" seconds, which strict RFC 3339 readers refuse (review of 2026-11-28).
+ * `OffsetDateTime.toString()` drops ":00" seconds, which strict RFC 3339 readers refuse.
  */
 internal fun java.time.OffsetDateTime.rfc3339(): String =
     java.time.format.DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(withOffsetSameInstant(java.time.ZoneOffset.UTC))

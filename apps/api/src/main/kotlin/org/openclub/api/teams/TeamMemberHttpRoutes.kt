@@ -21,9 +21,9 @@ import org.openclub.api.members.ClubCapabilityAccess.Capability
 import org.openclub.api.members.MemberDirectory
 import org.openclub.api.members.MemberPageCursor
 import org.openclub.api.members.memberNameJson
-import org.openclub.api.members.optionalText
 import org.openclub.api.members.pageCursor
 import org.openclub.api.members.pageLimit
+import org.openclub.api.optionalText
 import org.openclub.api.readSession
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.refuse
@@ -53,7 +53,7 @@ internal fun Application.installTeamMemberHttpRoutes(
                 call.managingSomeTeam(actor, database) { call.changeAssignment(actor, database, assign = false) }
             }
         }
-        // 1.46.0 (decision 95): the season move, many members into a team at once, optionally out of another.
+        // The season move, many members into a team at once, optionally out of another.
         post("/api/v1/teams/{teamId}/bulk-assignments") {
             call.guarded(sessions, cookies, origin, database, null) { actor ->
                 call.managingSomeTeam(actor, database) { call.bulkAssign(actor, database) }

@@ -5,7 +5,7 @@ import org.openclub.api.database.executeNamed
 import org.openclub.api.members.ActorSql
 import java.util.UUID
 
-/** A member's own email notification settings (OpenAPI 1.19.0, helpers wanted 1.24.0, answer reminders 1.25.0); a missing row means everything on, in German. */
+/** A member's own email notification settings; a missing row means everything on, in German. */
 internal class NotificationSettings(private val database: DSLContext) {
     data class Settings(
         val eventChanges: Boolean, val newEvents: Boolean, val announcements: Boolean, val shiftReminders: Boolean,

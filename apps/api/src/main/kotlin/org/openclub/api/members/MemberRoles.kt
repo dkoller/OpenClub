@@ -6,10 +6,7 @@ import org.openclub.api.database.AdvisoryLocks
 import org.openclub.api.database.AuditEvents
 import java.util.UUID
 
-/**
- * Serialized role changes shared by the verified, CSRF-protected synthetic-M1
- * HTTP route and internal callers. Production privacy/contract approval is separate.
- */
+/** Serialized role changes shared by the verified, CSRF-protected HTTP route and internal callers. */
 internal class MemberRoles(private val database: DSLContext) {
     enum class Role { ADMIN, MEMBER }
     enum class Change { UPDATED, UNCHANGED, DENIED }

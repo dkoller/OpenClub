@@ -1,6 +1,7 @@
 package org.openclub.api.notifications
 
 import org.jooq.DSLContext
+import org.openclub.api.database.executeNamed
 import java.util.UUID
 
 /** Why a message is sent. The name is stored with it; [column] is the member's switch in `notification_settings`. */
@@ -33,13 +34,13 @@ internal class Outbox(private val sendsEmail: Boolean) {
             val body = if (about != null && about != person.memberId) "${text.forPerson}: $aboutName\n${message.body}" else message.body
             Triple(person.memberId, message.subject.take(300), body.take(20000))
         }
-        db.execute(
+        db.executeNamed(
             """INSERT INTO email_outbox (id, member_id, kind, subject, body)
-               SELECT gen_random_uuid(), u.member_id::uuid, ?, u.subject, CASE WHEN m.email IS NULL OR ?::boolean THEN '' ELSE u.body END
-               FROM unnest(?::text[], ?::text[], ?::text[]) AS u(member_id, subject, body)
+               SELECT gen_random_uuid(), u.member_id::uuid, :kind, u.subject, CASE WHEN m.email IS NULL OR :pushOnly::boolean THEN '' ELSE u.body END
+               FROM unnest(:members::text[], :subjects::text[], :bodies::text[]) AS u(member_id, subject, body)
                -- Push-only recipients, and everyone when the club sends no email, get no stored text: devices show the subject only.
                JOIN members m ON m.id = u.member_id::uuid""",
-            kind.name, !sendsEmail, rows.map { it.first.toString() }.toTypedArray(), rows.map { it.second }.toTypedArray(),
-            rows.map { it.third }.toTypedArray())
+            "kind" to kind.name, "pushOnly" to !sendsEmail, "members" to rows.map { it.first.toString() }.toTypedArray(),
+            "subjects" to rows.map { it.second }.toTypedArray(), "bodies" to rows.map { it.third }.toTypedArray())
     }
 }

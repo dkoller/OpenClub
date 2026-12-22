@@ -8,9 +8,9 @@ import java.time.ZoneOffset
 import java.util.UUID
 
 /**
- * Fields and halls (OpenAPI 1.30.0, ADR-0008 addendum 34). Every active member sees the venues and when each is
- * booked, by team and event title only; `MANAGE_VENUES` holders add, rename and delete them, checked inside the same
- * statement as each write. Venues are club content without personal data and are not audited.
+ * Fields and halls. Every active member sees the venues and when each is booked, by team and event title only;
+ * `MANAGE_VENUES` holders add, rename and delete them, checked inside the same statement as each write. Venues are club
+ * content without personal data and are not audited.
  */
 internal class Venues(private val database: DSLContext) {
     companion object {
@@ -50,7 +50,7 @@ internal class Venues(private val database: DSLContext) {
             it.get("ends_at", OffsetDateTime::class.java).withOffsetSameInstant(ZoneOffset.UTC))
     }
 
-    /** Every venue's bookings overlapping [from]..[to] (OpenAPI 1.42.0), at most [ALL_LIMIT], with the venue. */
+    /** Every venue's bookings overlapping [from]..[to], at most [ALL_LIMIT], with the venue. */
     fun allBookings(from: OffsetDateTime, to: OffsetDateTime): List<Pair<UUID, Booking>> = database.fetch(
         """SELECT e.venue_id, e.id, t.name AS team_name, e.kind, e.title, e.starts_at, e.ends_at
            FROM team_events e JOIN teams t ON t.id = e.team_id

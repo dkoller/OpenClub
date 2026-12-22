@@ -24,14 +24,14 @@ import java.time.ZoneOffset
 import java.util.UUID
 
 /**
- * Team trainings and events (OpenAPI 1.10.0, ADR-0008 addendum 13). Managing needs `MANAGE_TEAMS` for the event's
- * team, club-wide or team-scoped; seeing a team's schedule needs `VIEW_TEAMS` or `MANAGE_TEAMS` for it. Every
- * member also sees the events of their own teams and of their current minors' teams ([mine]). Each write checks the
- * actor's grant inside the same SQL statement. Events hold no personal data and are not audited.
+ * Team trainings and events. Managing needs `MANAGE_TEAMS` for the event's team, club-wide or team-scoped; seeing a
+ * team's schedule needs `VIEW_TEAMS` or `MANAGE_TEAMS` for it. Every member also sees the events of their own teams and
+ * of their current minors' teams ([mine]). Each write checks the actor's grant inside the same SQL statement. Events
+ * hold no personal data and are not audited.
  */
 internal class TeamEvents(
     private val database: DSLContext,
-    /** Queues email notifications in the same transaction (OpenAPI 1.19.0); off by default. */
+    /** Queues email notifications in the same transaction; off by default. */
     private val notifier: Notifier = Notifier.DISABLED,
 ) {
     enum class Kind { TRAINING, MATCH, OTHER }
@@ -39,11 +39,11 @@ internal class TeamEvents(
     data class Input(
         val kind: Kind, val title: String, val startsAt: OffsetDateTime, val endsAt: OffsetDateTime,
         val location: String?, val notes: String?, val venueId: UUID? = null,
-        /** Since 1.39.0: no answers after this; before the start, and for weekly copies the same time before each. */
+        /** No answers after this; before the start, and for weekly copies the same time before each. */
         val answersUntil: OffsetDateTime? = null,
     )
 
-    /** Another event already holding the venue at that time (1.30.0): its team, title and start. */
+    /** Another event already holding the venue at that time: its team, title and start. */
     data class Clash(val teamName: String, val title: String, val startsAt: OffsetDateTime)
 
     /** Set when [create] or [replace] refuses a double booking. */
@@ -53,11 +53,11 @@ internal class TeamEvents(
     /** Someone an event in [mine] is for: the member themselves or one of their minors, with their answer. */
     data class For(
         val id: UUID, val firstName: String, val response: EventAttendance.Response?, val squad: Squad? = null,
-        /** Since 1.39.0: the person's own note with the answer (or with the absence behind an implied No). */
+        /** The person's own note with the answer (or with the absence behind an implied No). */
         val note: String? = null,
     )
 
-    /** A person's own squad status for a match with a saved squad (1.28.0); meeting details only when called. */
+    /** A person's own squad status for a match with a saved squad; meeting details only when called. */
     data class Squad(val called: Boolean, val meetAt: String?, val meetingPoint: String?)
 
     data class Event(
@@ -113,15 +113,15 @@ internal class TeamEvents(
     }
 
     /**
-     * One event of My schedule (OpenAPI 1.42.0): the same as in [mine], at any time; null when the actor's people are
-     * not in its team (or it does not exist), so the caller cannot tell the two apart.
+     * One event of My schedule: the same as in [mine], at any time; null when the actor's people are not in its team
+     * (or it does not exist), so the caller cannot tell the two apart.
      */
     fun mineOne(actor: UUID, eventId: UUID): Event? = mine(actor, null, null, eventId)?.events?.firstOrNull()
 
     /** The events of the actor's own teams and of their current minors' teams, each with whom it is for. */
     fun mine(actor: UUID, from: OffsetDateTime?, to: OffsetDateTime?, eventId: UUID? = null): Page? {
         if (!isMember(actor)) return null
-        // Either the time range or one event (1.42.0); the binds follow the condition chosen.
+        // Either the time range or one event; the binds follow the condition chosen.
         val (where, binds) = if (eventId != null) "e.id = ?::uuid" to arrayOf<Any?>(eventId.toString())
             else "e.ends_at > ?::timestamptz AND e.starts_at < ?::timestamptz" to arrayOf<Any?>(from.toString(), to.toString())
         val rows = database.fetch(
@@ -300,9 +300,9 @@ internal class TeamEvents(
         const val MAX_COPIES = 52
 
         /**
-         * The start of every copy [every] weeks apart (1.40.0; default weekly) from [start] up to and including the
-         * local date [until] in [zone], keeping the local wall-clock time across daylight-saving changes. Null when
-         * there would be more than [MAX_COPIES].
+         * The start of every copy [every] weeks apart (default weekly) from [start] up to and including the local date
+         * [until] in [zone], keeping the local wall-clock time across daylight-saving changes. Null when there would be
+         * more than [MAX_COPIES].
          */
         fun weeklyStarts(start: OffsetDateTime, until: LocalDate?, zone: ZoneId?, every: Long = 1): List<OffsetDateTime>? {
             if (until == null) return listOf(start)
@@ -319,7 +319,7 @@ internal class TeamEvents(
 
 /**
  * Runs [block]; null when the database's double-booking rule refused it (SQLSTATE 23P01). That happens only when two
- * coaches book the same venue at the same moment, after both passed the clash check (security review 2026-11-26).
+ * coaches book the same venue at the same moment, after both passed the clash check.
  */
 internal suspend fun <T> venueRace(block: suspend () -> T): T? = try {
     block()

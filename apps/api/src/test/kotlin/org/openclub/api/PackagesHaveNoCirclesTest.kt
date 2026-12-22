@@ -10,7 +10,8 @@ import java.io.File
  * The packages under `org.openclub.api` never depend on each other in a circle (see "Package boundaries" in
  * `apps/api/AGENTS.md`), so each can be read and changed knowing only the ones below it. A dependency is any mention of
  * `org.openclub.api.<package>.`, which every import is. The files of the root package are left out: the HTTP helpers there
- * (`HttpAnswers.kt`, `JsonRequestBodies.kt`) serve every package, and `Application.kt` and `Main.kt` use every package.
+ * (`HttpAnswers.kt`, `JsonRequestBodies.kt`) serve every package, `Application.kt` uses every package to wire the routes,
+ * and `PublicRoutes.kt` (`club`, `members`, `database`) and `Main.kt` (`auth`, `database`, `notifications`) use some.
  */
 class PackagesHaveNoCirclesTest {
     private val root = File("src/main/kotlin/org/openclub/api")

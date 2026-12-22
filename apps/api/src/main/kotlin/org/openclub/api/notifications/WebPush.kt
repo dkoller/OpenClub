@@ -22,8 +22,8 @@ import java.time.Instant
 import java.util.Base64
 
 /**
- * Push settings (OpenAPI 1.33.0, ADR-0008 addendum 37), from the environment the operator's deployment config writes.
- * Without `OPENCLUB_PUSH_PUBLIC_KEY` push is off.
+ * Push settings, from the environment the operator's deployment config writes. Without `OPENCLUB_PUSH_PUBLIC_KEY` push
+ * is off.
  *
  * - `OPENCLUB_PUSH_PUBLIC_KEY` and `OPENCLUB_PUSH_PRIVATE_KEY`: the VAPID key pair (P-256), base64url without padding:
  *   the uncompressed public point (65 bytes) and the private scalar (32 bytes). They must belong together.
@@ -123,8 +123,8 @@ internal fun interface PushSender {
 }
 
 /**
- * Calls the push service. Besides the host list, every address the host resolves to must be public (security review
- * 2026-11-26): a name under an allowed suffix that resolves to a private, loopback or link-local address is not called.
+ * Calls the push service. Besides the host list, every address the host resolves to must be public: a name under an
+ * allowed suffix that resolves to a private, loopback or link-local address is not called.
  */
 internal class HttpPushSender(
     private val config: PushConfig,

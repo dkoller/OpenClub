@@ -12,10 +12,11 @@ import java.util.Base64
 import java.util.UUID
 
 /**
- * Invitations so that an administrator-managed adult member can sign in themselves (invitation design,
- * owner-approved 2026-11-18). Linking needs **two proofs**: the invitation secret and a verified OIDC session
- * account. The secret is 256 random bits; only its SHA-256 hash is stored. Linking grants nothing: the member
- * keeps role MEMBER and no capability. Email and name are never inputs.
+ * Invitations so that an administrator-managed adult member can sign in themselves (invitation design). Linking needs
+ * **two proofs**: the invitation secret and a verified OIDC session account. The secret is 256 random bits; the
+ * invitation row holds only its SHA-256 hash, and an emailed link also sits in the outbox until it is sent, given up
+ * or revoked.
+ * Linking grants nothing: the member keeps role MEMBER and no capability. Email and name are never inputs.
  *
  * Lock order is always account, then invitation, then member, so concurrent calls cannot deadlock; [revoke]
  * deliberately never locks the member row.
@@ -32,7 +33,7 @@ internal class MemberInvitations(
         /** Open invitation, already linked, administrator, minor or archived. */
         data object Conflict : CreateResult
 
-        /** A ticked child is not an active minor, is the member, or has two guardians already (1.45.0). */
+        /** A ticked child is not an active minor, is the member, or has two guardians already. */
         data object GuardianConflict : CreateResult
 
         /** Sending by email was asked for, but the member has no address. */
@@ -42,10 +43,10 @@ internal class MemberInvitations(
         data object EmailOff : CreateResult
     }
 
-    /** 1.45.0: send the link by email, and the children the invited adult becomes guardian of on acceptance. */
+    /** Send the link by email, and the children the invited adult becomes guardian of on acceptance. */
     data class Options(val sendEmail: Boolean = false, val guardianOf: List<UUID> = emptyList())
 
-    /** What `POST /v1/invitations/bulk` did (1.45.0); null result means no EDIT_MEMBERS. */
+    /** What `POST /v1/invitations/bulk` did; null result means no EDIT_MEMBERS. */
     data class Bulk(val sent: Int, val alreadyInvited: Int, val withoutEmail: Int)
 
     enum class RevokeResult { REVOKED, NOTHING_OPEN, DENIED, NOT_FOUND }
@@ -96,9 +97,9 @@ internal class MemberInvitations(
     }
 
     /**
-     * Invites by email every active, unlinked, adult, ordinary member with an address and no open invitation (1.45.0,
-     * decision 90), at most [BULK_LIMIT] per call, under a current verified club-wide EDIT_MEMBERS grant. Null without
-     * it; the caller checks that the club sends email.
+     * Invites by email every active, unlinked, adult, ordinary member with an address and no open invitation, at most
+     * [BULK_LIMIT] per call, under a current verified club-wide EDIT_MEMBERS grant. Null without it; the caller checks
+     * that the club sends email.
      */
     fun inviteAll(actorAccountId: UUID, mail: InvitationMail): Bulk? = database.transactionResult { configuration ->
         val db = DSL.using(configuration)
@@ -156,7 +157,7 @@ internal class MemberInvitations(
             """UPDATE member_invitations SET revoked_at = now()
                WHERE member_id = ? AND used_at IS NULL AND revoked_at IS NULL AND expires_at > now()""", memberId)
         if (revoked == 0) return@transactionResult RevokeResult.NOTHING_OPEN
-        // A revoked invitation's email that is still waiting is not sent (independent review 2026-12-04).
+        // A revoked invitation's email that is still waiting is not sent.
         db.execute("DELETE FROM email_outbox WHERE member_id = ? AND kind = 'INVITATION' AND sent_at IS NULL", memberId)
         AuditEvents.record(db, AuditEvents.Type.INVITATION_REVOKED, actorAccountId, memberId)
         RevokeResult.REVOKED
@@ -196,9 +197,9 @@ internal class MemberInvitations(
                 "UPDATE member_invitations SET used_at = now(), accepted_by_account_id = ? WHERE id = ?",
                 accountId, invitation.get("id", UUID::class.java))
             AuditEvents.record(db, AuditEvents.Type.INVITATION_ACCEPTED, accountId, memberId)
-            // 1.45.0: the children an editor named become this member's wards, each while still an active minor with
-            // a free place (at most two guardians). Since the security review of 2026-12-03 only while the editor who
-            // attested that child still holds EDIT_MEMBERS (locked until the end); that editor is the audit actor.
+            // The children an editor named become this member's wards, each while still an active minor with a free
+            // place (at most two guardians), and only while the editor who attested that child still holds EDIT_MEMBERS
+            // (locked until the end); that editor is the audit actor.
             db.fetch(
                 """SELECT minor_member_id, attested_by_account_id FROM member_invitation_minors
                    WHERE invitation_id = ? ORDER BY minor_member_id""",

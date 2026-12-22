@@ -7,6 +7,7 @@ import io.ktor.server.request.receiveChannel
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.readAvailable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -77,4 +78,11 @@ internal fun JsonObject.requiredString(key: String): String {
     val value = this[key] as? JsonPrimitive ?: throw IllegalArgumentException("Missing field")
     require(value.isString) { "Expected a string" }
     return value.content
+}
+
+/** An optional string field; JSON null and an absent key both mean "not given". */
+internal fun JsonObject.optionalText(key: String): String? = when (val value = this[key]) {
+    null, JsonNull -> null
+    is JsonPrimitive -> value.content.also { require(value.isString) { "Expected a string" } }
+    else -> throw IllegalArgumentException("Expected a string")
 }

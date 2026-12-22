@@ -7,8 +7,8 @@ import org.openclub.api.members.ClubCapabilityAccess.Capability
 import java.util.UUID
 
 /**
- * Internal-only team roster. Both directory visibility and exact-team viewing
- * are required before any member name is selected. No HTTP route or PII export.
+ * The roster of one team, names only. Both the member directory right and the right to see exactly this team are
+ * required before any name is selected.
  */
 internal class TeamMemberDirectory(private val database: DSLContext) {
     data class Summary(val id: UUID, val firstName: String, val lastName: String)

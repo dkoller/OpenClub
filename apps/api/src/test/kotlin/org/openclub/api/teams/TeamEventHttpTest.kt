@@ -251,6 +251,8 @@ class TeamEventHttpTest {
         check.expect("range over a year", send(HttpMethod.Get, teamEvents(teamA) + "?to=" + start.plusDays(400).toString().replace("+", "%2B"), "viewer"), HttpStatusCode.BadRequest)
         check.expect("unknown parameter", send(HttpMethod.Get, teamEvents(teamA) + "?team=all", "viewer"), HttpStatusCode.BadRequest)
         check.expect("mine without member record", send(HttpMethod.Get, "/api/v1/me/events", "stranger"), HttpStatusCode.Forbidden)
+        // A date so far away that the default end overflows is the caller's mistake, not a fault of the server.
+        check.expect("mine from the end of time", send(HttpMethod.Get, "/api/v1/me/events?from=%2B999999999-12-31T23:59:59Z", "player"), HttpStatusCode.BadRequest)
         check.expect("mine without session", send(HttpMethod.Get, "/api/v1/me/events", null), HttpStatusCode.Unauthorized)
         check.done()
 

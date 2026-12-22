@@ -5,7 +5,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import org.openclub.api.members.optionalText
+import org.openclub.api.optionalText
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.requiredBoolean
 import org.openclub.api.requiredString
@@ -50,7 +50,7 @@ internal fun JoinRequests.Request.toJson() = buildJsonObject {
     put("parentDateOfBirth", application.parentDateOfBirth?.toString())
     put("teamName", teamName)
     put("message", application.message)
-    // 1.47.0: who would become the guardian, shown before Accept.
+    // Who would become the guardian, shown before Accept.
     put("parent", parent?.toJson() ?: JsonNull)
 }
 

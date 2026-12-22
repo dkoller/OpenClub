@@ -22,7 +22,7 @@ internal class ClubSettings(private val database: DSLContext) {
 
     data class Profile(val id: UUID, val name: String, val slug: String, val genderRequiredForPlayers: Boolean, val adultAgeYears: Int)
 
-    /** What visitors may see (OpenAPI 1.35.0 to 1.50.0): the name, the look and the version of the logo, nothing else. */
+    /** What visitors may see: the name, the look and the version of the logo, nothing else. */
     data class PublicProfile(
         val name: String, val brandColor: String?, val accentColor: String?, val headingStyle: String, val buttonShape: String,
         val logoVersion: Int?,

@@ -21,9 +21,9 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
 /**
- * Internal confidential authorization-code redemption. A verified ID-token subject,
- * NOT a browser session or permission, is the only result. Never log codes/tokens/secrets.
- * Blocking network operation: future Ktor callers must use a bounded I/O dispatcher.
+ * Internal confidential authorization-code redemption. A verified ID-token subject, NOT a browser session or
+ * permission, is the only result. Never log codes/tokens/secrets. Blocking network operation: callers must use a
+ * bounded I/O dispatcher.
  */
 internal class OidcAuthorizationCodeExchange(
     private val settings: OidcSettings,

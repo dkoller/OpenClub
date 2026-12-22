@@ -17,15 +17,14 @@ import org.openclub.api.uuidParameter
 import org.openclub.api.validInput
 
 /**
- * `GET /api/v1/members/{memberId}/details` (OpenAPI 1.3.0; owner-approved 2026-11-18). Authorization is decided
- * before the path is validated: a caller who may read no member's details gets 403 for every ID, even a
- * malformed one. A malformed ID from a caller who holds EDIT_MEMBERS or MANAGE_TEAMS is 400. A read needs no
- * CSRF token (it changes nothing but the audit trail) and is never cacheable.
+ * `GET /api/v1/members/{memberId}/details`. Authorization is decided before the path is validated: a caller who may
+ * read no member's details gets 403 for every ID, even a malformed one. A malformed ID from a caller who holds
+ * EDIT_MEMBERS or MANAGE_TEAMS is 400. A read needs no CSRF token (it changes nothing but the audit trail) and is never
+ * cacheable.
  *
- * `GET /api/v1/members/{memberId}/export` (OpenAPI 1.7.0; owner-approved 2026-11-19, ADR-0008 addendum 10): the
- * complete [MemberExport] for an EDIT_MEMBERS holder, as a JSON download for an access or portability request.
- * Same order of answers (403 for any input without the grant, then 400); unknown members are 404; each export is
- * audited as MEMBER_EXPORTED with the editor as actor.
+ * `GET /api/v1/members/{memberId}/export`: the complete [MemberExport] for an EDIT_MEMBERS holder, as a JSON download
+ * for an access or portability request. Same order of answers (403 for any input without the grant, then 400); unknown
+ * members are 404; each export is audited as MEMBER_EXPORTED with the editor as actor.
  */
 internal fun Application.installMemberDetailsHttpRoute(
     sessions: BrowserSessionOperations,

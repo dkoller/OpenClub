@@ -7,11 +7,11 @@ import java.util.UUID
 
 /**
  * Member name search behind `GET /api/v1/members` (active members, VIEW_MEMBER_DIRECTORY) and
- * `GET /api/v1/members/archived` (archived members, EDIT_MEMBERS; OpenAPI 1.5.0, owner-approved 2026-11-19).
+ * `GET /api/v1/members/archived` (archived members, EDIT_MEMBERS).
  *
- * The installation-local actor's verified identity and the explicit grant are checked in the same SQL
- * statement as the read; linking an account alone is insufficient. Only names, the names of the member's teams
- * (active list, since 1.37.0) and, for archived members, the archive time are returned; contacts and birth dates stay behind the restricted detail read.
+ * The installation-local actor's verified identity and the explicit grant are checked in the same SQL statement as the
+ * read; linking an account alone is insufficient. Only names, the names of the member's teams (active list) and, for
+ * archived members, the archive time are returned; contacts and birth dates stay behind the restricted detail read.
  */
 internal class MemberDirectory(private val database: DSLContext) {
     data class Summary(

@@ -21,10 +21,10 @@ import org.openclub.api.rfc3339
 import java.util.UUID
 
 /**
- * Undelivered emails (OpenAPI 1.43.0, ADR-0008 addendum 47): messages the mail worker gave up on in the last 30 days
- * and nobody dismissed, for `EDIT_MEMBERS` holders, so the address can be fixed. Only the member's name, the subject
- * and the time: the text is cleared when a message is given up. `GET /api/v1/email-failures` and
- * `DELETE /api/v1/email-failures/{failureId}` (dismiss; the right is checked in the same statement).
+ * Undelivered emails: messages the mail worker gave up on in the last 30 days and nobody dismissed, for `EDIT_MEMBERS`
+ * holders, so the address can be fixed. Only the member's name, the subject and the time: the text is cleared when a
+ * message is given up. `GET /api/v1/email-failures` and `DELETE /api/v1/email-failures/{failureId}` (dismiss; the right
+ * is checked in the same statement).
  */
 internal fun Application.installEmailFailureHttpRoutes(
     sessions: BrowserSessionOperations,

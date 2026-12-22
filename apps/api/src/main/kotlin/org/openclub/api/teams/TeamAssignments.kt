@@ -17,10 +17,10 @@ private val MANAGE_TEAMS_GATE = ActorSql.holdsClubCapability(Capability.MANAGE_T
 private val MANAGE_ONE_TEAM_GATE = ActorSql.holdsTeamCapability(":team", Capability.MANAGE_TEAMS, actor = ":actor")
 
 /**
- * Whom the actor may add to a team they run (OpenAPI 1.47.1, decision 102): with MANAGE_TEAMS or EDIT_MEMBERS club-wide
- * anyone; with MANAGE_TEAMS for teams only a member in no team yet or in a team the actor also runs. Otherwise a coach
- * could add anyone, read their contacts as a team manager and remove them again (independent review 2026-12-04).
- * Binds `:actor` (account ID); [member] is the members row alias.
+ * Whom the actor may add to a team they run: with MANAGE_TEAMS or EDIT_MEMBERS club-wide anyone; with MANAGE_TEAMS for
+ * teams only a member in no team yet or in a team the actor also runs (decision 102). Otherwise a coach could add
+ * anyone, read their contacts as a team manager and remove them again. Binds `:actor` (account ID); [member] is the
+ * members row alias.
  */
 private fun mayAdd(member: String) = """(
     ${ActorSql.holdsClubCapability(Capability.MANAGE_TEAMS, actor = ":actor")}
@@ -84,8 +84,8 @@ internal class TeamAssignments(private val database: DSLContext) {
     }
 
     /**
-     * Adds or removes one assignment. Null when the actor may not (including a member they may not add, decision 102);
-     * otherwise whether anything changed.
+     * Adds or removes one assignment. Null when the actor may not (including a member they may not add); otherwise
+     * whether anything changed.
      */
     fun change(actorAccountId: UUID, teamId: UUID, memberId: UUID, assign: Boolean): Boolean? = when {
         !ClubCapabilityAccess(database).hasForTeam(actorAccountId, teamId, ClubCapabilityAccess.Capability.MANAGE_TEAMS) -> null
@@ -111,7 +111,7 @@ internal class TeamAssignments(private val database: DSLContext) {
             teamId, actorAccountId,
         ) == 1
 
-    /** False for a member the actor may not add to a team (decision 102); true for an unknown member. */
+    /** False for a member the actor may not add to a team; true for an unknown member. */
     fun mayAdd(actorAccountId: UUID, memberId: UUID): Boolean =
         database.fetchOneNamed("SELECT ${mayAdd("member")} FROM members member WHERE member.id = :member",
             "actor" to actorAccountId, "member" to memberId)?.get(0, Boolean::class.java) != false
@@ -126,24 +126,23 @@ internal class TeamAssignments(private val database: DSLContext) {
             "member" to memberId, "team" to teamId, "actor" to actorAccountId,
         ) == 1
 
-    /** What a bulk assignment did (1.46.0): new in the team, there already, removed from the other team, skipped. */
+    /** What a bulk assignment did: new in the team, there already, removed from the other team, skipped. */
     data class Bulk(val added: Int, val alreadyIn: Int, val removed: Int, val skipped: Int)
 
     /**
      * Assigns up to [MAX_BULK] active members to [teamId] at once and, with [fromTeamId], removes them from that team:
-     * the season move of decision 95. Needs MANAGE_TEAMS for the team, and for the other team when moving; null
-     * otherwise (also for an unknown team). Archived or unknown members, and members the actor may not add
-     * (decision 102), are skipped. One transaction.
+     * the season move. Needs MANAGE_TEAMS for the team, and for the other team when moving; null otherwise (also for an
+     * unknown team). Archived or unknown members, and members the actor may not add, are skipped. One transaction.
      */
     fun bulk(actorAccountId: UUID, teamId: UUID, memberIds: List<UUID>, fromTeamId: UUID?): Bulk? =
         database.transactionResult { configuration ->
             val db = DSL.using(configuration)
 
-            // The rights stay locked until the writes below are done (security review 2026-12-03).
+            // The rights stay locked until the writes below are done.
             fun manages(team: UUID) = ActorSql.holdsForTeamLocked(db, actorAccountId, team, Capability.MANAGE_TEAMS)
             if (!manages(teamId) || (fromTeamId != null && !manages(fromTeamId))) return@transactionResult null
             val ids = memberIds.distinct()
-            // Members the actor may not add (decision 102) are skipped like unknown ones.
+            // Members the actor may not add are skipped like unknown ones.
             val active = db.fetchNamed(
                 """SELECT member.id FROM members member
                    WHERE member.id = ANY(:members::uuid[]) AND member.archived_at IS NULL AND ${mayAdd("member")}

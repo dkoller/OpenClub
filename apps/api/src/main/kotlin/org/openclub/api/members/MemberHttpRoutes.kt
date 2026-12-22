@@ -24,6 +24,7 @@ import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.database.onDatabaseThreadRefusingBadData
 import org.openclub.api.guarded
 import org.openclub.api.members.ClubCapabilityAccess.Capability
+import org.openclub.api.optionalText
 import org.openclub.api.readSession
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.refuse
@@ -46,8 +47,8 @@ internal fun Application.installMemberHttpRoutes(
             get {
                 call.memberPage(sessions, cookies, database, archived = false)
             }
-            // Archived members for editors (OpenAPI 1.5.0, owner-approved 2026-11-19, ADR-0008 addendum 7).
-            // A literal segment, so Ktor prefers it to the /{memberId} parameter route below.
+            // Archived members for editors. A literal segment, so Ktor prefers it to the /{memberId} parameter route
+            // below.
             get("/archived") {
                 call.memberPage(sessions, cookies, database, archived = true)
             }
@@ -60,14 +61,14 @@ internal fun Application.installMemberHttpRoutes(
             patch("/{memberId}") {
                 call.guarded(sessions, cookies, origin, database, Capability.EDIT_MEMBERS) { call.renameMember(it, database) }
             }
-            // Full replacement (OpenAPI 1.4.0, owner-approved 2026-11-19). Every editable field is sent: an omitted
-            // contact or gender clears it, so the browser must first read the current values (GET .../details).
+            // Full replacement. Every editable field is sent: an omitted contact or gender clears it, so the browser
+            // must first read the current values (GET .../details).
             put("/{memberId}") {
                 call.guarded(sessions, cookies, origin, database, Capability.EDIT_MEMBERS) { call.replaceMember(it, database) }
             }
-            // Reactivation (OpenAPI 1.4.0, owner-approved 2026-11-19): restores only active status, never grants,
-            // teams or a login link. 404 for an unknown or active member; 409 when the archived record no longer
-            // satisfies the club's current policy (for example an adult without email or phone).
+            // Reactivation: restores only active status, never grants, teams or a login link. 404 for an unknown or
+            // active member; 409 when the archived record no longer satisfies the club's current policy (for example an
+            // adult without email or phone).
             post("/{memberId}/reactivate") {
                 call.guarded(sessions, cookies, origin, database, Capability.EDIT_MEMBERS) { call.reactivateMember(it, database) }
             }
@@ -122,7 +123,7 @@ private suspend fun ApplicationCall.renameMember(actor: ActiveSession, database:
 
 private suspend fun ApplicationCall.replaceMember(actor: ActiveSession, database: DatabaseRuntime) {
     val (id, input) = validInput { uuidParameter("memberId") to memberInput(database.today()) } ?: return
-    // OpenAPI 1.8.0: the version from the editor's detail read.
+    // The version from the editor's detail read.
     val expected = expectedVersion() ?: return
     // The database rules (adult contacts, player gender) are authoritative, as for creation.
     val result = try {

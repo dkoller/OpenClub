@@ -34,10 +34,10 @@ import org.openclub.api.validInput
 private const val MAX_CSV_BYTES = 512 * 1024
 
 /**
- * Member list export and import for `EDIT_MEMBERS` (OpenAPI 1.13.0, ADR-0008 addendum 17).
- * The export answers session (401), a cross-site request (403), the grant (403), then `lang` (400), and is a
- * `no-store` attachment. The import answers session (401), exact Origin and CSRF (403), the grant (403), then the
- * mode, content type and file (400); `mode=preview` changes nothing, `mode=commit` creates the rows the preview marks OK.
+ * Member list export and import for `EDIT_MEMBERS`. The export answers session (401), a cross-site request (403), the
+ * grant (403), then `lang` (400), and is a `no-store` attachment. The import answers session (401), exact Origin and
+ * CSRF (403), the grant (403), then the mode, content type and file (400); `mode=preview` changes nothing,
+ * `mode=commit` creates the rows the preview marks OK.
  */
 internal fun Application.installMemberListHttpRoutes(
     sessions: BrowserSessionOperations,
