@@ -14,12 +14,12 @@ import java.util.Base64
 import java.util.UUID
 
 /**
- * Private calendar feeds (OpenAPI 1.17.0, ADR-0008 addendum 21). A signed-in, active, verified member creates one
- * feed link for themselves; the link carries a 256-bit secret of which only the SHA-256 is stored, so it is shown
- * once. A calendar app loads the link without a session. The feed holds the same events as My schedule (the member's
- * own and their current minors' teams), four weeks back to six months ahead, with title, team, time, place, notes
- * and whether an event is cancelled; never people's names, answers or counts. It works only while the member is
- * active with a current verified identity, so archiving or losing the sign-in ends it at once.
+ * Private calendar feeds. A signed-in, active, verified member creates one feed link for themselves; the link carries a
+ * 256-bit secret of which only the SHA-256 is stored, so it is shown once. A calendar app loads the link without a
+ * session. The feed holds the same events as My schedule (the member's own and their current minors' teams), four weeks
+ * back to six months ahead, with title, team, time, place, notes and whether an event is cancelled; never people's
+ * names, answers or counts. It works only while the member is active with a current verified identity, so archiving or
+ * losing the sign-in ends it at once.
  */
 internal class CalendarFeeds(private val database: DSLContext) {
     data class Status(val active: Boolean, val createdAt: OffsetDateTime?)

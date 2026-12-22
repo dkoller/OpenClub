@@ -28,9 +28,9 @@ import org.openclub.api.validInput
 import java.util.UUID
 
 /**
- * Invitations and account unlinking (OpenAPI 1.2.0; owner-approved 2026-11-18). Every route is `no-store`, decides
- * authorization before it validates anything, and ends in one generic outcome per class of refusal. The services
- * repeat their checks atomically and stay authoritative; the up-front check only fixes the order of answers.
+ * Invitations and account unlinking. Every route is `no-store`, decides authorization before it validates anything, and
+ * ends in one generic outcome per class of refusal. The services repeat their checks atomically and stay authoritative;
+ * the up-front check only fixes the order of answers.
  */
 internal fun Application.installMemberInvitationHttpRoutes(
     sessions: BrowserSessionOperations,
@@ -44,7 +44,7 @@ internal fun Application.installMemberInvitationHttpRoutes(
         post("/api/v1/members/{memberId}/invitation") {
             call.guarded(sessions, cookies, origin, database, ClubCapabilityAccess.Capability.EDIT_MEMBERS) { call.createInvitation(it, database, mail) }
         }
-        // 1.45.0 (decision 90): invite by email everyone who can be invited and has an address.
+        // Invite by email everyone who can be invited and has an address.
         post("/api/v1/invitations/bulk") {
             call.guarded(sessions, cookies, origin, database, ClubCapabilityAccess.Capability.EDIT_MEMBERS) { actor ->
                 if (mail == null) return@guarded call.refuse(HttpStatusCode.Conflict, "email_off")
@@ -112,7 +112,7 @@ private suspend fun ApplicationCall.createInvitation(actor: ActiveSession, datab
     }
 }
 
-/** 1.45.0: an optional body asks to send the link by email and names the children (no body: as before). */
+/** An optional body asks to send the link by email and names the children; without a body the link is only shown. */
 private suspend fun ApplicationCall.invitationOptions(): MemberInvitations.Options {
     if (request.headers[HttpHeaders.ContentType] == null) return MemberInvitations.Options()
     val body = receiveJsonObject(emptySet(), setOf("sendEmail", "guardianOf"))
@@ -138,7 +138,7 @@ internal fun ApplicationCall.memberId(): UUID? = runCatching { UUID.fromString(p
 internal fun ApplicationCall.isCrossSiteRequest(): Boolean =
     request.headers["Sec-Fetch-Site"]?.let { it != "same-origin" && it != "none" } ?: false
 
-/** A member's row version as a strong ETag (OpenAPI 1.8.0), and its strict inverse for `If-Match`. */
+/** A member's row version as a strong ETag, and its strict inverse for `If-Match`. */
 internal fun memberETag(version: Long): String = "\"$version\""
 
 internal fun parseMemberETag(value: String): Long? =

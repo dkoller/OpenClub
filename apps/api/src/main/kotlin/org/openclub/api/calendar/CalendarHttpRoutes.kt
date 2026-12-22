@@ -25,10 +25,10 @@ import org.openclub.api.rfc3339
 import org.openclub.api.unavailableOnFailure
 
 /**
- * Calendar feeds (OpenAPI 1.17.0, ADR-0008 addendum 21). The member's own feed is managed with a session
- * (`/api/v1/me/calendar-feed`: read 401/403; create and revoke also exact Origin and CSRF). The feed itself
- * (`/api/v1/calendar/{secret}`) needs no session: the secret in the path is the credential. An unknown, malformed or
- * revoked secret, or one whose member may no longer sign in, is the same 404. Nothing here logs the path or secret.
+ * Calendar feeds. The member's own feed is managed with a session (`/api/v1/me/calendar-feed`: read 401/403; create and
+ * revoke also exact Origin and CSRF). The feed itself (`/api/v1/calendar/{secret}`) needs no session: the secret in the
+ * path is the credential. An unknown, malformed or revoked secret, or one whose member may no longer sign in, is the
+ * same 404. Nothing here logs the path or secret.
  */
 internal fun Application.installCalendarHttpRoutes(
     sessions: BrowserSessionOperations,

@@ -44,11 +44,10 @@ internal class Reminders(private val enabled: Boolean, private val messages: Mes
     }
 
     /**
-     * Helpers wanted (OpenAPI 1.24.0, ADR-0008 addendum 28): shifts that start in more than a day and at most seven
-     * days and still have free places are called once each (recorded in `helper_calls_sent` in the same transaction).
-     * One message per event goes to the team and the guardians of its minors, except people who already signed up for
-     * a shift of that event and the guardians of children who did. Counts only, never names. Returns how many shifts
-     * were called.
+     * Helpers wanted: shifts that start in more than a day and at most seven days and still have free places are called
+     * once each (recorded in `helper_calls_sent` in the same transaction). One message per event goes to the team and
+     * the guardians of its minors, except people who already signed up for a shift of that event and the guardians of
+     * children who did. Counts only, never names. Returns how many shifts were called.
      */
     fun queueHelperCalls(db: DSLContext, limit: Int = 200): Int {
         if (!enabled) return 0
@@ -95,8 +94,8 @@ internal class Reminders(private val enabled: Boolean, private val messages: Mes
 
     /**
      * The automatic run: events that start in more than one day and at most two days and are not cancelled get one
-     * reminder each (recorded first, so it never repeats). An event with an answer deadline (1.39.0) gets it instead
-     * in the 24 hours before the deadline (at least an hour before it). Returns how many events were handled.
+     * reminder each (recorded first, so it never repeats). An event with an answer deadline gets it instead in the 24
+     * hours before the deadline (at least an hour before it). Returns how many events were handled.
      */
     fun queueAnswerReminders(db: DSLContext, limit: Int = 50): Int {
         if (!enabled) return 0
@@ -116,10 +115,10 @@ internal class Reminders(private val enabled: Boolean, private val messages: Mes
     }
 
     /**
-     * Answer reminders (OpenAPI 1.25.0, ADR-0008 addendum 29): one message per team member without an answer (an
-     * explicit one or an absence) to that member and, for a current minor, to their guardians, naming the child to the
-     * guardian. The caller records the run in `answer_reminders` in the same transaction. Returns how many members
-     * have not answered (also without a mail configuration, so a coach learns the number).
+     * Answer reminders: one message per team member without an answer (an explicit one or an absence) to that member
+     * and, for a current minor, to their guardians, naming the child to the guardian. The caller records the run in
+     * `answer_reminders` in the same transaction. Returns how many members have not answered (also without a mail
+     * configuration, so a coach learns the number).
      */
     fun answersMissing(db: DSLContext, eventId: UUID): Int {
         val missing = db.fetch(

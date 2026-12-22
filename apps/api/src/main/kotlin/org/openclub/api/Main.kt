@@ -26,10 +26,10 @@ fun main() {
         "OIDC authentication requires a PostgreSQL session database"
     }
     val database = DatabaseRuntime.openIfConfigured(environment)
-    // Email (OpenAPI 1.19.0): only with an SMTP server, a database and a browser origin for the links in messages.
+    // Email: only with an SMTP server, a database and a browser origin for the links in messages.
     val mail = MailConfig.fromEnvironment(environment)
     require(mail == null || (database != null && authConfig != null)) { "Email notifications need the database and OIDC settings" }
-    // Push (OpenAPI 1.33.0): optional, alone or with email.
+    // Push: optional, alone or with email.
     val push = PushConfig.fromEnvironment(environment)
     require(push == null || (database != null && authConfig != null)) { "Push notifications need the database and OIDC settings" }
     val notifier = if ((mail != null || push != null) && authConfig != null) Notifier(mail, authConfig.browserOrigin, push) else Notifier.DISABLED

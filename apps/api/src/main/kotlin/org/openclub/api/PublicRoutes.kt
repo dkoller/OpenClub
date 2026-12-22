@@ -29,8 +29,8 @@ internal fun Application.installPublicRoutes(database: DatabaseRuntime?, buildId
                 else call.respondText(names, ContentType.Application.Json)
             }
         }
-        // The club's name for visitors and not-yet-members (OpenAPI 1.35.0), since 1.48.0 with its colour and the version
-        // of its logo (decision 104), since 1.50.0 with its heading style and button shape (decision 106): nothing else.
+        // For visitors and not-yet-members: the club's name, its colour, the version of its logo, its heading style and
+        // button shape, nothing else.
         get("/api/v1/public/club") {
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")
             call.unavailableOnFailure {

@@ -6,15 +6,15 @@ import org.openclub.api.database.AuditEvents
 import java.util.UUID
 
 /**
- * Permanent erasure of an **archived** member (privacy proposal section 4, owner-approved: hard delete after
- * archive). Archiving already cleared the member's grants and team assignments and only unlinked ordinary
- * members can be archived, so the row has no dependents and one `DELETE` removes everything stored about
- * the person. An identifier-only `MEMBER_ERASED` audit event is written in the same transaction.
+ * Permanent erasure of an **archived** member (privacy proposal section 4: hard delete after archive). Archiving
+ * already ended the sign-in and cleared the member's grants and team assignments, and administrators cannot be
+ * archived, so the row has no dependents and one `DELETE` removes everything stored about the person. An
+ * identifier-only `MEMBER_ERASED` audit event is written in the same transaction.
  *
- * Active members, linked members and administrators are never erasable: they must be unlinked and archived
- * first, which keeps the last-administrator and recovery protections intact. The caller must repeat the
- * member's full name as a typed confirmation. Every refusal is the same [Result.DENIED], so a caller learns
- * nothing about members they may not erase.
+ * Active members, linked members and administrators are never erasable: they must be archived first, which ends a
+ * sign-in, and an administrator never is. That keeps the last-administrator and recovery protections intact. The caller
+ * must repeat the member's full name as a typed confirmation. Every refusal is the same [Result.DENIED], so a caller
+ * learns nothing about members they may not erase.
  */
 internal class MemberErasure(private val database: DSLContext) {
     enum class Result { ERASED, DENIED }

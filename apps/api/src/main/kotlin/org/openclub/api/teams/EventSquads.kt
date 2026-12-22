@@ -10,10 +10,10 @@ import java.time.OffsetDateTime
 import java.util.UUID
 
 /**
- * Match squads (OpenAPI 1.28.0, ADR-0008 addendum 32). Only holders of `MANAGE_TEAMS` for the match's team read or
- * save the squad, checked in the same statement as the read and under a lock on the event row for the save. Only
- * active team members can be called; only matches have a squad, and it can be changed until the match starts.
- * Members called for the first time are emailed (guardians for a minor) in the same transaction.
+ * Match squads. Only holders of `MANAGE_TEAMS` for the match's team read or save the squad, checked in the same
+ * statement as the read and under a lock on the event row for the save. Only active team members can be called; only
+ * matches have a squad, and it can be changed until the match starts. Members called for the first time are emailed
+ * (guardians for a minor) in the same transaction.
  */
 internal class EventSquads(private val database: DSLContext, private val notifier: Notifier = Notifier.DISABLED) {
     data class Person(val memberId: UUID, val displayName: String, val response: String?, val called: Boolean)
@@ -30,7 +30,7 @@ internal class EventSquads(private val database: DSLContext, private val notifie
     data class Input(val members: Set<UUID>, val meetAt: OffsetDateTime?, val meetingPoint: String?)
 
     // An unknown ID is 404 only for a club-wide MANAGE_TEAMS holder; a team-scoped coach cannot tell it from another
-    // team's (security review 2026-11-26).
+    // team's.
     private fun managesSomeTeam(actor: UUID): Boolean = ActorSql.holdsClubWide(database, actor, Capability.MANAGE_TEAMS)
 
     /** Whether the actor manages the event's team. Binds, in order: actor account, event. */

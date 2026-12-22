@@ -50,7 +50,7 @@ internal fun JoinRequests.Request.toJson() = buildJsonObject {
     put("parentDateOfBirth", application.parentDateOfBirth?.toString())
     put("teamName", teamName)
     put("message", application.message)
-    // 1.47.0: who would become the guardian, shown before Accept.
+    // Who would become the guardian, shown before Accept.
     put("parent", parent?.toJson() ?: JsonNull)
 }
 

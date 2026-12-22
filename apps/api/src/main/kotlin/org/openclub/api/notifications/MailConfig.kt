@@ -9,13 +9,13 @@ import java.time.ZoneId
 import java.util.Properties
 
 /**
- * Outgoing email settings (OpenAPI 1.19.0, ADR-0008 addendum 23), read from the environment that the operator's
- * deployment config writes; nothing is hard-coded. Without `OPENCLUB_SMTP_HOST` email is off; with push
- * configured, messages are still queued for push, without their text.
+ * Outgoing email settings, read from the environment that the operator's deployment config writes; nothing is
+ * hard-coded. Without `OPENCLUB_SMTP_HOST` email is off; with push configured, messages are still queued for push,
+ * without their text.
  *
- * - `OPENCLUB_SMTP_HOST`, `OPENCLUB_SMTP_PORT` (default 465), `OPENCLUB_SMTP_TLS` (`implicit`, the default for 465,
- *   or `starttls`, the default otherwise; plain text is never used), `OPENCLUB_SMTP_USERNAME`,
- *   `OPENCLUB_SMTP_PASSWORD` and `OPENCLUB_SMTP_FROM` (an address, optionally `Name <address>`).
+ * - `OPENCLUB_SMTP_HOST`, `OPENCLUB_SMTP_PORT` (default 465), `OPENCLUB_SMTP_TLS` (`implicit`, the default for 465, or
+ *   `starttls`, the default otherwise; plain text is never used), `OPENCLUB_SMTP_USERNAME`, `OPENCLUB_SMTP_PASSWORD`
+ *   and `OPENCLUB_SMTP_FROM` (an address, optionally `Name <address>`).
  * - `OPENCLUB_TIME_ZONE` for times in emails (default Europe/Zurich).
  */
 internal data class MailConfig(

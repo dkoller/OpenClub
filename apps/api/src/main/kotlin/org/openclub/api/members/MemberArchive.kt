@@ -7,11 +7,10 @@ import org.openclub.api.database.AuditEvents
 import java.util.UUID
 
 /**
- * Internal-only reversible data-retention boundary: hide a MEMBER from active workflows, without deleting personal
- * data. A guarded HTTP route exists. Since OpenAPI 1.46.0 (decision 94) a member who signs in can be archived too:
- * the sign-in ends in the same transaction (sessions, push devices, the account link, `ACCOUNT_UNLINKED`), so an
- * editor no longer needs a permission manager first. Administrators and the editor themself are never archived here.
- * Operator/legal retention approval remains necessary before real use.
+ * Archiving is reversible: it hides a member from active workflows without deleting personal data. The sign-in of a
+ * member who has one ends in the same transaction (sessions, push devices, the account link, `ACCOUNT_UNLINKED`), so an
+ * editor needs no permission manager to unlink them first. Administrators and the editor themself are never archived
+ * here.
  */
 internal class MemberArchive(private val database: DSLContext) {
     enum class Result { ARCHIVED, NOT_FOUND, CONFLICT, DENIED }
@@ -54,7 +53,7 @@ internal class MemberArchive(private val database: DSLContext) {
             val account = target.get("account_id", UUID::class.java)
             if (account == actorAccountId) return@transactionResult false
             if (account != null) {
-                // The sign-in ends with the membership: no session, no device, no link (decision 94).
+                // The sign-in ends with the membership: no session, no device, no link.
                 db.execute("DELETE FROM auth_sessions WHERE account_id = ?", account)
                 db.execute("DELETE FROM push_subscriptions WHERE member_id = ?", targetMemberId)
                 check(db.execute("UPDATE members SET account_id = NULL WHERE id = ? AND account_id = ?", targetMemberId, account) == 1) {

@@ -10,18 +10,17 @@ import java.time.LocalDate
 import java.util.UUID
 
 /**
- * Attendance for team events (OpenAPI 1.11.0, ADR-0008 addendum 14). A member answers for themselves, a guardian for
- * their current minor, only for events of a team that member is assigned to and only until the event starts (and not
- * for a cancelled event). Who may answer is decided inside the same statement as the change. Holders of `VIEW_TEAMS`
- * or `MANAGE_TEAMS` for the team see every answer, by public display name only (adults' full names, minors' first name
- * and surname initial), never IDs, birth dates or contacts, each with its note (1.39.0, also the note of an absence
- * behind an implied No). Everyone else sees only totals. After an event's answer deadline (1.39.0) nobody can answer,
- * change or clear an answer.
+ * Attendance for team events. A member answers for themselves, a guardian for their current minor, only for events of a
+ * team that member is assigned to and only until the event starts (and not for a cancelled event). Who may answer is
+ * decided inside the same statement as the change. Holders of `VIEW_TEAMS` or `MANAGE_TEAMS` for the team see every
+ * answer, by public display name only (adults' full names, minors' first name and surname initial), never IDs, birth
+ * dates or contacts, each with its note (also the note of an absence behind an implied No). Everyone else sees only
+ * totals. After an event's answer deadline nobody can answer, change or clear an answer.
  */
 internal class EventAttendance(private val database: DSLContext) {
     enum class Response { YES, NO, MAYBE }
 
-    /** [DEADLINE]: the event's answer deadline has passed (1.39.0); [CLOSED]: it started or is cancelled. */
+    /** [DEADLINE]: the event's answer deadline has passed; [CLOSED]: it started or is cancelled. */
     enum class Change { DONE, CLOSED, DEADLINE, DENIED }
 
     data class Answer(val displayName: String, val response: Response?, val note: String? = null)
@@ -36,8 +35,8 @@ internal class EventAttendance(private val database: DSLContext) {
 
     /**
      * The events and target member the actor may answer for (one row per event), with whether answering is closed.
-     * [events] picks the events: `e.id = :event` (one) or `e.id = ANY(:events::uuid[])` (several, 1.44.0). Binds
-     * `:actor` (account), `:member` (target) and the event or events.
+     * [events] picks the events: `e.id = :event` (one) or `e.id = ANY(:events::uuid[])` (several). Binds `:actor`
+     * (account), `:member` (target) and the event or events.
      */
     private fun allowed(events: String = "e.id = :event") = """
         WITH me AS (SELECT m.id FROM members m WHERE m.account_id = :actor AND ${ActorSql.activeVerified("m")}),
@@ -59,8 +58,8 @@ internal class EventAttendance(private val database: DSLContext) {
                FOR SHARE OF a)"""
 
     /**
-     * Saves the answer. [setNote] false keeps a stored note (1.39.0: a body without `note`); true replaces it with
-     * [note] (null removes it).
+     * Saves the answer. [setNote] false keeps a stored note (a body without `note`); true replaces it with [note] (null
+     * removes it).
      */
     fun answer(actor: UUID, eventId: UUID, memberId: UUID, response: Response, setNote: Boolean = false, note: String? = null): Change {
         val changed = database.fetchNamed(
@@ -89,10 +88,10 @@ internal class EventAttendance(private val database: DSLContext) {
     data class Filled(val answered: Int, val skipped: Int)
 
     /**
-     * "Yes to all" (OpenAPI 1.44.0, ADR-0008 addendum 48): gives [response] for [memberId] to each of [eventIds] the
-     * actor may answer for that is still open and has no answer yet, neither a stored one nor the No of an absence. An
-     * existing answer or note is never changed. Null when the actor may answer for none of the events for this member
-     * (one 403, as for a single answer); events of other teams, closed ones and answered ones count as skipped.
+     * "Yes to all": gives [response] for [memberId] to each of [eventIds] the actor may answer for that is still open
+     * and has no answer yet, neither a stored one nor the No of an absence. An existing answer or note is never
+     * changed. Null when the actor may answer for none of the events for this member (one 403, as for a single answer);
+     * events of other teams, closed ones and answered ones count as skipped.
      */
     fun answerOpen(actor: UUID, memberId: UUID, eventIds: Set<UUID>, response: Response): Filled? {
         val row = database.fetchOneNamed(
@@ -159,10 +158,10 @@ internal class EventAttendance(private val database: DSLContext) {
     }
 
     /**
-     * Attendance statistics (OpenAPI 1.18.0, ADR-0008 addendum 22) for holders of `VIEW_TEAMS` or `MANAGE_TEAMS` for
-     * the team: for each active team member, by public display name, how they answered the team's events that took
-     * place in [from]..[to] (club dates since 1.47.2, as the J+S export; started, not cancelled). Assignments carry no dates, so a member who joined
-     * later counts the earlier events as unanswered. Uses only stored answers; not audited.
+     * Attendance statistics for holders of `VIEW_TEAMS` or `MANAGE_TEAMS` for the team: for each active team member, by
+     * public display name, how they answered the team's events that took place in [from]..[to] (club dates, as the J+S
+     * export; started, not cancelled). Assignments carry no dates, so a member who joined later counts the earlier
+     * events as unanswered. Uses only stored answers; not audited.
      */
     fun statistics(actor: UUID, teamId: UUID, from: LocalDate, to: LocalDate): Statistics {
         val access = database.fetchOne(

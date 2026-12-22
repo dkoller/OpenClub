@@ -7,19 +7,19 @@ import java.time.ZoneOffset
 import java.util.UUID
 
 /**
- * What the app reports to its members (OpenAPI 1.19.0, ADR-0008 addendum 23): one function for each thing that happened.
- * It queues the message in the caller's transaction, so a message is queued exactly when the change it reports commits.
- * [Recipients] picks who gets it, [Messages] and [Texts] word it, [Outbox] stores it and [MailWorker] sends it;
- * [reminders] holds the messages that are due at a time.
+ * What the app reports to its members: one function for each thing that happened. It queues the message in the caller's
+ * transaction, so a message is queued exactly when the change it reports commits. [Recipients] picks who gets it,
+ * [Messages] and [Texts] word it, [Outbox] stores it and [MailWorker] sends it; [reminders] holds the messages that are
+ * due at a time.
  */
 internal class Notifier(config: MailConfig?, private val origin: String, val push: PushConfig? = null) {
     /** Whether this installation sends email at all: only with an SMTP host (FR-005). */
     val sendsEmail: Boolean = config != null
 
-    /** Messages are queued when the club sends email or push notifications (1.33.0). */
+    /** Messages are queued when the club sends email or push notifications. */
     val enabled: Boolean = sendsEmail || push != null
 
-    /** Invitation emails (1.45.0), only when the club sends email: push cannot reach someone without a sign-in. */
+    /** Invitation emails, only when the club sends email: push cannot reach someone without a sign-in. */
     val invitations: InvitationMail? get() = if (sendsEmail) InvitationMail(origin) else null
 
     // The zone is only used to write messages, which needs a configuration; UTC only for a disabled notifier.
@@ -54,8 +54,8 @@ internal class Notifier(config: MailConfig?, private val origin: String, val pus
     }
 
     /**
-     * A bulk change (OpenAPI 1.29.0, ADR-0008 addendum 33): one message per recipient listing every changed or
-     * cancelled event of their teams (and their minors' teams), instead of one message per event.
+     * A bulk change: one message per recipient listing every changed or cancelled event of their teams (and their
+     * minors' teams), instead of one message per event.
      */
     fun eventsBulkChanged(db: DSLContext, ids: List<UUID>, cancelled: Boolean) {
         if (!enabled || ids.isEmpty()) return
@@ -88,8 +88,8 @@ internal class Notifier(config: MailConfig?, private val origin: String, val pus
     fun answerReminders(db: DSLContext, eventId: UUID): Int = reminders.answersMissing(db, eventId)
 
     /**
-     * A coach message (OpenAPI 1.31.0, ADR-0008 addendum 35): the coach's subject and text, with the event and the
-     * sender's name, to each of [members] and the guardians of a current minor among them (naming the child).
+     * A coach message: the coach's subject and text, with the event and the sender's name, to each of [members] and the
+     * guardians of a current minor among them (naming the child).
      */
     fun coachMessage(db: DSLContext, eventId: UUID, members: List<UUID>, message: CoachMessage) {
         if (!enabled || members.isEmpty()) return
@@ -101,8 +101,8 @@ internal class Notifier(config: MailConfig?, private val origin: String, val pus
     }
 
     /**
-     * Squad calls (OpenAPI 1.28.0, ADR-0008 addendum 32): one message per newly called member to that member and, for a
-     * current minor, their guardians (naming the child), with the match, the meeting time and the meeting point.
+     * Squad calls: one message per newly called member to that member and, for a current minor, their guardians (naming
+     * the child), with the match, the meeting time and the meeting point.
      */
     fun squadCalled(db: DSLContext, eventId: UUID, members: Collection<UUID>) {
         if (!enabled || members.isEmpty()) return
@@ -116,8 +116,8 @@ internal class Notifier(config: MailConfig?, private val origin: String, val pus
     }
 
     /**
-     * The first ride request of an event (OpenAPI 1.41.0, ADR-0008 addendum 44): one message to each of [drivers], who
-     * already offer a ride to it, without the name of who asked, under the `teamMessages` switch.
+     * The first ride request of an event: one message to each of [drivers], who already offer a ride to it, without the
+     * name of who asked, under the `teamMessages` switch.
      */
     fun rideRequested(db: DSLContext, eventId: UUID, drivers: List<UUID>) {
         if (!enabled) return

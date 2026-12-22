@@ -53,7 +53,7 @@ internal class AuthSessions(
             sessions.create(accountId, device)
         }
 
-    /** One of a person's sign-ins as `GET /v1/me/sessions` shows it (OpenAPI 1.43.0, ADR-0008 addendum 47). */
+    /** One of a person's sign-ins as `GET /v1/me/sessions` shows it. */
     data class SignIn(
         val id: UUID, val current: Boolean, val device: String?,
         val signedInAt: java.time.OffsetDateTime, val lastUsedAt: java.time.OffsetDateTime,
@@ -119,9 +119,9 @@ internal class AuthSessions(
     }
 
     /**
-     * Slides the idle deadline of a valid session (never past its absolute one). The row is written only when that moves
-     * the deadline by more than a minute, so a page loading several panels reads the session without rewriting it
-     * (backend review 2026-11-29). Writes check Origin and the CSRF token separately, in HttpAnswers.isSameOriginWrite.
+     * Slides the idle deadline of a valid session (never past its absolute one). The row is written only when that
+     * moves the deadline by more than a minute, so a page loading several panels reads the session without rewriting
+     * it. Writes check Origin and the CSRF token separately, in HttpAnswers.isSameOriginWrite.
      */
     private fun touch(handle: String?): ActiveSession? {
         if (!validSecret(handle)) return null
@@ -154,7 +154,7 @@ internal class AuthSessions(
         )
 
     companion object {
-        /** Owner decision 2026-11-29: 14 days without use, 90 days at most, in hours so that a clock change never adds one. */
+        /** 14 days without use, 90 days at most (decision 84), in hours so that a clock change never adds one. */
         const val IDLE = "336 hours"
         const val ABSOLUTE = "2160 hours"
         const val ABSOLUTE_SECONDS = 90 * 24 * 60 * 60

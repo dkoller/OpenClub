@@ -11,7 +11,7 @@ import org.openclub.api.uuidParameter
 import java.time.LocalDate
 import java.util.UUID
 
-/** At most this many payments per bank file request (1.46.0). */
+/** At most this many payments per bank file request. */
 private const val MAX_PAYMENTS = 500
 
 internal class NewPeriodInput(val name: String, val dueDate: LocalDate, val amounts: MembershipFees.Amounts)
@@ -19,7 +19,7 @@ internal class NewPeriodInput(val name: String, val dueDate: LocalDate, val amou
 internal suspend fun ApplicationCall.newPeriodInput(): NewPeriodInput {
     val body = receiveJsonObject(setOf("name", "dueDate", "amountCents"), setOf("childAmountCents", "playerAmountCents"))
 
-    // 1.46.0: optional group amounts; null or absent means the base amount.
+    // Optional group amounts; null or absent means the base amount.
     fun group(key: String) = if (body[key] == null || body[key] == JsonNull) null else body.amount(key)
     return NewPeriodInput(body.name(), body.date("dueDate"),
         MembershipFees.Amounts(body.amount("amountCents"), group("childAmountCents"), group("playerAmountCents")))

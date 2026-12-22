@@ -29,11 +29,11 @@ import org.openclub.api.respondJson
 import java.util.UUID
 
 /**
- * Swiss QR bills for fees (OpenAPI 1.26.0, ADR-0008 addendum 30). `GET`/`PUT /api/v1/club/payment-details` for holders
- * of `MANAGE_FEES`: session (401), for the change exact Origin and CSRF (403), the capability (403), then the input
- * (400). `GET /api/v1/me/fees/{periodId}/{memberId}/qr-bill` returns the A4 PDF of an open fee: session (401), an
- * active verified member whose own fee or current minor's it is (403), the input (400), no fee in that period (404),
- * paid or nothing to pay (409 `not_open`), no payment details (409 `no_payment_details`). Never cacheable.
+ * Swiss QR bills for fees. `GET`/`PUT /api/v1/club/payment-details` for holders of `MANAGE_FEES`: session (401), for
+ * the change exact Origin and CSRF (403), the capability (403), then the input (400).
+ * `GET /api/v1/me/fees/{periodId}/{memberId}/qr-bill` returns the A4 PDF of an open fee: session (401), an active
+ * verified member whose own fee or current minor's it is (403), the input (400), no fee in that period (404), paid or
+ * nothing to pay (409 `not_open`), no payment details (409 `no_payment_details`). Never cacheable.
  */
 internal fun Application.installQrBillHttpRoutes(
     sessions: BrowserSessionOperations,

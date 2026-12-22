@@ -28,13 +28,12 @@ import org.openclub.api.validInput
 import java.time.LocalDate
 import java.util.UUID
 
-/** Events one "Yes to all" may list (1.44.0): about two months of trainings; 60 IDs fit the 4 KiB body limit. */
+/** Events one "Yes to all" may list: about two months of trainings; 60 IDs fit the 4 KiB body limit. */
 private const val BULK_ANSWERS = 60
 
 /**
- * What happens around one event (split from TeamEventHttpRoutes.kt on 2026-11-28): answers and their reminders
- * (1.11.0, 1.25.0, notes and deadline 1.39.0), statistics, presence and the J+S list (1.34.0), call-ups (1.35.0) and
- * coach messages (from presence on, the handlers are in EventCoachRoutes.kt). The same order of answers as
+ * What happens around one event: answers with their notes and reminders, statistics, presence and the J+S list,
+ * call-ups and coach messages (from presence on, the handlers are in EventCoachRoutes.kt). The same order of answers as
  * TeamEventHttpRoutes.kt; responses are `no-store`.
  */
 internal fun Application.installEventAnswerHttpRoutes(
@@ -51,26 +50,26 @@ internal fun Application.installEventAnswerHttpRoutes(
         get("/api/v1/teams/{teamId}/attendance-statistics") {
             call.readAsTeamViewer(sessions, cookies, database) { call.attendanceStatistics(it, database) }
         }
-        // A coach reminds everyone who has not answered (1.25.0): 200 with the count, 409 `closed` once the event
-        // started or was cancelled, `email_off` without a mail configuration, `recent` within 12 hours of the last one.
+        // A coach reminds everyone who has not answered: 200 with the count, 409 `closed` once the event started or was
+        // cancelled, `email_off` without a mail configuration, `recent` within 12 hours of the last one.
         post("/api/v1/events/{eventId}/attendance-reminders") {
             call.changeAsTeamManager(sessions, cookies, origin, database) { call.remind(it, database, notifier) }
         }
-        // Actual attendance (1.27.0): who came, recorded by a coach once the event has started.
+        // Actual attendance: who came, recorded by a coach once the event has started.
         get("/api/v1/events/{eventId}/presence") {
             call.readAsTeamManager(sessions, cookies, database) { call.presence(it, database) }
         }
         put("/api/v1/events/{eventId}/presence") {
             call.changeAsTeamManager(sessions, cookies, origin, database) { call.replacePresence(it, database) }
         }
-        // Match squads (1.28.0): the team's managers call up members for a match until it starts.
+        // Match squads: the team's managers call up members for a match until it starts.
         get("/api/v1/events/{eventId}/squad") {
             call.readAsTeamManager(sessions, cookies, database) { call.squad(it, database) }
         }
         put("/api/v1/events/{eventId}/squad") {
             call.changeAsTeamManager(sessions, cookies, origin, database) { call.replaceSquad(it, database, notifier) }
         }
-        // Coach messages (1.31.0): an email to part of the event's people, sent by the server, 10 per team per day.
+        // Coach messages: an email to part of the event's people, sent by the server, 10 per team per day.
         post("/api/v1/events/{eventId}/messages") {
             call.changeAsTeamManager(sessions, cookies, origin, database) { call.sendCoachMessage(it, database, notifier) }
         }
@@ -86,7 +85,7 @@ internal fun Application.installEventAnswerHttpRoutes(
         delete("/api/v1/events/{eventId}/attendance/{memberId}") {
             call.changeAsMember(sessions, cookies, origin, database) { call.changeAnswer(it, database, clear = true) }
         }
-        // "Yes to all" (1.44.0): one answer for the listed open events that have none yet; existing answers stay.
+        // "Yes to all": one answer for the listed open events that have none yet; existing answers stay.
         post("/api/v1/attendance/bulk") {
             call.changeAsMember(sessions, cookies, origin, database) { call.answerOpenEvents(it, database) }
         }
@@ -163,7 +162,7 @@ private suspend fun ApplicationCall.changeAnswer(actor: ActiveSession, database:
     }
 }
 
-/** Since 1.39.0 an optional `note` (at most 100 characters): left out keeps the stored note, null or blank removes it. */
+/** An optional `note` (at most 100 characters): left out keeps the stored note, null or blank removes it. */
 private class AnswerInput(val response: EventAttendance.Response, val setNote: Boolean, val note: String?)
 
 private suspend fun ApplicationCall.answerInput(): AnswerInput {

@@ -7,7 +7,7 @@ internal const val MAX_LOGO_BYTES = 200 * 1024
 
 internal val HEX_COLOUR = Regex("^#[0-9a-f]{6}$")
 
-/** The club's heading styles and button shapes (OpenAPI 1.50.0); "standard" is today's look. */
+/** The club's heading styles and button shapes; "standard" is the default look. */
 internal val HEADING_STYLES = setOf("standard", "slab")
 internal val BUTTON_SHAPES = setOf("standard", "pill")
 

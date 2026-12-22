@@ -8,10 +8,9 @@ import org.openclub.api.notifications.Notifier
 import java.util.UUID
 
 /**
- * A coach's "remind everyone who has not answered" (OpenAPI 1.25.0, ADR-0008 addendum 29). Only holders of
- * `MANAGE_TEAMS` for the event's team, only before the event starts (and its answer deadline, 1.39.0) and while it
- * is not cancelled, at most once every
- * [MIN_HOURS] hours per event, and only when the installation sends email. The event row is locked first, so two
+ * A coach's "remind everyone who has not answered". Only holders of `MANAGE_TEAMS` for the event's team, only before
+ * the event starts (and its answer deadline) and while it is not cancelled, at most once every [MIN_HOURS] hours per
+ * event (ADR-0008 addendum 29), and only when the installation sends email. The event row is locked first, so two
  * coaches pressing at once send one reminder. Not audited (like attendance).
  */
 internal class AnswerReminders(private val database: DSLContext, private val notifier: Notifier) {

@@ -24,7 +24,7 @@ import org.openclub.api.uuidParameter
 import org.openclub.api.validInput
 import java.util.UUID
 
-/** Minimal synthetic-M1 role boundary: privileged inspection and serialized changes only. */
+/** Reading and changing member roles: privileged inspection and serialized changes only. */
 internal fun Application.installMemberRoleHttpRoutes(
     sessions: BrowserSessionOperations,
     cookies: AuthCookiePolicy,
@@ -32,8 +32,8 @@ internal fun Application.installMemberRoleHttpRoutes(
     database: DatabaseRuntime,
 ) {
     routing {
-        // Everyone with a role above member (OpenAPI 1.38.0, ADR-0008 addendum 43): names and role only, for
-        // MANAGE_PERMISSIONS holders, so Club roles opens with the current administrators.
+        // Everyone with a role above member: names and role only, for MANAGE_PERMISSIONS holders, so Club roles opens
+        // with the current administrators.
         get("/api/v1/roles/holders") {
             call.readSession(sessions, cookies) { actor ->
                 val holders = database.onDatabaseThread { MemberRoles(it).holders(actor.accountId) }?.map { holder ->

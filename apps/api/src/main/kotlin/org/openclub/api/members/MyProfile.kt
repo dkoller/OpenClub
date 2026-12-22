@@ -10,12 +10,11 @@ import java.time.LocalDate
 import java.util.UUID
 
 /**
- * A member's own record (OpenAPI 1.9.0, ADR-0008 addendum 12). Only the signed-in member's own row is reachable:
- * it is found by the verified session's account ID, never by an ID from the request, and must be active with a
- * current verified identity ([ActorSql.activeVerified]). Members may change their own email and phone; names, birth
- * date, gender, player and role stay with editors. Reading one's own record is not audited; a change is
- * (`SELF_CONTACTS_UPDATED`). The version is the row version of OpenAPI 1.8.0, so neither an editor nor the member
- * silently overwrites the other's change.
+ * A member's own record. Only the signed-in member's own row is reachable: it is found by the verified session's
+ * account ID, never by an ID from the request, and must be active with a current verified identity
+ * ([ActorSql.activeVerified]). Members may change their own email and phone; names, birth date, gender, player and role
+ * stay with editors. Reading one's own record is not audited; a change is (`SELF_CONTACTS_UPDATED`). The version is the
+ * row version, so neither an editor nor the member silently overwrites the other's change.
  */
 internal class MyProfile(private val database: DSLContext) {
     data class Team(val id: UUID, val name: String)
@@ -58,8 +57,8 @@ internal class MyProfile(private val database: DSLContext) {
     }
 
     /**
-     * Shows or hides the actor's own name on the public member list (OpenAPI 1.15.0, controller decision C5), at
-     * [expectedVersion], audited as PUBLIC_LISTING_CHANGED in the same statement.
+     * Shows or hides the actor's own name on the public member list, at [expectedVersion], audited as
+     * PUBLIC_LISTING_CHANGED in the same statement.
      */
     fun setListing(actor: UUID, listed: Boolean, expectedVersion: Long): Replaced {
         val version = database.fetchOne(

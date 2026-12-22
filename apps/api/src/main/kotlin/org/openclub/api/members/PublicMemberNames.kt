@@ -3,9 +3,8 @@ package org.openclub.api.members
 import org.jooq.DSLContext
 
 /**
- * Anonymous display-only directory. PostgreSQL formats and JSON-escapes each
- * name before anything leaves the database: no IDs, DOBs or minor surnames. A member who switched off
- * `listed_publicly` (OpenAPI 1.15.0, controller decision C5) is left out.
+ * Anonymous display-only directory. PostgreSQL formats and JSON-escapes each name before anything leaves the database:
+ * no IDs, DOBs or minor surnames. A member who switched off `listed_publicly` is left out.
  */
 internal class PublicMemberNames(private val database: DSLContext) {
     fun listJson(): String = database.fetchOne(

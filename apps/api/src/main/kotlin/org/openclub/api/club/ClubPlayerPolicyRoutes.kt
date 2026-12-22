@@ -30,7 +30,7 @@ internal fun Application.installClubPlayerPolicyRoutes(
             }
         }
         patch("/api/v1/club/adult-age-policy") {
-            // ADR-0007: the adult age is configurable per club within the schema bounds.
+            // The adult age is configurable per club within the schema bounds (ADR-0007).
             call.updateClubPolicy(sessions, cookies, origin, database, ClubSettings.Policy.ADULT_AGE, "adultAgeYears") { value ->
                 require(!value.isString)
                 val years = value.content.toIntOrNull() ?: throw IllegalArgumentException("Invalid integer")

@@ -17,14 +17,13 @@ import java.time.ZoneOffset
 import java.util.UUID
 
 /**
- * Volunteer shifts (OpenAPI 1.16.0, ADR-0008 addendum 20). A shift belongs to one team event. Holders of
- * `MANAGE_TEAMS` for the event's team create, change and delete shifts. Who may see an event's shifts: holders of
- * `VIEW_TEAMS` or `MANAGE_TEAMS` for the team, the team's members and the guardians of its current minor members. They
- * see each shift with the public display names of its volunteers (adults' full names, minors' first name and surname
- * initial), never IDs, birth dates or contacts. A member signs up themselves, a guardian their current minor, only
- * for shifts of a team that member is assigned to, until the shift starts (not for a cancelled event) and while
- * places are free. Every check is inside the statement that changes data; signing up locks the shift so two people
- * cannot take the last place. Not audited (like attendance).
+ * Volunteer shifts. A shift belongs to one team event. Holders of `MANAGE_TEAMS` for the event's team create, change
+ * and delete shifts. Who may see an event's shifts: holders of `VIEW_TEAMS` or `MANAGE_TEAMS` for the team, the team's
+ * members and the guardians of its current minor members. They see each shift with the public display names of its
+ * volunteers (adults' full names, minors' first name and surname initial), never IDs, birth dates or contacts. A member
+ * signs up themselves, a guardian their current minor, only for shifts of a team that member is assigned to, until the
+ * shift starts (not for a cancelled event) and while places are free. Every check is inside the statement that changes
+ * data; signing up locks the shift so two people cannot take the last place. Not audited (like attendance).
  */
 internal class EventShifts(private val database: DSLContext) {
     data class Input(val title: String, val startsAt: OffsetDateTime, val endsAt: OffsetDateTime, val needed: Int)
@@ -54,7 +53,7 @@ internal class EventShifts(private val database: DSLContext) {
 
     enum class SignUp { DONE, CLOSED, FULL, DENIED }
 
-    /** A shift with free places, for the managers' overview (1.23.0). No volunteer names. */
+    /** A shift with free places, for the managers' overview. No volunteer names. */
     data class Unfilled(
         val id: UUID, val title: String, val startsAt: OffsetDateTime, val endsAt: OffsetDateTime, val needed: Int,
         val filled: Int, val eventId: UUID, val eventTitle: String, val teamId: UUID, val teamName: String,

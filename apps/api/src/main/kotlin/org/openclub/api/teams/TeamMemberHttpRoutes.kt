@@ -53,7 +53,7 @@ internal fun Application.installTeamMemberHttpRoutes(
                 call.managingSomeTeam(actor, database) { call.changeAssignment(actor, database, assign = false) }
             }
         }
-        // 1.46.0 (decision 95): the season move, many members into a team at once, optionally out of another.
+        // The season move, many members into a team at once, optionally out of another.
         post("/api/v1/teams/{teamId}/bulk-assignments") {
             call.guarded(sessions, cookies, origin, database, null) { actor ->
                 call.managingSomeTeam(actor, database) { call.bulkAssign(actor, database) }

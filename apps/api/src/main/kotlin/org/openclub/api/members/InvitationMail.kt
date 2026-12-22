@@ -4,10 +4,10 @@ import org.jooq.DSLContext
 import java.util.UUID
 
 /**
- * Queues the email that carries an invitation link (OpenAPI 1.45.0, decision 90), in the caller's transaction, so it is
- * queued exactly when the invitation commits. It goes to the member's stored address; MailWorker sends it only while
- * the member is active and not yet linked, and clears the text, and with it the link, once it is sent or given up.
- * Exists only when the club sends email. The language is the member's email language if set, else German.
+ * Queues the email that carries an invitation link, in the caller's transaction, so it is queued exactly when the
+ * invitation commits. It goes to the member's stored address; MailWorker sends it only while the member is active and
+ * not yet linked, and clears the text, and with it the link, once it is sent or given up. Exists only when the club
+ * sends email. The language is the member's email language if set, else German.
  */
 internal class InvitationMail(private val origin: String) {
     /** False when the member has no email address, so nothing was queued. */

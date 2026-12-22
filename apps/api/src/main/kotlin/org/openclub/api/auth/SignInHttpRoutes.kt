@@ -21,10 +21,10 @@ import org.openclub.api.rfc3339
 import java.util.UUID
 
 /**
- * A person's own sign-ins (OpenAPI 1.43.0, ADR-0008 addendum 47): `GET /api/v1/me/sessions`,
- * `DELETE /api/v1/me/sessions/{sessionId}` and `POST /api/v1/me/sessions/sign-out-others`. Any signed-in account,
- * member or not; the account is the one that owns the request's own session, so nobody reaches another person's
- * sign-ins. Writes need exact Origin and CSRF (403). Not audited: a person's own browser sessions.
+ * A person's own sign-ins: `GET /api/v1/me/sessions`, `DELETE /api/v1/me/sessions/{sessionId}` and
+ * `POST /api/v1/me/sessions/sign-out-others`. Any signed-in account, member or not; the account is the one that owns
+ * the request's own session, so nobody reaches another person's sign-ins. Writes need exact Origin and CSRF (403). Not
+ * audited: a person's own browser sessions.
  */
 internal fun Application.installSignInHttpRoutes(
     sessions: BrowserSessionOperations,

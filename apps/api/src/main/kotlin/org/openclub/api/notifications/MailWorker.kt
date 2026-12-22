@@ -21,12 +21,13 @@ import org.openclub.api.members.ActorSql
 import java.util.UUID
 
 /**
- * Sends the email outbox (OpenAPI 1.19.0, ADR-0008 addendum 23) once a minute: queues due shift reminders, helper calls and answer reminders, sends up
- * to [BATCH] messages ([PARALLEL] at a time) and deletes old rows. Rows are locked with `SKIP LOCKED`, so two API instances never send the
- * same message. The address is read when sending; a member who is no longer active and verified, or has no
- * address, gets nothing. A sent message keeps its text for the 7 days it is kept (owner decision 2026-12-18), except an
- * invitation, whose text carries its one-time link and is cleared once sent. A failed message is tried again with growing waits for about 16 hours ([MAX_ATTEMPTS] attempts); email is sent without holding a database connection. Sent rows
- * are deleted after 7 days and unsent ones after 2 days. Failures are logged without addresses or content.
+ * Sends the email outbox once a minute: queues due shift reminders, helper calls and answer reminders, sends up to
+ * [BATCH] messages ([PARALLEL] at a time) and deletes old rows. Rows are locked with `SKIP LOCKED`, so two API
+ * instances never send the same message. The address is read when sending; a member who is no longer active and
+ * verified, or has no address, gets nothing. A sent message keeps its text for the 7 days it is kept (decision 119),
+ * except an invitation, whose text carries its one-time link and is cleared once sent. A failed message is tried again
+ * with growing waits for about 16 hours ([MAX_ATTEMPTS] attempts); email is sent without holding a database connection.
+ * Sent rows are deleted after 7 days and unsent ones after 2 days. Failures are logged without addresses or content.
  */
 internal object MailWorker {
     const val BATCH = 60
@@ -34,7 +35,7 @@ internal object MailWorker {
     const val MAX_FAILURES = 10
 
     suspend fun run(database: DatabaseRuntime, notifier: Notifier, mailer: Mailer?, pusher: PushSender? = null) = coroutineScope {
-        // Push runs in its own loop, so slow push services never hold up email (security review 2026-11-26).
+        // Push runs in its own loop, so slow push services never hold up email.
         if (pusher != null) launch {
             while (isActive) {
                 jobStep("Push run") { wakeDevices(database, pusher) }
@@ -71,9 +72,9 @@ internal object MailWorker {
     val MAX_ATTEMPTS = backoff.size + 1
 
     /**
-     * Claims up to [limit] due messages in a short transaction (backend review 2026-11-29): each counts an attempt and is
-     * leased for 30 minutes, so no connection is held while the mail server answers, and a crash resends at most the
-     * messages that were in flight, once the lease ends.
+     * Claims up to [limit] due messages in a short transaction: each counts an attempt and is leased for 30 minutes, so
+     * no connection is held while the mail server answers, and a crash resends at most the messages that were in
+     * flight, once the lease ends.
      */
     fun claim(db: DSLContext, limit: Int = BATCH): List<Claimed> = db.fetch(
         """WITH due AS (SELECT id FROM email_outbox
@@ -113,7 +114,7 @@ internal object MailWorker {
      */
     fun settle(db: DSLContext, message: Claimed, result: Result) {
         when (result) {
-            // An invitation's text carries its one-time link (1.45.0), so it never outlives sending.
+            // An invitation's text carries its one-time link, so it never outlives sending.
             Result.SENT -> db.execute(
                 "UPDATE email_outbox SET sent_at = now(), body = CASE WHEN kind = 'INVITATION' THEN '' ELSE body END WHERE id = ?",
                 message.id)
@@ -162,11 +163,11 @@ internal object MailWorker {
     }
 
     /**
-     * Push (OpenAPI 1.33.0): for messages queued in the last day and not yet pushed, wakes each recipient's devices
-     * once with an empty push; the app then fetches the text from this server. Rows are marked first (`SKIP LOCKED`),
-     * and the HTTP calls run outside the transaction. A subscription the push service reports gone (404, 410) is
-     * deleted, and so is one that failed for 10 messages in a row. A device whose service was only unavailable is tried
-     * again after each of [pushBackoff]. Failures are counted, never logged with endpoints.
+     * Push: for messages queued in the last day and not yet pushed, wakes each recipient's devices once with an empty
+     * push; the app then fetches the text from this server. Rows are marked first (`SKIP LOCKED`), and the HTTP calls
+     * run outside the transaction. A subscription the push service reports gone (404, 410) is deleted, and so is one
+     * that failed for 10 messages in a row. A device whose service was only unavailable is tried again after each of
+     * [pushBackoff]. Failures are counted, never logged with endpoints.
      */
     suspend fun wakeDevices(database: DatabaseRuntime, pusher: PushSender, limit: Int = 200): Int {
         val endpoints = database.onDatabaseThread { db -> dueEndpoints(db, limit) }

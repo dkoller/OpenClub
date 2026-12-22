@@ -6,12 +6,11 @@ import org.openclub.api.database.executeNamed
 import java.util.UUID
 
 /**
- * Resolves an identity ONLY after a trusted OIDC token verifier has produced
- * issuer + subject. Do not construct VerifiedOidcIdentity from request fields.
+ * Resolves an identity ONLY after a trusted OIDC token verifier has produced issuer + subject. Do not construct
+ * VerifiedOidcIdentity from request fields.
  *
- * New identities get a separate, unlinked person. Email, names, and club
- * membership are NEVER used to adopt an existing person or grant club roles.
- * Blocking JDBC: future Ktor handlers must use a bounded I/O dispatcher.
+ * New identities get a separate, unlinked person. Email, names, and club membership are NEVER used to adopt an existing
+ * person or grant club roles. Blocking JDBC: callers must use a bounded I/O dispatcher.
  */
 internal class VerifiedAccounts(
     private val database: DSLContext,

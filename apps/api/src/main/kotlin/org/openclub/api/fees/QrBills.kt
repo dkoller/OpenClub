@@ -27,9 +27,9 @@ import java.util.Locale
 import java.util.UUID
 
 /**
- * Swiss payment rules for QR bills (OpenAPI 1.26.0, ADR-0008 addendum 30), kept free of the database so they are
- * unit-tested: the IBAN check (Switzerland and Liechtenstein, mod 97), QR-IBAN detection (institution ID 30000–31999)
- * and the payment reference built from the period's and the fee's stable numbers (V37).
+ * Swiss payment rules for QR bills, kept free of the database so they are unit-tested: the IBAN check (Switzerland and
+ * Liechtenstein, mod 97), QR-IBAN detection (institution ID 30000–31999) and the payment reference built from the
+ * period's and the fee's stable numbers (V37).
  */
 internal object SwissPayments {
     private val compactIban = Regex("(CH|LI)[0-9]{7}[0-9A-Z]{12}")
@@ -87,9 +87,9 @@ internal object SwissPayments {
 }
 
 /**
- * The club's payment details and the QR bill of one open fee (OpenAPI 1.26.0, ADR-0008 addendum 30). Holders of
- * `MANAGE_FEES` read and replace the details; a member downloads the bill of their own open fee or a current minor's
- * (the rule of `GET /v1/me/fees`). The bill is generated on demand and never stored.
+ * The club's payment details and the QR bill of one open fee. Holders of `MANAGE_FEES` read and replace the details; a
+ * member downloads the bill of their own open fee or a current minor's (the rule of `GET /v1/me/fees`). The bill is
+ * generated on demand and never stored.
  */
 internal class QrBills(private val database: DSLContext) {
     data class Details(

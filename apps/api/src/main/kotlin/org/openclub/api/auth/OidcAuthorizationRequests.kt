@@ -8,9 +8,8 @@ import java.security.SecureRandom
 import java.util.Base64
 
 /**
- * The first part of R05/C: prepare an authorization request without issuing a session.
- * These one-time secrets must later be bound to a server-side login transaction before
- * any HTTP redirect is exposed. Never use the values from a browser as trusted identity.
+ * Prepares an authorization request without issuing a session. Its one-time secrets must be bound to a server-side
+ * login transaction before the browser is redirected. Never use the values from a browser as trusted identity.
  */
 internal data class OidcSettings(
     val issuer: URI,

@@ -21,10 +21,9 @@ import org.openclub.api.requiredString
 import org.openclub.api.respondJson
 
 /**
- * `GET` and `PUT /api/v1/me/notifications` (OpenAPI 1.19.0, ADR-0008 addendum 23). Session (401); for the change
- * exact Origin and CSRF (403); an active verified member (403); then the body (400). `emailEnabled` says whether this
- * installation sends email at all, `hasEmail` whether the member has an address. Not audited (the member's own
- * preference).
+ * `GET` and `PUT /api/v1/me/notifications`. Session (401); for the change exact Origin and CSRF (403); an active
+ * verified member (403); then the body (400). `emailEnabled` says whether this installation sends email at all,
+ * `hasEmail` whether the member has an address. Not audited (the member's own preference).
  */
 internal fun Application.installNotificationHttpRoutes(
     sessions: BrowserSessionOperations,
@@ -58,7 +57,7 @@ internal fun Application.installNotificationHttpRoutes(
                 val current = database.onDatabaseThread { NotificationSettings(it).read(actor.accountId) }
                     ?: return@guarded call.refuse(HttpStatusCode.Forbidden, "forbidden")
                 val settings = try {
-                    // helpersWanted (1.24.0) and answerReminders (1.25.0) are optional, so an older page keeps the stored choice.
+                    // helpersWanted and answerReminders are optional, so an older page keeps the stored choice.
                     val body = call.receiveJsonObject(setOf("eventChanges", "newEvents", "announcements", "shiftReminders", "language"),
                         setOf("helpersWanted", "answerReminders", "squadCalls", "teamMessages"))
                     val helpersWanted = if ("helpersWanted" in body) body.requiredBoolean("helpersWanted") else current.helpersWanted

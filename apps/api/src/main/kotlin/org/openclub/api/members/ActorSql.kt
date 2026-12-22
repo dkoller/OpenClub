@@ -71,9 +71,9 @@ internal object ActorSql {
     }
 
     /**
-     * The 404-or-403 decision for team content (backend review 2026-11-29): an unknown event, ride, shift or team is 404
-     * only for someone who may see every team (`VIEW_TEAMS` or `MANAGE_TEAMS` club-wide), so nobody else learns which
-     * IDs exist. Writes that need `MANAGE_TEAMS` pass only that capability to [holdsClubWide] instead.
+     * The 404-or-403 decision for team content: an unknown event, ride, shift or team is 404 only for someone who may
+     * see every team (`VIEW_TEAMS` or `MANAGE_TEAMS` club-wide), so nobody else learns which IDs exist. Writes that
+     * need `MANAGE_TEAMS` pass only that capability to [holdsClubWide] instead.
      */
     fun seesEveryTeam(db: DSLContext, actor: UUID): Boolean =
         holdsClubWide(db, actor, Capability.VIEW_TEAMS, Capability.MANAGE_TEAMS)
@@ -81,8 +81,7 @@ internal object ActorSql {
     /**
      * True when the actor holds [capability] (a team capability) club-wide or for [team], which must exist. Share-locks
      * the team row, the actor's member row and the grant until the transaction ends, so a revocation, an archive or a
-     * team deletion waits for the writes it authorizes: for a check followed by several writes (the season move;
-     * security review 2026-12-03).
+     * team deletion waits for the writes it authorizes: for a check followed by several writes (the season move).
      */
     fun holdsForTeamLocked(db: DSLContext, actor: UUID, team: UUID, capability: Capability): Boolean {
         require(capability == Capability.VIEW_TEAMS || capability == Capability.MANAGE_TEAMS) { "A team capability" }

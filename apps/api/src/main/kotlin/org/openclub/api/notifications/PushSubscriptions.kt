@@ -7,7 +7,7 @@ import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.UUID
 
-/** A member's own push subscriptions and the messages their devices fetch when woken (OpenAPI 1.33.0). */
+/** A member's own push subscriptions and the messages their devices fetch when woken. */
 internal class PushSubscriptions(private val database: DSLContext) {
     data class Item(val kind: String, val subject: String, val createdAt: OffsetDateTime)
 

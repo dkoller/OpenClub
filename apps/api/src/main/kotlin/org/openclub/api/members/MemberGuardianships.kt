@@ -34,10 +34,10 @@ private fun adult(member: String) = AgeSql.adult(member)
 private fun minor(member: String) = AgeSql.minor(member)
 
 /**
- * Guardianships managed by editors (OpenAPI 1.6.0; design docs/security/guardian-design.md, approved 2026-11-19,
- * ADR-0008 addendum 8). An editor with a live EDIT_MEMBERS grant attests that an active adult member with a login
- * is a guardian of an active minor; at most two per minor (also enforced by V19). A guardianship grants no
- * capability. The editor's grant is locked for the transaction, so a concurrent revocation cannot be outrun.
+ * Guardianships managed by editors (design docs/security/guardian-design.md). An editor with a live EDIT_MEMBERS grant
+ * attests that an active adult member with a login is a guardian of an active minor; at most two per minor (also
+ * enforced by V19). A guardianship grants no capability. The editor's grant is locked for the transaction, so a
+ * concurrent revocation cannot be outrun.
  */
 internal class MemberGuardianships(private val database: DSLContext) {
     sealed interface Listing {
@@ -106,10 +106,10 @@ internal class MemberGuardianships(private val database: DSLContext) {
 }
 
 /**
- * What a guardian may do for their own minors (OpenAPI 1.6.0). Access is by relationship, not capability: the
- * signed-in account's member must be active, verified and an adult, the minor active and still below the club's
- * adult age, and the guardianship must exist. All of it is checked in the same statement as each read or write,
- * so reaching the adult age, an archive, an unlink or a removal ends access at the next request.
+ * What a guardian may do for their own minors. Access is by relationship, not capability: the signed-in account's
+ * member must be active, verified and an adult, the minor active and still below the club's adult age, and the
+ * guardianship must exist. All of it is checked in the same statement as each read or write, so reaching the adult age,
+ * an archive, an unlink or a removal ends access at the next request.
  */
 internal class Dependents(private val database: DSLContext) {
     data class Details(

@@ -32,10 +32,10 @@ import org.openclub.api.validInput
 import java.util.UUID
 
 /**
- * Guardian routes (OpenAPI 1.6.0, ADR-0008 addendum 8). Editors manage a minor's guardians under
- * `/api/v1/members/{memberId}/guardians`; a guardian reaches only their own minors under `/api/v1/me/dependents`.
- * Every response is `no-store`. Editor routes decide the capability before validating input; guardian routes
- * answer one generic 403 for every refusal (including a malformed ID), so they reveal nothing about other members.
+ * Guardian routes. Editors manage a minor's guardians under `/api/v1/members/{memberId}/guardians`; a guardian reaches
+ * only their own minors under `/api/v1/me/dependents`. Every response is `no-store`. Editor routes decide the
+ * capability before validating input; guardian routes answer one generic 403 for every refusal (including a malformed
+ * ID), so they reveal nothing about other members.
  */
 internal fun Application.installGuardianHttpRoutes(
     sessions: BrowserSessionOperations,
@@ -44,8 +44,8 @@ internal fun Application.installGuardianHttpRoutes(
     database: DatabaseRuntime,
 ) {
     routing {
-        // Minors without a guardian (OpenAPI 1.38.0, ADR-0008 addendum 43): names only, for editors, so the
-        // Guardians page can start with the work instead of an empty search.
+        // Minors without a guardian: names only, for editors, so the Guardians page starts with the work, not with an
+        // empty search.
         get("/api/v1/guardians/missing") {
             call.readSession(sessions, cookies) { actor ->
                 val minors = database.onDatabaseThread { MemberGuardianships(it).minorsWithoutGuardian(actor.accountId) }

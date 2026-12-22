@@ -15,10 +15,10 @@ import java.time.ZoneOffset
 import java.util.UUID
 
 /**
- * Announcements (OpenAPI 1.14.0, ADR-0008 addendum 18). Club-wide ones need the club-wide `POST_ANNOUNCEMENTS`
- * capability, team ones `MANAGE_TEAMS` for that team (club-wide or team-scoped); the check is inside the same
- * statement as each insert, update or delete. A member sees the current club-wide announcements, those of the teams
- * they belong to, of their current minors' teams and of the teams they manage. Club content, not audited.
+ * Announcements. Club-wide ones need the club-wide `POST_ANNOUNCEMENTS` capability, team ones `MANAGE_TEAMS` for that
+ * team (club-wide or team-scoped); the check is inside the same statement as each insert, update or delete. A member
+ * sees the current club-wide announcements, those of the teams they belong to, of their current minors' teams and of
+ * the teams they manage. Club content, not audited.
  */
 internal class Announcements(private val database: DSLContext) {
     data class Announcement(
@@ -95,7 +95,7 @@ internal class Announcements(private val database: DSLContext) {
     /** Club-wide holders may learn that a team or announcement does not exist; team-scoped ones get 403 instead. */
     private fun clubWide(actor: UUID): Boolean = ActorSql.holdsClubWide(database, actor, Capability.MANAGE_TEAMS, Capability.POST_ANNOUNCEMENTS)
 
-    /** [create], with the email notification (OpenAPI 1.19.0) queued in the same transaction. */
+    /** [create], with the email notification queued in the same transaction. */
     fun createNotifying(actor: UUID, teamId: UUID?, title: String, body: String, showUntil: LocalDate, notifier: Notifier): Created =
         database.transactionResult { configuration ->
             val tx = DSL.using(configuration)

@@ -30,18 +30,18 @@ import org.openclub.api.uuidParameter
 import org.openclub.api.validInput
 
 /**
- * Join requests (OpenAPI 1.22.0, ADR-0008 addendum 26).
+ * Join requests.
  *
  * Public, without a session: `GET /api/v1/public/join-requests` (is the form open, which teams) and
- * `POST /api/v1/public/join-requests`. The POST needs the exact Origin (403), passes an in-memory limit of 5 per
- * client address and hour (429; the address is the last `X-Forwarded-For` entry set by the bundled Caddy, else the
- * connection, and is never stored), then the body (400). A filled honeypot field is answered 202 and dropped; so is
- * a person who already has an open request. A closed form or a full queue is 409.
+ * `POST /api/v1/public/join-requests`. The POST needs the exact Origin (403), passes an in-memory limit of 5 per client
+ * address and hour (429; the address is the last `X-Forwarded-For` entry set by the bundled Caddy, else the connection,
+ * and is never stored), then the body (400). A filled honeypot field is answered 202 and dropped; so is a person who
+ * already has an open request. A closed form or a full queue is 409.
  *
  * For `EDIT_MEMBERS` holders, with the usual session, Origin and CSRF checks: the switch
  * (`GET`/`PUT /api/v1/club/join-requests/settings`), the list (`GET /api/v1/join-requests`), accept
- * (`POST /api/v1/join-requests/{id}/accept`, 201 with the new member's ID and, since 1.45.0, the parent and whether an
- * invitation was emailed) and decline (`DELETE`).
+ * (`POST /api/v1/join-requests/{id}/accept`, 201 with the new member's ID, the parent and whether an invitation was
+ * emailed) and decline (`DELETE`).
  */
 internal fun Application.installJoinRequestHttpRoutes(
     sessions: BrowserSessionOperations,

@@ -17,16 +17,16 @@ import java.time.ZoneOffset
 import java.util.UUID
 
 /**
- * Export of everything the installation stores about one member (privacy proposal section 4: JSON for a
- * verified access or portability request), produced by an operator (`MemberExportCli`) or, since OpenAPI 1.7.0,
- * by an editor (`GET /api/v1/members/{id}/export`, owner-approved 2026-11-19, ADR-0008 addendum 10). It contains
- * the member's own stored fields, their team assignments, their invitation timestamps, their grants and their
- * guardianships (the other member only as an ID, with the date), membership fees (since OpenAPI 1.12.0),
- * attendance answers (since 1.14.1), volunteer shifts (since 1.16.0), absences (since 1.20.0), ride offers and bookings (since 1.21.0), ride requests (since 1.41.0), recorded presence (who came) and match call-ups (since 1.34.0), notification settings and push devices (host and dates only, since 1.51.0). It deliberately leaves out the login binding
- * (issuer and subject), sessions, other people's names and contacts, and the audit trail, whose actor identifiers
- * belong to other people; whether a login is linked is reported only as a yes or no. The read and its
- * `MEMBER_EXPORTED` audit event happen in one transaction, so every export that produced data is audited. Active,
- * archived and linked members can all be exported.
+ * Export of everything the installation stores about one member (privacy proposal section 4: JSON for a verified access
+ * or portability request), produced by an operator (`MemberExportCli`) or by an editor
+ * (`GET /api/v1/members/{id}/export`). It contains the member's own stored fields, their team assignments, their
+ * invitation timestamps, their grants and their guardianships (the other member only as an ID, with the date),
+ * membership fees, attendance answers, volunteer shifts, absences, ride offers and bookings, ride requests, recorded
+ * presence (who came) and match call-ups, notification settings and push devices (host and dates only). It deliberately
+ * leaves out the login binding (issuer and subject), sessions, other people's names and contacts, and the audit trail,
+ * whose actor identifiers belong to other people; whether a login is linked is reported only as a yes or no. The read
+ * and its `MEMBER_EXPORTED` audit event happen in one transaction, so every export that produced data is audited.
+ * Active, archived and linked members can all be exported.
  */
 internal class MemberExport(private val database: DSLContext) {
     /** The export as a JSON object, or null when no such member exists (nothing is audited then). */
@@ -77,19 +77,19 @@ internal class MemberExport(private val database: DSLContext) {
                    SELECT 'guardedBy', guardian_member_id, created_at FROM member_guardianships WHERE minor_member_id = ?
                    ORDER BY 1, 3, 2""", memberId, memberId)
 
-            // Membership fees (OpenAPI 1.12.0): the member's own fee rows, with the period name and due date.
+            // Membership fees: the member's own fee rows, with the period name and due date.
             val fees = db.fetch(
                 """SELECT p.id, p.name, p.due_date, f.amount_cents, f.paid_on
                    FROM member_fees f JOIN fee_periods p ON p.id = f.period_id
                    WHERE f.member_id = ? ORDER BY p.due_date, p.name, p.id""", memberId)
 
-            // Attendance answers (since OpenAPI 1.14.1, security review): the event ID and start with the answer.
+            // Attendance answers: the event ID and start with the answer.
             val attendance = db.fetch(
                 """SELECT e.id, e.starts_at, a.response, a.answered_at, a.note
                    FROM event_attendance a JOIN team_events e ON e.id = a.event_id
                    WHERE a.member_id = ? ORDER BY e.starts_at, e.id""", memberId)
 
-            // Volunteer shifts (since OpenAPI 1.16.0): the shift, its event and times, and when the member signed up.
+            // Volunteer shifts: the shift, its event and times, and when the member signed up.
             val shifts = db.fetch(
                 """SELECT s.id, s.event_id, s.title, s.starts_at, s.ends_at, v.signed_up_at
                    FROM shift_volunteers v JOIN event_shifts s ON s.id = v.shift_id
@@ -105,31 +105,31 @@ internal class MemberExport(private val database: DSLContext) {
                    FROM ride_passengers p JOIN event_rides r ON r.id = p.ride_id WHERE p.member_id = ?
                    ORDER BY 5, 1""", memberId, memberId)
 
-            // Ride requests (since OpenAPI 1.41.0): the event, the direction and when it was asked.
+            // Ride requests: the event, the direction and when it was asked.
             val rideRequests = db.fetch(
                 "SELECT event_id, direction, requested_at FROM ride_requests WHERE member_id = ? ORDER BY requested_at, event_id", memberId)
 
-            // Who came (since OpenAPI 1.34.0): each event where the member was recorded, with the team and role.
+            // Who came: each event where the member was recorded, with the team and role.
             val presence = db.fetch(
                 """SELECT e.id, t.id, t.name, e.starts_at, p.role, p.recorded_at
                    FROM event_presence p JOIN team_events e ON e.id = p.event_id JOIN teams t ON t.id = e.team_id
                    WHERE p.member_id = ? ORDER BY e.starts_at, e.id""", memberId)
 
-            // Match call-ups (since OpenAPI 1.34.0): the match, its team and start, and the meeting time and point.
+            // Match call-ups: the match, its team and start, and the meeting time and point.
             val squads = db.fetch(
                 """SELECT e.id, t.id, t.name, e.starts_at, s.meet_at, s.meeting_point
                    FROM squad_members m JOIN event_squads s ON s.event_id = m.event_id
                    JOIN team_events e ON e.id = m.event_id JOIN teams t ON t.id = e.team_id
                    WHERE m.member_id = ? ORDER BY e.starts_at, e.id""", memberId)
 
-            // Notification switches and language (since OpenAPI 1.51.0, decision 117); the defaults when never changed.
+            // Notification switches and language; the defaults when never changed.
             val notifications = requireNotNull(db.fetchOne(
                 """SELECT COALESCE(s.event_changes, TRUE), COALESCE(s.new_events, TRUE), COALESCE(s.announcements, TRUE),
                           COALESCE(s.shift_reminders, TRUE), COALESCE(s.helpers_wanted, TRUE), COALESCE(s.answer_reminders, TRUE),
                           COALESCE(s.squad_calls, TRUE), COALESCE(s.team_messages, TRUE), COALESCE(s.language, 'de')
                    FROM members me LEFT JOIN notification_settings s ON s.member_id = me.id WHERE me.id = ?""", memberId))
 
-            // Push devices (since 1.51.0): the service's host and dates only; the endpoint works as a secret.
+            // Push devices: the service's host and dates only; the endpoint works as a secret.
             val pushDevices = db.fetch(
                 "SELECT endpoint, created_at, last_pushed_at FROM push_subscriptions WHERE member_id = ? ORDER BY created_at, id", memberId)
 

@@ -11,12 +11,11 @@ import java.time.LocalTime
 import java.util.UUID
 
 /**
- * Changing several events at once (OpenAPI 1.29.0, ADR-0008 addendum 33): for one or more teams and a range of Swiss
- * dates, cancel, reinstate, give a new place, or (1.40.0) new local start and end times on its own day to every event
- * of the chosen kinds that has not started. The actor
- * needs `MANAGE_TEAMS` for every team; the update checks it again for each row in the same statement, and anything
- * short of all matching rows rolls the whole change back. A preview counts without changing anything. People get one
- * summary email per kind of change, not one per event.
+ * Changing several events at once: for one or more teams and a range of Swiss dates, cancel, reinstate, give a new
+ * place, or new local start and end times on its own day to every event of the chosen kinds that has not started. The
+ * actor needs `MANAGE_TEAMS` for every team; the update checks it again for each row in the same statement, and
+ * anything short of all matching rows rolls the whole change back. A preview counts without changing anything. People
+ * get one summary email per kind of change, not one per event.
  */
 internal class BulkEvents(private val database: DSLContext, private val notifier: Notifier = Notifier.DISABLED) {
     enum class Action { CANCEL, REINSTATE, SET_LOCATION, SET_VENUE, SET_TIMES }
@@ -24,7 +23,7 @@ internal class BulkEvents(private val database: DSLContext, private val notifier
     data class Input(
         val teams: Set<UUID>, val from: LocalDate, val to: LocalDate, val kinds: Set<TeamEvents.Kind>,
         val action: Action, val location: String?, val preview: Boolean, val venueId: UUID? = null,
-        /** SET_TIMES (1.40.0): local times in the club's time zone, the end after the start. */
+        /** SET_TIMES: local times in the club's time zone, the end after the start. */
         val startTime: LocalTime? = null, val endTime: LocalTime? = null,
     )
 
@@ -77,7 +76,7 @@ internal class BulkEvents(private val database: DSLContext, private val notifier
             Action.REINSTATE -> "cancelled = FALSE"
             Action.SET_LOCATION -> "location = :location::text"
             Action.SET_VENUE -> "venue_id = :venue::uuid"
-            // The answer deadline (1.39.0) moves with the start, so it keeps its lead and stays before it.
+            // The answer deadline moves with the start, so it keeps its lead and stays before it.
             Action.SET_TIMES -> "starts_at = $NEW_START, ends_at = $NEW_END, answers_until = e.answers_until + ($NEW_START - e.starts_at)"
         }
         val updated = db.execute(namedSql(

@@ -11,10 +11,10 @@ import java.time.format.ResolverStyle
 import java.util.Locale
 
 /**
- * Database-free CSV handling for the member list (OpenAPI 1.13.0, ADR-0008 addendum 17): reading a file saved from
- * Excel (UTF-8 with or without BOM, or Windows-1252; semicolon or comma separated; quoted cells) and writing one that
- * Excel opens directly. Cells that a spreadsheet would treat as a formula are neutralized on export and restored on
- * import. Every limit violation throws [IllegalArgumentException].
+ * Database-free CSV handling for the member list: reading a file saved from Excel (UTF-8 with or without BOM, or
+ * Windows-1252; semicolon or comma separated; quoted cells) and writing one that Excel opens directly. Cells that a
+ * spreadsheet would treat as a formula are neutralized on export and restored on import. Every limit violation throws
+ * [IllegalArgumentException].
  */
 internal object MemberCsv {
     const val MAX_ROWS = 1000
@@ -26,7 +26,7 @@ internal object MemberCsv {
     data class Row(
         val line: Int, val firstName: String, val lastName: String, val dateOfBirth: LocalDate?,
         val email: String?, val phone: String?, val gender: String?, val isPlayer: Boolean, val problems: Set<Problem>,
-        /** The team named in the optional Team column (1.46.0, decision 95), checked against the teams by the caller. */
+        /** The team named in the optional Team column, checked against the teams by the caller. */
         val team: String? = null,
     )
 
@@ -41,7 +41,7 @@ internal object MemberCsv {
         Field.PHONE to listOf("phone", "telephone", "mobile", "telefon", "handy", "natel", "téléphone", "telefono", "cellulare"),
         Field.GENDER to listOf("gender", "geschlecht", "genre", "genere", "sesso"),
         Field.PLAYER to listOf("player", "spieler", "spielerin", "joueur", "joueuse", "giocatore", "giocatrice"),
-        // One team per row (1.46.0). The export's plural "Teams" column (a list) stays ignored.
+        // One team per row. The export's plural "Teams" column (a list) stays ignored.
         Field.TEAM to listOf("team", "mannschaft", "équipe", "equipe", "squadra"),
     ).flatMap { (field, names) -> names.map { normalize(it) to field } }.toMap()
 
@@ -106,8 +106,9 @@ internal object MemberCsv {
 
     /**
      * The data rows with their problems. Needs first name, last name and date of birth columns; other known columns are
-     * optional (since 1.46.0 also one Team), unknown ones (such as role or the teams list from an export) are ignored. A duplicate within the file is flagged
-     * on its later rows. [adultAge] and [genderRequired] are the club's current rules.
+     * optional (one Team among them), unknown ones (such as role or the teams list from an export) are ignored. A
+     * duplicate within the file is flagged on its later rows. [adultAge] and [genderRequired] are the club's current
+     * rules.
      */
     fun rows(table: List<List<String>>, adultAge: Int, genderRequired: Boolean, today: LocalDate): List<Row> {
         require(table.isNotEmpty()) { "Empty file" }

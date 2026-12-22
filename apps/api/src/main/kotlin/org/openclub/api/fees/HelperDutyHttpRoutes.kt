@@ -21,8 +21,8 @@ import org.openclub.api.refuse
 import org.openclub.api.respondJson
 
 /**
- * Helper duty (OpenAPI 1.32.0, ADR-0008 addendum 36). `GET /v1/me/helper-duty` for any active member;
- * `GET /v1/helper-duty` and `PUT /v1/club/helper-duty` for `MANAGE_FEES` holders. Not audited; never cacheable.
+ * Helper duty. `GET /v1/me/helper-duty` for any active member; `GET /v1/helper-duty` and `PUT /v1/club/helper-duty` for
+ * `MANAGE_FEES` holders. Not audited; never cacheable.
  */
 internal fun Application.installHelperDutyHttpRoutes(
     sessions: BrowserSessionOperations,

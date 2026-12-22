@@ -7,11 +7,11 @@ import org.openclub.api.database.AuditEvents
 import java.util.UUID
 
 /**
- * Unlinking a member from their sign-in account (invitation design; owner-approved 2026-11-18): for a lost provider
- * login (archiving ends the sign-in by itself since 1.46.0), after which the member can be invited again. It changes who can sign
- * in, so it needs a live club-wide MANAGE_PERMISSIONS grant held by an ADMIN with a verified identity, and it
- * serializes with every other privilege change under the permission-mutation advisory lock. Administrators are
- * never unlinked here: that is the operator recovery procedure.
+ * Unlinking a member from their sign-in account (invitation design): for a lost provider login (archiving ends the
+ * sign-in by itself), after which the member can be invited again. It changes who can sign in, so it needs a live
+ * club-wide MANAGE_PERMISSIONS grant held by an ADMIN with a verified identity, and it serializes with every other
+ * privilege change under the permission-mutation advisory lock. Administrators are never unlinked here: that is the
+ * operator recovery procedure.
  */
 internal class MemberAccountLink(private val database: DSLContext) {
     enum class Result { UNLINKED, DENIED, NOT_FOUND, CONFLICT }

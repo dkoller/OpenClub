@@ -7,11 +7,10 @@ import org.openclub.api.members.ClubCapabilityAccess.Capability
 import java.util.UUID
 
 /**
- * Reactivation of an archived, unlinked ordinary member (`POST /api/v1/members/{id}/reactivate`, OpenAPI 1.4.0,
- * owner-approved 2026-11-19). No historical grants, team assignments or login bindings are recreated. The
- * member-field trigger re-validates the record against the club's current adult-contact and player-gender
- * policy, so a record that no longer satisfies it is rejected. Audited as `MEMBER_REACTIVATED` in the same
- * statement. Synthetic data only until M2 approval.
+ * Reactivation of an archived, unlinked ordinary member (`POST /api/v1/members/{id}/reactivate`). No historical grants,
+ * team assignments or login bindings are recreated. The member-field trigger re-validates the record against the club's
+ * current adult-contact and player-gender policy, so a record that no longer satisfies it is rejected. Audited as
+ * `MEMBER_REACTIVATED` in the same statement.
  */
 internal class MemberReactivation(private val database: DSLContext) {
     enum class Result { REACTIVATED, NOT_FOUND, CONFLICT, DENIED }

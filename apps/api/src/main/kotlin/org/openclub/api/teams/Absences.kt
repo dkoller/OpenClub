@@ -9,11 +9,10 @@ import java.time.LocalDate
 import java.util.UUID
 
 /**
- * Absences (OpenAPI 1.20.0, ADR-0008 addendum 24). A member enters calendar days (club time zone) when they are away,
- * a guardian does so for their current minor. Since 1.39.0 (addendum 44, reversing addendum 24) an absence may carry
- * a note of at most 100 characters, which coaches see next to the implied No. The view `effective_attendance` (V32) turns every
- * unanswered event of the member's teams on those days into NO; an explicit answer wins. Every check is inside the
- * statement that reads or changes data. Not audited, like attendance.
+ * Absences. A member enters calendar days (club time zone) when they are away, a guardian does so for their current
+ * minor. An absence may carry a note of at most 100 characters, which coaches see next to the implied No. The view
+ * `effective_attendance` (V32) turns every unanswered event of the member's teams on those days into NO; an explicit
+ * answer wins. Every check is inside the statement that reads or changes data. Not audited, like attendance.
  */
 internal class Absences(private val database: DSLContext) {
     data class Absence(val id: UUID, val memberId: UUID, val firstName: String, val from: LocalDate, val to: LocalDate, val note: String? = null)

@@ -30,9 +30,9 @@ import java.time.format.ResolverStyle
 import java.util.UUID
 
 /**
- * Absences (OpenAPI 1.20.0, ADR-0008 addendum 24): `GET`/`POST /api/v1/me/absences`, `DELETE /api/v1/absences/{id}`.
- * Order of answers: session (401); for changes exact Origin and CSRF (403); an active verified member (403); the IDs
- * and body (400); then 403 for a member or absence the caller may not act for, 400 for dates outside the rules.
+ * Absences: `GET`/`POST /api/v1/me/absences`, `DELETE /api/v1/absences/{id}`. Order of answers: session (401); for
+ * changes exact Origin and CSRF (403); an active verified member (403); the IDs and body (400); then 403 for a member
+ * or absence the caller may not act for, 400 for dates outside the rules.
  */
 private class Input(val memberId: UUID, val from: LocalDate, val to: LocalDate, val note: String?)
 
@@ -68,7 +68,7 @@ internal fun Application.installAbsenceHttpRoutes(
                 }
                 val strict = DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT)
                 val input = try {
-                    // Since 1.39.0 an optional note of at most 100 characters, seen by the coaches next to the implied No.
+                    // An optional note of at most 100 characters, seen by the coaches next to the implied No.
                     val body = call.receiveJsonObject(setOf("memberId", "from", "to"), setOf("note"))
                     Input(UUID.fromString(body.requiredString("memberId")),
                         LocalDate.parse(body.requiredString("from"), strict), LocalDate.parse(body.requiredString("to"), strict),

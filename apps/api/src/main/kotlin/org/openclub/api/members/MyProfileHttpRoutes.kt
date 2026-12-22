@@ -27,14 +27,14 @@ import org.openclub.api.uuidParameter
 import org.openclub.api.validInput
 
 /**
- * `GET /api/v1/me/profile` and `PUT /api/v1/me/profile/contacts` (OpenAPI 1.9.0). Order of answers: session (401);
- * for the change, exact Origin and CSRF (403); then the caller must be an active member with a verified identity
- * (403, the same answer as for every other refusal); then the body (400), `If-Match` (428, 412) and the club's
- * rules for adults' contacts (400). Responses are `no-store`.
+ * `GET /api/v1/me/profile` and `PUT /api/v1/me/profile/contacts`. Order of answers: session (401); for the change,
+ * exact Origin and CSRF (403); then the caller must be an active member with a verified identity (403, the same answer
+ * as for every other refusal); then the body (400), `If-Match` (428, 412) and the club's rules for adults' contacts
+ * (400). Responses are `no-store`.
  *
- * Also the public-list switch (OpenAPI 1.15.0, controller decision C5): `PUT /api/v1/me/profile/public-listing` for
- * the member's own name and `PUT /api/v1/members/{memberId}/public-listing` for an editor (`EDIT_MEMBERS`, for example
- * a minor's objection made through a guardian), both with `If-Match` on the member's version.
+ * Also the public-list switch: `PUT /api/v1/me/profile/public-listing` for the member's own name and
+ * `PUT /api/v1/members/{memberId}/public-listing` for an editor (`EDIT_MEMBERS`, for example a minor's objection made
+ * through a guardian), both with `If-Match` on the member's version.
  */
 internal fun Application.installMyProfileHttpRoutes(
     sessions: BrowserSessionOperations,

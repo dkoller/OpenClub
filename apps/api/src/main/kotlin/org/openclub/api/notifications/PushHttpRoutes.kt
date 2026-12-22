@@ -26,9 +26,9 @@ import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
 
 /**
- * `GET /api/v1/me/push`, `PUT` and `DELETE /api/v1/me/push-subscriptions` and `GET /api/v1/me/push-inbox` (OpenAPI
- * 1.33.0, ADR-0008 addendum 37). Session (401); for changes exact Origin and CSRF (403); an active membership (403);
- * then the body (400): an endpoint on one of the operator's push hosts. Not audited (the member's own device).
+ * `GET /api/v1/me/push`, `PUT` and `DELETE /api/v1/me/push-subscriptions` and `GET /api/v1/me/push-inbox`. Session
+ * (401); for changes exact Origin and CSRF (403); an active membership (403); then the body (400): an endpoint on one
+ * of the operator's push hosts. Not audited (the member's own device).
  */
 internal fun Application.installPushHttpRoutes(
     sessions: BrowserSessionOperations,

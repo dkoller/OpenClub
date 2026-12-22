@@ -9,23 +9,22 @@ import org.openclub.api.jobStep
 import java.util.UUID
 
 /**
- * Retention rules approved by the owner on 2026-11-18 (ADR-0008, decisions 7 and 14), applied in bounded
- * batches: audit events are deleted after 12 months, and an account that is not linked to any member and
- * has not signed in for 2 years is deleted together with its identity bindings and sessions, and an archived
- * member is erased 24 months after archiving. Erasing earlier on request is [MemberErasure].
+ * Retention rules, applied in bounded batches. Audit events are deleted after 12 months, an account that is not linked
+ * to any member and has not signed in for 2 years is deleted together with its identity bindings and sessions, and an
+ * archived member is erased 24 months after archiving (ADR-0008, decisions 7 and 14). Erasing earlier on request is
+ * [MemberErasure].
  *
- * Since the controller's decision of 2026-11-20 (ADR-0008 addendum 19, decision C10) also: attendance answers 12 months
- * after the event, events 24 months after they end, fee periods with all their fees 24 months after the due date (the
- * club's own bookkeeping keeps what it needs for 10 years, outside OpenClub), and announcements 6 months after their
- * show-until date. These deletions are routine expiry of club records, not decisions about one member, and are not
- * audited.
+ * Attendance answers are deleted 12 months after the event, events 24 months after they end, fee periods with all their
+ * fees 24 months after the due date (the club's own bookkeeping keeps what it needs for 10 years, outside OpenClub),
+ * and announcements 6 months after their show-until date (ADR-0008 addendum 19, decision C10). These deletions are
+ * routine expiry of club records, not decisions about one member, and are not audited.
  *
- * Since 2026-12-03 also invitation records, 30 days after they were accepted, revoked or expired: until then they
- * help answer "did my invitation work?"; the audit events keep the history for 12 months.
+ * Invitation records go 30 days after they were accepted, revoked or expired: until then they help answer "did my
+ * invitation work?"; the audit events keep the history for 12 months.
  *
- * Since 2026-12-14 (ADR-0008 addendum 59, decision 111) an event with recorded actual attendance (who came, for J+S)
- * stays for 10 years after it ends, so its attendance does; every other event still goes after 24 months, and a
- * kept event's match squad goes after 24 months as before. An erased member's attendance still goes with them.
+ * An event with recorded actual attendance (who came, for J+S) stays for 10 years after it ends, so that its attendance
+ * does (decision 111); its match squad goes after 24 months like every other event. An erased member's attendance goes
+ * with them.
  */
 internal object RetentionCleanup {
     /** The rules, each with the name its failure is logged under. */
@@ -83,8 +82,8 @@ internal object RetentionCleanup {
     )
 
     /**
-     * Events 24 months after they ended (any remaining answers go with them); an event with recorded actual
-     * attendance 10 years after it ended, and its attendance with it (decision 111).
+     * Events 24 months after they ended (any remaining answers go with them); an event with recorded actual attendance
+     * 10 years after it ended, and its attendance with it.
      *
      * Two statements in one transaction, as in [pruneOrphanAccounts]: the first locks the candidates; the second
      * re-checks the attendance with a fresh snapshot, so attendance a coach saved just after the first statement's
@@ -108,7 +107,7 @@ internal object RetentionCleanup {
         candidates.size
     }
 
-    /** Match squads 24 months after the event ended, for events kept longer for their attendance (decision 111). */
+    /** Match squads 24 months after the event ended, for events kept longer for their attendance. */
     private fun pruneSquads(db: DSLContext, batchSize: Int): Int = db.execute(
         """WITH batch AS MATERIALIZED (
             SELECT s.event_id FROM event_squads s JOIN team_events e ON e.id = s.event_id
@@ -161,7 +160,7 @@ internal object RetentionCleanup {
         batchSize,
     )
 
-    /** Ride requests once their event has ended (OpenAPI 1.41.0, ADR-0008 addendum 44): nobody needs them after. */
+    /** Ride requests once their event has ended: nobody needs them after. */
     private fun pruneRideRequests(db: DSLContext, batchSize: Int): Int = db.execute(
         """WITH batch AS MATERIALIZED (
             SELECT q.event_id, q.member_id FROM ride_requests q JOIN team_events e ON e.id = q.event_id
@@ -193,10 +192,10 @@ internal object RetentionCleanup {
     )
 
     /**
-     * Archived members are erased 24 months after archiving (owner-approved default). Deleting the row is the
-     * whole erasure: archiving already removed grants and assignments, and the `MEMBER_ERASED` event is written
-     * in the same statement, so an event exists exactly when a member was deleted. There is no legal-hold
-     * switch, by the controller's decision for the pilot (ADR-0008 decision 128).
+     * Archived members are erased 24 months after archiving. Deleting the row is the whole erasure: archiving already
+     * removed grants and assignments, and the `MEMBER_ERASED` event is written in the same statement, so an event
+     * exists exactly when a member was deleted. There is no legal-hold switch, by the controller's decision for the
+     * pilot (ADR-0008 decision 128).
      */
     private fun eraseArchivedMembers(db: DSLContext, batchSize: Int): Int = db.execute(
         """WITH batch AS MATERIALIZED (
