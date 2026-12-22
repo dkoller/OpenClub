@@ -192,9 +192,8 @@ class MemberHttpRoutesTest {
         val malformed = send(HttpMethod.Get, "/api/v1/members/not-a-uuid", "admin")
         assertEquals(HttpStatusCode.BadRequest, malformed.status)
         val invalid = malformed.json()
-        assertEquals(setOf("code", "message"), invalid.keys)
+        assertEquals(setOf("code"), invalid.keys)
         assertEquals("invalid", invalid.getValue("code").jsonPrimitive.content)
-        assertEquals("Request rejected", invalid.getValue("message").jsonPrimitive.content)
         assertEquals(HttpStatusCode.NotFound, send(HttpMethod.Get, "/api/v1/members/${UUID.randomUUID()}", "admin").status)
         // Every kind of input error gets the very same answer, so none reveals which rule failed.
         val answers = listOf(

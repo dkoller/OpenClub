@@ -10,36 +10,20 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.routing
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.guarded
-import org.openclub.api.members.ClubCapabilityAccess.Capability
-import org.openclub.api.members.optionalText
 import org.openclub.api.notifications.Notifier
-import org.openclub.api.readSession
-import org.openclub.api.receiveJsonObject
 import org.openclub.api.refuse
-import org.openclub.api.requiredBoolean
-import org.openclub.api.requiredString
 import org.openclub.api.respondJson
 import org.openclub.api.rfc3339
-import java.time.DateTimeException
-import java.time.Duration
-import java.time.LocalDate
-import java.time.OffsetDateTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
-import java.time.format.ResolverStyle
-import java.time.temporal.ChronoUnit
-import java.util.UUID
+import org.openclub.api.uuidParameter
+import org.openclub.api.validInput
 
 /**
  * Trainings and events (OpenAPI 1.10.0, ADR-0008 addendum 13): reading, creating, changing in bulk and deleting them.
@@ -57,290 +41,102 @@ internal fun Application.installTeamEventHttpRoutes(
 ) {
     routing {
         get("/api/v1/me/events") {
-            call.readSession(sessions, cookies) { actor ->
-                if (!database.onDatabaseThread { TeamEvents(it).isMember(actor.accountId) }) {
-                    return@readSession call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                }
-                val (from, to) = call.range() ?: return@readSession call.refuse(HttpStatusCode.BadRequest, "invalid")
-                val page = database.onDatabaseThread { TeamEvents(it).mine(actor.accountId, from, to) }
-                    ?: return@readSession call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                call.respondJson(buildJsonObject {
-                    put("items", buildJsonArray { page.events.forEach { add(it.json(withFor = true)) } })
-                    put("truncated", page.truncated)
-                })
-            }
+            call.readAsMember(sessions, cookies, database) { call.myEvents(it, database) }
         }
         // One event of My schedule (1.42.0): 404 for an event none of the caller's people can see, as for a missing one.
         get("/api/v1/me/events/{eventId}") {
-            call.readSession(sessions, cookies) { actor ->
-                if (!database.onDatabaseThread { TeamEvents(it).isMember(actor.accountId) }) {
-                    return@readSession call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                }
-                val event = call.uuid("eventId") ?: return@readSession call.refuse(HttpStatusCode.BadRequest, "invalid")
-                val found = database.onDatabaseThread { TeamEvents(it).mineOne(actor.accountId, event) }
-                    ?: return@readSession call.refuse(HttpStatusCode.NotFound, "not_found")
-                call.respondJson(found.json(withFor = true))
-            }
+            call.readAsMember(sessions, cookies, database) { call.myEvent(it, database) }
         }
         get("/api/v1/teams/{teamId}/events") {
-            call.readSession(sessions, cookies) { actor ->
-                if (!database.onDatabaseThread {
-                        TeamEvents(it).holdsSomeTeamCapability(actor.accountId, Capability.VIEW_TEAMS, Capability.MANAGE_TEAMS) }) {
-                    return@readSession call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                }
-                val team = call.uuid("teamId")
-                val range = call.range()
-                if (team == null || range == null) return@readSession call.refuse(HttpStatusCode.BadRequest, "invalid")
-                when (val result = database.onDatabaseThread { TeamEvents(it).listForTeam(actor.accountId, team, range.first, range.second) }) {
-                    is TeamEvents.Listing.Found -> call.respondJson(buildJsonObject {
-                        put("items", buildJsonArray { result.page.events.forEach { add(it.json(withFor = false)) } })
-                        put("truncated", result.page.truncated)
-                        put("canManage", result.canManage)
-                    })
-                    TeamEvents.Listing.NotFound -> call.refuse(HttpStatusCode.NotFound, "not_found")
-                    TeamEvents.Listing.Denied -> call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                }
-            }
+            call.readAsTeamViewer(sessions, cookies, database) { call.teamEvents(it, database) }
         }
         post("/api/v1/teams/{teamId}/events") {
-            call.guarded(sessions, cookies, origin, database, null) { actor ->
-                if (!database.onDatabaseThread { TeamEvents(it).holdsSomeTeamCapability(actor.accountId, Capability.MANAGE_TEAMS) }) {
-                    return@guarded call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                }
-                val team = call.uuid("teamId") ?: return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
-                val (input, starts) = try {
-                    val body = call.receiveJsonObject(EVENT_FIELDS, OPTIONAL_FIELDS + setOf("repeatWeeklyUntil", "timeZone", "repeatEveryWeeks"), EVENT_BODY)
-                    val input = body.eventInput()
-                    val until = body.optionalText("repeatWeeklyUntil")?.let(LocalDate::parse)
-                    val zone = body.optionalText("timeZone")?.let(ZoneId::of)
-                    require((until == null) == (zone == null)) { "A weekly repeat needs both an end date and a time zone" }
-                    // Every 1–4 weeks (1.40.0), only with a repeat; default every week.
-                    val every = when (val value = body["repeatEveryWeeks"]) {
-                        null -> 1
-                        is JsonPrimitive -> value.takeUnless { it.isString }?.content?.toIntOrNull()?.takeIf { it in 1..4 && until != null }
-                            ?: throw IllegalArgumentException("repeatEveryWeeks")
-                        else -> throw IllegalArgumentException("repeatEveryWeeks")
-                    }
-                    input to requireNotNull(TeamEvents.weeklyStarts(input.startsAt, until, zone, every.toLong())) { "Too many copies" }
-                } catch (_: IllegalArgumentException) {
-                    return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
-                } catch (_: DateTimeException) {
-                    return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
-                }
-                val created = venueRace { database.onDatabaseThread { TeamEvents(it, notifier).createAtomically(actor.accountId, team, input, starts) } }
-                    ?: return@guarded call.refuse(HttpStatusCode.Conflict, "venue_taken")
-                when (val result = created) {
-                    is TeamEvents.Created.Done -> call.respondText(buildJsonObject {
-                        put("ids", buildJsonArray { result.ids.forEach { add(JsonPrimitive(it.toString())) } })
-                    }.toString(), ContentType.Application.Json, HttpStatusCode.Created)
-                    TeamEvents.Created.NotFound -> call.refuse(HttpStatusCode.NotFound, "not_found")
-                    TeamEvents.Created.Denied -> call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                    TeamEvents.Created.UnknownVenue -> call.refuse(HttpStatusCode.BadRequest, "invalid")
-                    is TeamEvents.Created.VenueTaken -> call.venueTaken(result.clash)
-                }
-            }
+            call.changeAsTeamManager(sessions, cookies, origin, database) { call.createEvents(it, database, notifier) }
         }
         // Several events at once (1.29.0): cancel, reinstate or move to another place, with a preview.
         post("/api/v1/events/bulk") {
-            call.guarded(sessions, cookies, origin, database, null) { actor ->
-                if (!database.onDatabaseThread { TeamEvents(it).holdsSomeTeamCapability(actor.accountId, Capability.MANAGE_TEAMS) }) {
-                    return@guarded call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                }
-                val input = try {
-                    val body = call.receiveJsonObject(setOf("teamIds", "from", "to", "kinds", "action", "location", "preview"), setOf("venueId", "startTime", "endTime"))
-                    val teams = body.uuidSet("teamIds", 50)
-                    require(teams.isNotEmpty())
-                    val from = strictDate(body.requiredString("from"))
-                    val to = strictDate(body.requiredString("to"))
-                    require(!from.isAfter(to) && ChronoUnit.DAYS.between(from, to) <= 366 && from.year in 2000..2099 && to.year in 2000..2099)
-                    val kindsJson = body["kinds"] as? kotlinx.serialization.json.JsonArray ?: throw IllegalArgumentException("kinds")
-                    val kinds = kindsJson.map { value ->
-                        val name = (value as? JsonPrimitive)?.takeIf { it.isString }?.content
-                        TeamEvents.Kind.entries.firstOrNull { it.name == name } ?: throw IllegalArgumentException("kind")
-                    }
-                    require(kinds.isNotEmpty() && kinds.toSet().size == kinds.size)
-                    val action = BulkEvents.Action.entries.firstOrNull { it.name == body.requiredString("action") }
-                        ?: throw IllegalArgumentException("action")
-                    val location = when (val value = body["location"]) {
-                        is JsonNull -> null
-                        is JsonPrimitive -> if (value.isString) text(value.content, 200) else throw IllegalArgumentException("location")
-                        else -> throw IllegalArgumentException("location")
-                    }
-                    require(action == BulkEvents.Action.SET_LOCATION || location == null)
-                    // SET_VENUE (1.30.0) names a venue, or null to clear it; other actions take no venue.
-                    val venue = when (val value = body["venueId"]) {
-                        null, is JsonNull -> null
-                        is JsonPrimitive -> if (value.isString) UUID.fromString(value.content) else throw IllegalArgumentException("venueId")
-                        else -> throw IllegalArgumentException("venueId")
-                    }
-                    require(action == BulkEvents.Action.SET_VENUE || venue == null)
-                    // SET_TIMES (1.40.0) needs both times ("18:30"), the end after the start; other actions take none.
-                    val startTime = body.optionalText("startTime")?.let(::localTime)
-                    val endTime = body.optionalText("endTime")?.let(::localTime)
-                    if (action == BulkEvents.Action.SET_TIMES) require(startTime != null && endTime != null && endTime.isAfter(startTime))
-                    else require(startTime == null && endTime == null)
-                    val preview = body.requiredBoolean("preview")
-                    BulkEvents.Input(teams, from, to, kinds.toSet(), action, location, preview, venue, startTime, endTime)
-                } catch (_: IllegalArgumentException) {
-                    return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
-                } catch (_: DateTimeException) {
-                    return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
-                }
-                // Two of the moved events, or a moved one and another, would hold the venue at the same time.
-                val result = venueRace { database.onDatabaseThread { BulkEvents(it, notifier).apply(actor.accountId, input) } }
-                    ?: return@guarded call.refuse(HttpStatusCode.Conflict, "venue_taken")
-                when (result) {
-                    is BulkEvents.Result.Done -> call.respondJson(buildJsonObject {
-                        put("matched", result.matched); put("changed", result.changed)
-                    })
-                    BulkEvents.Result.NotFound -> call.refuse(HttpStatusCode.NotFound, "not_found")
-                    BulkEvents.Result.Denied -> call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                    BulkEvents.Result.TooMany -> call.refuse(HttpStatusCode.Conflict, "too_many")
-                    BulkEvents.Result.UnknownVenue -> call.refuse(HttpStatusCode.BadRequest, "invalid")
-                }
-            }
+            call.changeAsTeamManager(sessions, cookies, origin, database) { call.changeEvents(it, database, notifier) }
         }
         put("/api/v1/events/{eventId}") {
-            call.guarded(sessions, cookies, origin, database, null) { actor ->
-                if (!database.onDatabaseThread { TeamEvents(it).holdsSomeTeamCapability(actor.accountId, Capability.MANAGE_TEAMS) }) {
-                    return@guarded call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                }
-                val event = call.uuid("eventId") ?: return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
-                val (input, cancelled) = try {
-                    val body = call.receiveJsonObject(EVENT_FIELDS + "cancelled", OPTIONAL_FIELDS, EVENT_BODY)
-                    val cancelled = body["cancelled"] as? JsonPrimitive
-                    require(cancelled != null && !cancelled.isString && cancelled.content in setOf("true", "false")) { "Expected a boolean" }
-                    body.eventInput() to (cancelled.content == "true")
-                } catch (_: IllegalArgumentException) {
-                    return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
-                } catch (_: DateTimeException) {
-                    return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
-                }
-                val (change, clash) = venueRace {
-                    database.onDatabaseThread { TeamEvents(it, notifier).replaceAtomically(actor.accountId, event, input, cancelled) }
-                } ?: return@guarded call.refuse(HttpStatusCode.Conflict, "venue_taken")
-                if (change == TeamEvents.Change.VENUE_TAKEN && clash != null) return@guarded call.venueTaken(clash)
-                call.answer(change)
-            }
+            call.changeAsTeamManager(sessions, cookies, origin, database) { call.replaceEvent(it, database, notifier) }
         }
         delete("/api/v1/events/{eventId}") {
-            call.guarded(sessions, cookies, origin, database, null) { actor ->
-                if (!database.onDatabaseThread { TeamEvents(it).holdsSomeTeamCapability(actor.accountId, Capability.MANAGE_TEAMS) }) {
-                    return@guarded call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                }
-                val event = call.uuid("eventId") ?: return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
-                call.answer(database.onDatabaseThread { TeamEvents(it, notifier).deleteAtomically(actor.accountId, event) })
-            }
+            call.changeAsTeamManager(sessions, cookies, origin, database) { call.deleteEvent(it, database, notifier) }
         }
     }
 }
 
-private val EVENT_FIELDS = setOf("kind", "title", "startsAt", "endsAt")
-
-/** Notes of 2,000 characters and a 200-character title and place can exceed 4 KiB as JSON. */
-private const val EVENT_BODY = 16 * 1024
-private val OPTIONAL_FIELDS = setOf("location", "notes", "venueId", "answersUntil")
-
-/** A note with an answer or an absence (1.39.0). */
-internal const val NOTE_LENGTH = 100
-private val EARLIEST = OffsetDateTime.parse("2000-01-01T00:00:00Z")
-private val LATEST = OffsetDateTime.parse("2100-01-01T00:00:00Z")
-private val DEFAULT_SPAN: Duration = Duration.ofDays(56)
-private val MAX_SPAN: Duration = Duration.ofDays(366)
-
-/** A local time of day, "18:30". */
-private fun localTime(value: String): java.time.LocalTime =
-    java.time.LocalTime.parse(value, DateTimeFormatter.ofPattern("HH:mm").withResolverStyle(ResolverStyle.STRICT))
-
-internal fun ApplicationCall.uuid(name: String): UUID? = runCatching { UUID.fromString(parameters[name]) }.getOrNull()
-
-/** `from` (default now) and `to` (default 8 weeks later), RFC 3339 with offset; `to` after `from`, at most 366 days. */
-private fun ApplicationCall.range(): Pair<OffsetDateTime, OffsetDateTime>? = try {
-    val query = request.queryParameters
-    require(query.names().all { it == "from" || it == "to" } && query.names().all { query.getAll(it)?.size == 1 })
-    val from = query["from"]?.let(OffsetDateTime::parse) ?: OffsetDateTime.now()
-    val to = query["to"]?.let(OffsetDateTime::parse) ?: from.plus(DEFAULT_SPAN)
-    require(to.isAfter(from) && Duration.between(from, to) <= MAX_SPAN)
-    from to to
-} catch (_: IllegalArgumentException) {
-    null
-} catch (_: DateTimeParseException) {
-    null
-}
-
-/**
- * `from` and `to` as ISO dates in the club's time zone (since 1.47.2), both optional: `to` defaults to [today] (the club's
- * date), `from` to 12 months before `to`.
- * `from` is not after `to`, the range spans at most 366 days, and both lie between 2000 and 2099.
- */
-internal fun ApplicationCall.dateRange(today: LocalDate): Pair<LocalDate, LocalDate>? = try {
-    val query = request.queryParameters
-    require(query.names().all { it == "from" || it == "to" } && query.names().all { query.getAll(it)?.size == 1 })
-    val to = query["to"]?.let(::strictDate) ?: today
-    val from = query["from"]?.let(::strictDate) ?: to.minusMonths(12)
-    require(!from.isAfter(to) && ChronoUnit.DAYS.between(from, to) <= 366)
-    require(from.year in 2000..2099 && to.year in 2000..2099)
-    from to to
-} catch (_: IllegalArgumentException) {
-    null
-} catch (_: DateTimeException) {
-    null
-}
-
-private fun strictDate(value: String): LocalDate =
-    LocalDate.parse(value, DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT))
-
-/** Trimmed text: blank optional text is absent; titles 1–200, places 1–200, notes 1–2000 characters, no control characters. */
-internal fun text(value: String?, max: Int, multiline: Boolean = false): String? = value?.trim()?.takeIf(String::isNotEmpty)?.also {
-    require(it.length <= max && it.none { char -> Character.isISOControl(char) && !(multiline && (char == '\n' || char == '\t')) })
-}
-
-private fun JsonObject.eventInput(): TeamEvents.Input {
-    val kind = TeamEvents.Kind.entries.firstOrNull { it.name == requiredString("kind") } ?: throw IllegalArgumentException("kind")
-    val title = requireNotNull(text(requiredString("title"), 200)) { "title" }
-    val startsAt = OffsetDateTime.parse(requiredString("startsAt"))
-    val endsAt = OffsetDateTime.parse(requiredString("endsAt"))
-    require(!startsAt.isBefore(EARLIEST) && startsAt.isBefore(LATEST)) { "start" }
-    require(endsAt.isAfter(startsAt) && Duration.between(startsAt, endsAt) <= Duration.ofDays(7)) { "end" }
-    val venue = when (val value = this["venueId"]) {
-        null, is JsonNull -> null
-        is JsonPrimitive -> if (value.isString) UUID.fromString(value.content) else throw IllegalArgumentException("venueId")
-        else -> throw IllegalArgumentException("venueId")
-    }
-    // The answer deadline (1.39.0) lies before the start and at most 60 days before it.
-    val answersUntil = optionalText("answersUntil")?.let(OffsetDateTime::parse)
-    require(answersUntil == null || (answersUntil.isBefore(startsAt) && Duration.between(answersUntil, startsAt) <= Duration.ofDays(60))) { "answersUntil" }
-    return TeamEvents.Input(kind, title, startsAt, endsAt, text(optionalText("location"), 200), text(optionalText("notes"), 2000, multiline = true), venue,
-        answersUntil)
-}
-
-private fun TeamEvents.Event.json(withFor: Boolean) = buildJsonObject {
-    put("id", id.toString())
-    put("teamId", teamId.toString())
-    put("teamName", teamName)
-    put("kind", kind.name)
-    put("title", title)
-    put("startsAt", startsAt.rfc3339())
-    put("endsAt", endsAt.rfc3339())
-    put("location", location?.let(::JsonPrimitive) ?: JsonNull)
-    put("notes", notes?.let(::JsonPrimitive) ?: JsonNull)
-    put("cancelled", cancelled)
-    put("counts", counts.json())
-    put("venueId", venueId?.let { JsonPrimitive(it.toString()) } ?: JsonNull)
-    put("venueName", venueName?.let(::JsonPrimitive) ?: JsonNull)
-    put("answersUntil", answersUntil?.let { JsonPrimitive(it.rfc3339()) } ?: JsonNull)
-    if (withFor) put("for", buildJsonArray {
-        forMembers.forEach { add(buildJsonObject {
-            put("id", it.id.toString()); put("firstName", it.firstName)
-            put("response", it.response?.let { response -> JsonPrimitive(response.name) } ?: JsonNull)
-            put("note", it.note?.let(::JsonPrimitive) ?: JsonNull)
-            put("squad", it.squad?.let { squad -> buildJsonObject {
-                put("called", squad.called)
-                put("meetAt", squad.meetAt?.let(::JsonPrimitive) ?: JsonNull)
-                put("meetingPoint", squad.meetingPoint?.let(::JsonPrimitive) ?: JsonNull)
-            } } ?: JsonNull)
-        }) }
+private suspend fun ApplicationCall.myEvents(actor: ActiveSession, database: DatabaseRuntime) {
+    val (from, to) = validInput { range() } ?: return
+    val page = database.onDatabaseThread { TeamEvents(it).mine(actor.accountId, from, to) }
+        ?: return refuse(HttpStatusCode.Forbidden, "forbidden")
+    respondJson(buildJsonObject {
+        put("items", JsonArray(page.events.map { it.toJson(withFor = true) }))
+        put("truncated", page.truncated)
     })
+}
+
+private suspend fun ApplicationCall.myEvent(actor: ActiveSession, database: DatabaseRuntime) {
+    val event = validInput { uuidParameter("eventId") } ?: return
+    val found = database.onDatabaseThread { TeamEvents(it).mineOne(actor.accountId, event) }
+        ?: return refuse(HttpStatusCode.NotFound, "not_found")
+    respondJson(found.toJson(withFor = true))
+}
+
+private suspend fun ApplicationCall.teamEvents(actor: ActiveSession, database: DatabaseRuntime) {
+    val (team, range) = validInput { uuidParameter("teamId") to range() } ?: return
+    when (val result = database.onDatabaseThread { TeamEvents(it).listForTeam(actor.accountId, team, range.first, range.second) }) {
+        is TeamEvents.Listing.Found -> respondJson(buildJsonObject {
+            put("items", JsonArray(result.page.events.map { it.toJson(withFor = false) }))
+            put("truncated", result.page.truncated)
+            put("canManage", result.canManage)
+        })
+        TeamEvents.Listing.NotFound -> refuse(HttpStatusCode.NotFound, "not_found")
+        TeamEvents.Listing.Denied -> refuse(HttpStatusCode.Forbidden, "forbidden")
+    }
+}
+
+private suspend fun ApplicationCall.createEvents(actor: ActiveSession, database: DatabaseRuntime, notifier: Notifier) {
+    val input = validInput { newEventsInput() } ?: return
+    val created = venueRace {
+        database.onDatabaseThread { TeamEvents(it, notifier).createAtomically(actor.accountId, input.team, input.event, input.starts) }
+    }
+    when (created) {
+        null -> refuse(HttpStatusCode.Conflict, "venue_taken")
+        is TeamEvents.Created.Done -> respondJson(buildJsonObject {
+            put("ids", JsonArray(created.ids.map { JsonPrimitive(it.toString()) }))
+        }, HttpStatusCode.Created)
+        TeamEvents.Created.NotFound -> refuse(HttpStatusCode.NotFound, "not_found")
+        TeamEvents.Created.Denied -> refuse(HttpStatusCode.Forbidden, "forbidden")
+        TeamEvents.Created.UnknownVenue -> refuse(HttpStatusCode.BadRequest, "invalid")
+        is TeamEvents.Created.VenueTaken -> venueTaken(created.clash)
+    }
+}
+
+private suspend fun ApplicationCall.changeEvents(actor: ActiveSession, database: DatabaseRuntime, notifier: Notifier) {
+    val input = validInput { bulkEventsInput() } ?: return
+    when (val result = venueRace { database.onDatabaseThread { BulkEvents(it, notifier).apply(actor.accountId, input) } }) {
+        // Two of the moved events, or a moved one and another, would hold the venue at the same time.
+        null -> refuse(HttpStatusCode.Conflict, "venue_taken")
+        is BulkEvents.Result.Done -> respondJson(buildJsonObject { put("matched", result.matched); put("changed", result.changed) })
+        BulkEvents.Result.NotFound -> refuse(HttpStatusCode.NotFound, "not_found")
+        BulkEvents.Result.Denied -> refuse(HttpStatusCode.Forbidden, "forbidden")
+        BulkEvents.Result.TooMany -> refuse(HttpStatusCode.Conflict, "too_many")
+        BulkEvents.Result.UnknownVenue -> refuse(HttpStatusCode.BadRequest, "invalid")
+    }
+}
+
+private suspend fun ApplicationCall.replaceEvent(actor: ActiveSession, database: DatabaseRuntime, notifier: Notifier) {
+    val input = validInput { eventChangeInput() } ?: return
+    val (change, clash) = venueRace {
+        database.onDatabaseThread { TeamEvents(it, notifier).replaceAtomically(actor.accountId, input.eventId, input.event, input.cancelled) }
+    } ?: (TeamEvents.Change.VENUE_TAKEN to null)
+    if (change == TeamEvents.Change.VENUE_TAKEN && clash != null) venueTaken(clash) else answer(change)
+}
+
+private suspend fun ApplicationCall.deleteEvent(actor: ActiveSession, database: DatabaseRuntime, notifier: Notifier) {
+    val event = validInput { uuidParameter("eventId") } ?: return
+    answer(database.onDatabaseThread { TeamEvents(it, notifier).deleteAtomically(actor.accountId, event) })
 }
 
 private suspend fun ApplicationCall.answer(change: TeamEvents.Change) = when (change) {
@@ -358,5 +154,3 @@ private suspend fun ApplicationCall.venueTaken(clash: TeamEvents.Clash) = respon
         put("teamName", clash.teamName); put("title", clash.title); put("startsAt", clash.startsAt.rfc3339())
     })
 }.toString(), ContentType.Application.Json, HttpStatusCode.Conflict)
-
-internal fun EventAttendance.Counts.json() = buildJsonObject { put("yes", yes); put("no", no); put("maybe", maybe) }

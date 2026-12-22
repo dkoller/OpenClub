@@ -8,7 +8,7 @@
 
 **Input**: [features.md](../../docs/features.md), *Membership fees*. Describes the behaviour on `main` on 2026-12-16.
 
-**Code**: `apps/api/src/main/kotlin/org/openclub/api/fees/{FeeHttpRoutes,MembershipFees,QrBillHttpRoutes,QrBills}.kt`, `apps/web/src/{FeeAdmin,MyFees,PaymentDetailsForm}.tsx`, `apps/web/src/{fees,bankFile}.ts`
+**Code**: `apps/api/src/main/kotlin/org/openclub/api/fees/{FeeHttpRoutes,FeeRouteInputs,MembershipFees,QrBillHttpRoutes,QrBills}.kt`, `apps/web/src/{FeeAdmin,MyFees,PaymentDetailsForm}.tsx`, `apps/web/src/{fees,bankFile}.ts`
 
 ## User Scenarios & Testing *(mandatory)*
 

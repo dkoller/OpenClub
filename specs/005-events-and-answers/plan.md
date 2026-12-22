@@ -50,8 +50,12 @@ Declared in the server files below (a shared route file lists all of its operati
 
 - `apps/api/src/main/kotlin/org/openclub/api/teams/EventAnswerHttpRoutes.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/teams/EventAttendance.kt`
+- `apps/api/src/main/kotlin/org/openclub/api/teams/EventCoachRoutes.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/teams/TeamEventHttpRoutes.kt`
+- `apps/api/src/main/kotlin/org/openclub/api/teams/TeamEventRouteBodies.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/teams/TeamEvents.kt`
+- `apps/api/src/main/kotlin/org/openclub/api/teams/TeamRouteChecks.kt`
+- `apps/api/src/main/kotlin/org/openclub/api/teams/TeamRouteInputs.kt`
 
 ## Web files
 

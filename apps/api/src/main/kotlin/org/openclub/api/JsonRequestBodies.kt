@@ -66,6 +66,12 @@ internal fun JsonObject.requiredBoolean(key: String): Boolean {
     return value.content == "true"
 }
 
+/** A field that must be a JSON whole number (not a string such as "3") within [range]. */
+internal fun JsonObject.requiredInt(key: String, range: IntRange): Int {
+    val value = this[key] as? JsonPrimitive
+    return requireNotNull(value?.takeUnless { it.isString }?.content?.toIntOrNull()?.takeIf { it in range }) { "Expected a number in $range" }
+}
+
 /** A field that must be a JSON string (not a number, boolean or null). */
 internal fun JsonObject.requiredString(key: String): String {
     val value = this[key] as? JsonPrimitive ?: throw IllegalArgumentException("Missing field")

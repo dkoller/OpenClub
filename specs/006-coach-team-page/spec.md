@@ -8,7 +8,7 @@
 
 **Input**: [features.md](../../docs/features.md), *Coaches*. Describes the behaviour on `main` on 2026-12-16.
 
-**Code**: `apps/api/src/main/kotlin/org/openclub/api/teams/EventAttendance.kt`, `apps/web/src/{CoachPages,TeamPage,AttendanceStatistics}.tsx`, `apps/web/src/coach.ts`, `apps/api/src/main/kotlin/org/openclub/api/teams/EventAnswerHttpRoutes.kt`
+**Code**: `apps/api/src/main/kotlin/org/openclub/api/teams/EventAttendance.kt`, `apps/web/src/{CoachPages,TeamPage,AttendanceStatistics}.tsx`, `apps/web/src/coach.ts`, `apps/api/src/main/kotlin/org/openclub/api/teams/{EventAnswerHttpRoutes,EventCoachRoutes,TeamRouteChecks,TeamRouteInputs}.kt`
 
 ## User Scenarios & Testing *(mandatory)*
 

@@ -48,6 +48,7 @@ Declared in the server files below (a shared route file lists all of its operati
 - `apps/api/src/main/kotlin/org/openclub/api/teams/EventShifts.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/teams/RideHttpRoutes.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/teams/Rides.kt`
+- `apps/api/src/main/kotlin/org/openclub/api/teams/TeamRouteChecks.kt`
 
 ## Web files
 

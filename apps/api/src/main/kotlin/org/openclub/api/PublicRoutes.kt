@@ -25,7 +25,7 @@ internal fun Application.installPublicRoutes(database: DatabaseRuntime?, buildId
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")
             call.unavailableOnFailure {
                 val names = database?.onDatabaseThread { PublicMemberNames(it).listJson() }
-                if (names == null) call.respondText(DIRECTORY_UNAVAILABLE, ContentType.Application.Json, HttpStatusCode.ServiceUnavailable)
+                if (names == null) call.refuse(HttpStatusCode.ServiceUnavailable, "unavailable")
                 else call.respondText(names, ContentType.Application.Json)
             }
         }
@@ -35,12 +35,12 @@ internal fun Application.installPublicRoutes(database: DatabaseRuntime?, buildId
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")
             call.unavailableOnFailure {
                 if (database == null) {
-                    call.respondText(CLUB_UNAVAILABLE, ContentType.Application.Json, HttpStatusCode.ServiceUnavailable)
+                    call.refuse(HttpStatusCode.ServiceUnavailable, "unavailable")
                     return@get
                 }
                 val club = database.onDatabaseThread { ClubSettings(it).publicProfile() }
                 if (club == null) {
-                    call.respondText("""{"code":"not_found","message":"No club yet"}""", ContentType.Application.Json, HttpStatusCode.NotFound)
+                    call.refuse(HttpStatusCode.NotFound, "not_found")
                 } else {
                     call.respondText(buildJsonObject {
                         put("name", JsonPrimitive(club.name))
@@ -75,6 +75,3 @@ internal fun Application.installPublicRoutes(database: DatabaseRuntime?, buildId
         }
     }
 }
-
-private const val DIRECTORY_UNAVAILABLE = """{"code":"unavailable","message":"Directory unavailable"}"""
-private const val CLUB_UNAVAILABLE = """{"code":"unavailable","message":"Club unavailable"}"""

@@ -65,7 +65,7 @@ class SingleClubRoutesTest {
                 val unauthenticated = client.get("/api/v1/club")
                 assertEquals(HttpStatusCode.Unauthorized, unauthenticated.status)
                 assertEquals("no-store", unauthenticated.headers[HttpHeaders.CacheControl])
-                assertEquals("""{"code":"unauthenticated","message":"Authentication required"}""", unauthenticated.bodyAsText())
+                assertEquals("""{"code":"unauthenticated"}""", unauthenticated.bodyAsText())
                 val invalidSession = client.get("/api/v1/club") {
                     header(HttpHeaders.Cookie, "openclub_dev_session=invalid")
                 }
@@ -76,7 +76,7 @@ class SingleClubRoutesTest {
                 }
                 assertEquals(HttpStatusCode.Forbidden, denied.status)
                 assertEquals("no-store", denied.headers[HttpHeaders.CacheControl])
-                assertEquals("""{"code":"forbidden","message":"Club membership required"}""", denied.bodyAsText())
+                assertEquals("""{"code":"forbidden"}""", denied.bodyAsText())
 
                 runBlocking {
                     database.onDatabaseThread {
@@ -142,7 +142,7 @@ class SingleClubRoutesTest {
                 }
                 assertEquals(HttpStatusCode.Forbidden, identityRevoked.status)
                 assertEquals("no-store", identityRevoked.headers[HttpHeaders.CacheControl])
-                assertEquals("""{"code":"forbidden","message":"Club membership required"}""",
+                assertEquals("""{"code":"forbidden"}""",
                     identityRevoked.bodyAsText())
                 runBlocking {
                     database.onDatabaseThread {
@@ -154,7 +154,7 @@ class SingleClubRoutesTest {
                 }
                 assertEquals(HttpStatusCode.Forbidden, deletedMember.status)
                 assertEquals("no-store", deletedMember.headers[HttpHeaders.CacheControl])
-                assertEquals("""{"code":"forbidden","message":"Club membership required"}""", deletedMember.bodyAsText())
+                assertEquals("""{"code":"forbidden"}""", deletedMember.bodyAsText())
             }
         } finally {
             runBlocking {

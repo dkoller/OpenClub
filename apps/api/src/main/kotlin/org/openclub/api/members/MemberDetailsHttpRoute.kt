@@ -1,17 +1,20 @@
 package org.openclub.api.members
 
-import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
-import io.ktor.server.response.respondText
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
+import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.readSession
 import org.openclub.api.refuse
-import org.openclub.api.unavailableOnFailure
+import org.openclub.api.respondJson
+import org.openclub.api.uuidParameter
+import org.openclub.api.validInput
 
 /**
  * `GET /api/v1/members/{memberId}/details` (OpenAPI 1.3.0; owner-approved 2026-11-18). Authorization is decided
@@ -31,50 +34,46 @@ internal fun Application.installMemberDetailsHttpRoute(
 ) {
     routing {
         get("/api/v1/members/{memberId}/details") {
-            call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-            call.unavailableOnFailure {
-                val actor = sessions.read(call.request.cookies[cookies.sessionName])
-                    ?: return@get call.refuse(HttpStatusCode.Unauthorized, "unauthenticated")
-                if (call.isCrossSiteRequest()) return@get call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                val mayRead = database.onDatabaseThread { db ->
-                    val access = ClubCapabilityAccess(db)
-                    access.has(actor.accountId, ClubCapabilityAccess.Capability.EDIT_MEMBERS) ||
-                        access.holdsAnyTeamManagement(actor.accountId)
-                }
-                if (!mayRead) return@get call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                val id = call.memberId() ?: return@get call.refuse(HttpStatusCode.BadRequest, "invalid")
-                when (val result = database.onDatabaseThread { MemberDetailsRead(it).read(actor.accountId, id) }) {
-                    is MemberDetailsRead.Result.Found -> {
-                        result.version?.let { call.response.headers.append(HttpHeaders.ETag, memberETag(it)) }
-                        call.respondText(result.body.toString(), ContentType.Application.Json)
-                    }
-                    MemberDetailsRead.Result.Denied -> call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                    MemberDetailsRead.Result.NotFound -> call.refuse(HttpStatusCode.NotFound, "not_found")
-                }
-            }
+            call.readSession(sessions, cookies) { call.memberDetails(it, database) }
         }
         get("/api/v1/members/{memberId}/export") {
-            call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-            call.unavailableOnFailure {
-                val actor = sessions.read(call.request.cookies[cookies.sessionName])
-                    ?: return@get call.refuse(HttpStatusCode.Unauthorized, "unauthenticated")
-                if (call.isCrossSiteRequest()) return@get call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                if (!database.onDatabaseThread {
-                        ClubCapabilityAccess(it).has(actor.accountId, ClubCapabilityAccess.Capability.EDIT_MEMBERS) }) {
-                    return@get call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                }
-                val id = call.memberId() ?: return@get call.refuse(HttpStatusCode.BadRequest, "invalid")
-                when (val result = database.onDatabaseThread { MemberExport(it).exportAsEditor(actor.accountId, id) }) {
-                    is MemberExport.EditorExport.Exported -> {
-                        // A download, never rendered inline: the file name carries only the member ID.
-                        call.response.headers.append(HttpHeaders.ContentDisposition, "attachment; filename=\"member-$id.json\"")
-                        call.response.headers.append("X-Content-Type-Options", "nosniff")
-                        call.respondText(result.json.toString(), ContentType.Application.Json)
-                    }
-                    MemberExport.EditorExport.NotFound -> call.refuse(HttpStatusCode.NotFound, "not_found")
-                    MemberExport.EditorExport.Denied -> call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                }
-            }
+            call.readSession(sessions, cookies) { call.exportMember(it, database) }
         }
+    }
+}
+
+private suspend fun ApplicationCall.memberDetails(actor: ActiveSession, database: DatabaseRuntime) {
+    val mayRead = !isCrossSiteRequest() && database.onDatabaseThread { db ->
+        val access = ClubCapabilityAccess(db)
+        access.has(actor.accountId, ClubCapabilityAccess.Capability.EDIT_MEMBERS) ||
+            access.holdsAnyTeamManagement(actor.accountId)
+    }
+    if (!mayRead) return refuse(HttpStatusCode.Forbidden, "forbidden")
+    val id = validInput { uuidParameter("memberId") } ?: return
+    when (val result = database.onDatabaseThread { MemberDetailsRead(it).read(actor.accountId, id) }) {
+        is MemberDetailsRead.Result.Found -> {
+            result.version?.let { response.headers.append(HttpHeaders.ETag, memberETag(it)) }
+            respondJson(result.body)
+        }
+        MemberDetailsRead.Result.Denied -> refuse(HttpStatusCode.Forbidden, "forbidden")
+        MemberDetailsRead.Result.NotFound -> refuse(HttpStatusCode.NotFound, "not_found")
+    }
+}
+
+private suspend fun ApplicationCall.exportMember(actor: ActiveSession, database: DatabaseRuntime) {
+    val mayExport = !isCrossSiteRequest() && database.onDatabaseThread {
+        ClubCapabilityAccess(it).has(actor.accountId, ClubCapabilityAccess.Capability.EDIT_MEMBERS)
+    }
+    if (!mayExport) return refuse(HttpStatusCode.Forbidden, "forbidden")
+    val id = validInput { uuidParameter("memberId") } ?: return
+    when (val result = database.onDatabaseThread { MemberExport(it).exportAsEditor(actor.accountId, id) }) {
+        is MemberExport.EditorExport.Exported -> {
+            // A download, never rendered inline: the file name carries only the member ID.
+            response.headers.append(HttpHeaders.ContentDisposition, "attachment; filename=\"member-$id.json\"")
+            response.headers.append("X-Content-Type-Options", "nosniff")
+            respondJson(result.json)
+        }
+        MemberExport.EditorExport.NotFound -> refuse(HttpStatusCode.NotFound, "not_found")
+        MemberExport.EditorExport.Denied -> refuse(HttpStatusCode.Forbidden, "forbidden")
     }
 }
