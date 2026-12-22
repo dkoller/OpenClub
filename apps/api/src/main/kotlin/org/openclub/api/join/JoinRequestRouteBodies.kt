@@ -5,7 +5,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import org.openclub.api.members.optionalText
+import org.openclub.api.optionalText
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.requiredBoolean
 import org.openclub.api.requiredString

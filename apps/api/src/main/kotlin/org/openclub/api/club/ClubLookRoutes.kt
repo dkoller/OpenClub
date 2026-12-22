@@ -15,7 +15,7 @@ import io.ktor.server.routing.routing
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.members.optionalText
+import org.openclub.api.optionalText
 import org.openclub.api.readBounded
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.refuse

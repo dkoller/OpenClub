@@ -334,6 +334,27 @@ class RideHttpTest {
     }
 
     @Test
+    fun aDriverWhoAlsoAsksForARideGetsNoMessageAboutTheirOwnRequest() = app {
+        val event = event()
+        offer(event, "driver")
+        offer(event, "guardian")
+        val (driver, guardian) = memberOf.getValue("driver") to memberOf.getValue("guardian")
+        fun mails(member: UUID) = sql {
+            (it.fetchValue("SELECT count(*) FROM email_outbox WHERE member_id = ? AND subject LIKE '%Mitfahrt gesucht%'", member) as Number).toInt()
+        }
+        val before = mails(driver) to mails(guardian)
+        try {
+            assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Put, "/api/v1/events/$event/ride-requests/$driver", "driver", """{"direction":"BACK"}""").status)
+            assertEquals(before.first, mails(driver), "nothing about their own request")
+            assertEquals(before.second + 1, mails(guardian), "the other driver is told")
+        } finally {
+            sql { it.execute("DELETE FROM team_events WHERE id = ?", event) }
+            // Another ride-request test counts the driver's messages, so this test leaves none behind.
+            sql { it.execute("DELETE FROM email_outbox WHERE member_id = ANY(?::uuid[]) AND subject LIKE '%Mitfahrt gesucht%'", arrayOf(driver, guardian)) }
+        }
+    }
+
+    @Test
     fun aDriverWhoTurnedCoachMessagesOffGetsNoRideWantedMessage() = app {
         // 013 US1-8: the message falls under the coach-message switch (teamMessages).
         val event = event()

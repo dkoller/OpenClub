@@ -40,6 +40,7 @@ Declared in the server files below (a shared route file lists all of its operati
 - `apps/api/src/main/kotlin/org/openclub/api/members/MemberAccountLink.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/members/MemberInvitationHttpRoutes.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/members/MemberInvitations.kt`
+- `apps/api/src/main/kotlin/org/openclub/api/members/MemberRouteChecks.kt`
 
 ## Web files
 

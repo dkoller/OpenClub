@@ -18,6 +18,7 @@ import org.openclub.api.database.DataRefusedException
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.database.onDatabaseThreadRefusingBadData
 import org.openclub.api.guarded
+import org.openclub.api.optionalText
 import org.openclub.api.readSession
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.refuse

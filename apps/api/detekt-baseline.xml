@@ -9,12 +9,10 @@
     <ID>ComplexCondition:MemberCsv.kt$MemberCsv$first != null &amp;&amp; last != null &amp;&amp; born != null &amp;&amp; !seen.add(Triple(first.lowercase(Locale.ROOT), last.lowercase(Locale.ROOT), born))</ID>
     <ID>ComplexCondition:MemberCsv.kt$MemberCsv$genderRequired &amp;&amp; player &amp;&amp; gender == null &amp;&amp; Problem.GENDER !in problems</ID>
     <ID>ComplexCondition:MemberInvitations.kt$MemberInvitations$editor != null &amp;&amp; holdsEditMembers(db, editor) &amp;&amp; guardianSlotFree(db, minor) &amp;&amp; db.execute( """INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?) ON CONFLICT DO NOTHING""", minor, memberId) == 1</ID>
-    <ID>ComplexCondition:QrBillHttpRoutes.kt$period == null || target == null || language !in QrBillPdf.languages || query.names().any { it != "lang" } || (query.getAll("lang")?.size ?: 0) &gt; 1</ID>
     <ID>ComplexCondition:QrBills.kt$QrBills.Companion$!valid(name, 70) || !valid(streetText, 70) || !valid(number, 16) || !valid(postal, 16) || !valid(townText, 35)</ID>
     <ID>ComplexCondition:QrBills.kt$QrBills.Companion$name == null || postal == null || townText == null || country !in setOf("CH", "LI")</ID>
     <ID>ComplexCondition:WebPush.kt$PushConfig$uri.scheme != "https" || uri.rawUserInfo != null || (uri.port != -1 &amp;&amp; uri.port != 443)</ID>
     <ID>ComplexCondition:WebPush.kt$address.isAnyLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress || address.isSiteLocalAddress || address.isMulticastAddress</ID>
-    <ID>CyclomaticComplexMethod:AbsenceHttpRoutes.kt$internal fun Application.installAbsenceHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, )</ID>
     <ID>CyclomaticComplexMethod:BrowserOrigin.kt$BrowserOrigin$fun canonicalIpv6(literal: String): String</ID>
     <ID>CyclomaticComplexMethod:BulkEvents.kt$BulkEvents$fun apply(actor: UUID, input: Input): Result</ID>
     <ID>CyclomaticComplexMethod:CapabilityGrants.kt$CapabilityGrants$private fun mutate( actorAccountId: UUID, memberId: UUID, capability: ClubCapabilityAccess.Capability, scope: Scope, teamId: UUID?, granting: Boolean, ): Change</ID>
@@ -24,10 +22,8 @@
     <ID>CyclomaticComplexMethod:MemberCsv.kt$MemberCsv$fun rows(table: List&lt;List&lt;String&gt;&gt;, adultAge: Int, genderRequired: Boolean, today: LocalDate): List&lt;Row&gt;</ID>
     <ID>CyclomaticComplexMethod:MemberDetailsRead.kt$MemberDetailsRead$fun read(actorAccountId: UUID, memberId: UUID): Result</ID>
     <ID>CyclomaticComplexMethod:MemberExport.kt$MemberExport$private fun build(db: DSLContext, memberId: UUID, exportedAt: Instant): JsonObject?</ID>
-    <ID>CyclomaticComplexMethod:MemberInvitationHttpRoutes.kt$internal fun Application.installMemberInvitationHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, admission: AuthAdmissionLimiter, mail: InvitationMail? = null, )</ID>
     <ID>CyclomaticComplexMethod:MemberInvitations.kt$MemberInvitations$fun create( actorAccountId: UUID, memberId: UUID, options: Options = Options(), mail: InvitationMail? = null, ): CreateResult</ID>
     <ID>CyclomaticComplexMethod:OidcRuntimeConfig.kt$OidcRuntimeConfig.Companion$fun fromEnvironment(env: Map&lt;String, String&gt;): OidcRuntimeConfig?</ID>
-    <ID>CyclomaticComplexMethod:QrBillHttpRoutes.kt$internal fun Application.installQrBillHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, )</ID>
     <ID>CyclomaticComplexMethod:QrBills.kt$QrBills.Companion$fun validate( iban: String, holderName: String, street: String?, buildingNumber: String?, postalCode: String, town: String, country: String, ): Details?</ID>
     <ID>CyclomaticComplexMethod:WebPush.kt$internal fun isPublic(address: InetAddress): Boolean</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:NotificationRemindersTest.kt$NotificationRemindersTest$val (_, kind, subject, body) = mails.single()</ID>
@@ -63,7 +59,6 @@
     <ID>LongMethod:MemberSchemaTest.kt$MemberSchemaTest$@Test fun onlyOneClubAndAccountlessMembersNeedBirthDates()</ID>
     <ID>LongMethod:PrivateRoutesRevocationTest.kt$PrivateRoutesRevocationTest$private fun routes(): List&lt;Route&gt;</ID>
     <ID>LongMethod:PublicMemberNamesTest.kt$PublicMemberNamesTest$@Test fun anonymousDirectoryMasksMinorsAndNeverLeaksPrivateFields()</ID>
-    <ID>LongMethod:QrBillHttpRoutes.kt$internal fun Application.installQrBillHttpRoutes( sessions: BrowserSessionOperations, cookies: AuthCookiePolicy, origin: String, database: DatabaseRuntime, )</ID>
     <ID>LongMethod:QrBillHttpTest.kt$QrBillHttpTest$@Test fun membersAndGuardiansDownloadTheBillOfAnOpenFee()</ID>
     <ID>LongMethod:Rides.kt$Rides$fun list(actor: UUID, eventId: UUID): Listing</ID>
     <ID>LongMethod:SessionIdentityHttpTest.kt$SessionIdentityHttpTest$@Test fun removingVerifiedIdentityImmediatelyDeniesExistingCookieAndStillAllowsLogout()</ID>

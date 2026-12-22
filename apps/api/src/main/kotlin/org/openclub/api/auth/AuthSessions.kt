@@ -2,6 +2,7 @@ package org.openclub.api.auth
 
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
+import org.openclub.api.database.executeNamed
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -31,12 +32,12 @@ internal class AuthSessions(
         val issued = newSecrets()
         // A new session is a login: record it for the account-retention rule (V13).
         database.execute("UPDATE accounts SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?", accountId)
-        database.execute(
+        database.executeNamed(
             """INSERT INTO auth_sessions
                (session_hash, account_id, csrf_token, device, idle_expires_at, absolute_expires_at)
-               VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP + INTERVAL '$IDLE',
+               VALUES (:handleHash, :account, :csrfToken, :device, CURRENT_TIMESTAMP + INTERVAL '$IDLE',
                        CURRENT_TIMESTAMP + INTERVAL '$ABSOLUTE')""",
-            digest(issued.handle), accountId, issued.csrfToken, device,
+            "handleHash" to digest(issued.handle), "account" to accountId, "csrfToken" to issued.csrfToken, "device" to device,
         )
         return issued
     }

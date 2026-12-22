@@ -1,32 +1,29 @@
 package org.openclub.api.teams
 
-import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.guarded
-import org.openclub.api.members.optionalText
+import org.openclub.api.optionalText
 import org.openclub.api.readSession
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.refuse
 import org.openclub.api.requiredString
 import org.openclub.api.respondJson
-import java.time.DateTimeException
+import org.openclub.api.uuidParameter
+import org.openclub.api.validInput
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.ResolverStyle
 import java.util.UUID
 
 /**
@@ -34,8 +31,6 @@ import java.util.UUID
  * changes exact Origin and CSRF (403); an active verified member (403); the IDs and body (400); then 403 for a member
  * or absence the caller may not act for, 400 for dates outside the rules.
  */
-private class Input(val memberId: UUID, val from: LocalDate, val to: LocalDate, val note: String?)
-
 internal fun Application.installAbsenceHttpRoutes(
     sessions: BrowserSessionOperations,
     cookies: AuthCookiePolicy,
@@ -44,60 +39,53 @@ internal fun Application.installAbsenceHttpRoutes(
 ) {
     routing {
         get("/api/v1/me/absences") {
-            call.readSession(sessions, cookies) { actor ->
-                val listing = database.onDatabaseThread { Absences(it).list(actor.accountId) }
-                    ?: return@readSession call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                call.respondJson(buildJsonObject {
-                    put("items", buildJsonArray {
-                        listing.items.forEach { add(buildJsonObject {
-                            put("id", it.id.toString()); put("memberId", it.memberId.toString()); put("firstName", it.firstName)
-                            put("from", it.from.toString()); put("to", it.to.toString())
-                            put("note", it.note?.let(::JsonPrimitive) ?: JsonNull)
-                        }) }
-                    })
-                    put("people", buildJsonArray {
-                        listing.people.forEach { add(buildJsonObject { put("id", it.id.toString()); put("firstName", it.firstName) }) }
-                    })
-                })
-            }
+            call.readSession(sessions, cookies) { call.absences(it, database) }
         }
         post("/api/v1/me/absences") {
-            call.guarded(sessions, cookies, origin, database, null) { actor ->
-                if (!database.onDatabaseThread { TeamEvents(it).isMember(actor.accountId) }) {
-                    return@guarded call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                }
-                val strict = DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT)
-                val input = try {
-                    // An optional note of at most 100 characters, seen by the coaches next to the implied No.
-                    val body = call.receiveJsonObject(setOf("memberId", "from", "to"), setOf("note"))
-                    Input(UUID.fromString(body.requiredString("memberId")),
-                        LocalDate.parse(body.requiredString("from"), strict), LocalDate.parse(body.requiredString("to"), strict),
-                        text(body.optionalText("note"), NOTE_LENGTH))
-                } catch (_: IllegalArgumentException) {
-                    null
-                } catch (_: DateTimeException) {
-                    null
-                } ?: return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
-                when (val result = database.onDatabaseThread { Absences(it).create(actor.accountId, input.memberId, input.from, input.to, input.note) }) {
-                    is Absences.Created.Done -> call.respondText(buildJsonObject { put("id", result.id.toString()) }.toString(),
-                        ContentType.Application.Json, HttpStatusCode.Created)
-                    Absences.Created.Invalid -> call.refuse(HttpStatusCode.BadRequest, "invalid")
-                    Absences.Created.Denied -> call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                }
-            }
+            call.changeAsMember(sessions, cookies, origin, database) { call.createAbsence(it, database) }
         }
         delete("/api/v1/absences/{absenceId}") {
-            call.guarded(sessions, cookies, origin, database, null) { actor ->
-                if (!database.onDatabaseThread { TeamEvents(it).isMember(actor.accountId) }) {
-                    return@guarded call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                }
-                val id = runCatching { UUID.fromString(call.parameters["absenceId"]) }.getOrNull()
-                    ?: return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
-                if (!database.onDatabaseThread { Absences(it).delete(actor.accountId, id) }) {
-                    return@guarded call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                }
-                call.respondText("", status = HttpStatusCode.NoContent)
-            }
+            call.changeAsMember(sessions, cookies, origin, database) { call.deleteAbsence(it, database) }
         }
+    }
+}
+
+private suspend fun ApplicationCall.absences(actor: ActiveSession, database: DatabaseRuntime) {
+    val listing = database.onDatabaseThread { Absences(it).list(actor.accountId) } ?: return refuse(HttpStatusCode.Forbidden, "forbidden")
+    respondJson(listing.toJson())
+}
+
+private fun Absences.Listing.toJson() = buildJsonObject {
+    put("items", JsonArray(items.map { buildJsonObject {
+        put("id", it.id.toString()); put("memberId", it.memberId.toString()); put("firstName", it.firstName)
+        put("from", it.from.toString()); put("to", it.to.toString()); put("note", it.note)
+    } }))
+    put("people", JsonArray(people.map { buildJsonObject { put("id", it.id.toString()); put("firstName", it.firstName) } }))
+}
+
+private suspend fun ApplicationCall.createAbsence(actor: ActiveSession, database: DatabaseRuntime) {
+    val input = validInput { absenceInput() } ?: return
+    when (val result = database.onDatabaseThread { Absences(it).create(actor.accountId, input.memberId, input.from, input.to, input.note) }) {
+        is Absences.Created.Done -> respondJson(buildJsonObject { put("id", result.id.toString()) }, HttpStatusCode.Created)
+        Absences.Created.Invalid -> refuse(HttpStatusCode.BadRequest, "invalid")
+        Absences.Created.Denied -> refuse(HttpStatusCode.Forbidden, "forbidden")
+    }
+}
+
+private class AbsenceInput(val memberId: UUID, val from: LocalDate, val to: LocalDate, val note: String?)
+
+/** The member, two ISO dates and an optional note of at most 100 characters, seen by the coaches next to the implied No. */
+private suspend fun ApplicationCall.absenceInput(): AbsenceInput {
+    val body = receiveJsonObject(setOf("memberId", "from", "to"), setOf("note"))
+    return AbsenceInput(UUID.fromString(body.requiredString("memberId")), strictDate(body.requiredString("from")),
+        strictDate(body.requiredString("to")), text(body.optionalText("note"), NOTE_LENGTH))
+}
+
+private suspend fun ApplicationCall.deleteAbsence(actor: ActiveSession, database: DatabaseRuntime) {
+    val absence = validInput { uuidParameter("absenceId") } ?: return
+    if (database.onDatabaseThread { Absences(it).delete(actor.accountId, absence) }) {
+        respondText("", status = HttpStatusCode.NoContent)
+    } else {
+        refuse(HttpStatusCode.Forbidden, "forbidden")
     }
 }

@@ -18,8 +18,8 @@ import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.database.clubZone
 import org.openclub.api.members.ClubCapabilityAccess.Capability
 import org.openclub.api.members.isCrossSiteRequest
-import org.openclub.api.members.optionalText
 import org.openclub.api.notifications.Notifier
+import org.openclub.api.optionalText
 import org.openclub.api.readSession
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.refuse

@@ -10,8 +10,6 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.routing
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -22,6 +20,7 @@ import org.openclub.api.database.DataRefusedException
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.database.onDatabaseThreadRefusingBadData
 import org.openclub.api.guarded
+import org.openclub.api.optionalText
 import org.openclub.api.readSession
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.refuse
@@ -146,11 +145,4 @@ private suspend fun ApplicationCall.answer(result: MemberGuardianships.Change) =
 
 private fun names(members: List<MemberDirectory.Summary>) = buildJsonObject {
     put("items", JsonArray(members.map { memberNameJson(it.id, it.firstName, it.lastName) }))
-}
-
-/** An optional string field; JSON null and an absent key both mean "clear". */
-internal fun JsonObject.optionalText(key: String): String? = when (val value = this[key]) {
-    null, JsonNull -> null
-    is JsonPrimitive -> value.content.also { require(value.isString) { "Expected a string" } }
-    else -> throw IllegalArgumentException("Expected a string")
 }

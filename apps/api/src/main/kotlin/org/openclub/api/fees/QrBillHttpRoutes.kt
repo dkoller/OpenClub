@@ -5,28 +5,29 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.response.header
 import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.put
 import io.ktor.server.routing.routing
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.guarded
 import org.openclub.api.members.ClubCapabilityAccess.Capability
-import org.openclub.api.members.optionalText
+import org.openclub.api.optionalText
 import org.openclub.api.readSession
 import org.openclub.api.receiveJsonObject
 import org.openclub.api.refuse
 import org.openclub.api.requiredString
 import org.openclub.api.respondJson
-import java.util.UUID
+import org.openclub.api.uuidParameter
+import org.openclub.api.validInput
 
 /**
  * Swiss QR bills for fees. `GET`/`PUT /api/v1/club/payment-details` for holders of `MANAGE_FEES`: session (401), for
@@ -43,65 +44,78 @@ internal fun Application.installQrBillHttpRoutes(
 ) {
     routing {
         get("/api/v1/club/payment-details") {
-            call.readSession(sessions, cookies) { actor ->
-                when (val result = database.onDatabaseThread { QrBills(it).details(actor.accountId) }) {
-                    is QrBills.Reading.Found -> call.respondJson(buildJsonObject {
-                        val details = result.details
-                        put("iban", details.iban); put("qrIban", SwissPayments.isQrIban(details.iban))
-                        put("holderName", details.holderName)
-                        put("street", details.street?.let(::JsonPrimitive) ?: JsonNull)
-                        put("buildingNumber", details.buildingNumber?.let(::JsonPrimitive) ?: JsonNull)
-                        put("postalCode", details.postalCode); put("town", details.town); put("country", details.country)
-                    })
-                    QrBills.Reading.None -> call.refuse(HttpStatusCode.NotFound, "not_found")
-                    QrBills.Reading.Denied -> call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                }
-            }
+            call.readSession(sessions, cookies) { call.paymentDetails(it, database) }
         }
         put("/api/v1/club/payment-details") {
-            call.guarded(sessions, cookies, origin, database, Capability.MANAGE_FEES) { actor ->
-                val details = (try {
-                    val body = call.receiveJsonObject(
-                        setOf("iban", "holderName", "postalCode", "town", "country"), setOf("street", "buildingNumber"))
-                    QrBills.validate(body.requiredString("iban"), body.requiredString("holderName"),
-                        body.optionalText("street"), body.optionalText("buildingNumber"), body.requiredString("postalCode"),
-                        body.requiredString("town"), body.requiredString("country"))
-                } catch (_: IllegalArgumentException) {
-                    null
-                }) ?: return@guarded call.refuse(HttpStatusCode.BadRequest, "invalid")
-                if (database.onDatabaseThread { QrBills(it).replace(actor.accountId, details) }) {
-                    call.respondText("", status = HttpStatusCode.NoContent)
-                } else {
-                    call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                }
-            }
+            call.guarded(sessions, cookies, origin, database, Capability.MANAGE_FEES) { call.replacePaymentDetails(it, database) }
         }
         get("/api/v1/me/fees/{periodId}/{memberId}/qr-bill") {
-            call.readSession(sessions, cookies) { actor ->
-                val member = database.onDatabaseThread { MembershipFees(it).isActiveMember(actor.accountId) }
-                if (!member) return@readSession call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                val period = runCatching { UUID.fromString(call.parameters["periodId"]) }.getOrNull()
-                val target = runCatching { UUID.fromString(call.parameters["memberId"]) }.getOrNull()
-                val query = call.request.queryParameters
-                val language = query["lang"] ?: "en"
-                if (period == null || target == null || language !in QrBillPdf.languages ||
-                    query.names().any { it != "lang" } || (query.getAll("lang")?.size ?: 0) > 1) {
-                    return@readSession call.refuse(HttpStatusCode.BadRequest, "invalid")
-                }
-                when (val outcome = database.onDatabaseThread { QrBills(it).bill(actor.accountId, period, target) }) {
-                    is QrBills.Outcome.Ready -> {
-                        val pdf = QrBillPdf.render(outcome.bill, language)
-                        call.response.header(HttpHeaders.ContentDisposition, ContentDisposition.Attachment
-                            .withParameter(ContentDisposition.Parameters.FileName, "qr-bill-${outcome.bill.dueDate}.pdf").toString())
-                        call.response.header("X-Content-Type-Options", "nosniff")
-                        call.respondBytes(pdf, ContentType.Application.Pdf)
-                    }
-                    QrBills.Outcome.Denied -> call.refuse(HttpStatusCode.Forbidden, "forbidden")
-                    QrBills.Outcome.NotFound -> call.refuse(HttpStatusCode.NotFound, "not_found")
-                    QrBills.Outcome.NotOpen -> call.refuse(HttpStatusCode.Conflict, "not_open")
-                    QrBills.Outcome.NoPaymentDetails -> call.refuse(HttpStatusCode.Conflict, "no_payment_details")
-                }
-            }
+            call.readSession(sessions, cookies) { call.qrBill(it, database) }
         }
     }
+}
+
+private suspend fun ApplicationCall.paymentDetails(actor: ActiveSession, database: DatabaseRuntime) {
+    when (val result = database.onDatabaseThread { QrBills(it).details(actor.accountId) }) {
+        is QrBills.Reading.Found -> respondJson(result.details.toJson())
+        QrBills.Reading.None -> refuse(HttpStatusCode.NotFound, "not_found")
+        QrBills.Reading.Denied -> refuse(HttpStatusCode.Forbidden, "forbidden")
+    }
+}
+
+private fun QrBills.Details.toJson() = buildJsonObject {
+    put("iban", iban)
+    put("qrIban", SwissPayments.isQrIban(iban))
+    put("holderName", holderName)
+    put("street", street)
+    put("buildingNumber", buildingNumber)
+    put("postalCode", postalCode)
+    put("town", town)
+    put("country", country)
+}
+
+private suspend fun ApplicationCall.replacePaymentDetails(actor: ActiveSession, database: DatabaseRuntime) {
+    val details = validInput { paymentDetailsInput() } ?: return
+    if (database.onDatabaseThread { QrBills(it).replace(actor.accountId, details) }) {
+        respondText("", status = HttpStatusCode.NoContent)
+    } else {
+        refuse(HttpStatusCode.Forbidden, "forbidden")
+    }
+}
+
+/** The account and its holder's structured address; the field rules are [QrBills.validate]'s. */
+private suspend fun ApplicationCall.paymentDetailsInput(): QrBills.Details {
+    val body = receiveJsonObject(setOf("iban", "holderName", "postalCode", "town", "country"), setOf("street", "buildingNumber"))
+    return requireNotNull(QrBills.validate(body.requiredString("iban"), body.requiredString("holderName"),
+        body.optionalText("street"), body.optionalText("buildingNumber"), body.requiredString("postalCode"),
+        body.requiredString("town"), body.requiredString("country")))
+}
+
+private suspend fun ApplicationCall.qrBill(actor: ActiveSession, database: DatabaseRuntime) {
+    if (!database.onDatabaseThread { MembershipFees(it).isActiveMember(actor.accountId) }) {
+        return refuse(HttpStatusCode.Forbidden, "forbidden")
+    }
+    val (period, member, language) = validInput { Triple(uuidParameter("periodId"), uuidParameter("memberId"), billLanguage()) } ?: return
+    when (val outcome = database.onDatabaseThread { QrBills(it).bill(actor.accountId, period, member) }) {
+        is QrBills.Outcome.Ready -> respondPdf(outcome.bill, language)
+        QrBills.Outcome.Denied -> refuse(HttpStatusCode.Forbidden, "forbidden")
+        QrBills.Outcome.NotFound -> refuse(HttpStatusCode.NotFound, "not_found")
+        QrBills.Outcome.NotOpen -> refuse(HttpStatusCode.Conflict, "not_open")
+        QrBills.Outcome.NoPaymentDetails -> refuse(HttpStatusCode.Conflict, "no_payment_details")
+    }
+}
+
+/** `lang`, given at most once (default English), and no other parameter. */
+private fun ApplicationCall.billLanguage(): String {
+    val query = request.queryParameters
+    require(query.names().all { it == "lang" } && query.getAll("lang").orEmpty().size <= 1) { "lang" }
+    return (query["lang"] ?: "en").also { require(it in QrBillPdf.languages) { "lang" } }
+}
+
+private suspend fun ApplicationCall.respondPdf(bill: QrBills.Payable, language: String) {
+    val pdf = QrBillPdf.render(bill, language)
+    response.header(HttpHeaders.ContentDisposition, ContentDisposition.Attachment
+        .withParameter(ContentDisposition.Parameters.FileName, "qr-bill-${bill.dueDate}.pdf").toString())
+    response.header("X-Content-Type-Options", "nosniff")
+    respondBytes(pdf, ContentType.Application.Pdf)
 }

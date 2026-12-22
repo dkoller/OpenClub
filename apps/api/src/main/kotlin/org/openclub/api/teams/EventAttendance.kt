@@ -3,6 +3,7 @@ package org.openclub.api.teams
 import org.jooq.DSLContext
 import org.openclub.api.database.fetchNamed
 import org.openclub.api.database.fetchOneNamed
+import org.openclub.api.database.namedSql
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.AgeSql
 import org.openclub.api.members.ClubCapabilityAccess.Capability
@@ -168,11 +169,11 @@ internal class EventAttendance(private val database: DSLContext) {
             "SELECT ${ActorSql.holdsTeamCapability("t.id", Capability.VIEW_TEAMS, Capability.MANAGE_TEAMS)} FROM teams t WHERE t.id = ?",
             actor, teamId) ?: return if (ActorSql.seesEveryTeam(database, actor)) Statistics.NotFound else Statistics.Denied
         if (access.get(0, Boolean::class.java) != true) return Statistics.Denied
-        val held = (database.fetchValue(
-            """SELECT count(*) FROM team_events e WHERE e.team_id = ? AND NOT e.cancelled AND e.starts_at <= now()
-                 AND e.starts_at >= (?::date)::timestamp AT TIME ZONE club_time_zone()
-                 AND e.starts_at < ((?::date) + 1)::timestamp AT TIME ZONE club_time_zone()""",
-            teamId, from.toString(), to.toString()) as Number).toInt()
+        val held = (database.fetchValue(namedSql(
+            """SELECT count(*) FROM team_events e WHERE e.team_id = :team AND NOT e.cancelled AND e.starts_at <= now()
+                 AND e.starts_at >= (:from::date)::timestamp AT TIME ZONE club_time_zone()
+                 AND e.starts_at < ((:to::date) + 1)::timestamp AT TIME ZONE club_time_zone()""",
+            listOf("team" to teamId, "from" to from.toString(), "to" to to.toString()))) as Number).toInt()
         val rows = database.fetchNamed(
             """WITH held AS (
                  SELECT e.id FROM team_events e WHERE e.team_id = :team AND NOT e.cancelled AND e.starts_at <= now()

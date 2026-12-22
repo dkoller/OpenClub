@@ -73,9 +73,10 @@ internal class MembershipFees(private val database: DSLContext) {
         "INSERT INTO audit_events (event_type, actor_account_id, target_member_id) VALUES (?, ?, ?)", type, actor, member)
 
     /** A period change: the trail needs a member, so it is recorded against the treasurer's own member row. */
-    private fun auditPeriod(db: DSLContext, type: AuditEvents.Type, actor: UUID) = db.execute(
+    private fun auditPeriod(db: DSLContext, type: AuditEvents.Type, actor: UUID) = db.executeNamed(
         """INSERT INTO audit_events (event_type, actor_account_id, target_member_id)
-           SELECT ?, ?, m.id FROM members m WHERE m.account_id = ? AND m.archived_at IS NULL""", type.name, actor, actor)
+           SELECT :type, :actor, m.id FROM members m WHERE m.account_id = :actor AND m.archived_at IS NULL""",
+        "type" to type.name, "actor" to actor)
 
     fun periods(actor: UUID): List<Period>? = database.transactionResult { configuration ->
         val db = DSL.using(configuration)
