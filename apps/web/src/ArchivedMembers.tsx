@@ -13,7 +13,7 @@ const words = {
 
 /**
  * Archived members for editors (OpenAPI 1.5.0): find a member archived earlier and reactivate them. Hidden for
- * anyone the server refuses. Erasure stays an operator command in M1 (ADR-0008 decision 21).
+ * anyone the server refuses. Erasure has no button (ADR-0008 decisions 27 and 123).
  */
 export function ArchivedMembers({ language, csrfToken, revision, onChanged }: {
   language: Language; csrfToken: string; revision: number; onChanged: () => void

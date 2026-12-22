@@ -52,6 +52,7 @@ Declared in the server files below (a shared route file lists all of its operati
 - `apps/api/src/test/kotlin/org/openclub/api/members/InvitationJourneyHttpTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/members/MemberInvitationHttpTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/members/MemberInvitationsTest.kt`
+- `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationDeliveryTest.kt`
 - `apps/web/src/AcceptInvitation.test.ts`
 - `apps/web/src/invitations.test.ts`
 - `dev/auth-e2e/club-setup.spec.js`

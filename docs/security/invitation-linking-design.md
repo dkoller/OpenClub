@@ -24,7 +24,7 @@ are unchanged: email is still never used to link an account.
 2. **No identity guessing.** Never link by matching email, name or birth date.
 3. **Single use, short life, revocable.** One open invitation per member; it dies on first use, on expiry, on revocation or when the member is archived.
 4. **Linking grants nothing.** The linked member keeps role `MEMBER` and no capabilities. Capabilities stay a separate administrator decision.
-5. **No secret at rest, no secret in logs.** Only a hash of the secret is stored; the secret is shown once to the inviting administrator.
+5. **No secret at rest, no secret in logs.** Only a hash of the secret is stored; the secret is shown once to the inviting administrator. *Since 1.45.0 an invitation can also go out by email: its text, with the link, waits in the mail queue until it is sent, given up or revoked, and is then cleared or deleted. The owner accepted this short storage on 2026-12-22 (ADR-0008 decision 126).*
 6. **Nothing leaks about members.** Failures answer one generic code, so a caller cannot tell "wrong", "expired", "used" or "revoked".
 
 ## Flow

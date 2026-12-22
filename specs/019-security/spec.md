@@ -84,7 +84,7 @@ in answers, statistics, shifts, rides, squad and presence, and every read is sca
 
 ### Edge Cases
 
-- Request bodies: one JSON content type, at most 4 KiB, objects with the allowed keys only. Test: `apps/api/src/test/kotlin/org/openclub/api/JsonRequestBodiesTest.kt::readsBodiesUpToTheLimitAndRejectsEmptyOrOversizedOnes`, `apps/api/src/test/kotlin/org/openclub/api/JsonRequestBodiesTest.kt::acceptsOnlyASingleJsonContentType`, `apps/api/src/test/kotlin/org/openclub/api/JsonRequestBodiesTest.kt::parsesOnlyObjectsWithTheAllowedKeySet`
+- JSON request bodies: one content type, objects with the allowed keys only, at most 4 KiB, or on the routes that take long texts or lists: 16 KiB (create or replace an event, move members between teams), 24 KiB (presence, squad), 32 KiB (announcements, coach messages) and 64 KiB (matched payments) (decision 127). Test: `apps/api/src/test/kotlin/org/openclub/api/LargeRequestBodiesHttpTest.kt::eachLargerLimitAcceptsItsLastByteAndRefusesOneMore`, `apps/api/src/test/kotlin/org/openclub/api/LargeRequestBodiesHttpTest.kt::noOtherRouteRaisesTheLimit`, `apps/api/src/test/kotlin/org/openclub/api/JsonRequestBodiesTest.kt::readsBodiesUpToTheLimitAndRejectsEmptyOrOversizedOnes`, `apps/api/src/test/kotlin/org/openclub/api/JsonRequestBodiesTest.kt::acceptsOnlyASingleJsonContentType`, `apps/api/src/test/kotlin/org/openclub/api/JsonRequestBodiesTest.kt::parsesOnlyObjectsWithTheAllowedKeySet`
 - Failure logs never contain the message, IDs or secrets. Test: `apps/api/src/test/kotlin/org/openclub/api/FailureLogTest.kt::describesClassesStateAndFramesButNeverTheMessage`, `apps/api/src/test/kotlin/org/openclub/api/FailureLogTest.kt::logsTheRouteShapeWithoutIdsOrSecrets`
 - Login attempts share a bounded budget. Test: `apps/api/src/test/kotlin/org/openclub/api/auth/AuthAdmissionLimiterTest.kt::sharedBudgetsRejectAndResetWithoutUnboundedPerClientState`
 - Container images are scanned for vulnerabilities. Test: `.github/workflows/image-scan.yml::Scan with Grype`
@@ -99,7 +99,7 @@ in answers, statistics, shifts, rides, squad and presence, and every read is sca
 - **FR-004**: The HTTP API is the frozen, owner-approved OpenAPI contract. → US3-5
 - **FR-005**: Every read that names people shows a minor as first name plus surname initial and gives contacts only to granted roles. → US4-1, US4-2
 - **FR-006**: Security headers are set on web, API and denial responses. → US3-6
-- **FR-007**: Request bodies have one JSON content type, at most 4 KiB, and only the allowed keys. → EC-1
+- **FR-007**: JSON request bodies have one content type, only the allowed keys, and at most 4 KiB, or on the routes that take long texts or lists: 16 KiB (create or replace an event, move members between teams), 24 KiB (presence, squad), 32 KiB (announcements, coach messages) and 64 KiB (matched payments) (decision 127). → EC-1
 - **FR-008**: Failure logs never contain message text, IDs or secrets. → EC-2
 - **FR-009**: Login attempts share a bounded budget. → EC-3
 - **FR-010**: Container images are scanned for known vulnerabilities. → EC-4

@@ -712,3 +712,25 @@ instructions live outside this repository) merged only Dependabot's version upda
 | # | Topic | Recorded decision |
 | --- | --- | --- |
 | 121 | Agents may merge | An agent may merge a pull request it opened, or one it was asked to finish, through GitHub's normal merge path pinned to the reviewed head, in any session including the nightly maintenance routine. It merges only once every check on that head has passed, the independent review (the `reviewer` subagent or Ponytail's) found nothing blocking or its findings are resolved, the size and documentation rules are met, and any owner decision the change needs is recorded. A change to authentication, authorization, sessions, member data or another trust boundary is merged by an agent only after the [security review checklist](../contributing/security-review.md) was applied and an independent security-focused review found nothing blocking. Unchanged: no production deployment, secrets, spending, or security or privacy exception without the owner; no bypassing branch protection; no merging pending or failing checks. |
+
+## Addendum 66 — spec check decisions, work order and Kotlin checks (2026-12-22)
+
+The nightly spec checks of 2026-12-20 to 2026-12-22 (#642) and the agent-file audits (#644) left points that only the
+owner can decide. The owner answered them one by one in a Claude Code session; for most, the code stays and the spec,
+the privacy documents and the app's own text are corrected to it.
+
+| # | Topic | Recorded decision |
+| --- | --- | --- |
+| 122 | Adult contacts | An adult needs **both** an email and a phone, as the database, the CSV import and the form already require (001 FR-004 said "or"). |
+| 123 | Erasure by editors | Holders of `EDIT_MEMBERS` may erase an archived member through the API (`POST /v1/members/{memberId}/erase`), besides the operator command. Still no button in the app (decisions 21 and 27). 001 FR-007 is corrected. |
+| 124 | A child's own contacts | Team managers also read the child's **own** email and phone, if stored, next to the guardians' (decision 93); each read is audited. The privacy checklist of 002 had said they reach a coach only through the guardians. |
+| 125 | Who reads a note | A note with an answer or an absence is read by the team's viewers and managers, by the member and, for a child, by **each** guardian, whoever wrote it. The hint under the note field ("Only the coaches see it") is corrected in the four languages. Not part of the question, but true since 1.39.0: a holder of `EDIT_MEMBERS` can also read notes in the member export, which is logged; the privacy texts now say so. |
+| 126 | Invitation link in the mail queue | Accepted: an emailed invitation's text, with the full link, is stored until the mail is sent, given up or revoked, at most 2 days in the live database (an encrypted backup taken meanwhile keeps it until it expires). The invitation itself stores only a hash. |
+| 127 | Larger request bodies | The routes that take long texts or lists keep their larger limits: 16 KiB (create or replace an event, move members), 24 KiB (presence, squad), 32 KiB (announcements, coach messages), 64 KiB (matched payments). All other JSON bodies stay at 4 KiB. The question named presence, squad, coach messages, moving members and payments; the limits for events and announcements are older and were already documented. |
+| 128 | Legal hold | None for the pilot: data is always deleted on schedule. Data needed longer, for example in a dispute, must be exported in time. |
+| 129 | Work order | M1 is done, so agents no longer select work for it. Asked to choose between the pilot club, the open issues and new features, the owner answered "All of them". The agent proposed this order for `AGENTS.md`: problems in live use, security and privacy, pilot feedback, other open issues, then approved feature wishes. |
+| 130 | Kotlin checks | **ktlint and detekt** are both added to the API build, free and at build time only. They come in a pull request of their own. |
+
+Decisions 124 and 125 change what the privacy notice says. The drafts (DE, FR, IT) are updated and need the controller's
+confirmation again, together with decision 119. The live test account for the signed-in deploy check (020 US1-3) is
+postponed: "Later".

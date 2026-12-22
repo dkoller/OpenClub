@@ -60,7 +60,7 @@ Team managers and viewers see attendance statistics for their team only, for up 
 ### Functional Requirements
 
 - **FR-001**: The *Team* page shows only to people with a team permission and starts with the next two weeks. → US1-1
-- **FR-002**: Minors appear to other members as first name plus surname initial; absences have no reason field, only an optional note for the team's viewers and managers (OpenAPI 1.39.0). → US2-2, US2-3
+- **FR-002**: Minors appear to other members as first name plus surname initial; absences have no reason field, only an optional note for the team's viewers and managers, which the member and a child's guardians also see (OpenAPI 1.39.0, decision 125). → US2-2, US2-3
 - **FR-003**: Statistics are limited to the reader's teams and to at most a year. → US3-1
 - **FR-004**: Answers are grouped with the open ones first, and the number not answered never goes below zero. → US1-2, US2-1
 

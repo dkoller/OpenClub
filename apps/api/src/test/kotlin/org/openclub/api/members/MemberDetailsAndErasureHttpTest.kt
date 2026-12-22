@@ -270,12 +270,16 @@ class MemberDetailsAndErasureHttpTest {
         sql { tx ->
             tx.insertAccount(parentAccount)
             tx.insertMember(parent, "Paula", "Parent", "DATE '1984-04-04'", accountId = parentAccount, email = "paula@example.invalid", phone = "+41790000004")
-            tx.insertMember(child, "Kim", "Kid", "CURRENT_DATE - INTERVAL '9 years'")
+            tx.insertMember(child, "Kim", "Kid", "CURRENT_DATE - INTERVAL '9 years'", email = "kim@example.invalid", phone = "+41790000005")
             tx.execute("INSERT INTO member_team_assignments VALUES (?, ?)", ownTeam, child)
             tx.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)", child, parent)
         }
         val body = details(child, "teamManager").json()
         assertEquals(setOf("id", "firstName", "lastName", "email", "phone", "isPlayer", "guardians"), body.keys)
+        // The child's own contacts too (decision 124).
+        assertEquals("kim@example.invalid" to "+41790000005",
+            body.getValue("email").jsonPrimitive.content to body.getValue("phone").jsonPrimitive.content)
+        assertEquals(1, contactReads(child, "teamManager"))
         val guardian = body.getValue("guardians").jsonArray.single().jsonObject
         assertEquals(mapOf("firstName" to "Paula", "lastName" to "Parent", "email" to "paula@example.invalid", "phone" to "+41790000004"),
             guardian.mapValues { it.value.jsonPrimitive.content })

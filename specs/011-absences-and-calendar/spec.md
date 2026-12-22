@@ -23,7 +23,7 @@ FR-003), enter days away, which count as *No*; an explicit answer wins.
 
 **Acceptance Scenarios**:
 
-1. **Given** members and guardians, **When** they enter and delete absences, **Then** the rules apply (own or a current minor child, from today for at most a year and at most two years ahead, at most 20 current or future absences per person, no reason field; an optional note of at most 100 characters). Test: `apps/api/src/test/kotlin/org/openclub/api/teams/AbsenceHttpTest.kt::membersAndGuardiansEnterAndDeleteAbsencesWithinTheRules`, `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerNotesHttpTest.kt::anAbsenceNoteStandsNextToTheImpliedNo`, `apps/web/src/absences.test.ts::reads, creates and deletes with the documented requests`
+1. **Given** members and guardians, **When** they enter and delete absences, **Then** the rules apply (own or a current minor child, from today for at most a year and at most two years ahead, at most 20 current or future absences per person, no reason field; an optional note of at most 100 characters, which each guardian of a child sees, whoever wrote it). Test: `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerNotesHttpTest.kt::bothGuardiansReadTheNotesAboutTheirChildAndNoOtherMemberDoes`, `apps/api/src/test/kotlin/org/openclub/api/teams/AbsenceHttpTest.kt::membersAndGuardiansEnterAndDeleteAbsencesWithinTheRules`, `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerNotesHttpTest.kt::anAbsenceNoteStandsNextToTheImpliedNo`, `apps/web/src/absences.test.ts::reads, creates and deletes with the documented requests`
 2. **Given** an absence, **When** events fall in it, **Then** it answers No where nobody answered and an explicit answer wins. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/AbsenceHttpTest.kt::anAbsenceAnswersNoWhereNobodyAnsweredAndAnExplicitAnswerWins`
 3. **Given** an absence for today in the browser, **When** it is entered, **Then** it is listed and can be deleted. Test: `dev/auth-e2e/club-e-teams-events.spec.js::an absence for today is listed and deleted`
 
@@ -50,7 +50,7 @@ revoked, archived or unlinked.
 
 ### Functional Requirements
 
-- **FR-001**: Absences count as No unless an explicit answer exists; they have no reason field, only an optional note of at most 100 characters that the team's viewers and managers see (OpenAPI 1.39.0). A person has at most 20 current or future absences; a guardian enters them for a current minor child. → US1-1, US1-2, US1-3
+- **FR-001**: Absences count as No unless an explicit answer exists; they have no reason field, only an optional note of at most 100 characters that the team's viewers and managers, the member and a child's guardians see (OpenAPI 1.39.0, decision 125). A person has at most 20 current or future absences; a guardian enters them for a current minor child. → US1-1, US1-2, US1-3
 - **FR-002**: A calendar feed shows only the owner's and their current minor children's events, from four weeks back to six months ahead, and ends on revoke, replacement, archive or unlink. → US2-1, US2-2, US2-3, US2-4, US2-5
 
 ### Key Entities

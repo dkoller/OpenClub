@@ -18,7 +18,7 @@ here is on the *Team* page and on each event's coach page. See the [overview](RE
 - **An event's page** starts with *Who is coming?*: totals, then the names under *No answer yet*, *No*, *Maybe* and
   *Yes* (adults by full name, children by first name and initial); a group nobody is in is left out. Absences count as
   *No*. A note a member or parent added to an answer or an absence (*Comes at 18:30*, *School camp*) stands under the
-  group as *Name: note*; only coaches and team viewers see it. Below come *Squad* (matches) and *Message to the team*, each opened by tapping its
+  group as *Name: note*; only coaches, team viewers, the member and, for a child, its parents see it. Below come *Squad* (matches) and *Message to the team*, each opened by tapping its
   title, then helpers and rides, and last *Change, cancel or delete the event*.
 
   <img src="images/coach-event.png" alt="A coming match for the coach: who is coming, then squad and message to open, helpers and rides" width="300">
@@ -87,7 +87,7 @@ player and parent sees only their own status.
 ## The team's members
 
 The team's *Members* page lists one row per member; tapping a name shows an **active** team member's email and phone.
-For a child, coaches with `MANAGE_TEAMS` also see the guardians with their email and phone, so they can reach the
+For a child, coaches with `MANAGE_TEAMS` see the child's own email and phone, if stored, and also the guardians with their email and phone, so they can reach the
 parents directly. With `MANAGE_TEAMS`, *Remove from team* sits inside that row, and *Add a member* below the list finds and assigns one: someone in no team yet or in another team you run. Anyone else is added by the club administration, because a team's coach sees its members' contacts. Birth dates stay hidden; each contact read, including each guardian's, is recorded.
 
 **Season change:** *Take over from another team* (below the list) picks another team, lists its members all ticked,

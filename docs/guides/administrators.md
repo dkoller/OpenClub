@@ -28,7 +28,8 @@ tasks*): *Invitations and accounts*, *Guardians*, *Club roles* (with `MANAGE_PER
   guardianships, and cancels an open invitation. A member who signs in can be archived too: the sign-in ends at once
   (sessions, push on their devices, the account link). Administrators and you yourself cannot be archived. The *Archive* page lists archived
   members; *Reactivate* brings one back without former rights. Archived members are erased automatically after
-  24 months; earlier erasure on request is done by the operator.
+  24 months; earlier erasure on request is done by the operator, or through the API by someone with `EDIT_MEMBERS` (the app has no
+  button for it).
 
   ![Members → Archive](images/admin-members-archived.png)
 

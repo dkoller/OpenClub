@@ -4,7 +4,8 @@
 > pas un conseil juridique.** En cas de divergence, le texte allemand fait foi jusqu'à ce que le club ait validé les
 > deux versions. Responsable et conservation de la présence effective (10 ans) décidés par le club le 14.12.2026. Confirmé par le club le 14.12.2026
 > (ADR-0008 décision 114). Âge de la majorité 18 ans et envoi des e-mails par Infomaniak confirmés le 14.12.2026 (décision 115). Le 18.12.2026,
-> le texte d'un e-mail envoyé est conservé 7 jours (décision 119) ; ce changement doit encore être validé par le club.
+> le texte d'un e-mail envoyé est conservé 7 jours (décision 119). Le 22.12.2026, précisé qui voit les remarques et les
+> coordonnées d'un enfant (décisions 124 et 125). Ces changements doivent encore être validés par le club.
 
 ## Qui est responsable ?
 
@@ -78,15 +79,17 @@ Nous traitons vos données pour gérer le club conformément à ses statuts :
   services chaque adulte (y compris ses enfants) a effectués ; vous voyez votre propre nombre.
 
 Nous ne saisissons pas de données de santé. Pour une réponse ou une absence, vous pouvez écrire une courte remarque
-pour les entraîneur·es (100 caractères au plus, par exemple « camp ») ; eux seuls la voient. Merci de n'y écrire,
+pour les entraîneur·es (100 caractères au plus, par exemple « camp ») ; seuls eux, vous-même et,
+pour un enfant, ses deux représentants légaux la voient dans l'application, quelle que soit la personne qui l'a écrite. L'administration
+des membres ne peut la lire que par l'export des données ; chaque export est journalisé. Merci de n'y écrire,
 pas plus que dans les annonces ou les notes, aucune information de santé.
 
 ## Enfants et adolescents
 
 Les enfants de moins de 18 ans ne se connectent pas eux-mêmes. Le club peut enregistrer jusqu'à deux représentants
 légaux (directement, par une invitation ou par une demande d'adhésion), qui gèrent alors les coordonnées et les
-réponses de leur enfant. Les entraîneur·es de l'enfant voient le nom, l'e-mail et le téléphone des représentants
-légaux ; chaque accès est journalisé. Ce lien prend fin automatiquement quand l'enfant devient majeur au sens du club.
+réponses de leur enfant. Les entraîneur·es de l'enfant voient l'e-mail et le téléphone de l'enfant, s'ils sont
+enregistrés, ainsi que le nom, l'e-mail et le téléphone des représentants légaux ; chaque accès est journalisé. Ce lien prend fin automatiquement quand l'enfant devient majeur au sens du club.
 
 ## Qui voit vos données ?
 
