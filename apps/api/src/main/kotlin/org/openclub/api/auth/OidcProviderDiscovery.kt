@@ -6,8 +6,6 @@ import com.nimbusds.jose.jwk.JWKSet
 import com.nimbusds.jose.jwk.KeyUse
 import com.nimbusds.jose.jwk.RSAKey
 import com.nimbusds.openid.connect.sdk.op.OIDCProviderMetadata
-import org.openclub.api.database.*
-import org.openclub.api.members.*
 import java.io.IOException
 import java.net.URI
 import java.net.http.HttpClient

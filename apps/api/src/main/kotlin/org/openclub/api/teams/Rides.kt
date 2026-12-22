@@ -182,10 +182,19 @@ internal class Rides(private val database: DSLContext) {
         return database.transactionResult { configuration ->
             val tx = DSL.using(configuration)
             val requested = Rides(tx).request(actor, eventId, memberId, direction)
-            if (requested.first) notifier.rideRequested(tx, eventId, memberId)
+            if (requested.first) notifier.rideRequested(tx, eventId, otherDrivers(tx, eventId, memberId))
             requested.change
         }
     }
+
+    /**
+     * Who offers a ride to the event, other than [memberId] themselves. Only drivers who may still drive for the team, as
+     * everywhere else for rides (security review 2026-12-03).
+     */
+    private fun otherDrivers(db: DSLContext, eventId: UUID, memberId: UUID): List<UUID> = db.fetch(
+        """SELECT r.driver_member_id AS id FROM event_rides r
+           JOIN team_events e ON e.id = r.event_id JOIN members d ON d.id = r.driver_member_id JOIN clubs c ON TRUE
+           WHERE r.event_id = ? AND r.driver_member_id <> ? AND $ELIGIBLE_DRIVER""", eventId, memberId).map { it.get("id", UUID::class.java) }
 
     /** Asks for a ride for [memberId], or changes the direction of their request (1.41.0). */
     fun request(actor: UUID, eventId: UUID, memberId: UUID, direction: Direction): Requested = database.transactionResult { configuration ->
@@ -353,7 +362,7 @@ internal class Rides(private val database: DSLContext) {
          * longer a guardian there is hidden and cannot be booked or changed, so nobody keeps seeing their phone.
          * Needs `clubs c`; binds nothing.
          */
-        internal val ELIGIBLE_DRIVER = """(${ActorSql.activeVerified("d")} AND ${AgeSql.adult("d")} AND (
+        private val ELIGIBLE_DRIVER = """(${ActorSql.activeVerified("d")} AND ${AgeSql.adult("d")} AND (
             EXISTS (SELECT 1 FROM member_team_assignments da WHERE da.member_id = d.id AND da.team_id = e.team_id)
             OR EXISTS (SELECT 1 FROM member_guardianships dg JOIN members dm ON dm.id = dg.minor_member_id
                        JOIN member_team_assignments dma ON dma.member_id = dm.id AND dma.team_id = e.team_id

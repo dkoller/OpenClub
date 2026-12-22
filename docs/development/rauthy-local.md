@@ -207,8 +207,9 @@ workflow **stops the disposable identity provider**. It confirms that
 OpenClub's liveness endpoint is still healthy but a brand-new login can only
 redirect to the now-unreachable pinned issuer and cannot establish an
 authenticated application session. An anonymous `/api/v1/auth/me` request
-remains 401. This does not yet prove provider reconnection without
-restarting the JVM, existing-session continuity or administrative recovery.
+remains 401. A further step freezes the provider, restarts the API and proves
+that it starts, answers 503 on login and recovers without another restart. Not
+proven: existing-session continuity and administrative recovery.
 
 All tests retain real JWT signature, HTTPS trust, OIDC issuer, PKCE and session
 boundaries. Neither this local experiment nor its temporary archive is a

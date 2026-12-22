@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Read-only M1 synthetic deployment acceptance probe; never provisions or mutates data.
+# Read-only M1 synthetic deployment acceptance probe; never provisions or changes club data (its login
+# check leaves one login transaction, which expires after five minutes).
 set -euo pipefail
 
 if [[ "${1:-}" != "--synthetic-only" || $# -ne 1 ]]; then

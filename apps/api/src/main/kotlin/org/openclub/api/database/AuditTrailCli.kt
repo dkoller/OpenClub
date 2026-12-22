@@ -2,7 +2,6 @@ package org.openclub.api.database
 
 import kotlinx.coroutines.runBlocking
 import org.jooq.DSLContext
-import org.openclub.api.club.canonicalUuid
 import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime

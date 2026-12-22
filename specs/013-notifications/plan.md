@@ -23,7 +23,6 @@ Declared in the server files below (a shared route file lists all of its operati
 - `clubs`
 - `coach_messages`
 - `email_outbox`
-- `event_rides`
 - `event_shifts`
 - `event_squads`
 - `helper_calls_sent`
@@ -46,14 +45,20 @@ Declared in the server files below (a shared route file lists all of its operati
 
 - `apps/api/src/main/kotlin/org/openclub/api/notifications/EmailFailureHttpRoutes.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/notifications/EmailFailures.kt`
+- `apps/api/src/main/kotlin/org/openclub/api/notifications/EventDetails.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/notifications/MailConfig.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/notifications/MailWorker.kt`
+- `apps/api/src/main/kotlin/org/openclub/api/notifications/Messages.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/notifications/NotificationHttpRoutes.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/notifications/NotificationSettings.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/notifications/Notifier.kt`
+- `apps/api/src/main/kotlin/org/openclub/api/notifications/Outbox.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/notifications/PushHttpRoutes.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/notifications/PushKeysCli.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/notifications/PushSubscriptions.kt`
+- `apps/api/src/main/kotlin/org/openclub/api/notifications/Recipients.kt`
+- `apps/api/src/main/kotlin/org/openclub/api/notifications/Reminders.kt`
+- `apps/api/src/main/kotlin/org/openclub/api/notifications/Texts.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/notifications/WebPush.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/teams/AnswerReminders.kt`
 

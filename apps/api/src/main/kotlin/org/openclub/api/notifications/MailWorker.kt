@@ -50,9 +50,9 @@ internal object MailWorker {
     /** One round of the email job. Each step stands alone: a reminder that fails holds up neither the others nor sending. */
     suspend fun runOnce(database: DatabaseRuntime, notifier: Notifier, mailer: Mailer?) {
         val reminders = listOf<Pair<String, (DSLContext) -> Int>>(
-            "Shift reminders" to { notifier.queueShiftReminders(it) },
-            "Helper calls" to { notifier.queueHelperCalls(it) },
-            "Answer reminders" to { notifier.queueAnswerReminders(it) },
+            "Shift reminders" to { notifier.reminders.queueShiftReminders(it) },
+            "Helper calls" to { notifier.reminders.queueHelperCalls(it) },
+            "Answer reminders" to { notifier.reminders.queueAnswerReminders(it) },
         )
         for ((name, queue) in reminders) jobStep(name) {
             database.onDatabaseThread { db -> db.transactionResult { configuration -> queue(DSL.using(configuration)) } }

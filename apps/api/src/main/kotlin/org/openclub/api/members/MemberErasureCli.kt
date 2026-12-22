@@ -1,8 +1,8 @@
 package org.openclub.api.members
 
 import kotlinx.coroutines.runBlocking
-import org.openclub.api.club.canonicalUuid
 import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.database.canonicalUuid
 import java.util.UUID
 
 /**

@@ -3,8 +3,7 @@ package org.openclub.api.auth
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.openclub.api.database.*
-import org.openclub.api.members.*
+import org.openclub.api.database.DatabaseRuntime
 
 /*
  * Existing authenticated components are composed only after fail-closed runtime setup.
