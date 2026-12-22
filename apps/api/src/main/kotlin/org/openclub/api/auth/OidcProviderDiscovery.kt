@@ -8,6 +8,7 @@ import com.nimbusds.jose.jwk.RSAKey
 import com.nimbusds.openid.connect.sdk.op.OIDCProviderMetadata
 import org.openclub.api.database.*
 import org.openclub.api.members.*
+import java.io.IOException
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -121,6 +122,8 @@ private fun fetchOidcDocument(uri: URI): String {
         throw (e.cause ?: e)
     }
     if (response.statusCode() == 404) throw OidcDiscoveryNotFound()
+    // A proxy answers 5xx while the provider behind it is down: unavailable, not wrong.
+    if (response.statusCode() >= 500) throw IOException("OIDC provider unavailable")
     require(response.statusCode() == 200) { "OIDC discovery request failed" }
     return String(response.body(), StandardCharsets.UTF_8)
 }

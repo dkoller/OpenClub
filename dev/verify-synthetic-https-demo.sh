@@ -108,5 +108,10 @@ curl_https --fail -o "$work/jwks.json" "$jwks"
 jq -e '.keys | type == "array" and length > 0' "$work/jwks.json" >/dev/null ||
   { echo "OIDC JWKS is invalid" >&2; exit 1; }
 
-echo "HTTPS certificate validation, browser ingress, API readiness, anonymous protected-route denial and OIDC discovery/JWKS passed."
+# The API starts even while it cannot reach its identity provider (ADR-0008 decision 134), so a wrong issuer or a
+# certificate only the API distrusts shows here: login must redirect to the provider. No sign-in happens.
+status="$(curl_https -D "$work/login.headers" -o /dev/null -w '%{http_code}' "${origin%/}/api/v1/auth/login")"
+[[ "$status" == 302 ]] || { echo "The API cannot reach its identity provider: login answered $status instead of 302" >&2; exit 1; }
+
+echo "HTTPS certificate validation, browser ingress, API readiness, anonymous protected-route denial, OIDC discovery/JWKS and the API's own access to the provider passed."
 echo "Not tested: actual sign-in, admin capabilities, DE/EN/FR/IT browser workflows, persistence, recovery or M2 privacy release."

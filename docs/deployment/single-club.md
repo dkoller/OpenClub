@@ -162,7 +162,7 @@ docker compose -f compose.yaml -f compose.https.demo.yaml up -d --build --wait
 
 The API runs `OPENCLUB_AUTH_MODE=production`, with an HTTPS origin and
 callback built from the operator-supplied demo hostname. Missing OIDC secrets
-or an unreachable/mismatched provider must fail startup. Caddy obtains and
+or a mismatched provider must fail startup; an unreachable one leaves the app running with sign-in at 503 until it answers. Caddy obtains and
 renews publicly trusted certificates when DNS and ACME reachability are
 correct. A new, empty installation still requires the verified-identity,
 operator-only first-club bootstrap; login itself grants no club rights.

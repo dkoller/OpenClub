@@ -31,8 +31,9 @@ internal class OidcAuthorizationCodeExchange(
     private val settings: OidcSettings,
     private val provider: OidcProviderDiscovery.Provider,
     private val clientSecret: String,
+    nanoTime: () -> Long = System::nanoTime,
 ) {
-    private val signingKeys = OidcSigningKeys(provider.publicKeys, provider.reloadKeys)
+    private val signingKeys = OidcSigningKeys(provider.publicKeys, provider.reloadKeys, nanoTime)
     private val http = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(3))
         .followRedirects(HttpClient.Redirect.NEVER)

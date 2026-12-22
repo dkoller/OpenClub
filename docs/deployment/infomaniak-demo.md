@@ -80,7 +80,7 @@ bash dev/deployment/deploy-demo.sh --synthetic-only
    `envDirectory` (owner-only `.env`, nothing printed; an existing directory is reused, never replaced, and must match
    the hostnames in the settings file);
 5. starts Rauthy and Caddy first and waits up to three minutes until the identity provider answers over HTTPS (the
-   API checks it there before it starts). On its first start Rauthy creates its administrator and the `openclub`
+   API checks it there; without it nobody could sign in). On its first start Rauthy creates its administrator and the `openclub`
    client with its exact callback; the script stores the client secret Rauthy generated in the env file
    ([`fetch-demo-client-secret.sh`](../../dev/deployment/fetch-demo-client-secret.sh), Rauthy's bootstrap accepts no
    preset secret);

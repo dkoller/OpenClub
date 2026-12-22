@@ -52,6 +52,7 @@ Declared in the server files below (a shared route file lists all of its operati
 - `apps/api/src/main/kotlin/org/openclub/api/auth/OidcAuthorizationRequests.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/auth/OidcIdTokenVerifier.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/auth/OidcLoginTransactions.kt`
+- `apps/api/src/main/kotlin/org/openclub/api/auth/OidcProvider.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/auth/OidcProviderDiscovery.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/auth/OidcRuntimeConfig.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/auth/OidcSigningKeys.kt`
@@ -72,6 +73,7 @@ None.
 - `.github/workflows/compose-smoke.yml`
 - `.github/workflows/image-scan.yml`
 - `.github/workflows/m1-contract.yml`
+- `.github/workflows/rauthy-e2e.yml`
 - `apps/api/src/test/kotlin/org/openclub/api/ContractCheckTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/FailureLogTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/JsonRequestBodiesTest.kt`
@@ -83,6 +85,7 @@ None.
 - `apps/api/src/test/kotlin/org/openclub/api/auth/AuthSessionsTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/auth/OidcAuthorizationCodeExchangeTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/auth/OidcIdTokenVerifierTest.kt`
+- `apps/api/src/test/kotlin/org/openclub/api/auth/OidcProviderTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/auth/OidcSigningKeysTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/auth/SessionIdentityHttpTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/members/ActorSqlTest.kt`

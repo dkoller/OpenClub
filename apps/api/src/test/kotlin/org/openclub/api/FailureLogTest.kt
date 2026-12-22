@@ -22,7 +22,7 @@ class FailureLogTest {
     fun tellsAnOutageFromADefect() {
         val lost = java.sql.SQLException("connection lost", "08006")
         val outages = listOf(IllegalStateException(lost), org.jooq.exception.DataAccessException("x", lost),
-            java.sql.SQLTransientConnectionException("pool timeout"), jakarta.mail.SendFailedException("refused"), java.sql.SQLException("statement timeout", "57014"),
+            java.sql.SQLTransientConnectionException("pool timeout"), jakarta.mail.SendFailedException("refused"), javax.net.ssl.SSLHandshakeException("untrusted"), java.sql.SQLException("statement timeout", "57014"),
             IllegalStateException(java.net.ConnectException("refused")))
         for (failure in outages) assertTrue(isOutage(failure), failure.toString())
         val defects = listOf(IllegalStateException("x"), java.sql.SQLException("no such column", "42703"),

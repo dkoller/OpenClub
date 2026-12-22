@@ -37,14 +37,11 @@ fun main() {
     var retention: Job? = null
     var mailer: Job? = null
     try {
-        // Fail startup rather than exposing partially working auth routes.
+        // Wrong provider metadata fails the start; a provider that is only unavailable does not (OidcProvider).
         // Discovery runs before starting Netty, not on a request event loop.
         val login = authConfig?.let { config ->
-            PostgresBrowserLogin(
-                requireNotNull(database),
-                config,
-                OidcProviderDiscovery(config.settings).load(),
-            )
+            val provider = OidcProvider.of(config).apply { tryAtStart() }
+            PostgresBrowserLogin(requireNotNull(database), config, provider)
         }
         if (login != null) {
             cleanup = CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
