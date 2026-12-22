@@ -124,7 +124,7 @@ internal object MemberCsv {
             val first = check(Problem.FIRST_NAME) { MemberFieldValidation.name(cell(Field.FIRST_NAME)) }
             val last = check(Problem.LAST_NAME) { MemberFieldValidation.name(cell(Field.LAST_NAME)) }
             val born = check(Problem.DATE_OF_BIRTH) {
-                MemberFieldValidation.birthDate(requireNotNull(date(cell(Field.DATE_OF_BIRTH))) { "date" })
+                MemberFieldValidation.birthDate(requireNotNull(date(cell(Field.DATE_OF_BIRTH))) { "date" }, today)
             }
             val email = check(Problem.EMAIL) { MemberFieldValidation.email(cell(Field.EMAIL)) }
             val phone = check(Problem.PHONE) { MemberFieldValidation.phone(cell(Field.PHONE)) }

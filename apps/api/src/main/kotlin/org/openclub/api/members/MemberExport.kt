@@ -172,7 +172,7 @@ internal class MemberExport(private val database: DSLContext) {
                     guardianships.forEach {
                         add(buildJsonObject {
                             put("relation", it.get(0).toString()); put("memberId", it.get(1).toString())
-                            put("since", it.get(2).toString())
+                            put("since", rfc3339(it.get(2)))
                         })
                     }
                 })

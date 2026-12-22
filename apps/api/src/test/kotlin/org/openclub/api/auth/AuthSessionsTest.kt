@@ -84,8 +84,8 @@ class AuthSessionsTest {
         ))
         assertEquals(true, db.fetchValue(
             """SELECT idle_expires_at BETWEEN
-                   CURRENT_TIMESTAMP + INTERVAL '14 days' - INTERVAL '1 minute' AND
-                   CURRENT_TIMESTAMP + INTERVAL '14 days' + INTERVAL '1 minute'
+                   CURRENT_TIMESTAMP + INTERVAL '336 hours' - INTERVAL '1 minute' AND
+                   CURRENT_TIMESTAMP + INTERVAL '336 hours' + INTERVAL '1 minute'
                FROM auth_sessions WHERE account_id = ?""",
             person,
         ))
@@ -95,8 +95,8 @@ class AuthSessionsTest {
     fun aFreshSessionIsReadWithoutRewritingIt() = withStore { sessions, db, person ->
         val issued = sessions.create(person)
         assertEquals(true, db.fetchValue(
-            """SELECT absolute_expires_at BETWEEN CURRENT_TIMESTAMP + INTERVAL '90 days' - INTERVAL '1 minute'
-                   AND CURRENT_TIMESTAMP + INTERVAL '90 days' FROM auth_sessions WHERE account_id = ?""", person))
+            """SELECT absolute_expires_at BETWEEN CURRENT_TIMESTAMP + INTERVAL '2160 hours' - INTERVAL '1 minute'
+                   AND CURRENT_TIMESTAMP + INTERVAL '2160 hours' FROM auth_sessions WHERE account_id = ?""", person))
         val before = db.fetchOne("SELECT last_used_at, idle_expires_at FROM auth_sessions WHERE account_id = ?", person)
         repeat(3) { assertEquals(ActiveSession(person, issued.csrfToken), sessions.find(issued.handle)) }
         assertEquals(before, db.fetchOne("SELECT last_used_at, idle_expires_at FROM auth_sessions WHERE account_id = ?", person))
@@ -112,8 +112,8 @@ class AuthSessionsTest {
         assertNotNull(sessions.find(issued.handle))
         assertEquals(true, db.fetchValue(
             """SELECT idle_expires_at BETWEEN
-                   CURRENT_TIMESTAMP + INTERVAL '14 days' - INTERVAL '1 minute' AND
-                   CURRENT_TIMESTAMP + INTERVAL '14 days' + INTERVAL '1 minute'
+                   CURRENT_TIMESTAMP + INTERVAL '336 hours' - INTERVAL '1 minute' AND
+                   CURRENT_TIMESTAMP + INTERVAL '336 hours' + INTERVAL '1 minute'
                FROM auth_sessions WHERE account_id = ?""",
             person,
         ))

@@ -86,11 +86,11 @@ internal fun Application.installJoinRequestHttpRoutes(
                 require(body.requiredBoolean("acceptedPrivacyNotice"))
                 val website = body.requiredString("website")
                 if (website.isNotEmpty()) return@post call.respondText("", status = HttpStatusCode.Accepted)
-                JoinRequests.validate(body.requiredString("kind"), body.requiredString("firstName"), body.requiredString("lastName"),
+                JoinRequests.validate(JoinRequests.Application(JoinRequests.Kind.valueOf(body.requiredString("kind")), body.requiredString("firstName"), body.requiredString("lastName"),
                     LocalDate.parse(body.requiredString("dateOfBirth"), strict), body.requiredString("email"), body.requiredString("phone"),
                     body.optionalString("parentFirstName"), body.optionalString("parentLastName"),
                     body.optionalString("teamId")?.let(UUID::fromString), body.optionalString("message"),
-                    body.optionalString("parentDateOfBirth")?.let { LocalDate.parse(it, strict) })
+                    body.optionalString("parentDateOfBirth")?.let { LocalDate.parse(it, strict) }), database.today())
             } catch (_: IllegalArgumentException) {
                 null
             } catch (_: DateTimeException) {

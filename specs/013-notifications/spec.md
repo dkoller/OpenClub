@@ -48,6 +48,7 @@ Push sends only empty wake-ups; the phone fetches the text from the club's serve
 1. **Given** a device, **When** it subscribes, **Then** only the operator's allowed push hosts are accepted. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/PushHttpTest.kt::aDeviceSubscribesOnlyOnTheOperatorsPushHosts`, `apps/web/src/push.test.ts::sends the endpoint to subscribe and unsubscribe`
 2. **Given** a message, **When** it is sent, **Then** it wakes the device once and the device reads only its own inbox. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/PushHttpTest.kt::aMessageWakesTheDeviceOnceAndTheDeviceReadsOnlyItsOwnInbox`
 3. **Given** a subscribed device, **When** it unsubscribes or push is off, **Then** nothing is sent. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/PushHttpTest.kt::unsubscribingAndPushOff`, `apps/api/src/test/kotlin/org/openclub/api/notifications/PushHttpTest.kt::withoutPushConfigurationNothingSubscribes`
+4. **Given** a push service that is unavailable (no answer, or any answer but success, 404 or 410), **When** a device cannot be woken, **Then** it is tried again after 1, 5, 15 and 60 minutes and then left until the next message; a device that fails for 10 messages in a row is removed, and repeated attempts for one message do not count. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/PushHttpTest.kt::aDeviceWhosePushServiceIsUnavailableIsTriedAgain`, `apps/api/src/test/kotlin/org/openclub/api/notifications/PushHttpTest.kt::aMessageWakesTheDeviceOnceAndTheDeviceReadsOnlyItsOwnInbox`
 
 ---
 
@@ -67,6 +68,7 @@ Emails that cannot be delivered are shown to editors so they can check the addre
 
 - Without an SMTP host, email is off, also when push is on (messages are then queued without text); partial or invalid settings are rejected; subjects never carry line breaks. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/PushHttpTest.kt::aMessageWakesTheDeviceOnceAndTheDeviceReadsOnlyItsOwnInbox`, `apps/api/src/test/kotlin/org/openclub/api/notifications/MailConfigTest.kt::withoutAHostEmailIsOff`, `apps/api/src/test/kotlin/org/openclub/api/notifications/MailConfigTest.kt::partialOrInvalidSettingsAreRejected`, `apps/api/src/test/kotlin/org/openclub/api/notifications/MailConfigTest.kt::subjectsNeverCarryLineBreaks`
 - The outbox sends in parallel up to a limit, retries, skips and cleans up. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationDeliveryTest.kt::sendDueSendsInParallelButNeverMoreThanTheLimitAndSettlesEveryMessage`, `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationDeliveryTest.kt::theOutboxSendsRetriesSkipsAndCleansUp`
+- A reminder that cannot be prepared holds up neither the other reminders nor the sending of email. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationDeliveryTest.kt::aReminderThatFailsHoldsUpNeitherTheOthersNorSending`
 
 ## Requirements *(mandatory)*
 
@@ -77,6 +79,7 @@ Emails that cannot be delivered are shown to editors so they can check the addre
 - **FR-003**: Push payloads are empty; content is fetched from the club's server by the device itself. → US2-2, US2-1
 - **FR-004**: Sent message text is kept 7 days (owner decision 2026-12-18; an invitation's text, which carries its one-time link, is cleared once sent), unsent 2 days; undelivered (subject only) 30 days for editors. → US3-1, EC-2
 - **FR-005**: Email is off without an SMTP host: the settings say so, and messages queued for push then carry no text; partial or invalid mail settings are refused, and subjects never carry line breaks. → EC-1
+- **FR-006**: A failure stays contained: one failing reminder never stops the others or sending, and a push service that is unavailable is tried again up to four times within about 80 minutes. → EC-3, US2-4
 
 ### Key Entities
 

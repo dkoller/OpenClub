@@ -23,7 +23,8 @@ internal class PushSubscriptions(private val database: DSLContext) {
         val member = db.fetchOne("$me FOR UPDATE OF m", actor)?.get(0, UUID::class.java) ?: return@transactionResult null
         db.execute(
             """INSERT INTO push_subscriptions (id, member_id, endpoint) VALUES (?, ?, ?)
-               ON CONFLICT (endpoint) DO UPDATE SET member_id = EXCLUDED.member_id, created_at = now()""",
+               ON CONFLICT (endpoint) DO UPDATE SET member_id = EXCLUDED.member_id, created_at = now(),
+                   failures = 0, retries = 0, retry_at = NULL""",
             UUID.randomUUID(), member, endpoint)
         // Keep the newest few; older devices of this member must subscribe again.
         db.execute(

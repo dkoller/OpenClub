@@ -4,6 +4,8 @@ import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.openclub.api.support.sql
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 
 /** Sending the outbox: parallelism limit, retries, skipped rows and cleanup. No SMTP server: a recording mailer stands in. */
 internal class NotificationDeliveryTest : NotificationsFixture() {
@@ -94,5 +96,27 @@ internal class NotificationDeliveryTest : NotificationsFixture() {
         }
         assertEquals(listOf("Keep failed", "Keep sent", "Keep unsent"), outbox().filter { it[0] == "player" }.map { it[2] }.sorted(),
             "old rows are deleted, rows inside their window stay")
+    }
+
+    /** The incident this prevents: one reminder that cannot be prepared stopped every email (backend review 2026-12-22). */
+    @Test
+    fun aReminderThatFailsHoldsUpNeitherTheOthersNorSending() {
+        val player = memberOf.getValue("player")
+        fun queue() = sql { it.execute("INSERT INTO email_outbox (id, member_id, kind, subject, body) VALUES (gen_random_uuid(), ?, 'ANNOUNCEMENT', 'Still sent', 'Body')", player) }
+        for (table in listOf("shift_reminders_sent", "helper_calls_sent", "answer_reminders")) {
+            queue()
+            val sent = java.util.concurrent.ConcurrentLinkedQueue<String>()
+            // Due for an answer reminder, the last of the three to be prepared.
+            val due = teamEvent("Due without $table", OffsetDateTime.now(ZoneOffset.UTC).plusHours(30))
+            sql { it.execute("ALTER TABLE $table RENAME TO ${table}_away") }
+            try {
+                runBlocking { MailWorker.runOnce(requireNotNull(database), notifier, Mailer { _, subject, _ -> sent += subject }) }
+            } finally {
+                sql { it.execute("ALTER TABLE ${table}_away RENAME TO $table") }
+            }
+            assertTrue("Still sent" in sent, "without $table")
+            val reminded = sql { it.fetchOne("SELECT 1 FROM answer_reminders WHERE event_id = ? AND automatic", due) } != null
+            assertEquals(table != "answer_reminders", reminded, "the other reminders without $table")
+        }
     }
 }

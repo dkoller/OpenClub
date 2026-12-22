@@ -45,5 +45,7 @@ None.
 
 ## Test files
 
+- `apps/api/src/test/kotlin/org/openclub/api/RouteFilesAreHttpOnlyTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/auth/AuthRecordCleanupTest.kt`
+- `apps/api/src/test/kotlin/org/openclub/api/database/ClubTimeZoneTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/database/RetentionCleanupTest.kt`

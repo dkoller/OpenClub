@@ -250,6 +250,7 @@ class MemberHttpInputAndEscalationTest {
         c.send(bad, "archive non-UUID member", HttpMethod.Post, "/api/v1/members/not-a-uuid/archive")
         c.send(bad, "detail non-UUID member", HttpMethod.Get, "/api/v1/members/not-a-uuid")
         c.send(bad, "list with a 101-character q", HttpMethod.Get, "/api/v1/members?q=" + "a".repeat(101))
+        c.send(bad, "list with a null character in q", HttpMethod.Get, "/api/v1/members?q=a%00b")
         c.send(bad, "list with a blank q", HttpMethod.Get, "/api/v1/members?q=%20%20%20")
         c.send(bad, "list with limit 0", HttpMethod.Get, "/api/v1/members?limit=0")
         c.send(bad, "list with limit 51", HttpMethod.Get, "/api/v1/members?limit=51")

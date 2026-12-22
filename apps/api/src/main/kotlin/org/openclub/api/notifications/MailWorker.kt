@@ -14,6 +14,7 @@ import kotlinx.coroutines.withContext
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.jobStep
 import org.openclub.api.logFailure
 import org.openclub.api.logWarning
 import org.openclub.api.members.ActorSql
@@ -36,30 +37,28 @@ internal object MailWorker {
         // Push runs in its own loop, so slow push services never hold up email (security review 2026-11-26).
         if (pusher != null) launch {
             while (isActive) {
-                try {
-                    wakeDevices(database, pusher)
-                } catch (cancel: CancellationException) {
-                    throw cancel
-                } catch (failure: Exception) {
-                    logFailure("Push run", failure)
-                }
+                jobStep("Push run") { wakeDevices(database, pusher) }
                 delay(30_000)
             }
         }
         while (isActive) {
-            try {
-                database.onDatabaseThread { db -> db.transaction { configuration -> notifier.queueShiftReminders(DSL.using(configuration)) } }
-                database.onDatabaseThread { db -> db.transaction { configuration -> notifier.queueHelperCalls(DSL.using(configuration)) } }
-                database.onDatabaseThread { db -> db.transaction { configuration -> notifier.queueAnswerReminders(DSL.using(configuration)) } }
-                if (mailer != null) sendDue(database, mailer)
-                database.onDatabaseThread { cleanup(it) }
-            } catch (cancel: CancellationException) {
-                throw cancel
-            } catch (failure: Exception) {
-                logFailure("Email outbox run", failure)
-            }
+            runOnce(database, notifier, mailer)
             delay(60_000)
         }
+    }
+
+    /** One round of the email job. Each step stands alone: a reminder that fails holds up neither the others nor sending. */
+    suspend fun runOnce(database: DatabaseRuntime, notifier: Notifier, mailer: Mailer?) {
+        val reminders = listOf<Pair<String, (DSLContext) -> Int>>(
+            "Shift reminders" to { notifier.queueShiftReminders(it) },
+            "Helper calls" to { notifier.queueHelperCalls(it) },
+            "Answer reminders" to { notifier.queueAnswerReminders(it) },
+        )
+        for ((name, queue) in reminders) jobStep(name) {
+            database.onDatabaseThread { db -> db.transactionResult { configuration -> queue(DSL.using(configuration)) } }
+        }
+        if (mailer != null) jobStep("Email outbox run") { sendDue(database, mailer) }
+        jobStep("Email outbox cleanup") { database.onDatabaseThread { cleanup(it) } }
     }
 
     data class Outcome(val sent: Int, val failed: Int, val skipped: Int)
@@ -166,38 +165,59 @@ internal object MailWorker {
      * Push (OpenAPI 1.33.0): for messages queued in the last day and not yet pushed, wakes each recipient's devices
      * once with an empty push; the app then fetches the text from this server. Rows are marked first (`SKIP LOCKED`),
      * and the HTTP calls run outside the transaction. A subscription the push service reports gone (404, 410) is
-     * deleted, and so is one that failed 10 times in a row. Failures are counted, never logged with endpoints.
+     * deleted, and so is one that failed for 10 messages in a row. A device whose service was only unavailable is tried
+     * again after each of [pushBackoff]. Failures are counted, never logged with endpoints.
      */
     suspend fun wakeDevices(database: DatabaseRuntime, pusher: PushSender, limit: Int = 200): Int {
         val endpoints = database.onDatabaseThread { db -> dueEndpoints(db, limit) }
         // At most PARALLEL calls at a time, each bounded by the sender's own timeouts.
+        // Each answer is recorded as it arrives, and any fault of one call counts as no answer, so no device waits for
+        // or repeats because of another.
         val statuses = coroutineScope {
             val slots = Semaphore(PARALLEL)
-            endpoints.map { endpoint -> async(Dispatchers.IO) { slots.withPermit { endpoint to pusher.send(endpoint) } } }.awaitAll()
+            endpoints.map { endpoint ->
+                async {
+                    slots.withPermit {
+                        val status = jobStep("Push call") { withContext(Dispatchers.IO) { pusher.send(endpoint) } } ?: 0
+                        database.onDatabaseThread { record(it, endpoint, status) }
+                        status
+                    }
+                }
+            }.awaitAll()
         }
-        val failed = statuses.count { (_, status) -> status !in 200..299 && status != 404 && status != 410 }
-        database.onDatabaseThread { db -> statuses.forEach { (endpoint, status) -> record(db, endpoint, status) } }
+        val failed = statuses.count { it !in 200..299 && it != 404 && it != 410 }
         if (failed > 0) logWarning("Push: $failed device(s) could not be woken")
         return endpoints.size
     }
 
+    /** Minutes to wait before trying an unavailable push service again; after the last, only a new message wakes the device. */
+    private val pushBackoff = listOf(1, 5, 15, 60)
+
     /**
-     * Success resets the failure count; 404/410 (gone) deletes the subscription; any other answer, or none, counts a
-     * failure, and the [MAX_FAILURES]th in a row deletes it.
+     * Success resets the counts; 404/410 (gone) deletes the subscription. Any other answer, or none, plans the next
+     * attempt; the first one for a message also counts a failure, and the [MAX_FAILURES]th in a row deletes the
+     * subscription. Repeated attempts for one message do not count, so a short outage deletes no device.
      */
     fun record(db: DSLContext, endpoint: String, status: Int) {
         when {
-            status in 200..299 ->
-                db.execute("UPDATE push_subscriptions SET last_pushed_at = now(), failures = 0 WHERE endpoint = ?", endpoint)
+            status in 200..299 -> db.execute(
+                "UPDATE push_subscriptions SET last_pushed_at = now(), failures = 0, retries = 0, retry_at = NULL WHERE endpoint = ?", endpoint)
             status == 404 || status == 410 -> db.execute("DELETE FROM push_subscriptions WHERE endpoint = ?", endpoint)
             else -> {
-                db.execute("UPDATE push_subscriptions SET failures = failures + 1 WHERE endpoint = ?", endpoint)
+                db.execute(
+                    """UPDATE push_subscriptions SET failures = failures + CASE WHEN retries = 0 THEN 1 ELSE 0 END, retries = retries + 1,
+                           retry_at = now() + make_interval(mins => (?::int[])[retries + 1])
+                       WHERE endpoint = ?""", pushBackoff.toTypedArray(), endpoint)
                 db.execute("DELETE FROM push_subscriptions WHERE endpoint = ? AND failures >= ?", endpoint, MAX_FAILURES)
             }
         }
     }
 
-    /** Marks up to [limit] queued messages as pushed and answers the endpoints of their recipients' devices. */
+    /**
+     * Marks up to [limit] queued messages as pushed and answers the endpoints to wake: their recipients' devices, and
+     * those whose next attempt is due. Each is leased for an hour, longer than any round takes, so a crash repeats the attempt
+     * instead of losing it and no second API instance wakes the same device meanwhile.
+     */
     fun dueEndpoints(database: DSLContext, limit: Int = 200): List<String> = database.transactionResult { configuration ->
         val tx = DSL.using(configuration)
         val members = tx.fetch(
@@ -206,9 +226,15 @@ internal object MailWorker {
                             ORDER BY created_at LIMIT ? FOR UPDATE SKIP LOCKED),
                     marked AS (UPDATE email_outbox o SET push_done = TRUE FROM due WHERE o.id = due.id RETURNING o.member_id)
                SELECT DISTINCT member_id FROM marked""", limit).map { it.get(0, UUID::class.java) }
-        if (members.isEmpty()) emptyList() else tx.fetch(
-            "SELECT endpoint FROM push_subscriptions WHERE member_id = ANY(?::uuid[]) ORDER BY endpoint",
+        val lease = "retry_at = now() + INTERVAL '1 hour'"
+        val woken = if (members.isEmpty()) emptyList() else tx.fetch(
+            "UPDATE push_subscriptions SET retries = 0, $lease WHERE member_id = ANY(?::uuid[]) RETURNING endpoint",
             members.map(UUID::toString).toTypedArray()).map { it.get(0, String::class.java) }
+        val again = tx.fetch(
+            """UPDATE push_subscriptions SET $lease WHERE id IN (
+                   SELECT id FROM push_subscriptions WHERE retry_at <= now() ORDER BY retry_at LIMIT ? FOR UPDATE SKIP LOCKED)
+               RETURNING endpoint""", limit).map { it.get(0, String::class.java) }
+        (woken + again).sorted()
     }
 
     /**

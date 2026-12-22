@@ -71,6 +71,8 @@ tasks.test {
     // One test JVM, classes one after another: the tests share one database, and some (retention cleanup,
     // notifications) act on every row, not only their own. Parallel test classes would break them quietly.
     maxParallelForks = 1
+    // The tests' "today" is the club's default zone, like the app's; ClubTimeZoneTest covers other zones.
+    systemProperty("user.timezone", "Europe/Zurich")
     // The contract the responses are checked against (ContractCheck.kt).
     inputs.file("../../docs/contracts/openapi-v1.yaml")
     systemProperty("openclub.contract", file("../../docs/contracts/openapi-v1.yaml").absolutePath)

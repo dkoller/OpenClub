@@ -93,7 +93,7 @@ class PushHttpTest {
         runBlocking {
             db.onDatabaseThread { tx ->
                 tx.execute("DELETE FROM email_outbox WHERE member_id = ANY(?::uuid[])", memberOf.values.toTypedArray())
-                tx.execute("DELETE FROM announcements WHERE title IN ('Push news', 'Mail news', 'After unsubscribing')")
+                tx.execute("DELETE FROM announcements WHERE title IN ('Push news', 'Mail news', 'After unsubscribing', 'Retry news', 'Retry news two')")
                 tx.deleteMembers(memberOf.values)
                 tx.deleteAccounts(accounts.values)
                 tx.deleteClub(club)
@@ -180,16 +180,71 @@ class PushHttpTest {
         // A device that keeps failing is dropped after MAX_FAILURES failures in a row; a success resets the count.
         val flaky = "https://fcm.googleapis.com/fcm/send/other-5"
         val exists = { sql { it.fetchOne("SELECT 1 FROM push_subscriptions WHERE endpoint = ?", flaky) != null } }
-        repeat(MailWorker.MAX_FAILURES - 1) { sql { MailWorker.record(it, flaky, 0) } }
+
+        // What a new message does before its first attempt (dueEndpoints).
+        fun newMessageFails(status: Int) = sql {
+            it.execute("UPDATE push_subscriptions SET retries = 0 WHERE endpoint = ?", flaky)
+            MailWorker.record(it, flaky, status)
+        }
+        repeat(MailWorker.MAX_FAILURES - 1) { newMessageFails(0) }
+        repeat(20) { sql { MailWorker.record(it, flaky, 503) } }
+        assertTrue(exists(), "repeated attempts for one message do not count")
         sql { MailWorker.record(it, flaky, 201) }
-        repeat(MailWorker.MAX_FAILURES - 1) { sql { MailWorker.record(it, flaky, 429) } }
+        repeat(MailWorker.MAX_FAILURES - 1) { newMessageFails(429) }
         assertTrue(exists(), "the success reset the count")
-        sql { MailWorker.record(it, flaky, 500) }
-        assertFalse(exists(), "the tenth failure in a row deletes it")
+        newMessageFails(500)
+        assertFalse(exists(), "the tenth message in a row that fails deletes it")
     }
 
     @Test
     @Order(3)
+    fun aDeviceWhosePushServiceIsUnavailableIsTriedAgain() {
+        val device = "https://fcm.googleapis.com/fcm/send/other-4"
+        fun state() = sql { it.fetchOne("SELECT retries, round(extract(epoch FROM retry_at - now()) / 60)::int, failures FROM push_subscriptions WHERE endpoint = ?", device) }!!
+            .let { Triple(it.get(0, Int::class.java), it.get(1) as Int?, it.get(2, Int::class.java)) }
+        fun due() = sql { it.execute("UPDATE push_subscriptions SET retry_at = now() WHERE endpoint = ?", device) }
+        fun wake(status: Int): Int {
+            var calls = 0
+            runBlocking { MailWorker.wakeDevices(requireNotNull(database), PushSender { if (it == device) { synchronized(this) { calls++ }; status } else 201 }, 100_000) }
+            return calls
+        }
+        fun announce(title: String) = sql { db ->
+            val id = UUID.randomUUID()
+            db.execute("INSERT INTO announcements (id, title, body, show_until) VALUES (?, ?, 'Synthetic', CURRENT_DATE + 7)", id, title)
+            Notifier(null, origin, push).announcementPosted(db, id)
+        }
+        announce("Retry news")
+        assertEquals(1, wake(503))
+        assertEquals(Triple(1, 1, 1), state(), "one failure, next attempt in a minute")
+        assertEquals(0, wake(503), "not before it is due")
+        for ((n, minutes) in listOf(2 to 5, 3 to 15, 4 to 60)) {
+            due()
+            assertEquals(1, wake(0))
+            assertEquals(Triple(n, minutes, 1), state(), "growing waits, still one failure")
+        }
+        due()
+        assertEquals(1, wake(503))
+        assertEquals(Triple(5, null, 1), state(), "given up until the next message")
+        assertEquals(0, wake(201))
+        // The next message starts over: a new failure, and the first wait again.
+        announce("Retry news two")
+        assertEquals(1, wake(503))
+        assertEquals(Triple(1, 1, 2), state())
+        // A call that breaks in an unexpected way counts as no answer and does not lose the other devices' results.
+        due()
+        runBlocking { MailWorker.wakeDevices(requireNotNull(database), PushSender { if (it == device) error("broken") else 201 }, 100_000) }
+        assertEquals(Triple(2, 5, 2), state())
+        // A crash between claiming and recording: the lease ends and the device is tried again.
+        due()
+        assertTrue(device in sql { MailWorker.dueEndpoints(it, 100_000) })
+        assertEquals(60, state().second, "leased")
+        due()
+        assertEquals(1, wake(201))
+        assertEquals(Triple(0, null, 0), state(), "a success clears everything")
+    }
+
+    @Test
+    @Order(4)
     fun unsubscribingAndPushOff() = app {
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Delete, "/api/v1/me/push-subscriptions", "phone", """{"endpoint":"$endpoint"}""").status)
         assertEquals(0, send(HttpMethod.Get, "/api/v1/me/push", "phone").json().getValue("devices").jsonPrimitive.int)
@@ -203,7 +258,7 @@ class PushHttpTest {
     }
 
     @Test
-    @Order(4)
+    @Order(5)
     fun withoutPushConfigurationNothingSubscribes() = app(Notifier.DISABLED) {
         assertEquals(false, send(HttpMethod.Get, "/api/v1/me/push", "phone").json().getValue("enabled").jsonPrimitive.boolean)
         assertEquals(HttpStatusCode.Conflict, send(HttpMethod.Put, "/api/v1/me/push-subscriptions", "phone", """{"endpoint":"$endpoint"}""").status)

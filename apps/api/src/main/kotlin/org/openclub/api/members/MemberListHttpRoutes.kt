@@ -59,7 +59,7 @@ internal fun Application.installMemberListHttpRoutes(
                 val csv = database.onDatabaseThread { MemberListTransfer(it).export(actor.accountId, language) }
                     ?: return@readSession call.refuse(HttpStatusCode.Forbidden, "forbidden")
                 call.response.header(HttpHeaders.ContentDisposition, ContentDisposition.Attachment
-                    .withParameter(ContentDisposition.Parameters.FileName, "members-${LocalDate.now()}.csv").toString())
+                    .withParameter(ContentDisposition.Parameters.FileName, "members-${database.today()}.csv").toString())
                 call.response.header("X-Content-Type-Options", "nosniff")
                 call.respondText(csv, ContentType.Text.CSV.withParameter("charset", "utf-8"))
             }

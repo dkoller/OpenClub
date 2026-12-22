@@ -47,7 +47,7 @@ internal fun Application.installAnnouncementHttpRoutes(
     routing {
         get("/api/v1/me/announcements") {
             call.readSession(sessions, cookies) { actor ->
-                val page = database.onDatabaseThread { Announcements(it).mine(actor.accountId, LocalDate.now()) }
+                val page = database.onDatabaseThread { Announcements(it).mine(actor.accountId, database.today()) }
                     ?: return@readSession call.refuse(HttpStatusCode.Forbidden, "forbidden")
                 call.respondJson(buildJsonObject {
                     put("items", buildJsonArray {
@@ -77,7 +77,7 @@ internal fun Application.installAnnouncementHttpRoutes(
                         JsonNull -> null
                         else -> UUID.fromString(body.requiredString("teamId")).also { require(value is JsonPrimitive) }
                     }
-                    team to body.content()
+                    team to body.content(database.today())
                 } catch (_: IllegalArgumentException) {
                     return@changing call.refuse(HttpStatusCode.BadRequest, "invalid")
                 } catch (_: DateTimeException) {
@@ -98,7 +98,7 @@ internal fun Application.installAnnouncementHttpRoutes(
             call.changing(sessions, cookies, origin, database) { actor ->
                 val id = call.uuid() ?: return@changing call.refuse(HttpStatusCode.BadRequest, "invalid")
                 val content = try {
-                    call.receiveJsonObject(setOf("title", "body"), setOf("showUntil"), LARGE_BODY).content()
+                    call.receiveJsonObject(setOf("title", "body"), setOf("showUntil"), LARGE_BODY).content(database.today())
                 } catch (_: IllegalArgumentException) {
                     return@changing call.refuse(HttpStatusCode.BadRequest, "invalid")
                 } catch (_: DateTimeException) {
@@ -122,12 +122,11 @@ private const val LARGE_BODY = 32 * 1024
 private class Content(val title: String, val body: String, val showUntil: LocalDate)
 
 /** Title 1–200 and text 1–5,000 characters after trimming (line breaks and tabs allowed in the text); show until today to a year ahead, default 60 days. */
-private fun JsonObject.content(): Content {
+private fun JsonObject.content(today: LocalDate): Content {
     val title = requiredString("title").trim()
     require(title.length in 1..200 && title.none(Character::isISOControl)) { "title" }
     val body = requiredString("body").trim().replace("\r\n", "\n")
     require(body.length in 1..5000 && body.none { Character.isISOControl(it) && it != '\n' && it != '\t' }) { "body" }
-    val today = LocalDate.now()
     val until = optionalText("showUntil")?.let(LocalDate::parse) ?: today.plusDays(60)
     require(!until.isBefore(today) && !until.isAfter(today.plusYears(1))) { "showUntil" }
     return Content(title, body, until)

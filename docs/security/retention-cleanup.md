@@ -1,6 +1,6 @@
 # Retention cleanup (V13; owner-approved defaults of 2026-11-18, controller decisions of 2026-11-20)
 
-The API runs `RetentionCleanup` once an hour while a PostgreSQL database is configured. Each run works in bounded batches (100 rows, at most 10 batches) so a backlog cannot monopolize the connection pool. Values are the **owner's product decisions** ([ADR-0008](../decisions/0008-owner-decisions-2026-11-18.md), decisions 7 and 14; the account rule was set to 2 years of inactivity by the owner); the controller's approval is still required before real member data, and the periods are constants in the code until the controller changes them.
+The API runs `RetentionCleanup` once an hour while a PostgreSQL database is configured. Each run works in bounded batches (100 rows, at most 10 batches) so a backlog cannot monopolize the connection pool. Each rule runs on its own: one that fails is logged by name and does not stop the others. Values are the **owner's product decisions** ([ADR-0008](../decisions/0008-owner-decisions-2026-11-18.md), decisions 7 and 14; the account rule was set to 2 years of inactivity by the owner); the controller's approval is still required before real member data, and the periods are constants in the code until the controller changes them.
 
 | Data | Rule | How |
 | --- | --- | --- |

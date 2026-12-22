@@ -20,6 +20,7 @@ import org.openclub.api.support.deleteTeams
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.insertIdentity
 import org.openclub.api.support.insertMember
+import org.openclub.api.support.openTestDatabase
 import java.util.UUID
 
 /** Retention rules approved on 2026-11-18 (ADR-0008): audit events 12 months, orphan accounts 2 years. */
@@ -85,12 +86,12 @@ class RetentionCleanupTest {
         db.execute("INSERT INTO audit_events (event_type, target_member_id) VALUES ('MEMBER_CREATED', ?)", auditTarget)
         assertEquals(7, auditRows())
 
-        assertEquals(2, RetentionCleanup.pruneBatch(db, batchSize = 2).auditEvents, "the batch limit holds")
+        assertEquals(2, RetentionCleanup.pruneBatch(db, batchSize = 2)[RetentionCleanup.AUDIT_EVENTS], "the batch limit holds")
         assertEquals(5, auditRows())
-        assertEquals(2, RetentionCleanup.pruneBatch(db, batchSize = 2).auditEvents)
-        assertEquals(1, RetentionCleanup.pruneBatch(db, batchSize = 2).auditEvents)
+        assertEquals(2, RetentionCleanup.pruneBatch(db, batchSize = 2)[RetentionCleanup.AUDIT_EVENTS])
+        assertEquals(1, RetentionCleanup.pruneBatch(db, batchSize = 2)[RetentionCleanup.AUDIT_EVENTS])
         assertEquals(2, auditRows(), "the 11-month-old and the new event stay")
-        assertEquals(0, RetentionCleanup.pruneBatch(db, batchSize = 2).auditEvents)
+        assertEquals(0, RetentionCleanup.pruneBatch(db, batchSize = 2)[RetentionCleanup.AUDIT_EVENTS])
     }
 
     @Test
@@ -148,9 +149,9 @@ class RetentionCleanupTest {
         }
         fun present(id: UUID) = db.fetchCount(DSL.table("members"), DSL.field("id").eq(id)) == 1
 
-        assertEquals(2, RetentionCleanup.pruneBatch(db, batchSize = 2).erasedMembers, "the batch limit holds")
-        assertEquals(1, RetentionCleanup.pruneBatch(db, batchSize = 2).erasedMembers)
-        assertEquals(0, RetentionCleanup.pruneBatch(db, batchSize = 2).erasedMembers)
+        assertEquals(2, RetentionCleanup.pruneBatch(db, batchSize = 2)[RetentionCleanup.ERASED_MEMBERS], "the batch limit holds")
+        assertEquals(1, RetentionCleanup.pruneBatch(db, batchSize = 2)[RetentionCleanup.ERASED_MEMBERS])
+        assertEquals(0, RetentionCleanup.pruneBatch(db, batchSize = 2)[RetentionCleanup.ERASED_MEMBERS])
         assertTrue(old.none(::present), "every member archived over 24 months ago is erased")
         assertTrue(present(recent), "an archive inside 24 months stays")
         assertTrue(present(active), "an active member is never touched")
@@ -362,5 +363,25 @@ class RetentionCleanupTest {
             .toString().toDouble()
         assertTrue(ageSeconds in -5.0..30.0, "last_login_at was reset to now: $ageSeconds")
         db.execute("DELETE FROM auth_sessions WHERE account_id = ?", id)
+    }
+
+    @Test
+    fun aRuleThatFailsDoesNotStopTheOthers() {
+        openTestDatabase().use { runtime ->
+            val old = account(daysSinceLogin = 760)
+            // The first rule's table is away: the orphan account of a later rule still goes.
+            db.execute("ALTER TABLE audit_events RENAME TO audit_events_away")
+            val log = org.slf4j.LoggerFactory.getLogger("org.openclub.api.failures") as ch.qos.logback.classic.Logger
+            val lines = ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>().apply { start() }
+            log.addAppender(lines)
+            try {
+                kotlinx.coroutines.runBlocking { RetentionCleanup.runOnce(runtime) }
+            } finally {
+                log.detachAppender(lines)
+                db.execute("ALTER TABLE audit_events_away RENAME TO audit_events")
+            }
+            assertTrue(lines.list.any { it.formattedMessage.startsWith("Retention cleanup of audit events failed (unexpected error)") }, "named in the log")
+            assertEquals(0, (db.fetchValue("SELECT count(*) FROM accounts WHERE id = ?", old) as Number).toInt())
+        }
     }
 }

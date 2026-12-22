@@ -5,6 +5,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
+import org.openclub.api.database.clubToday
 import org.openclub.api.members.ClubCapabilityAccess.Capability
 import java.time.LocalDate
 import java.util.Locale
@@ -35,7 +36,7 @@ internal class MemberListTransfer(private val database: DSLContext) {
         if (commit) db.execute("SELECT pg_advisory_xact_lock(hashtext('openclub-member-import'))")
         val club = db.fetchOne("SELECT adult_age_years, gender_required_for_players FROM clubs LIMIT 1")
             ?: return@transactionResult null
-        val rows = MemberCsv.rows(table, club.get(0, Int::class.java), club.get(1, Boolean::class.java), LocalDate.now())
+        val rows = MemberCsv.rows(table, club.get(0, Int::class.java), club.get(1, Boolean::class.java), db.clubToday())
         // Lowercased in Kotlin, exactly like the file's rows, whatever the database collation.
         val existing = db.fetch("SELECT first_name, last_name, date_of_birth FROM members").map {
             Triple(it.get(0, String::class.java).lowercase(Locale.ROOT), it.get(1, String::class.java).lowercase(Locale.ROOT),

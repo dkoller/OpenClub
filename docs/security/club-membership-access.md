@@ -502,7 +502,8 @@ registered it, and signing out in the app removes this browser's subscription, s
 previous member's messages. Since 1.33.1 the host must be written in lower case (as browsers send it), every address
 the host resolves to must be public (no loopback, private, link-local, carrier-grade NAT, unique-local or reserved
 range) and the call uses no proxy; push runs in its own loop, at most 8 calls at a time, and a subscription is deleted
-after 10 failed wake-ups in a row. **Residual risk:** the address is checked before the HTTP client resolves the name
+when it fails for 10 messages in a row (since 2026-12-22 an unavailable push service is tried again after 1, 5, 15 and
+60 minutes, always through the same host and address checks; repeated attempts do not count). **Residual risk:** the address is checked before the HTTP client resolves the name
 again, so a push service's DNS that changed in between (rebinding) is not covered; the allowed hosts belong to the
 browser vendors.
 

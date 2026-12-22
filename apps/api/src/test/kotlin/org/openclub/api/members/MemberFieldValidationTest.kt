@@ -8,14 +8,14 @@ class MemberFieldValidationTest {
     @Test
     fun validatesBirthDateBoundaries() {
         val today = LocalDate.now()
-        assertEquals(today, MemberFieldValidation.birthDate(today))
+        assertEquals(today, MemberFieldValidation.birthDate(today, today))
         assertEquals(LocalDate.of(1850, 1, 2),
-            MemberFieldValidation.birthDate(LocalDate.of(1850, 1, 2)))
+            MemberFieldValidation.birthDate(LocalDate.of(1850, 1, 2), today))
         assertThrows(IllegalArgumentException::class.java) {
-            MemberFieldValidation.birthDate(LocalDate.of(1850, 1, 1))
+            MemberFieldValidation.birthDate(LocalDate.of(1850, 1, 1), today)
         }
         assertThrows(IllegalArgumentException::class.java) {
-            MemberFieldValidation.birthDate(today.plusDays(1))
+            MemberFieldValidation.birthDate(today.plusDays(1), today)
         }
     }
 

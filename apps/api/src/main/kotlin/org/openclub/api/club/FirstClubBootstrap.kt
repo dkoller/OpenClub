@@ -4,6 +4,7 @@ import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import org.openclub.api.database.AdvisoryLocks
 import org.openclub.api.database.AuditEvents
+import org.openclub.api.database.clubToday
 import java.time.LocalDate
 import java.util.UUID
 
@@ -27,7 +28,7 @@ internal class FirstClubBootstrap(private val database: DSLContext) {
         require(input.firstName.trim().length in 1..200 && input.lastName.trim().length in 1..200) {
             "Invalid administrator name"
         }
-        require(input.birthDate.isBefore(LocalDate.now()) && input.birthDate.isAfter(LocalDate.of(1850, 1, 1))) {
+        require(input.birthDate.isBefore(database.clubToday()) && input.birthDate.isAfter(LocalDate.of(1850, 1, 1))) {
             "Invalid administrator birth date"
         }
         require(input.email.trim().length in 3..320 && input.phone.trim().length in 1..40) {
