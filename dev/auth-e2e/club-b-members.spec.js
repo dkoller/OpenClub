@@ -107,7 +107,7 @@ test('members are created, searched, edited, archived and reactivated', async ({
   await page.route('**/api/v1/members/*', route => {
     if (route.request().method() !== 'PUT') return route.fallback();
     ifMatch = route.request().headers()['if-match'];
-    return route.fulfill({ status: 412, contentType: 'application/json', body: '{"code":"changed","message":"Request rejected"}' });
+    return route.fulfill({ status: 412, contentType: 'application/json', body: '{"code":"changed"}' });
   });
   await editForm.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('region', { name: 'Manage members' }).getByRole('status')

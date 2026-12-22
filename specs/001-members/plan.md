@@ -74,6 +74,7 @@ Declared in the server files below (a shared route file lists all of its operati
 - `apps/api/src/main/kotlin/org/openclub/api/members/MemberListHttpRoutes.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/members/MemberListTransfer.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/members/MemberPageCursor.kt`
+- `apps/api/src/main/kotlin/org/openclub/api/members/MemberPageHttpRoutes.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/members/MemberReactivation.kt`
 
 ## Web files

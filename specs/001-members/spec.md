@@ -8,7 +8,7 @@
 
 **Input**: [features.md](../../docs/features.md), *Members*. Describes the behaviour on `main` on 2026-12-16.
 
-**Code**: `apps/api/src/main/kotlin/org/openclub/api/members/Member{Archive,Creation,Csv,DetailsHttpRoute,DetailsRead,DetailsUpdate,Directory,Erasure,ErasureCli,ErasureHttpRoute,Export,ExportCli,FieldValidation,HttpRoutes,ListHttpRoutes,ListTransfer,PageCursor,Reactivation}.kt`, `apps/web/src/{MemberAdmin,MemberDetailsView,MemberListTransfer,ArchivedMembers}.tsx`, `apps/web/src/{members,memberDetails,memberList}.ts`
+**Code**: `apps/api/src/main/kotlin/org/openclub/api/members/Member{Archive,Creation,Csv,DetailsHttpRoute,DetailsRead,DetailsUpdate,Directory,Erasure,ErasureCli,ErasureHttpRoute,Export,ExportCli,FieldValidation,HttpRoutes,ListHttpRoutes,ListTransfer,PageCursor,PageHttpRoutes,Reactivation}.kt`, `apps/web/src/{MemberAdmin,MemberDetailsView,MemberListTransfer,ArchivedMembers}.tsx`, `apps/web/src/{members,memberDetails,memberList}.ts`
 
 ## User Scenarios & Testing *(mandatory)*
 

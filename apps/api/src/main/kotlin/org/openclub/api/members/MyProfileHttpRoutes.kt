@@ -169,10 +169,3 @@ private suspend fun io.ktor.server.application.ApplicationCall.readListing(): Bo
 } catch (_: IllegalArgumentException) {
     null
 }
-
-/** `If-Match` with the member's version: missing is 428, anything but a well-formed version is 412. */
-private suspend fun io.ktor.server.application.ApplicationCall.expectedVersion(): Long? {
-    val ifMatch = request.headers[HttpHeaders.IfMatch]
-        ?: return null.also { refuse(HttpStatusCode.PreconditionRequired, "precondition_required") }
-    return parseMemberETag(ifMatch) ?: null.also { refuse(HttpStatusCode.PreconditionFailed, "changed") }
-}

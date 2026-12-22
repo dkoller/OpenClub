@@ -1,19 +1,17 @@
 package org.openclub.api.club
 
-import io.ktor.http.ContentType
-import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
-import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
-import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.logFailure
+import org.openclub.api.readSession
+import org.openclub.api.refuse
+import org.openclub.api.respondJson
 
 /** One installation has at most one club. Never accept an arbitrary tenant ID. */
 internal fun Application.installSingleClubRoutes(
@@ -23,33 +21,16 @@ internal fun Application.installSingleClubRoutes(
 ) {
     routing {
         get("/api/v1/club") {
-            call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-            try {
-                val session = sessions.read(call.request.cookies[cookies.sessionName])
-                if (session == null) {
-                    call.respondText("""{"code":"unauthenticated","message":"Authentication required"}""",
-                        ContentType.Application.Json, HttpStatusCode.Unauthorized)
-                    return@get
-                }
-                val club = database.onDatabaseThread { ClubSettings(it).profile(session.accountId) }
-                if (club == null) {
-                    call.respondText("""{"code":"forbidden","message":"Club membership required"}""",
-                        ContentType.Application.Json, HttpStatusCode.Forbidden)
-                } else {
-                    call.respondText(buildJsonObject {
-                        put("id", club.id.toString())
-                        put("name", club.name)
-                        put("slug", club.slug)
-                        put("genderRequiredForPlayers", club.genderRequiredForPlayers)
-                        put("adultAgeYears", club.adultAgeYears)
-                    }.toString(), ContentType.Application.Json)
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                call.logFailure(failure)
-                call.respondText("""{"code":"unavailable","message":"Club lookup unavailable"}""",
-                    ContentType.Application.Json, HttpStatusCode.ServiceUnavailable)
+            call.readSession(sessions, cookies) { actor ->
+                val club = database.onDatabaseThread { ClubSettings(it).profile(actor.accountId) }
+                    ?: return@readSession call.refuse(HttpStatusCode.Forbidden, "forbidden")
+                call.respondJson(buildJsonObject {
+                    put("id", club.id.toString())
+                    put("name", club.name)
+                    put("slug", club.slug)
+                    put("genderRequiredForPlayers", club.genderRequiredForPlayers)
+                    put("adultAgeYears", club.adultAgeYears)
+                })
             }
         }
     }

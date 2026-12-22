@@ -22,24 +22,51 @@ import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.sql.SQLException
 import java.sql.SQLTransientConnectionException
+import java.time.DateTimeException
+import java.util.UUID
 import java.util.concurrent.TimeoutException
 
-/** Every refusal of the administration API: one JSON object with a stable `code` and the given status. */
-internal suspend fun ApplicationCall.refuse(status: HttpStatusCode, code: String) =
-    respondText("""{"code":"$code"}""", ContentType.Application.Json, status)
+/**
+ * Every refusal of the API: one JSON object with a stable `code` and the given status. Only the sign-in routes
+ * (`/v1/auth`) pass a [message], because their own contract (`auth-api-proposal.yaml`) requires one. Both are constants
+ * of this code, never input.
+ */
+internal suspend fun ApplicationCall.refuse(status: HttpStatusCode, code: String, message: String? = null) =
+    respondText(if (message == null) """{"code":"$code"}""" else """{"code":"$code","message":"$message"}""",
+        ContentType.Application.Json, status)
+
+/** The path parameter [name] as an ID; a malformed one throws [IllegalArgumentException] (see [validInput]). */
+internal fun ApplicationCall.uuidParameter(name: String): UUID = UUID.fromString(requireNotNull(parameters[name]))
+
+/**
+ * What [parse] reads from the path, query, headers and body, or null after answering 400 `invalid`. A violation is an
+ * [IllegalArgumentException] or a date or time that does not exist; which rule failed is never told. Call it only
+ * after the route's authorization, and keep service calls out of it: their failures are not the caller's.
+ */
+internal suspend inline fun <T : Any> ApplicationCall.validInput(parse: () -> T): T? {
+    val input = try {
+        parse()
+    } catch (_: IllegalArgumentException) {
+        null
+    } catch (_: DateTimeException) {
+        null
+    }
+    if (input == null) refuse(HttpStatusCode.BadRequest, "invalid")
+    return input
+}
 
 /**
  * Runs [block]; any failure other than cancellation is logged (no personal data, see [logFailure]) and answered 503.
  * Cancellation is rethrown: a visitor who closed the tab is not a failure. Inline, so `return@get` still works inside.
  */
-internal suspend inline fun ApplicationCall.unavailableOnFailure(block: () -> Unit) {
+internal suspend inline fun ApplicationCall.unavailableOnFailure(message: String? = null, block: () -> Unit) {
     try {
         block()
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (failure: Exception) {
         logFailure(failure)
-        refuse(HttpStatusCode.ServiceUnavailable, "unavailable")
+        refuse(HttpStatusCode.ServiceUnavailable, "unavailable", message)
     }
 }
 
@@ -175,7 +202,8 @@ internal fun ApplicationCall.isSameOriginWrite(actor: ActiveSession, origin: Str
     return MessageDigest.isEqual(token.toByteArray(StandardCharsets.UTF_8), actor.csrfToken.toByteArray(StandardCharsets.UTF_8))
 }
 
-internal suspend fun ApplicationCall.respondJson(body: JsonObject) = respondText(body.toString(), ContentType.Application.Json)
+internal suspend fun ApplicationCall.respondJson(body: JsonObject, status: HttpStatusCode = HttpStatusCode.OK) =
+    respondText(body.toString(), ContentType.Application.Json, status)
 
 /**
  * A timestamp as the contract promises it: RFC 3339 in UTC, always with seconds ("2026-12-01T17:00:00Z").

@@ -148,3 +148,13 @@ internal fun memberETag(version: Long): String = "\"$version\""
 
 internal fun parseMemberETag(value: String): Long? =
     Regex("^\"([1-9][0-9]{0,18})\"$").matchEntire(value.trim())?.groupValues?.get(1)?.toLongOrNull()
+
+/**
+ * `If-Match` with the member's version: missing is 428; anything that is not a well-formed version, `*` included, is
+ * 412 like a version that is no longer current. Null after refusing.
+ */
+internal suspend fun ApplicationCall.expectedVersion(): Long? {
+    val ifMatch = request.headers[HttpHeaders.IfMatch]
+        ?: return null.also { refuse(HttpStatusCode.PreconditionRequired, "precondition_required") }
+    return parseMemberETag(ifMatch) ?: null.also { refuse(HttpStatusCode.PreconditionFailed, "changed") }
+}
