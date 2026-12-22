@@ -53,7 +53,7 @@ internal fun Application.installMemberHttpRoutes(
                         return@post
                     }
                     val input = try {
-                        call.readNewMember()
+                        call.readNewMember(database.today())
                     } catch (_: IllegalArgumentException) {
                         call.error(HttpStatusCode.BadRequest, "invalid")
                         return@post
@@ -130,7 +130,7 @@ internal fun Application.installMemberHttpRoutes(
                         return@put
                     }
                     val (id, input) = try {
-                        UUID.fromString(call.parameters["memberId"]) to call.readNewMember()
+                        UUID.fromString(call.parameters["memberId"]) to call.readNewMember(database.today())
                     } catch (_: IllegalArgumentException) {
                         call.error(HttpStatusCode.BadRequest, "invalid")
                         return@put
@@ -262,7 +262,7 @@ private suspend fun ApplicationCall.memberPage(
         if (!requireCapability(database, actor, capability)) return
         val (q, limit, after) = try {
             val q = request.queryParameters["q"] ?: ""
-            require(q.trim().length <= 100 && (q.isEmpty() || q.isNotBlank()))
+            require(q.trim().length <= 100 && (q.isEmpty() || q.isNotBlank()) && q.none(Character::isISOControl))
             val limit = request.queryParameters["limit"]?.toIntOrNull() ?: run {
                 require(request.queryParameters["limit"] == null)
                 20
@@ -301,7 +301,7 @@ private fun cursorScope(q: String, archived: Boolean) = if (archived) "archived\
 private data class MemberQuery(val q: String, val limit: Int, val after: MemberDirectory.After?)
 
 /** Parses and validates a new member; every violation throws [IllegalArgumentException] (400). */
-private suspend fun ApplicationCall.readNewMember(): MemberCreation.Input {
+private suspend fun ApplicationCall.readNewMember(today: LocalDate): MemberCreation.Input {
     val fields = readObject(setOf("firstName", "lastName", "dateOfBirth"),
         setOf("email", "phone", "gender", "isPlayer"))
     return MemberCreation.Input(
@@ -309,7 +309,7 @@ private suspend fun ApplicationCall.readNewMember(): MemberCreation.Input {
         lastName = MemberFieldValidation.name(fields.string("lastName")),
         dateOfBirth = MemberFieldValidation.birthDate(
             runCatching { LocalDate.parse(fields.string("dateOfBirth")) }
-                .getOrElse { throw IllegalArgumentException("Invalid date") }),
+                .getOrElse { throw IllegalArgumentException("Invalid date") }, today),
         email = MemberFieldValidation.email(fields.optionalString("email")),
         phone = MemberFieldValidation.phone(fields.optionalString("phone")),
         gender = MemberFieldValidation.gender(fields.optionalString("gender")),

@@ -202,6 +202,8 @@ class TeamHttpInputAndEscalationTest {
             Triple("null name", """{"name":null}""", ok),
             Triple("blank name", """{"name":"   "}""", ok),
             Triple("201-character name", "{\"name\":\"" + "a".repeat(201) + "\"}", ok),
+            Triple("null character", "{\"name\":\"Tmatrix\\u0000X $tag\"}", ok),
+            Triple("line break", "{\"name\":\"Tmatrix\\nX $tag\"}", ok),
             Triple("oversized body", "{\"name\":\"Tmatrix X $tag\",\"x\":\"" + "a".repeat(5000) + "\"}", ok),
         )
     }

@@ -95,4 +95,22 @@ internal class NotificationDeliveryTest : NotificationsFixture() {
         assertEquals(listOf("Keep failed", "Keep sent", "Keep unsent"), outbox().filter { it[0] == "player" }.map { it[2] }.sorted(),
             "old rows are deleted, rows inside their window stay")
     }
+
+    /** The incident this prevents: one reminder that cannot be prepared stopped every email (backend review 2026-12-22). */
+    @Test
+    fun aReminderThatFailsHoldsUpNeitherTheOthersNorSending() {
+        val player = memberOf.getValue("player")
+        fun queue() = sql { it.execute("INSERT INTO email_outbox (id, member_id, kind, subject, body) VALUES (gen_random_uuid(), ?, 'ANNOUNCEMENT', 'Still sent', 'Body')", player) }
+        for (table in listOf("shift_reminders_sent", "helper_calls_sent", "answer_reminders")) {
+            queue()
+            val sent = java.util.concurrent.ConcurrentLinkedQueue<String>()
+            sql { it.execute("ALTER TABLE $table RENAME TO ${table}_away") }
+            try {
+                runBlocking { MailWorker.runOnce(requireNotNull(database), notifier, Mailer { _, subject, _ -> sent += subject }) }
+            } finally {
+                sql { it.execute("ALTER TABLE ${table}_away RENAME TO $table") }
+            }
+            assertTrue("Still sent" in sent, "without $table")
+        }
+    }
 }

@@ -1,12 +1,11 @@
 package org.openclub.api.database
 
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
-import org.openclub.api.logFailure
+import org.openclub.api.jobStep
 import java.util.UUID
 
 /**
@@ -29,24 +28,34 @@ import java.util.UUID
  * kept event's match squad goes after 24 months as before. An erased member's attendance still goes with them.
  */
 internal object RetentionCleanup {
-    internal data class Counts(
-        val auditEvents: Int, val orphanAccounts: Int, val erasedMembers: Int,
-        val attendance: Int = 0, val events: Int = 0, val feePeriods: Int = 0, val announcements: Int = 0,
-        val volunteers: Int = 0, val absences: Int = 0, val rides: Int = 0, val joinRequests: Int = 0, val rideRequests: Int = 0,
-        val invitations: Int = 0, val squads: Int = 0,
-    ) {
-        /** True when any rule filled its batch, so another batch may find more. */
-        fun full(batchSize: Int) = listOf(auditEvents, orphanAccounts, erasedMembers, attendance, events, feePeriods, announcements, volunteers, absences, rides, joinRequests, rideRequests, invitations, squads)
-            .any { it >= batchSize }
+    /** The rules, each with the name its failure is logged under. */
+    private val rules: List<Pair<String, (DSLContext, Int) -> Int>> = listOf(
+        AUDIT_EVENTS to ::pruneAuditEvents, "orphan accounts" to ::pruneOrphanAccounts, ERASED_MEMBERS to ::eraseArchivedMembers,
+        "attendance" to ::pruneAttendance, "events" to ::pruneEvents, "fee periods" to ::pruneFeePeriods,
+        "announcements" to ::pruneAnnouncements, "volunteers" to ::pruneVolunteers, "absences" to ::pruneAbsences,
+        "rides" to ::pruneRides, "join requests" to ::pruneJoinRequests, RIDE_REQUESTS to ::pruneRideRequests,
+        "invitations" to ::pruneInvitations, "squads" to ::pruneSquads,
+    )
+
+    const val AUDIT_EVENTS = "audit events"
+    const val ERASED_MEMBERS = "archived members"
+    const val RIDE_REQUESTS = "ride requests"
+
+    /** One batch of every rule: how many rows each deleted, by the rule's name. For tests; [run] isolates the rules. */
+    fun pruneBatch(db: DSLContext, batchSize: Int = BATCH): Map<String, Int> {
+        require(batchSize in 1..1000)
+        return rules.associate { (name, prune) -> name to prune(db, batchSize) }
     }
 
-    fun pruneBatch(db: DSLContext, batchSize: Int = 100): Counts {
-        require(batchSize in 1..1000)
-        return Counts(pruneAuditEvents(db, batchSize), pruneOrphanAccounts(db, batchSize), eraseArchivedMembers(db, batchSize),
-            pruneAttendance(db, batchSize), pruneEvents(db, batchSize), pruneFeePeriods(db, batchSize),
-            pruneAnnouncements(db, batchSize), pruneVolunteers(db, batchSize), pruneAbsences(db, batchSize), pruneRides(db, batchSize), pruneJoinRequests(db, batchSize),
-            pruneRideRequests(db, batchSize), pruneInvitations(db, batchSize), pruneSquads(db, batchSize))
+    /** One hourly round: every rule on its own, up to 10 batches each, so a rule that fails never stops the others. */
+    suspend fun runOnce(database: DatabaseRuntime) {
+        for ((name, prune) in rules) jobStep("Retention cleanup of $name") {
+            for (batch in 1..MAX_BATCHES) if (database.onDatabaseThread { prune(it, BATCH) } < BATCH) break
+        }
     }
+
+    private const val BATCH = 100
+    private const val MAX_BATCHES = 10
 
     /**
      * Invitation records 30 days after they ended: accepted, revoked or expired, whichever came first. The children an
@@ -238,16 +247,7 @@ internal object RetentionCleanup {
     /** Hourly; cancellation precedes database shutdown. Failures are logged without data. */
     suspend fun run(database: DatabaseRuntime) {
         while (currentCoroutineContext().isActive) {
-            try {
-                for (batch in 1..10) {
-                    val counts = database.onDatabaseThread { pruneBatch(it) }
-                    if (!counts.full(100)) break
-                }
-            } catch (cancel: CancellationException) {
-                throw cancel
-            } catch (failure: Exception) {
-                logFailure("Retention cleanup", failure)
-            }
+            runOnce(database)
             delay(3_600_000)
         }
     }

@@ -421,7 +421,7 @@ class RideHttpTest {
         sql { RetentionCleanup.pruneBatch(it) }
         assertEquals(1, count(), "the event has not ended")
         sql { it.execute("UPDATE team_events SET starts_at = now() - INTERVAL '3 hours', ends_at = now() - INTERVAL '1 hour' WHERE id = ?", event) }
-        assertTrue(sql { RetentionCleanup.pruneBatch(it) }.rideRequests >= 1)
+        assertTrue(sql { RetentionCleanup.pruneBatch(it) }.getValue(RetentionCleanup.RIDE_REQUESTS) >= 1)
         assertEquals(0, count())
         sql { it.execute("DELETE FROM team_events WHERE id = ?", event) }
     }

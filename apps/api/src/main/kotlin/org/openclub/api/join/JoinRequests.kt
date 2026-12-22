@@ -264,25 +264,24 @@ internal class JoinRequests(private val database: DSLContext) {
          */
         fun parentMatch(email: String) = "lower(m.email) = lower($email) AND m.archived_at IS NULL AND ${AgeSql.adult("m")}"
 
-        /** Shared field rules; returns null for anything invalid. */
-        fun validate(
-            kind: String, firstName: String, lastName: String, dateOfBirth: LocalDate, email: String, phone: String,
-            parentFirstName: String?, parentLastName: String?, teamId: UUID?, message: String?,
-            parentDateOfBirth: LocalDate? = null,
-        ): Application? = try {
-            val type = Kind.valueOf(kind)
-            val parentFirst = parentFirstName?.let(MemberFieldValidation::name)
-            val parentLast = parentLastName?.let(MemberFieldValidation::name)
-            require((type == Kind.SELF) == (parentFirst == null && parentLast == null))
-            require(type == Kind.SELF || (parentFirst != null && parentLast != null))
-            // 1.52.0 (decision 118): a child's application names the parent's birth date, so the parent can be created.
-            require((type == Kind.CHILD) == (parentDateOfBirth != null))
-            val text = message?.trim()?.ifEmpty { null }
+        /** Applies the shared field rules to a form as sent; null for anything invalid. [today] is the club's day. */
+        fun validate(form: Application, today: LocalDate): Application? = try {
+            val self = form.kind == Kind.SELF
+            val parentFirst = form.parentFirstName?.let(MemberFieldValidation::name)
+            val parentLast = form.parentLastName?.let(MemberFieldValidation::name)
+            // A child's application names the parent and their birth date, so the parent can be created (decision 118);
+            // an adult's own names none of them.
+            require(listOf(parentFirst, parentLast, form.parentDateOfBirth).all { (it == null) == self })
+            val text = form.message?.trim()?.ifEmpty { null }
             require(text == null || (text.length <= 500 && text.none { Character.isISOControl(it) && it != '\n' }))
-            Application(type, MemberFieldValidation.name(firstName), MemberFieldValidation.name(lastName),
-                MemberFieldValidation.birthDate(dateOfBirth), requireNotNull(MemberFieldValidation.email(email)),
-                requireNotNull(MemberFieldValidation.phone(phone)), parentFirst, parentLast, teamId, text,
-                parentDateOfBirth?.let(MemberFieldValidation::birthDate))
+            form.copy(
+                firstName = MemberFieldValidation.name(form.firstName), lastName = MemberFieldValidation.name(form.lastName),
+                dateOfBirth = MemberFieldValidation.birthDate(form.dateOfBirth, today),
+                email = requireNotNull(MemberFieldValidation.email(form.email)),
+                phone = requireNotNull(MemberFieldValidation.phone(form.phone)),
+                parentFirstName = parentFirst, parentLastName = parentLast, message = text,
+                parentDateOfBirth = form.parentDateOfBirth?.let { MemberFieldValidation.birthDate(it, today) },
+            )
         } catch (_: IllegalArgumentException) {
             null
         }

@@ -16,9 +16,12 @@ import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.members.ClubCapabilityAccess
 import org.slf4j.LoggerFactory
+import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.sql.SQLException
+import java.sql.SQLTransientConnectionException
+import java.util.concurrent.TimeoutException
 
 /** Every refusal of the administration API: one JSON object with a stable `code` and the given status. */
 internal suspend fun ApplicationCall.refuse(status: HttpStatusCode, code: String) =
@@ -53,6 +56,20 @@ internal suspend fun ApplicationCall.readSession(
     }
 }
 
+/**
+ * Whether [failure] comes from something this process depends on (the database or the network) and not from this code.
+ * The client gets a 503 either way, as the contract says; the log must tell the two apart, because an outage passes
+ * and a defect needs a fix.
+ */
+internal fun isOutage(failure: Throwable): Boolean = generateSequence(failure) { it.cause }.take(10).any { cause ->
+    when (cause) {
+        // Connection lost or refused (08), out of resources (53), shut down or statement timeout (57).
+        is SQLException -> cause is SQLTransientConnectionException || cause.sqlState?.take(2) in setOf("08", "53", "57")
+        is IOException, is TimeoutException -> true
+        else -> false
+    }
+}
+
 private val failures = LoggerFactory.getLogger("org.openclub.api.failures")
 
 /**
@@ -81,7 +98,20 @@ internal fun routeShape(path: String): String = path.split('/').joinToString("/"
 
 /** The same for work outside a request (mail and push workers, cleanup), with a short name for the job. */
 internal fun logFailure(where: String, failure: Throwable) {
-    failures.error("{} failed: {}", where, describeFailure(failure))
+    failures.error("{} failed ({}): {}", where, if (isOutage(failure)) "outage" else "unexpected error", describeFailure(failure))
+}
+
+/**
+ * One step of a background job. Its failure is logged and answered null, so it never stops the steps after it: a broken
+ * reminder must not hold up every email, nor one deletion rule the others.
+ */
+internal suspend fun <T> jobStep(name: String, step: suspend () -> T): T? = try {
+    step()
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (failure: Exception) {
+    logFailure(name, failure)
+    null
 }
 
 private val workers = LoggerFactory.getLogger("org.openclub.api.workers")

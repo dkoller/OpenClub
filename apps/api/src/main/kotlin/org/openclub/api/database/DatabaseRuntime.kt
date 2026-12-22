@@ -17,11 +17,15 @@ import java.util.concurrent.Executors
  */
 internal class DatabaseRuntime private constructor(
     private val source: HikariDataSource,
+    private val zone: java.time.ZoneId,
 ) : AutoCloseable {
     private val worker: ExecutorCoroutineDispatcher = Executors.newFixedThreadPool(4) { task ->
         Thread(task, "openclub-db-io").apply { isDaemon = true }
     }.asCoroutineDispatcher()
     private val sql: DSLContext = DSL.using(source, SQLDialect.POSTGRES)
+
+    /** Today in the club's time zone, the same day as SQL's `CURRENT_DATE` on this runtime's connections. */
+    fun today(): java.time.LocalDate = java.time.LocalDate.now(zone)
 
     suspend fun <T> onDatabaseThread(block: (DSLContext) -> T): T =
         withContext(worker) { block(sql) }
@@ -59,10 +63,11 @@ internal class DatabaseRuntime private constructor(
             }
             val zone = clubTimeZone(env)
             val config = HikariConfig().apply {
-                // Calendar days of absences (V32, OpenAPI 1.20.0) use the club's time zone; the ID is validated below.
+                // Every calendar day is the club's: `TimeZone` sets CURRENT_DATE (ages, end dates, retention, also in
+                // triggers) and `openclub.time_zone` is what club_time_zone() (V32) reads. The ID was validated above.
                 // No statement runs longer than 30 s and no transaction idles for more than 60 s, so one slow query
                 // or a forgotten transaction cannot hold one of the four connections for good (backend review 2026-11-29).
-                connectionInitSql = "SELECT set_config('openclub.time_zone', '$zone', false), " +
+                connectionInitSql = "SELECT set_config('TimeZone', '$zone', false), set_config('openclub.time_zone', '$zone', false), " +
                     "set_config('statement_timeout', '30s', false), set_config('idle_in_transaction_session_timeout', '60s', false)"
                 jdbcUrl = url
                 username = user
@@ -80,7 +85,7 @@ internal class DatabaseRuntime private constructor(
                 check(DSL.using(source, SQLDialect.POSTGRES).fetchValue("SELECT 1") == 1) {
                     "PostgreSQL connectivity check failed"
                 }
-                return DatabaseRuntime(source)
+                return DatabaseRuntime(source, java.time.ZoneId.of(zone))
             } catch (failure: Exception) {
                 source.close()
                 throw failure
@@ -94,3 +99,6 @@ internal class DatabaseRuntime private constructor(
  * in V32): the one source for dates computed in Kotlin and in SQL, so tests can change it per transaction.
  */
 internal fun org.jooq.DSLContext.clubZone(): java.time.ZoneId = java.time.ZoneId.of(fetchValue("SELECT club_time_zone()") as String)
+
+/** Today in the club's time zone, for services that hold only a [org.jooq.DSLContext]. */
+internal fun org.jooq.DSLContext.clubToday(): java.time.LocalDate = java.time.LocalDate.now(clubZone())

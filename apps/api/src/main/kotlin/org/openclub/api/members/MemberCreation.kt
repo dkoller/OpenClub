@@ -1,6 +1,7 @@
 package org.openclub.api.members
 
 import org.jooq.DSLContext
+import org.openclub.api.database.clubToday
 import org.openclub.api.members.ClubCapabilityAccess.Capability
 import java.time.LocalDate
 import java.util.UUID
@@ -23,7 +24,7 @@ internal class MemberCreation(private val database: DSLContext) {
     fun create(actorAccountId: UUID, input: Input): UUID? {
         val firstName = MemberFieldValidation.name(input.firstName)
         val lastName = MemberFieldValidation.name(input.lastName)
-        val birthDate = MemberFieldValidation.birthDate(input.dateOfBirth)
+        val birthDate = MemberFieldValidation.birthDate(input.dateOfBirth, database.clubToday())
         val email = MemberFieldValidation.email(input.email)
         val phone = MemberFieldValidation.phone(input.phone)
         val gender = MemberFieldValidation.gender(input.gender)

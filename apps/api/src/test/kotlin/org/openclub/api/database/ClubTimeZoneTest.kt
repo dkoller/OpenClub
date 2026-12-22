@@ -29,6 +29,22 @@ class ClubTimeZoneTest {
         }
     }
 
+    /** Ages, end dates and retention use CURRENT_DATE: it must be the club's day, not the server's. */
+    @Test
+    fun todayIsTheClubsDayInSqlAndInKotlin() {
+        val env = System.getenv()
+        assumeTrue(!env["DB_URL"].isNullOrBlank(), "Requires PostgreSQL")
+        // 25 hours apart, so at any moment at least one of them has another date than the server.
+        for (zone in listOf("Pacific/Kiritimati", "Pacific/Pago_Pago")) {
+            requireNotNull(DatabaseRuntime.openIfConfigured(env + ("OPENCLUB_TIME_ZONE" to zone))).use { database ->
+                val today = java.time.LocalDate.now(java.time.ZoneId.of(zone))
+                assertEquals(today, runBlocking { database.onDatabaseThread { java.time.LocalDate.parse(it.fetchValue("SELECT CURRENT_DATE::text") as String) } }, zone)
+                assertEquals(today, runBlocking { database.onDatabaseThread { it.clubToday() } }, zone)
+                assertEquals(today, database.today(), zone)
+            }
+        }
+    }
+
     /** An event at 23:30 UTC is the next day in Zurich but the same day in New York; an absence counts on its local day. */
     @Test
     fun anAbsenceCountsOnTheEventsDayInTheClubsTimeZone() {

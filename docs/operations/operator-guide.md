@@ -40,7 +40,7 @@ The API reads these environment variables (all set by the compose files from the
 | `OPENCLUB_PUBLIC_ORIGIN` | The browser origin, for example `https://club.example.ch` |
 | `OPENCLUB_OIDC_ISSUER`, `OPENCLUB_OIDC_AUTHORIZATION_ENDPOINT`, `OPENCLUB_OIDC_CLIENT_ID`, `OPENCLUB_OIDC_CLIENT_SECRET`, `OPENCLUB_OIDC_REDIRECT_URI` | Sign-in through the identity provider ([auth runtime](../security/auth-runtime.md)) |
 | `OPENCLUB_SMTP_HOST`, `_PORT`, `_TLS`, `_USERNAME`, `_PASSWORD`, `_FROM` | Optional email notifications ([single-club, email](../deployment/single-club.md#email-notifications-optional)) |
-| `OPENCLUB_TIME_ZONE` | Times in emails and push, absence days, event days in bulk changes, presence lists and J+S exports, the helper season (default `Europe/Zurich`) |
+| `OPENCLUB_TIME_ZONE` | The club's calendar day everywhere (ages, end dates, retention), times in emails and push, absence days, event days in bulk changes, presence lists and J+S exports, the helper season (default `Europe/Zurich`) |
 | `OPENCLUB_PUSH_PUBLIC_KEY`, `OPENCLUB_PUSH_PRIVATE_KEY`, `OPENCLUB_PUSH_SUBJECT`, `OPENCLUB_PUSH_HOSTS` | Optional push notifications (below) |
 | `PORT` | API port inside the container (default 8080) |
 
@@ -66,7 +66,7 @@ fictional data, and record the evidence for the [M1 acceptance walkthrough](../d
   listed push hosts. The server only sends empty pushes; devices fetch the text from the app, so the push services see
   no personal data. A `.suffix` in `push.hosts` needs at least three labels (`.push.apple.com`, not `.apple.com`); the
   API calls push services directly (no HTTP proxy) and only when the name resolves to public addresses. A device that
-  fails 10 times in a row is removed and must turn push on again. Members turn push on per device under *Family* → *Email notifications*.
+  fails for 10 messages in a row is removed and must turn push on again. Members turn push on per device under *Family* → *Email notifications*.
 
 ## Operator commands
 
@@ -124,8 +124,10 @@ a backup.
 
 - The API logs to standard error (`demo-compose.sh logs api`). Every request that ends in *unavailable* (503) and
   every failed background job (email, push, cleanup) writes one line `org.openclub.api.failures`: the method and the
-  route with IDs shown as `{id}` and secrets as `{secret}`, the exception classes, the SQL state and the OpenClub stack
-  frames. Exception messages are never logged, because database messages can quote member data.
+  route with IDs shown as `{id}` and secrets as `{secret}`, *outage* (the database, the network or
+  another service, which usually passes) or *unexpected error* (a defect to report), the exception classes, the SQL
+  state and the OpenClub stack frames. Each reminder and each deletion rule is a step of its own, named in its line, so
+  one that fails does not stop the others. Exception messages are never logged, because database messages can quote member data.
 - Beyond that it logs no request paths, addresses, message texts or push endpoints.
 - Calendar links carry a secret in the path: keep access logs off for `/api/v1/calendar/` on any extra proxy.
 - The public join form trusts the last `X-Forwarded-For` entry: any extra proxy must replace it, not append.
@@ -135,7 +137,7 @@ a backup.
 
 | Symptom | Look at |
 | --- | --- |
-| *Unavailable* on a page | `demo-compose.sh logs api | grep failures`: the route, the exception class and where in the code |
+| *Unavailable* on a page | `demo-compose.sh logs api | grep failures`: the route, *outage* or *unexpected error*, the exception class and where in the code |
 | API restarts at startup | `demo-compose.sh logs api`: an invalid email, push or OIDC setting is named in the error |
 | Sign-in fails | The identity provider's logs and the client secret (`fetch-demo-client-secret.sh`) |
 | No emails | `OPENCLUB_SMTP_*`, the outbox failures counted in the API log |

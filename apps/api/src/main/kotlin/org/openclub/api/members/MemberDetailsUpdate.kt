@@ -1,6 +1,7 @@
 package org.openclub.api.members
 
 import org.jooq.DSLContext
+import org.openclub.api.database.clubToday
 import org.openclub.api.members.ClubCapabilityAccess.Capability
 import java.time.LocalDate
 import java.util.UUID
@@ -65,7 +66,7 @@ internal class MemberDetailsUpdate(private val database: DSLContext) {
     fun update(actorAccountId: UUID, memberId: UUID, input: Input, expectedVersion: Long): Replaced {
         val first = MemberFieldValidation.name(input.firstName)
         val last = MemberFieldValidation.name(input.lastName)
-        val birthDate = MemberFieldValidation.birthDate(input.dateOfBirth)
+        val birthDate = MemberFieldValidation.birthDate(input.dateOfBirth, database.clubToday())
         val email = MemberFieldValidation.email(input.email)
         val phone = MemberFieldValidation.phone(input.phone)
         val gender = MemberFieldValidation.gender(input.gender)
