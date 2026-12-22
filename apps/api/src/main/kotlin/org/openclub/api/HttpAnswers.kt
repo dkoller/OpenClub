@@ -7,6 +7,7 @@ import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
 import io.ktor.server.response.respondText
+import jakarta.mail.MessagingException
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 import org.jooq.exception.DataAccessException
@@ -57,7 +58,7 @@ internal suspend fun ApplicationCall.readSession(
 }
 
 /**
- * Whether [failure] comes from something this process depends on (the database or the network) and not from this code.
+ * Whether [failure] comes from something this process depends on (the database, the network, the mail server) and not from this code.
  * The client gets a 503 either way, as the contract says; the log must tell the two apart, because an outage passes
  * and a defect needs a fix.
  */
@@ -65,7 +66,7 @@ internal fun isOutage(failure: Throwable): Boolean = generateSequence(failure) {
     when (cause) {
         // Connection lost or refused (08), out of resources (53), shut down or statement timeout (57).
         is SQLException -> cause is SQLTransientConnectionException || cause.sqlState?.take(2) in setOf("08", "53", "57")
-        is IOException, is TimeoutException -> true
+        is IOException, is TimeoutException, is MessagingException -> true
         else -> false
     }
 }

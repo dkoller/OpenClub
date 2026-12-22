@@ -110,13 +110,14 @@ owner decisions 27 and 123); the log keeps only the ID.
 - A session whose write permission is revoked keeps reading and writes again once it is restored. Test: `apps/api/src/test/kotlin/org/openclub/api/members/MemberHttpRoutesTest.kt::aLiveSessionLosesARevokedWriteGrantKeepsReadingAndWritesAgainOnceItIsRestored`
 - A revoked directory permission or identity denies every later request. Test: `apps/api/src/test/kotlin/org/openclub/api/members/MemberHttpRoutesTest.kt::aRevokedDirectoryGrantOrIdentityDeniesEverySubsequentRequest`
 - Refusals come in a fixed order: session, then permission, then origin and CSRF, then body. Test: `apps/api/src/test/kotlin/org/openclub/api/members/MemberHttpRoutesTest.kt::aRequestIsRefusedForSessionThenRightThenOriginAndCsrfThenBody`, `apps/api/src/test/kotlin/org/openclub/api/members/MemberHttpInputAndEscalationTest.kt::malformedMemberRequestsFromCallersWithoutTheGrantAre403`
+- A member search with a control character is refused. Test: `apps/api/src/test/kotlin/org/openclub/api/members/MemberHttpInputAndEscalationTest.kt::malformedMemberRequestsFromAnEditorAre400`
 - Another site cannot make an editor's browser export or read details. Test: `apps/api/src/test/kotlin/org/openclub/api/members/MemberExportHttpTest.kt::anotherSiteCannotMakeAnEditorsBrowserExportOrReadDetails`
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: Only members with the member-editing permission create, edit, archive, reactivate, import, export or erase members; the server checks this on every request. → US1-1, US3-1, EC-1, EC-2, EC-4
+- **FR-001**: Only members with the member-editing permission create, edit, archive, reactivate, import, export or erase members; the server checks this on every request. → US1-1, US3-1, EC-1, EC-2, EC-5
 - **FR-002**: Archiving ends the member's sign-in and access atomically; archived members leave every list. → US1-4, US1-5, US1-6
 - **FR-003**: An edit applies only to the version the editor read. → US1-3
 - **FR-004**: Adults need both an email and a phone (decision 122); members without a sign-in need a birth date; a club may require a player's gender. → US2-3, US2-4, US2-5
@@ -125,7 +126,7 @@ owner decisions 27 and 123); the log keeps only the ID.
 - **FR-007**: Erasure removes an archived member completely, through the API by a member with the member-editing permission or through the operator command, never through a button in the app (decision 123); the log keeps the identifier. → US5-1, US5-2, US5-3
 - **FR-008**: Searching members needs the directory or member-editing permission; results are paged with an opaque cursor bound to the account and the search. → US1-2
 - **FR-009**: Reactivation restores only the active status, under the field rules in force at that time. → US1-7
-- **FR-010**: Names are trimmed and kept within their limits; a birth date outside the allowed range is refused. → US2-1, US2-2
+- **FR-010**: Names are trimmed and kept within their limits; a birth date outside the allowed range is refused, and so is a control character in a name or a search. → US2-1, US2-2, EC-4
 - **FR-011**: A member's private details show only after an explicit request; a member renamed in the public list appears there with an initial only. → US3-2, US3-5
 - **FR-012**: Refusals come in a fixed order (session, permission, origin and CSRF, body), so a refusal reveals nothing a previous check would hide. → EC-3
 

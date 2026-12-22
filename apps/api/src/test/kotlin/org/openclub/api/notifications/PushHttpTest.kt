@@ -93,7 +93,7 @@ class PushHttpTest {
         runBlocking {
             db.onDatabaseThread { tx ->
                 tx.execute("DELETE FROM email_outbox WHERE member_id = ANY(?::uuid[])", memberOf.values.toTypedArray())
-                tx.execute("DELETE FROM announcements WHERE title IN ('Push news', 'Mail news', 'After unsubscribing')")
+                tx.execute("DELETE FROM announcements WHERE title IN ('Push news', 'Mail news', 'After unsubscribing', 'Retry news', 'Retry news two')")
                 tx.deleteMembers(memberOf.values)
                 tx.deleteAccounts(accounts.values)
                 tx.deleteClub(club)
@@ -208,11 +208,12 @@ class PushHttpTest {
             runBlocking { MailWorker.wakeDevices(requireNotNull(database), PushSender { if (it == device) { synchronized(this) { calls++ }; status } else 201 }, 100_000) }
             return calls
         }
-        sql { db ->
+        fun announce(title: String) = sql { db ->
             val id = UUID.randomUUID()
-            db.execute("INSERT INTO announcements (id, title, body, show_until) VALUES (?, 'Retry news', 'Synthetic', CURRENT_DATE + 7)", id)
+            db.execute("INSERT INTO announcements (id, title, body, show_until) VALUES (?, ?, 'Synthetic', CURRENT_DATE + 7)", id, title)
             Notifier(null, origin, push).announcementPosted(db, id)
         }
+        announce("Retry news")
         assertEquals(1, wake(503))
         assertEquals(Triple(1, 1, 1), state(), "one failure, next attempt in a minute")
         assertEquals(0, wake(503), "not before it is due")
@@ -225,10 +226,18 @@ class PushHttpTest {
         assertEquals(1, wake(503))
         assertEquals(Triple(5, null, 1), state(), "given up until the next message")
         assertEquals(0, wake(201))
+        // The next message starts over: a new failure, and the first wait again.
+        announce("Retry news two")
+        assertEquals(1, wake(503))
+        assertEquals(Triple(1, 1, 2), state())
+        // A call that breaks in an unexpected way counts as no answer and does not lose the other devices' results.
+        due()
+        runBlocking { MailWorker.wakeDevices(requireNotNull(database), PushSender { if (it == device) error("broken") else 201 }, 100_000) }
+        assertEquals(Triple(2, 5, 2), state())
         // A crash between claiming and recording: the lease ends and the device is tried again.
         due()
         assertTrue(device in sql { MailWorker.dueEndpoints(it, 100_000) })
-        assertEquals(10, state().second, "leased")
+        assertEquals(60, state().second, "leased")
         due()
         assertEquals(1, wake(201))
         assertEquals(Triple(0, null, 0), state(), "a success clears everything")

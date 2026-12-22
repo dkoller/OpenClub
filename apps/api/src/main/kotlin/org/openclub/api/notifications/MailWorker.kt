@@ -171,12 +171,21 @@ internal object MailWorker {
     suspend fun wakeDevices(database: DatabaseRuntime, pusher: PushSender, limit: Int = 200): Int {
         val endpoints = database.onDatabaseThread { db -> dueEndpoints(db, limit) }
         // At most PARALLEL calls at a time, each bounded by the sender's own timeouts.
+        // Each answer is recorded as it arrives, and any fault of one call counts as no answer, so no device waits for
+        // or repeats because of another.
         val statuses = coroutineScope {
             val slots = Semaphore(PARALLEL)
-            endpoints.map { endpoint -> async(Dispatchers.IO) { slots.withPermit { endpoint to pusher.send(endpoint) } } }.awaitAll()
+            endpoints.map { endpoint ->
+                async {
+                    slots.withPermit {
+                        val status = jobStep("Push call") { withContext(Dispatchers.IO) { pusher.send(endpoint) } } ?: 0
+                        database.onDatabaseThread { record(it, endpoint, status) }
+                        status
+                    }
+                }
+            }.awaitAll()
         }
-        val failed = statuses.count { (_, status) -> status !in 200..299 && status != 404 && status != 410 }
-        database.onDatabaseThread { db -> statuses.forEach { (endpoint, status) -> record(db, endpoint, status) } }
+        val failed = statuses.count { it !in 200..299 && it != 404 && it != 410 }
         if (failed > 0) logWarning("Push: $failed device(s) could not be woken")
         return endpoints.size
     }
@@ -187,7 +196,7 @@ internal object MailWorker {
     /**
      * Success resets the counts; 404/410 (gone) deletes the subscription. Any other answer, or none, plans the next
      * attempt; the first one for a message also counts a failure, and the [MAX_FAILURES]th in a row deletes the
-     * subscription. Repeated attempts do not count, so a longer outage of a push service deletes nobody's device.
+     * subscription. Repeated attempts for one message do not count, so a short outage deletes no device.
      */
     fun record(db: DSLContext, endpoint: String, status: Int) {
         when {
@@ -206,7 +215,8 @@ internal object MailWorker {
 
     /**
      * Marks up to [limit] queued messages as pushed and answers the endpoints to wake: their recipients' devices, and
-     * those whose next attempt is due. Each is leased for 10 minutes, so a crash repeats the attempt instead of losing it.
+     * those whose next attempt is due. Each is leased for an hour, longer than any round takes, so a crash repeats the attempt
+     * instead of losing it and no second API instance wakes the same device meanwhile.
      */
     fun dueEndpoints(database: DSLContext, limit: Int = 200): List<String> = database.transactionResult { configuration ->
         val tx = DSL.using(configuration)
@@ -216,7 +226,7 @@ internal object MailWorker {
                             ORDER BY created_at LIMIT ? FOR UPDATE SKIP LOCKED),
                     marked AS (UPDATE email_outbox o SET push_done = TRUE FROM due WHERE o.id = due.id RETURNING o.member_id)
                SELECT DISTINCT member_id FROM marked""", limit).map { it.get(0, UUID::class.java) }
-        val lease = "retry_at = now() + INTERVAL '10 minutes'"
+        val lease = "retry_at = now() + INTERVAL '1 hour'"
         val woken = if (members.isEmpty()) emptyList() else tx.fetch(
             "UPDATE push_subscriptions SET retries = 0, $lease WHERE member_id = ANY(?::uuid[]) RETURNING endpoint",
             members.map(UUID::toString).toTypedArray()).map { it.get(0, String::class.java) }

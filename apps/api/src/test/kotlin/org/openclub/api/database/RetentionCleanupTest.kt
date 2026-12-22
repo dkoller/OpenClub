@@ -371,11 +371,16 @@ class RetentionCleanupTest {
             val old = account(daysSinceLogin = 760)
             // The first rule's table is away: the orphan account of a later rule still goes.
             db.execute("ALTER TABLE audit_events RENAME TO audit_events_away")
+            val log = org.slf4j.LoggerFactory.getLogger("org.openclub.api.failures") as ch.qos.logback.classic.Logger
+            val lines = ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>().apply { start() }
+            log.addAppender(lines)
             try {
                 kotlinx.coroutines.runBlocking { RetentionCleanup.runOnce(runtime) }
             } finally {
+                log.detachAppender(lines)
                 db.execute("ALTER TABLE audit_events_away RENAME TO audit_events")
             }
+            assertTrue(lines.list.any { it.formattedMessage.startsWith("Retention cleanup of audit events failed (unexpected error)") }, "named in the log")
             assertEquals(0, (db.fetchValue("SELECT count(*) FROM accounts WHERE id = ?", old) as Number).toInt())
         }
     }

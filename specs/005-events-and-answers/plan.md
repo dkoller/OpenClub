@@ -66,6 +66,7 @@ Declared in the server files below (a shared route file lists all of its operati
 
 ## Test files
 
+- `apps/api/src/test/kotlin/org/openclub/api/database/ClubTimeZoneTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerAllHttpTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerNotesHttpTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/teams/TeamEventHttpTest.kt`

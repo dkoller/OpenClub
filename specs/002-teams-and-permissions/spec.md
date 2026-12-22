@@ -90,18 +90,19 @@ members under their own permission (001), which logs exports but not opening the
 - A permission waiting on an archival lock cannot reactivate the member. Test: `apps/api/src/test/kotlin/org/openclub/api/members/ArchivedMemberConcurrencyTest.kt::aGrantWaitingOnAnArchivalRowLockCannotReactivateTheMember`
 - Two identical grant requests at once create one row and do not deadlock. Test: `apps/api/src/test/kotlin/org/openclub/api/members/CapabilityGrantsTest.kt::concurrentGrantRequestsCreateOneRowAndDoNotDeadlock`
 - Escalation attempts and unknown targets are 403; input is validated only after authorization. Test: `apps/api/src/test/kotlin/org/openclub/api/members/GrantHttpInputAndEscalationTest.kt::escalationAndUnknownTargetsAre403`, `apps/api/src/test/kotlin/org/openclub/api/teams/TeamHttpInputAndEscalationTest.kt::assignmentRoutesValidateInputOnlyAfterAuthorization`
+- A team name with a control character or line break is refused. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/TeamHttpInputAndEscalationTest.kt::malformedTeamRequestsFromAManagerAre400`
 - Revoked directory access hides an open roster in the browser. Test: `dev/auth-e2e/club-e-teams-events.spec.js::revoked member-directory access hides an open roster`
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: Team management and assignments require an explicit club- or team-scoped permission, checked on the server on every request. → US1-4, US1-6, US3-3, EC-3, US1-1, US1-2, US1-3
+- **FR-001**: Team management and assignments require an explicit club- or team-scoped permission, checked on the server on every request. → US1-4, US1-6, US3-3, EC-3, US1-1, US1-2, US1-3, EC-4
 - **FR-002**: The club always keeps at least one administrator and one permission manager, also under concurrent changes. → US2-1, US2-2
 - **FR-003**: Nobody grants themselves a permission they do not hold; revocation applies immediately to live sessions. → US3-1, US3-2, US3-3, EC-1, EC-2
 - **FR-004**: Team managers read contacts only of active members of their teams, children included, and of those children's guardians; every read made with this permission is logged. → US4-1, US4-2
 - **FR-005**: Moving or copying members between teams handles at most 200 members and needs management of both teams. → US1-5
-- **FR-006**: The browser never applies a stale answer: an older lookup or search never overwrites a newer one, and a denied write hides the editor. → US2-3, US3-4, EC-4
+- **FR-006**: The browser never applies a stale answer: an older lookup or search never overwrites a newer one, and a denied write hides the editor. → US2-3, US3-4, EC-5
 - **FR-007**: The administrator role alone grants nothing private; each area needs its explicit permission. → US3-5
 - **FR-008**: Role and permission changes are logged, and only when something actually changed. → US3-6
 - **FR-009**: Every permission is named in plain words in all four languages. → US3-7

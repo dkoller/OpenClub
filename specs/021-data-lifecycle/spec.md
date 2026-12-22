@@ -30,7 +30,7 @@ archiving, events after 24 months (10 years with recorded attendance), and the o
 5. **Given** old accounts without a member and ended invitations, **When** they expire, **Then** they go with their identities and sessions, locked rows are skipped. Test: `apps/api/src/test/kotlin/org/openclub/api/database/RetentionCleanupTest.kt::onlyOldAccountsWithoutAMemberAreDeletedWithTheirIdentitiesAndSessions`, `apps/api/src/test/kotlin/org/openclub/api/database/RetentionCleanupTest.kt::invitationRecordsGoThirtyDaysAfterTheyEnded`, `apps/api/src/test/kotlin/org/openclub/api/database/RetentionCleanupTest.kt::anAccountLockedByAnotherTransactionIsSkippedNotDeleted`
 6. **Given** expired login records, **When** cleanup runs, **Then** only expired ones go, in limited batches. Test: `apps/api/src/test/kotlin/org/openclub/api/auth/AuthRecordCleanupTest.kt::deletesOnlyExpiredRecordsInLimitedBatches`
 7. **Given** a deletion rule that fails, **When** the hourly job runs, **Then** every other rule still runs, and the failure is logged under the rule's name. Test: `apps/api/src/test/kotlin/org/openclub/api/database/RetentionCleanupTest.kt::aRuleThatFailsDoesNotStopTheOthers`
-8. **Given** a club in any time zone, **When** ages, end dates and retention periods are computed, **Then** today is the club's day (`OPENCLUB_TIME_ZONE`), not the server's. Test: `apps/api/src/test/kotlin/org/openclub/api/database/ClubTimeZoneTest.kt::todayIsTheClubsDayInSqlAndInKotlin`
+8. **Given** a club in any time zone, **When** ages, end dates and retention periods are computed, **Then** today is the club's day (`OPENCLUB_TIME_ZONE`), not the server's. Test: `apps/api/src/test/kotlin/org/openclub/api/database/ClubTimeZoneTest.kt::todayIsTheClubsDayInSqlAndInKotlin`, `apps/api/src/test/kotlin/org/openclub/api/database/ClubTimeZoneTest.kt::aBirthDateAndTheAdultAgeAreJudgedOnTheClubsDay`, `apps/api/src/test/kotlin/org/openclub/api/RouteFilesAreHttpOnlyTest.kt::noCodeAsksTheServerForToday`
 
 ## Requirements *(mandatory)*
 
@@ -39,7 +39,7 @@ archiving, events after 24 months (10 years with recorded attendance), and the o
 - **FR-001**: Retention periods are those in controller decision C10 and decision 111; the job deletes in bounded batches, with no legal hold for the pilot (decision 128). → US1-1, US1-3, US1-4, US1-6, US1-5
 - **FR-002**: Erasure of an archived member writes one identifier-only audit event. → US1-2
 - **FR-003**: The rules run independently: one that fails never stops the others. → US1-7
-- **FR-004**: Every calendar day is the club's own, in SQL and in Kotlin. → US1-8
+- **FR-004**: The app's calendar days are the club's own, in SQL and in Kotlin; only the operator's audit command reads its date as UTC. → US1-8
 
 ### Key Entities
 

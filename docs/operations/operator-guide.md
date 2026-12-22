@@ -125,7 +125,7 @@ a backup.
 - The API logs to standard error (`demo-compose.sh logs api`). Every request that ends in *unavailable* (503) and
   every failed background job (email, push, cleanup) writes one line `org.openclub.api.failures`: the method and the
   route with IDs shown as `{id}` and secrets as `{secret}`, *outage* (the database, the network or
-  another service, which usually passes) or *unexpected error* (a defect to report), the exception classes, the SQL
+  another service, which usually passes) or *unexpected error* (usually a defect to report), the exception classes, the SQL
   state and the OpenClub stack frames. Each reminder and each deletion rule is a step of its own, named in its line, so
   one that fails does not stop the others. Exception messages are never logged, because database messages can quote member data.
 - Beyond that it logs no request paths, addresses, message texts or push endpoints.

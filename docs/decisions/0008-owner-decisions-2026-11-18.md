@@ -738,9 +738,10 @@ postponed: "Later".
 ## Addendum 67 — backend review findings (2026-12-22)
 
 The owner asked for a critique of the backend code and then answered "Fix all. Also the 'Makes changes harder' findings".
-No new contract version: requests and responses stay as they are.
+No new contract version: no field, status or schema changes.
 
 | # | Topic | Recorded decision |
 | --- | --- | --- |
 | 131 | Contained failures | Each reminder, the sending of email and each retention rule is a step of its own, so one that fails never stops the others. A push service that is unavailable is tried again after 1, 5, 15 and 60 minutes (V57); before, such a message woke nobody. The log says *outage* or *unexpected error*; clients still get 503 for both. |
-| 132 | The club's day | Every calendar day (ages, end dates, retention) is the club's (`OPENCLUB_TIME_ZONE`), in SQL and in Kotlin. Before, some rules used the server's day, UTC in the containers. |
+| 132 | The club's day | Every calendar day (ages, end dates, retention) is the club's (`OPENCLUB_TIME_ZONE`), in SQL and in Kotlin. Before, some rules used the server's day, UTC in the containers. The operator command `showAuditTrail` still reads its date as UTC. |
+| 133 | Refused characters | A control character in the member search and a control character or line break in a team name answer 400; before, a null character answered 503 and 409, and a line break was stored. |

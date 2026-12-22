@@ -22,6 +22,7 @@ services:
       OPENCLUB_PUSH_PRIVATE_KEY: ${OPENCLUB_PUSH_PRIVATE_KEY:-}
       OPENCLUB_PUSH_SUBJECT: ${OPENCLUB_PUSH_SUBJECT:-}
       OPENCLUB_PUSH_HOSTS: ${OPENCLUB_PUSH_HOSTS:-}
+      OPENCLUB_TIME_ZONE: ${OPENCLUB_TIME_ZONE:-}
       # The app's own email (invitations, notifications): empty until configure-demo-email.sh writes it for
       # email.app: true, so email stays off. Port and TLS default to 465 with implicit TLS.
       OPENCLUB_SMTP_HOST: ${OPENCLUB_SMTP_HOST:-}

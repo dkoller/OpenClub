@@ -156,9 +156,9 @@ internal class AuthSessions(
         )
 
     companion object {
-        /** Owner decision 2026-11-29: 14 days without use, 90 days at most (was 30 minutes and 12 hours). */
-        const val IDLE = "14 days"
-        const val ABSOLUTE = "90 days"
+        /** Owner decision 2026-11-29: 14 days without use, 90 days at most, in hours so that a clock change never adds one. */
+        const val IDLE = "336 hours"
+        const val ABSOLUTE = "2160 hours"
         const val ABSOLUTE_SECONDS = 90 * 24 * 60 * 60
     }
 
