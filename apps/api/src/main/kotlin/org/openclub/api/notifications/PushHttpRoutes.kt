@@ -17,13 +17,13 @@ import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.guarded
 import org.openclub.api.readSession
-import org.openclub.api.refuse
-import org.openclub.api.respondJson
 import org.openclub.api.receiveJsonObject
+import org.openclub.api.refuse
 import org.openclub.api.requiredString
+import org.openclub.api.respondJson
+import org.openclub.api.rfc3339
 import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
-import org.openclub.api.rfc3339
 
 /**
  * `GET /api/v1/me/push`, `PUT` and `DELETE /api/v1/me/push-subscriptions` and `GET /api/v1/me/push-inbox` (OpenAPI

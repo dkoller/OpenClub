@@ -1,12 +1,5 @@
 package org.openclub.api.club
 
-import org.openclub.api.support.deleteAccounts
-import org.openclub.api.support.deleteMembers
-import org.openclub.api.support.deleteClub
-import org.openclub.api.support.insertMember
-import org.openclub.api.support.insertIdentity
-import org.openclub.api.support.insertClub
-import org.openclub.api.support.insertAccount
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -14,12 +7,19 @@ import org.jooq.DSLContext
 import org.jooq.SQLDialect
 import org.jooq.exception.DataAccessException
 import org.jooq.impl.DSL
-import org.openclub.api.database.AdvisoryLocks
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import org.openclub.api.database.AdvisoryLocks
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertMember
 import java.util.UUID
 
 class AdminRecoveryTest {
@@ -146,6 +146,7 @@ class AdminRecoveryTest {
             }
         }
     }
+
     @Test
     fun competingRecoveriesCannotBothReplaceTheSameAdministrator() {
         val url = System.getenv("DB_URL")
@@ -208,5 +209,4 @@ class AdminRecoveryTest {
             }
         }
     }
-
 }

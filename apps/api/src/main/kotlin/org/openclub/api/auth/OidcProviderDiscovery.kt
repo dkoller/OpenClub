@@ -1,14 +1,13 @@
 package org.openclub.api.auth
 
-import org.openclub.api.database.*
-import org.openclub.api.members.*
-
 import com.nimbusds.jose.JWSAlgorithm
 import com.nimbusds.jose.jwk.JWK
 import com.nimbusds.jose.jwk.JWKSet
 import com.nimbusds.jose.jwk.KeyUse
 import com.nimbusds.jose.jwk.RSAKey
 import com.nimbusds.openid.connect.sdk.op.OIDCProviderMetadata
+import org.openclub.api.database.*
+import org.openclub.api.members.*
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest

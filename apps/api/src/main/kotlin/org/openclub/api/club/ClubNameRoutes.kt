@@ -9,8 +9,8 @@ import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.receiveJsonObject
-import org.openclub.api.requiredString
 import org.openclub.api.refuse
+import org.openclub.api.requiredString
 import org.openclub.api.unavailableOnFailure
 
 /** A narrow synthetic-M1 settings write; neither role nor actor is supplied by the caller. */

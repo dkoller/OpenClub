@@ -83,13 +83,13 @@ internal class Venues(private val database: DSLContext) {
                 "UPDATE venues SET name = ? WHERE id = ? AND ${ActorSql.holdsClubCapability(Capability.MANAGE_VENUES)}",
                 name, id, actor)
         } ?: return Change.DUPLICATE
-        return outcome(actor, id, updated)
+        return outcome(actor, updated)
     }
 
-    fun delete(actor: UUID, id: UUID): Change = outcome(actor, id, database.execute(
+    fun delete(actor: UUID, id: UUID): Change = outcome(actor, database.execute(
         "DELETE FROM venues WHERE id = ? AND ${ActorSql.holdsClubCapability(Capability.MANAGE_VENUES)}", id, actor))
 
-    private fun outcome(actor: UUID, id: UUID, rows: Int): Change = when {
+    private fun outcome(actor: UUID, rows: Int): Change = when {
         rows == 1 -> Change.DONE
         !canManage(actor) -> Change.DENIED
         else -> Change.NOT_FOUND

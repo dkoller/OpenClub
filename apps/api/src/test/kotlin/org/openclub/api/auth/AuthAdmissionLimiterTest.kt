@@ -1,9 +1,5 @@
 package org.openclub.api.auth
 
-import org.openclub.api.database.*
-import org.openclub.api.members.*
-import org.openclub.api.*
-
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
@@ -12,9 +8,12 @@ import io.ktor.server.testing.testApplication
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.openclub.api.*
+import org.openclub.api.checkContract
+import org.openclub.api.database.*
+import org.openclub.api.members.*
 import java.net.URI
 import java.time.Duration
-import org.openclub.api.checkContract
 
 class AuthAdmissionLimiterTest {
     @Test

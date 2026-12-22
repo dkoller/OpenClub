@@ -68,6 +68,7 @@ internal class CalendarFeeds(private val database: DSLContext) {
     companion object {
         val PAST: Duration = Duration.ofDays(28)
         val FUTURE: Duration = Duration.ofDays(183)
+
         /** 32 random bytes, base64url without padding. */
         val SECRET = Regex("^[A-Za-z0-9_-]{43}$")
         private val random = SecureRandom()

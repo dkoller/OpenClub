@@ -2,10 +2,10 @@ package org.openclub.api.teams
 
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
-import java.util.UUID
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.ClubCapabilityAccess
 import org.openclub.api.members.ClubCapabilityAccess.Capability
+import java.util.UUID
 
 /** Club-wide MANAGE_TEAMS; binds the actor account ID. */
 private val MANAGE_TEAMS_GATE = ActorSql.holdsClubCapability(Capability.MANAGE_TEAMS)
@@ -135,6 +135,7 @@ internal class TeamAssignments(private val database: DSLContext) {
     fun bulk(actorAccountId: UUID, teamId: UUID, memberIds: List<UUID>, fromTeamId: UUID?): Bulk? =
         database.transactionResult { configuration ->
             val db = DSL.using(configuration)
+
             // The rights stay locked until the writes below are done (security review 2026-12-03).
             fun manages(team: UUID) = ActorSql.holdsForTeamLocked(db, actorAccountId, team, Capability.MANAGE_TEAMS)
             if (!manages(teamId) || (fromTeamId != null && !manages(fromTeamId))) return@transactionResult null

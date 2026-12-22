@@ -36,6 +36,7 @@ internal object ContractCheck {
         ObjectMapper(YAMLFactory()).readTree(File(requireNotNull(System.getProperty("openclub.contract")) { "openclub.contract" }))
     }
     private val factory = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012)
+
     // Formats are checked too: a `date-time` must be RFC 3339 with seconds, a `uuid` a UUID, a `date` a date.
     private val config = SchemaValidatorsConfig.builder().formatAssertionsEnabled(true).build()
     private val schemas = ConcurrentHashMap<String, JsonSchema>()

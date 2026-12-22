@@ -1,16 +1,15 @@
 package org.openclub.api.auth
 
-import org.openclub.api.auth.*
-import org.openclub.api.database.*
-import org.openclub.api.members.*
-import org.openclub.api.*
-
 import com.nimbusds.jose.jwk.JWKSet
 import com.nimbusds.jose.jwk.gen.RSAKeyGenerator
 import com.sun.net.httpserver.HttpServer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import org.openclub.api.*
+import org.openclub.api.auth.*
+import org.openclub.api.database.*
+import org.openclub.api.members.*
 import java.net.InetSocketAddress
 import java.net.URI
 import java.nio.charset.StandardCharsets
@@ -81,6 +80,7 @@ class OidcProviderDiscoveryTest {
             requests.add(uri)
             if (uri == URI(jwksUrl)) keys else metadata()
         }.load()
+
         // Uses the value and returns Unit: Kotlin 2.5 warns about a dropped return value, also in a lambda coerced to Unit.
         fun reload() = check(requireNotNull(provider.reloadKeys).invoke().keys.isNotEmpty())
         keys = JWKSet(replacement.toPublicJWK()).toString()

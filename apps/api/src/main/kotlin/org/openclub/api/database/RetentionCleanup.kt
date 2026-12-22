@@ -6,8 +6,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
-import java.util.UUID
 import org.openclub.api.logFailure
+import java.util.UUID
 
 /**
  * Retention rules approved by the owner on 2026-11-18 (ADR-0008, decisions 7 and 14), applied in bounded

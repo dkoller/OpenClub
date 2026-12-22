@@ -1,15 +1,5 @@
 package org.openclub.api.members
 
-import org.openclub.api.support.deleteClub
-import org.openclub.api.support.deleteMembers
-import org.openclub.api.support.deleteAccounts
-import org.openclub.api.support.insertMember
-import org.openclub.api.support.insertAccount
-import org.openclub.api.support.insertIdentity
-import org.openclub.api.support.insertClub
-import org.openclub.api.support.openTestDatabase
-import org.openclub.api.support.FakeSessions
-import org.openclub.api.support.sql
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -32,10 +22,20 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.openclub.api.auth.AuthAdmissionLimiter
 import org.openclub.api.auth.AuthCookiePolicy
+import org.openclub.api.checkContract
 import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.module
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.sql
 import java.util.UUID
-import org.openclub.api.checkContract
 
 /** Invitation and unlink routes (OpenAPI 1.2.0): order of answers, generic refusals, rate limit, end to end. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -118,7 +118,7 @@ class MemberInvitationHttpTest {
     private val accept = "/api/v1/invitations/accept"
 
     private class Check { val failures = mutableListOf<String>()
-        fun expect(label: String, response: HttpResponse, status: HttpStatusCode, body: String) {
+        fun expect(label: String, response: HttpResponse, status: HttpStatusCode) {
             if (response.status != status) failures += "$label: expected $status but was ${response.status}"
             if (response.headers[HttpHeaders.CacheControl] != "no-store") failures += "$label: missing no-store"
         } }
@@ -133,24 +133,24 @@ class MemberInvitationHttpTest {
         for ((method, path, right) in routes) {
             val body = if (path == accept) """{"secret":"${"A".repeat(43)}"}""" else null
             val label = "$method $path"
-            check.expect("$label no session", send(method, path, null, body), HttpStatusCode.Unauthorized, "")
-            check.expect("$label unknown session", send(method, path, "ghost", body), HttpStatusCode.Unauthorized, "")
-            check.expect("$label no Origin", send(method, path, right, body, withOrigin = null), HttpStatusCode.Forbidden, "")
-            check.expect("$label wrong Origin", send(method, path, right, body, withOrigin = "https://evil.example"), HttpStatusCode.Forbidden, "")
-            check.expect("$label no CSRF", send(method, path, right, body, withCsrf = null), HttpStatusCode.Forbidden, "")
-            check.expect("$label wrong CSRF", send(method, path, right, body, withCsrf = "y".repeat(43)), HttpStatusCode.Forbidden, "")
+            check.expect("$label no session", send(method, path, null, body), HttpStatusCode.Unauthorized)
+            check.expect("$label unknown session", send(method, path, "ghost", body), HttpStatusCode.Unauthorized)
+            check.expect("$label no Origin", send(method, path, right, body, withOrigin = null), HttpStatusCode.Forbidden)
+            check.expect("$label wrong Origin", send(method, path, right, body, withOrigin = "https://evil.example"), HttpStatusCode.Forbidden)
+            check.expect("$label no CSRF", send(method, path, right, body, withCsrf = null), HttpStatusCode.Forbidden)
+            check.expect("$label wrong CSRF", send(method, path, right, body, withCsrf = "y".repeat(43)), HttpStatusCode.Forbidden)
         }
         // Without the capability the caller gets 403 whatever they send, never 400: nothing about the expected input leaks.
         val forbidden = listOf(Triple(HttpMethod.Post, "plain", "create"), Triple(HttpMethod.Delete, "plain", "revoke"),
             Triple(HttpMethod.Post, "manager", "create without EDIT_MEMBERS"), Triple(HttpMethod.Delete, "manager", "revoke without EDIT_MEMBERS"))
         for ((method, handle, label) in forbidden) {
             for (path in listOf(invitation(member), "/api/v1/members/not-a-uuid/invitation", "/api/v1/members/${UUID.randomUUID()}/invitation")) {
-                check.expect("$label $path", send(method, path, handle, "{garbage"), HttpStatusCode.Forbidden, "")
+                check.expect("$label $path", send(method, path, handle, "{garbage"), HttpStatusCode.Forbidden)
             }
         }
         for (handle in listOf("plain", "editor")) {
             for (path in listOf(unlink(member), "/api/v1/members/not-a-uuid/account-link")) {
-                check.expect("unlink by $handle $path", send(HttpMethod.Delete, path, handle, "{garbage"), HttpStatusCode.Forbidden, "")
+                check.expect("unlink by $handle $path", send(HttpMethod.Delete, path, handle, "{garbage"), HttpStatusCode.Forbidden)
             }
         }
         assertTrue(check.failures.isEmpty(), check.failures.joinToString("\n", "\n"))
@@ -161,10 +161,10 @@ class MemberInvitationHttpTest {
     fun malformedInputFromAnAuthorizedCallerIs400() = app {
         val check = Check()
         for (path in listOf("/api/v1/members/not-a-uuid/invitation", "/api/v1/members/123/invitation", "/api/v1/members/${"A".repeat(36)}/invitation")) {
-            check.expect("create $path", send(HttpMethod.Post, path, "editor"), HttpStatusCode.BadRequest, "")
-            check.expect("revoke $path", send(HttpMethod.Delete, path, "editor"), HttpStatusCode.BadRequest, "")
+            check.expect("create $path", send(HttpMethod.Post, path, "editor"), HttpStatusCode.BadRequest)
+            check.expect("revoke $path", send(HttpMethod.Delete, path, "editor"), HttpStatusCode.BadRequest)
         }
-        check.expect("unlink bad id", send(HttpMethod.Delete, "/api/v1/members/not-a-uuid/account-link", "manager"), HttpStatusCode.BadRequest, "")
+        check.expect("unlink bad id", send(HttpMethod.Delete, "/api/v1/members/not-a-uuid/account-link", "manager"), HttpStatusCode.BadRequest)
         val secret = "A".repeat(43)
         for ((label, body, type) in listOf(
             Triple("text/plain", """{"secret":"$secret"}""", "text/plain"), Triple("no content type", """{"secret":"$secret"}""", null),
@@ -173,7 +173,7 @@ class MemberInvitationHttpTest {
             Triple("missing secret", "{}", "application/json"), Triple("numeric secret", """{"secret":1}""", "application/json"),
             Triple("null secret", """{"secret":null}""", "application/json"), Triple("unknown key", """{"secret":"$secret","role":"ADMIN"}""", "application/json"),
             Triple("oversized body", """{"secret":"$secret","x":"${"a".repeat(5000)}"}""", "application/json"))) {
-            check.expect("accept $label", send(HttpMethod.Post, accept, "invitee", body, contentType = type), HttpStatusCode.BadRequest, "")
+            check.expect("accept $label", send(HttpMethod.Post, accept, "invitee", body, contentType = type), HttpStatusCode.BadRequest)
         }
         assertTrue(check.failures.isEmpty(), check.failures.joinToString("\n", "\n"))
     }

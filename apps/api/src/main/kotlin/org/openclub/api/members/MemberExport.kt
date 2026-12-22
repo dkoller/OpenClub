@@ -1,7 +1,6 @@
 package org.openclub.api.members
 
 import kotlinx.serialization.json.JsonNull
-import org.openclub.api.members.ClubCapabilityAccess.Capability
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -10,11 +9,12 @@ import kotlinx.serialization.json.put
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import org.openclub.api.database.AuditEvents
+import org.openclub.api.members.ClubCapabilityAccess.Capability
+import org.openclub.api.rfc3339
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.UUID
-import org.openclub.api.rfc3339
 
 /**
  * Export of everything the installation stores about one member (privacy proposal section 4: JSON for a

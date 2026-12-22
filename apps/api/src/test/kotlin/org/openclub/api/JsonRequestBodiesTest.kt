@@ -54,11 +54,11 @@ class JsonRequestBodiesTest {
         assertEquals(setOf("a"), parse("""{"a":"1"}""", setOf("a"), setOf("b")).keys)
         for ((json, required, optional) in listOf(
             Triple("""{"name":"Ada","role":"ADMIN"}""", setOf("name"), emptySet()), // smuggled field
-            Triple("""{}""", setOf("name"), emptySet()),                            // missing field
-            Triple("""["name"]""", setOf("name"), emptySet()),                      // not an object
+            Triple("""{}""", setOf("name"), emptySet()), // missing field
+            Triple("""["name"]""", setOf("name"), emptySet()), // not an object
             Triple(""""name"""", setOf("name"), emptySet()),
             Triple("""null""", setOf("name"), emptySet()),
-            Triple("""{"name":""", setOf("name"), emptySet()),                       // truncated
+            Triple("""{"name":""", setOf("name"), emptySet()), // truncated
             Triple("""{"b":"2"}""", setOf("a"), setOf("b")),
         )) {
             assertThrows(IllegalArgumentException::class.java, { parse(json, required, optional) }, json)

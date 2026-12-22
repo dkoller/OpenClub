@@ -1,9 +1,9 @@
 package org.openclub.api.teams
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
 import org.jooq.Record
@@ -12,13 +12,13 @@ import org.openclub.api.members.ActorSql
 import org.openclub.api.members.AgeSql
 import org.openclub.api.members.ClubCapabilityAccess.Capability
 import org.openclub.api.notifications.Notifier
+import org.openclub.api.rfc3339
 import java.time.Duration
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.UUID
-import org.openclub.api.rfc3339
 
 /**
  * Team trainings and events (OpenAPI 1.10.0, ADR-0008 addendum 13). Managing needs `MANAGE_TEAMS` for the event's
@@ -109,13 +109,13 @@ internal class TeamEvents(
         return Listing.Found(page(rows.map { event(it) }), access.get("can_manage", Boolean::class.java) == true)
     }
 
-    /** The events of the actor's own teams and of their current minors' teams, each with whom it is for. */
     /**
      * One event of My schedule (OpenAPI 1.42.0): the same as in [mine], at any time; null when the actor's people are
      * not in its team (or it does not exist), so the caller cannot tell the two apart.
      */
     fun mineOne(actor: UUID, eventId: UUID): Event? = mine(actor, null, null, eventId)?.events?.firstOrNull()
 
+    /** The events of the actor's own teams and of their current minors' teams, each with whom it is for. */
     fun mine(actor: UUID, from: OffsetDateTime?, to: OffsetDateTime?, eventId: UUID? = null): Page? {
         if (!isMember(actor)) return null
         // Either the time range or one event (1.42.0); the binds follow the condition chosen.

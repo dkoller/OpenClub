@@ -1,9 +1,5 @@
 package org.openclub.api.auth
 
-import org.openclub.api.database.*
-import org.openclub.api.members.*
-
-import kotlinx.coroutines.CancellationException
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -13,11 +9,15 @@ import io.ktor.server.response.respondRedirect
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
+import kotlinx.coroutines.CancellationException
+import org.openclub.api.database.*
 import org.openclub.api.logFailure
+import org.openclub.api.members.*
 
 /** HTTP boundary: all identity and session operations are server-owned. */
 internal interface BrowserLoginOperations {
     suspend fun begin(): PendingOidcLogin
+
     /** [device] is the rough device name from [AuthSessions.Device], never the browser's own string. */
     suspend fun finish(state: String, browserBinding: String?, code: String, previousSession: String?, device: String?): IssuedSession?
 }

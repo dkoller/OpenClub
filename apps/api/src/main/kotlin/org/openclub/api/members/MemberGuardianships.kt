@@ -1,7 +1,6 @@
 package org.openclub.api.members
 
 import kotlinx.serialization.json.Json
-import org.openclub.api.members.ClubCapabilityAccess.Capability
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
@@ -9,6 +8,7 @@ import org.jooq.exception.DataAccessException
 import org.jooq.impl.DSL
 import org.openclub.api.database.AuditEvents
 import org.openclub.api.database.rejectedTheData
+import org.openclub.api.members.ClubCapabilityAccess.Capability
 import java.time.LocalDate
 import java.util.UUID
 

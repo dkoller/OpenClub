@@ -1,14 +1,13 @@
 package org.openclub.api.auth
 
-import org.openclub.api.database.*
-import org.openclub.api.members.*
-
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import org.jooq.DSLContext
+import org.openclub.api.database.*
 import org.openclub.api.logFailure
+import org.openclub.api.members.*
 
 /** Remove expired records in bounded PostgreSQL batches without touching live records. */
 internal object AuthRecordCleanup {

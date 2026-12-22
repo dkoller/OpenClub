@@ -15,7 +15,7 @@ import org.openclub.api.module
 import org.openclub.api.notifications.Notifier
 import java.util.UUID
 
-/**
+/*
  * What every HTTP test class needs and used to copy: the PostgreSQL connection (the class is skipped without one),
  * a fake session store and the application under test with every response checked against the OpenAPI contract.
  */

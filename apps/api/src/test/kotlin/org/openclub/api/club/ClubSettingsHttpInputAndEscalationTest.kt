@@ -1,10 +1,5 @@
 package org.openclub.api.club
 
-import org.openclub.api.support.deleteClub
-import org.openclub.api.support.insertMember
-import org.openclub.api.support.insertIdentity
-import org.openclub.api.support.insertAccount
-import org.openclub.api.support.FakeSessions
 import io.ktor.client.request.header
 import io.ktor.client.request.patch
 import io.ktor.client.request.setBody
@@ -22,11 +17,16 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.openclub.api.module
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.database.DatabaseRuntime
-import java.util.UUID
 import org.openclub.api.checkContract
+import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.module
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertMember
+import java.util.UUID
 
 /** Malformed-input and privilege-escalation matrix for the club settings writes (#24). */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -162,8 +162,7 @@ class ClubSettingsHttpInputAndEscalationTest {
     private val agePath = "/api/v1/club/adult-age-policy"
 
     /** Malformed bodies for one route, plus the route-specific bad values for its single field. */
-    private fun malformed(field: String, validValue: String, badValues: List<Pair<String, String>>):
-        List<Triple<String, String?, String?>> {
+    private fun malformed(field: String, validValue: String, badValues: List<Pair<String, String>>): List<Triple<String, String?, String?>> {
         val ok = "{\"$field\":$validValue}"
         return listOf(
             Triple("text/plain", ok, "text/plain"),

@@ -2,6 +2,7 @@ package org.openclub.api.teams
 
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
+import org.openclub.api.database.clubZone
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.AgeSql
 import org.openclub.api.members.ClubCapabilityAccess.Capability
@@ -9,7 +10,6 @@ import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
-import org.openclub.api.database.clubZone
 
 /**
  * Actual attendance and the J+S export (OpenAPI 1.27.0, ADR-0008 addendum 31). Only holders of `MANAGE_TEAMS` for the

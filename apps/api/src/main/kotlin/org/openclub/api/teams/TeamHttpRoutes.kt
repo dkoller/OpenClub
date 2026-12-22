@@ -7,29 +7,29 @@ import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
-import io.ktor.server.routing.post
 import io.ktor.server.routing.delete
-import io.ktor.server.routing.patch
-import kotlinx.serialization.json.Json
 import io.ktor.server.routing.get
+import io.ktor.server.routing.patch
+import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.database.DataRefusedException
+import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.database.onDatabaseThreadRefusingBadData
-import java.util.UUID
-import org.openclub.api.receiveJsonObject
-import org.openclub.api.requiredString
-import org.openclub.api.refuse
-import org.openclub.api.unavailableOnFailure
-import org.openclub.api.readSession
-import org.openclub.api.logFailure
 import org.openclub.api.isSameOriginWrite
+import org.openclub.api.logFailure
+import org.openclub.api.readSession
+import org.openclub.api.receiveJsonObject
+import org.openclub.api.refuse
+import org.openclub.api.requiredString
+import org.openclub.api.unavailableOnFailure
+import java.util.UUID
 
 /** Team names/counts are private, and are never returned without a verified team grant. */
 internal fun Application.installTeamHttpRoutes(

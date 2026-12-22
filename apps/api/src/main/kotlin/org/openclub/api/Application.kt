@@ -1,41 +1,40 @@
 package org.openclub.api
 
+import io.ktor.server.application.Application
+import org.openclub.api.announcements.installAnnouncementHttpRoutes
 import org.openclub.api.auth.*
-import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.club.installSingleClubRoutes
-import org.openclub.api.club.installClubNameRoutes
+import org.openclub.api.auth.installSignInHttpRoutes
+import org.openclub.api.calendar.installCalendarHttpRoutes
 import org.openclub.api.club.installClubLookRoutes
+import org.openclub.api.club.installClubNameRoutes
 import org.openclub.api.club.installClubPlayerPolicyRoutes
-import org.openclub.api.members.installMemberHttpRoutes
+import org.openclub.api.club.installSingleClubRoutes
+import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.fees.installFeeHttpRoutes
+import org.openclub.api.fees.installHelperDutyHttpRoutes
+import org.openclub.api.fees.installQrBillHttpRoutes
+import org.openclub.api.join.installJoinRequestHttpRoutes
 import org.openclub.api.members.installGrantHttpRoutes
 import org.openclub.api.members.installGuardianHttpRoutes
-import org.openclub.api.members.installMyProfileHttpRoutes
-import org.openclub.api.calendar.installCalendarHttpRoutes
-import org.openclub.api.notifications.Notifier
-import org.openclub.api.notifications.installNotificationHttpRoutes
-import org.openclub.api.notifications.installPushHttpRoutes
-import org.openclub.api.notifications.installEmailFailureHttpRoutes
-import org.openclub.api.auth.installSignInHttpRoutes
-import org.openclub.api.venues.installVenueHttpRoutes
-import org.openclub.api.fees.installHelperDutyHttpRoutes
-import org.openclub.api.join.installJoinRequestHttpRoutes
-import org.openclub.api.teams.installAbsenceHttpRoutes
-import org.openclub.api.teams.installRideHttpRoutes
-import org.openclub.api.teams.installEventShiftHttpRoutes
-import org.openclub.api.teams.installEventAnswerHttpRoutes
-import org.openclub.api.teams.installTeamEventHttpRoutes
-import org.openclub.api.fees.installFeeHttpRoutes
-import org.openclub.api.fees.installQrBillHttpRoutes
-import org.openclub.api.members.installMemberListHttpRoutes
-import org.openclub.api.announcements.installAnnouncementHttpRoutes
 import org.openclub.api.members.installMemberDetailsHttpRoute
 import org.openclub.api.members.installMemberErasureHttpRoute
+import org.openclub.api.members.installMemberHttpRoutes
 import org.openclub.api.members.installMemberInvitationHttpRoutes
+import org.openclub.api.members.installMemberListHttpRoutes
 import org.openclub.api.members.installMemberRoleHttpRoutes
+import org.openclub.api.members.installMyProfileHttpRoutes
+import org.openclub.api.notifications.Notifier
+import org.openclub.api.notifications.installEmailFailureHttpRoutes
+import org.openclub.api.notifications.installNotificationHttpRoutes
+import org.openclub.api.notifications.installPushHttpRoutes
+import org.openclub.api.teams.installAbsenceHttpRoutes
+import org.openclub.api.teams.installEventAnswerHttpRoutes
+import org.openclub.api.teams.installEventShiftHttpRoutes
+import org.openclub.api.teams.installRideHttpRoutes
+import org.openclub.api.teams.installTeamEventHttpRoutes
 import org.openclub.api.teams.installTeamHttpRoutes
 import org.openclub.api.teams.installTeamMemberHttpRoutes
-
-import io.ktor.server.application.Application
+import org.openclub.api.venues.installVenueHttpRoutes
 
 internal fun Application.module(
     login: BrowserLoginOperations? = null,

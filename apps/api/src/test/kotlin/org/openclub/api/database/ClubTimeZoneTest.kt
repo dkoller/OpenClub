@@ -1,17 +1,17 @@
 package org.openclub.api.database
 
-import org.openclub.api.support.deleteMembers
-import org.openclub.api.support.deleteClub
-import org.openclub.api.support.deleteTeams
-import org.openclub.api.support.insertMember
-import org.openclub.api.support.ADULT_BORN
-import org.openclub.api.support.insertClub
 import kotlinx.coroutines.runBlocking
 import org.jooq.impl.DSL
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import org.openclub.api.support.ADULT_BORN
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertMember
 import java.util.UUID
 
 /**

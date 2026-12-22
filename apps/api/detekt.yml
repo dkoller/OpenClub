@@ -1,0 +1,12 @@
+# detekt rules for the API, on top of detekt's defaults (owner decision 130, 2026-12-22).
+# CI runs the plain `detekt` task, without type resolution: rules that need it do not run (`detektMain` reported mostly
+# false "unreachable code" in the route files). A baseline entry matches by rule and signature, not by line.
+style:
+  # Long SQL and one-line calls are this code's style; ktlint leaves them alone too.
+  MaxLineLength:
+    active: false
+  WildcardImport:
+    active: false
+  # Limits and periods stand next to their meaning in SQL and validation; specs and boundary tests name them.
+  MagicNumber:
+    active: false

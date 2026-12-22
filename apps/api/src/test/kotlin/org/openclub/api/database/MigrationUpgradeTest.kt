@@ -1,7 +1,5 @@
 package org.openclub.api.database
 
-import org.openclub.api.support.insertMember
-import org.openclub.api.support.insertAccount
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -14,6 +12,8 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.openclub.api.members.ClubCapabilityAccess
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertMember
 import java.util.UUID
 
 /**

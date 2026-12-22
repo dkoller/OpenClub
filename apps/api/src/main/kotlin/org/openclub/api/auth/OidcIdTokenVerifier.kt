@@ -1,8 +1,5 @@
 package org.openclub.api.auth
 
-import org.openclub.api.database.*
-import org.openclub.api.members.*
-
 import com.nimbusds.jose.JWSAlgorithm
 import com.nimbusds.jose.jwk.JWKSet
 import com.nimbusds.jwt.SignedJWT
@@ -10,6 +7,8 @@ import com.nimbusds.oauth2.sdk.id.ClientID
 import com.nimbusds.oauth2.sdk.id.Issuer
 import com.nimbusds.openid.connect.sdk.Nonce
 import com.nimbusds.openid.connect.sdk.validators.IDTokenValidator
+import org.openclub.api.database.*
+import org.openclub.api.members.*
 
 /**
  * Identity extracted only from a verified ID token. This does NOT grant club access or
@@ -60,7 +59,7 @@ internal class OidcIdTokenVerifier(
             }
         }
         val authorizedParty = tokenClaims.getClaim("azp")
-        require(authorizedParty == null || authorizedParty is String && authorizedParty == settings.clientId) {
+        require(authorizedParty == null || (authorizedParty is String && authorizedParty == settings.clientId)) {
             "Unexpected authorized party"
         }
         val subject = claims.subject?.value

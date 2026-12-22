@@ -14,7 +14,7 @@ internal class AuthCookiePolicy private constructor(private val production: Bool
     fun clearSession(): Cookie = cookie(sessionName, "", 0)
 
     private fun issued(name: String, value: String, duration: Int): Cookie {
-        require(value.length == 43 && value.all { it.isLetterOrDigit() && it.isAscii() || it == '-' || it == '_' }) {
+        require(value.length == 43 && value.all { (it.isLetterOrDigit() && it.isAscii()) || it == '-' || it == '_' }) {
             "Expected an opaque base64url cookie handle"
         }
         return cookie(name, value, duration)

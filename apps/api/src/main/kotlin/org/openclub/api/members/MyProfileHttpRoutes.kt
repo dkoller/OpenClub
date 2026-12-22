@@ -14,16 +14,16 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
-import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.database.DataRefusedException
+import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.database.onDatabaseThreadRefusingBadData
-import org.openclub.api.receiveJsonObject
-import org.openclub.api.requiredBoolean
-import java.util.UUID
-import org.openclub.api.refuse
-import org.openclub.api.readSession
 import org.openclub.api.guarded
+import org.openclub.api.readSession
+import org.openclub.api.receiveJsonObject
+import org.openclub.api.refuse
+import org.openclub.api.requiredBoolean
 import org.openclub.api.respondJson
+import java.util.UUID
 
 /**
  * `GET /api/v1/me/profile` and `PUT /api/v1/me/profile/contacts` (OpenAPI 1.9.0). Order of answers: session (401);

@@ -1,6 +1,5 @@
 package org.openclub.api.auth
 
-import org.openclub.api.support.deleteAccounts
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -12,10 +11,11 @@ import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
-import org.openclub.api.module
-import org.openclub.api.database.DatabaseRuntime
-import java.util.UUID
 import org.openclub.api.checkContract
+import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.module
+import org.openclub.api.support.deleteAccounts
+import java.util.UUID
 
 class SessionIdentityHttpTest {
     @Test

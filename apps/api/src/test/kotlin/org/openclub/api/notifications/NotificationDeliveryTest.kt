@@ -1,9 +1,9 @@
 package org.openclub.api.notifications
 
-import org.openclub.api.support.sql
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
+import org.openclub.api.support.sql
 
 /** Sending the outbox: parallelism limit, retries, skipped rows and cleanup. No SMTP server: a recording mailer stands in. */
 internal class NotificationDeliveryTest : NotificationsFixture() {

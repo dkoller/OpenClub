@@ -20,9 +20,9 @@ import org.openclub.api.database.DatabaseRuntime
 import org.openclub.api.guarded
 import org.openclub.api.readSession
 import org.openclub.api.refuse
-import org.openclub.api.unavailableOnFailure
 import org.openclub.api.respondJson
 import org.openclub.api.rfc3339
+import org.openclub.api.unavailableOnFailure
 
 /**
  * Calendar feeds (OpenAPI 1.17.0, ADR-0008 addendum 21). The member's own feed is managed with a session

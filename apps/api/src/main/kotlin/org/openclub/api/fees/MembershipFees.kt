@@ -1,12 +1,12 @@
 package org.openclub.api.fees
 
 import org.jooq.DSLContext
-import org.openclub.api.members.ClubCapabilityAccess.Capability
 import org.jooq.exception.DataAccessException
 import org.jooq.impl.DSL
 import org.openclub.api.database.AuditEvents
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.AgeSql
+import org.openclub.api.members.ClubCapabilityAccess.Capability
 import java.time.LocalDate
 import java.util.UUID
 

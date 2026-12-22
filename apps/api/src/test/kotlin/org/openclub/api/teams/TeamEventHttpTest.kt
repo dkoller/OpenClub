@@ -1,17 +1,5 @@
 package org.openclub.api.teams
 
-import org.openclub.api.support.deleteTeams
-import org.openclub.api.support.deleteClub
-import org.openclub.api.support.deleteMembers
-import org.openclub.api.support.deleteAccounts
-import org.openclub.api.support.insertMember
-import org.openclub.api.support.ADULT_BORN
-import org.openclub.api.support.insertAccount
-import org.openclub.api.support.insertClub
-import org.openclub.api.support.openTestDatabase
-import org.openclub.api.support.FakeSessions
-import org.openclub.api.support.testApp
-import org.openclub.api.support.sql
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -25,9 +13,9 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
 import org.junit.jupiter.api.AfterAll
@@ -37,6 +25,18 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.support.ADULT_BORN
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.sql
+import org.openclub.api.support.testApp
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.UUID
@@ -273,7 +273,7 @@ class TeamEventHttpTest {
         }
     }
 
-    private fun attendance(event: String, member: UUID) = "/api/v1/events/$event/attendance/${member}"
+    private fun attendance(event: String, member: UUID) = "/api/v1/events/$event/attendance/$member"
     private fun answer(response: String) = """{"response":"$response"}"""
 
     @Test
@@ -367,7 +367,7 @@ class TeamEventHttpTest {
         try {
             sql { db ->
                 db.execute("INSERT INTO event_attendance (event_id, member_id, response) VALUES (?, ?, 'YES')", events[0], player)
-                db.execute("INSERT INTO event_attendance (event_id, member_id, response) VALUES (?, ?, 'NO')", events[2], player)   // cancelled
+                db.execute("INSERT INTO event_attendance (event_id, member_id, response) VALUES (?, ?, 'NO')", events[2], player) // cancelled
                 db.execute("INSERT INTO event_attendance (event_id, member_id, response) VALUES (?, ?, 'MAYBE')", events[3], player) // outside
             }
             val body = send(HttpMethod.Get, path, "viewer").json()

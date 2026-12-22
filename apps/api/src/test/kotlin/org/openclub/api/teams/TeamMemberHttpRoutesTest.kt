@@ -1,11 +1,5 @@
 package org.openclub.api.teams
 
-import org.openclub.api.support.deleteAccounts
-import org.openclub.api.support.deleteClub
-import org.openclub.api.support.deleteTeams
-import org.openclub.api.support.insertIdentity
-import org.openclub.api.support.insertClub
-import org.openclub.api.support.insertAccount
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -18,14 +12,20 @@ import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
-import org.openclub.api.module
 import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.auth.LogoutResult
-import org.openclub.api.database.DatabaseRuntime
-import java.util.UUID
 import org.openclub.api.checkContract
+import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.module
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertIdentity
+import java.util.UUID
 
 class TeamMemberHttpRoutesTest {
     @Test

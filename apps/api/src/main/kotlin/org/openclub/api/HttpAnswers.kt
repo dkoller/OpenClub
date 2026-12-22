@@ -8,17 +8,17 @@ import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
 import io.ktor.server.response.respondText
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.JsonObject
+import org.jooq.exception.DataAccessException
 import org.openclub.api.auth.ActiveSession
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
-import org.jooq.exception.DataAccessException
+import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.members.ClubCapabilityAccess
 import org.slf4j.LoggerFactory
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.sql.SQLException
-import kotlinx.serialization.json.JsonObject
-import org.openclub.api.members.ClubCapabilityAccess
-import org.openclub.api.database.DatabaseRuntime
 
 /** Every refusal of the administration API: one JSON object with a stable `code` and the given status. */
 internal suspend fun ApplicationCall.refuse(status: HttpStatusCode, code: String) =

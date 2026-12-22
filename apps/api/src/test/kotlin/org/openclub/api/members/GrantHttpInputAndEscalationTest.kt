@@ -1,12 +1,5 @@
 package org.openclub.api.members
 
-import org.openclub.api.support.deleteClub
-import org.openclub.api.support.deleteTeams
-import org.openclub.api.support.insertMember
-import org.openclub.api.support.insertIdentity
-import org.openclub.api.support.insertClub
-import org.openclub.api.support.insertAccount
-import org.openclub.api.support.FakeSessions
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -28,11 +21,18 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.openclub.api.module
 import org.openclub.api.auth.AuthCookiePolicy
-import org.openclub.api.database.DatabaseRuntime
-import java.util.UUID
 import org.openclub.api.checkContract
+import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.module
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertIdentity
+import org.openclub.api.support.insertMember
+import java.util.UUID
 
 /** Malformed-input and privilege-escalation matrix for the grant routes (#24). */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)

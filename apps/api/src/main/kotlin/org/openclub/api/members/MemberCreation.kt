@@ -1,9 +1,9 @@
 package org.openclub.api.members
 
 import org.jooq.DSLContext
+import org.openclub.api.members.ClubCapabilityAccess.Capability
 import java.time.LocalDate
 import java.util.UUID
-import org.openclub.api.members.ClubCapabilityAccess.Capability
 
 /**
  * Accountless member creation from a verified browser-session account.

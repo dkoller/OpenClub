@@ -1,9 +1,9 @@
 package org.openclub.api.teams
 
 import org.jooq.DSLContext
-import java.util.UUID
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.ClubCapabilityAccess.Capability
+import java.util.UUID
 
 /**
  * Internal-only team roster. Both directory visibility and exact-team viewing

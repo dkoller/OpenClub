@@ -1,6 +1,5 @@
 package org.openclub.api.notifications
 
-import org.openclub.api.support.sql
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.statement.HttpResponse
@@ -13,11 +12,12 @@ import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
+import org.openclub.api.checkContract
 import org.openclub.api.module
+import org.openclub.api.support.sql
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.UUID
-import org.openclub.api.checkContract
 
 /** The reminders the worker sends: helpers wanted, answers still missing, the deadline and a coach's reminder. */
 internal class NotificationRemindersTest : NotificationsFixture() {

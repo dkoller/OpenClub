@@ -1,10 +1,5 @@
 package org.openclub.api.auth
 
-import org.openclub.api.auth.*
-import org.openclub.api.database.*
-import org.openclub.api.members.*
-import org.openclub.api.*
-
 import com.nimbusds.jose.JWSAlgorithm
 import com.nimbusds.jose.JWSHeader
 import com.nimbusds.jose.crypto.RSASSASigner
@@ -14,9 +9,13 @@ import com.nimbusds.jwt.JWTClaimsSet
 import com.nimbusds.jwt.SignedJWT
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
+import org.openclub.api.*
+import org.openclub.api.auth.*
+import org.openclub.api.database.*
+import org.openclub.api.members.*
 import java.time.Duration
-import java.util.concurrent.Executors
 import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 
 class OidcSigningKeysTest {
     private val first = RSAKeyGenerator(2048).keyID("first").generate()

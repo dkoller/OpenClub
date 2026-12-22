@@ -3,10 +3,10 @@ package org.openclub.api.announcements
 import org.jooq.DSLContext
 import org.jooq.exception.DataAccessException
 import org.jooq.impl.DSL
-import org.openclub.api.notifications.Notifier
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.AgeSql
 import org.openclub.api.members.ClubCapabilityAccess.Capability
+import org.openclub.api.notifications.Notifier
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneOffset

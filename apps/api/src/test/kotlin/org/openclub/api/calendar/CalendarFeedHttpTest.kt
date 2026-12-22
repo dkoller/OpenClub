@@ -1,18 +1,5 @@
 package org.openclub.api.calendar
 
-import org.openclub.api.support.deleteTeams
-import org.openclub.api.support.deleteClub
-import org.openclub.api.support.deleteMembers
-import org.openclub.api.support.deleteAccounts
-import org.openclub.api.support.insertMember
-import org.openclub.api.support.ADULT_BORN
-import org.openclub.api.support.CHILD_BORN
-import org.openclub.api.support.insertAccount
-import org.openclub.api.support.insertClub
-import org.openclub.api.support.openTestDatabase
-import org.openclub.api.support.FakeSessions
-import org.openclub.api.support.testApp
-import org.openclub.api.support.sql
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.statement.HttpResponse
@@ -34,6 +21,19 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.support.ADULT_BORN
+import org.openclub.api.support.CHILD_BORN
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.sql
+import org.openclub.api.support.testApp
 import java.util.UUID
 
 /** Calendar feeds (OpenAPI 1.17.0): one secret link per member, shown once, ending with revocation, archive or unlink. */
@@ -79,8 +79,8 @@ class CalendarFeedHttpTest {
                    VALUES (?, ?, 'TRAINING', ?, now() + ?::interval, now() + ?::interval + INTERVAL '90 minutes', ?)""",
                 UUID.randomUUID(), teamId, title, offset, offset, notes)
             event(team, "Next week", "7 days", "Bring shoes")
-            event(team, "Last month", "-60 days", null)       // before the four-week window
-            event(team, "Next year", "400 days", null)        // after the six-month window
+            event(team, "Last month", "-60 days", null) // before the four-week window
+            event(team, "Next year", "400 days", null) // after the six-month window
             event(otherTeam, "Kids cup", "10 days", null)
         }
     }

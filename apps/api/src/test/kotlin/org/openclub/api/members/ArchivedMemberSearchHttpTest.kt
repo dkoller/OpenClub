@@ -1,14 +1,5 @@
 package org.openclub.api.members
 
-import org.openclub.api.support.deleteClub
-import org.openclub.api.support.deleteMembers
-import org.openclub.api.support.deleteAccounts
-import org.openclub.api.support.insertMember
-import org.openclub.api.support.insertAccount
-import org.openclub.api.support.insertClub
-import org.openclub.api.support.openTestDatabase
-import org.openclub.api.support.testApp
-import org.openclub.api.support.sql
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -35,6 +26,15 @@ import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.auth.LogoutResult
 import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.sql
+import org.openclub.api.support.testApp
 import java.time.Instant
 import java.util.UUID
 
@@ -52,6 +52,7 @@ class ArchivedMemberSearchHttpTest {
         override suspend fun read(handle: String?): ActiveSession? = accounts[handle]?.let { ActiveSession(it, "x".repeat(43)) }
         override suspend fun logout(handle: String?, csrfToken: String?) = LogoutResult.UNAUTHENTICATED
     }
+
     // A unique surname keeps this class's rows apart from anything else in the database.
     private val tag = "Arch" + UUID.randomUUID().toString().take(8)
 

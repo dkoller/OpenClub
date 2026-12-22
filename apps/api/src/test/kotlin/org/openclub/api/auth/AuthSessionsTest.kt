@@ -1,17 +1,11 @@
 package org.openclub.api.auth
 
-import org.openclub.api.support.deleteAccounts
-import org.openclub.api.support.insertIdentity
-import org.openclub.api.database.*
-import org.openclub.api.members.*
-import org.openclub.api.*
-
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
+import org.jooq.DSLContext
 import org.jooq.SQLDialect
 import org.jooq.impl.DSL
-import org.jooq.DSLContext
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -21,6 +15,11 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import org.openclub.api.*
+import org.openclub.api.database.*
+import org.openclub.api.members.*
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.insertIdentity
 import java.util.UUID
 
 class AuthSessionsTest {
@@ -134,7 +133,6 @@ class AuthSessionsTest {
             person,
         ))
     }
-
 
     @Test
     fun enforcesIdleAndHardExpiryAndPrunesWithoutRevival() = withStore { sessions, db, person ->

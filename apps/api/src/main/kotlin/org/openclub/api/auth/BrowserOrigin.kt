@@ -48,5 +48,4 @@ internal object BrowserOrigin {
             else -> "$left::$right"
         }
     }
-
 }

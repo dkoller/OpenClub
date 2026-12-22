@@ -1,16 +1,5 @@
 package org.openclub.api.venues
 
-import org.openclub.api.support.deleteTeams
-import org.openclub.api.support.deleteClub
-import org.openclub.api.support.deleteMembers
-import org.openclub.api.support.deleteAccounts
-import org.openclub.api.support.insertMember
-import org.openclub.api.support.ADULT_BORN
-import org.openclub.api.support.insertAccount
-import org.openclub.api.support.insertClub
-import org.openclub.api.support.FakeSessions
-import org.openclub.api.support.testApp
-import org.openclub.api.support.sql
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -43,6 +32,17 @@ import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.TestMethodOrder
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.database.DatabaseRuntime
+import org.openclub.api.support.ADULT_BORN
+import org.openclub.api.support.FakeSessions
+import org.openclub.api.support.deleteAccounts
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.deleteTeams
+import org.openclub.api.support.insertAccount
+import org.openclub.api.support.insertClub
+import org.openclub.api.support.insertMember
+import org.openclub.api.support.sql
+import org.openclub.api.support.testApp
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -197,7 +197,7 @@ class VenueHttpTest {
         val mine = all.json().getValue("items").jsonArray.map { it.jsonObject }.filter { it.getValue("venueId").jsonPrimitive.content == venue }
         assertEquals(items.map { it.getValue("eventId") }, mine.map { it.getValue("eventId") })
         assertEquals(setOf("venueId", "eventId", "teamName", "kind", "title", "startsAt", "endsAt"), mine.first().keys)
-        assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Get, "/api/v1/venue-bookings?from=${start}&to=${start.plusDays(63)}".replace("+", "%2B"), "member").status)
+        assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Get, "/api/v1/venue-bookings?from=$start&to=${start.plusDays(63)}".replace("+", "%2B"), "member").status)
         assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Get, "/api/v1/venue-bookings?venueId=$venue", "member").status)
         assertEquals(HttpStatusCode.Unauthorized, send(HttpMethod.Get, "/api/v1/venue-bookings", null).status)
     }

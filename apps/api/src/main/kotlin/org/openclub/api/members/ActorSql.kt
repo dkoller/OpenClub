@@ -71,12 +71,6 @@ internal object ActorSql {
     }
 
     /**
-     * True when the actor (verified-session account ID) is active, verified and holds one of [capabilities]
-     * club-wide. Used to answer 404 only to club-wide holders, and as the up-front check of a transaction. With
-     * [lock], the actor's member row and grant are share-locked until the transaction ends, so a concurrent
-     * revocation waits for the work it authorizes.
-     */
-    /**
      * The 404-or-403 decision for team content (backend review 2026-11-29): an unknown event, ride, shift or team is 404
      * only for someone who may see every team (`VIEW_TEAMS` or `MANAGE_TEAMS` club-wide), so nobody else learns which
      * IDs exist. Writes that need `MANAGE_TEAMS` pass only that capability to [holdsClubWide] instead.
@@ -100,6 +94,12 @@ internal object ActorSql {
                LIMIT 1 FOR SHARE OF actor, g""", actor, team) != null
     }
 
+    /**
+     * True when the actor (verified-session account ID) is active, verified and holds one of [capabilities]
+     * club-wide. Used to answer 404 only to club-wide holders, and as the up-front check of a transaction. With
+     * [lock], the actor's member row and grant are share-locked until the transaction ends, so a concurrent
+     * revocation waits for the work it authorizes.
+     */
     fun holdsClubWide(db: DSLContext, actor: UUID, vararg capabilities: Capability, lock: Boolean = false): Boolean {
         require(capabilities.isNotEmpty()) { "At least one capability" }
         val names = capabilities.joinToString(", ") { "'${it.name}'" }

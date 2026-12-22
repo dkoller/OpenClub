@@ -16,13 +16,13 @@ import kotlinx.serialization.json.put
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.receiveJsonObject
-import org.openclub.api.requiredString
-import java.util.UUID
-import org.openclub.api.refuse
-import org.openclub.api.unavailableOnFailure
-import org.openclub.api.readSession
 import org.openclub.api.isSameOriginWrite
+import org.openclub.api.readSession
+import org.openclub.api.receiveJsonObject
+import org.openclub.api.refuse
+import org.openclub.api.requiredString
+import org.openclub.api.unavailableOnFailure
+import java.util.UUID
 
 /** Minimal synthetic-M1 role boundary: privileged inspection and serialized changes only. */
 internal fun Application.installMemberRoleHttpRoutes(

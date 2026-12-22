@@ -19,27 +19,27 @@ import kotlinx.serialization.json.put
 import org.openclub.api.auth.AuthCookiePolicy
 import org.openclub.api.auth.BrowserSessionOperations
 import org.openclub.api.database.DatabaseRuntime
-import org.openclub.api.members.ClubCapabilityAccess.Capability
-import org.openclub.api.notifications.Notifier
 import org.openclub.api.guarded
+import org.openclub.api.members.ClubCapabilityAccess.Capability
 import org.openclub.api.members.optionalText
+import org.openclub.api.notifications.Notifier
 import org.openclub.api.readSession
-import org.openclub.api.refuse
-import org.openclub.api.respondJson
 import org.openclub.api.receiveJsonObject
+import org.openclub.api.refuse
 import org.openclub.api.requiredBoolean
 import org.openclub.api.requiredString
+import org.openclub.api.respondJson
+import org.openclub.api.rfc3339
 import java.time.DateTimeException
 import java.time.Duration
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
 import java.time.format.ResolverStyle
 import java.time.temporal.ChronoUnit
-import java.time.format.DateTimeParseException
 import java.util.UUID
-import org.openclub.api.rfc3339
 
 /**
  * Trainings and events (OpenAPI 1.10.0, ADR-0008 addendum 13): reading, creating, changing in bulk and deleting them.
@@ -236,6 +236,7 @@ internal fun Application.installTeamEventHttpRoutes(
 }
 
 private val EVENT_FIELDS = setOf("kind", "title", "startsAt", "endsAt")
+
 /** Notes of 2,000 characters and a 200-character title and place can exceed 4 KiB as JSON. */
 private const val EVENT_BODY = 16 * 1024
 private val OPTIONAL_FIELDS = setOf("location", "notes", "venueId", "answersUntil")

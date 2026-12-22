@@ -1,8 +1,5 @@
 package org.openclub.api.members
 
-import org.openclub.api.support.deleteMembers
-import org.openclub.api.support.deleteClub
-import org.openclub.api.support.insertClub
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
@@ -12,6 +9,9 @@ import org.jooq.impl.DSL
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import org.openclub.api.support.deleteClub
+import org.openclub.api.support.deleteMembers
+import org.openclub.api.support.insertClub
 import java.time.LocalDate
 import java.util.UUID
 
@@ -134,5 +134,4 @@ class ClubPolicyChangeTest {
             }
         }
     }
-
 }
