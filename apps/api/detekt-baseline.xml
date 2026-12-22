@@ -241,8 +241,6 @@
     <ID>TooManyFunctions:TeamEventHttpRoutes.kt$org.openclub.api.teams.TeamEventHttpRoutes.kt</ID>
     <ID>TooManyFunctions:TeamEvents.kt$TeamEvents</ID>
     <ID>TooManyFunctions:Venues.kt$Venues</ID>
-    <ID>UnusedParameter:MemberInvitationHttpTest.kt$MemberInvitationHttpTest.Check$body: String</ID>
-    <ID>UnusedParameter:Venues.kt$Venues$id: UUID</ID>
     <ID>UnusedPrivateProperty:ArchivedMemberConcurrencyTest.kt$ArchivedMemberConcurrencyTest$attempt</ID>
     <ID>UnusedPrivateProperty:AuthRecordCleanup.kt$AuthRecordCleanup$batch</ID>
     <ID>UnusedPrivateProperty:RetentionCleanup.kt$RetentionCleanup$batch</ID>
