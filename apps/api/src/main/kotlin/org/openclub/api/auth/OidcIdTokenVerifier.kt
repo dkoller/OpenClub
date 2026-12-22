@@ -7,8 +7,6 @@ import com.nimbusds.oauth2.sdk.id.ClientID
 import com.nimbusds.oauth2.sdk.id.Issuer
 import com.nimbusds.openid.connect.sdk.Nonce
 import com.nimbusds.openid.connect.sdk.validators.IDTokenValidator
-import org.openclub.api.database.*
-import org.openclub.api.members.*
 
 /**
  * Identity extracted only from a verified ID token. This does NOT grant club access or

@@ -94,12 +94,12 @@ internal class NotificationQueueingTest : NotificationsFixture() {
                 db.execute("INSERT INTO shift_volunteers (shift_id, member_id) VALUES (?, ?)", shift, member)
         }
         try {
-            assertTrue(tx { notifier.queueShiftReminders(it) } >= 3)
+            assertTrue(tx { notifier.reminders.queueShiftReminders(it) } >= 3)
             val mails = outbox()
             assertEquals(listOf("guardian", "player"), mails.map { it[0] }, "the kid's guardian and the player; quiet turned reminders off")
             assertTrue(mails.first { it[0] == "guardian" }[3].startsWith("For: Kiddo\n"), "a guardian learns whom it is for")
             assertFalse("For:" in mails.first { it[0] == "player" }[3] || "Für:" in mails.first { it[0] == "player" }[3])
-            tx { notifier.queueShiftReminders(it) }
+            tx { notifier.reminders.queueShiftReminders(it) }
             assertEquals(2, outbox().size, "once per sign-up")
         } finally {
             sql { it.execute("DELETE FROM team_events WHERE id = ?", event) }

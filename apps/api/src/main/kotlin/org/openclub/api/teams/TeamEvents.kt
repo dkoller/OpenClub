@@ -11,6 +11,7 @@ import org.jooq.impl.DSL
 import org.openclub.api.members.ActorSql
 import org.openclub.api.members.AgeSql
 import org.openclub.api.members.ClubCapabilityAccess.Capability
+import org.openclub.api.notifications.EventDetails
 import org.openclub.api.notifications.Notifier
 import org.openclub.api.rfc3339
 import java.time.Duration
@@ -239,7 +240,7 @@ internal class TeamEvents(
                RETURNING e.team_id, t.name AS team_name, e.title, e.starts_at, e.ends_at, e.location, e.notes, e.cancelled""",
             eventId, actor) ?: return missing(eventId, actor)
         // A deleted event that was not already cancelled is reported as cancelled.
-        if (!deleted.get("cancelled", Boolean::class.java)) notifier.eventCancelled(database, Notifier.details(deleted))
+        if (!deleted.get("cancelled", Boolean::class.java)) notifier.eventCancelled(database, EventDetails.of(deleted))
         return Change.DONE
     }
 

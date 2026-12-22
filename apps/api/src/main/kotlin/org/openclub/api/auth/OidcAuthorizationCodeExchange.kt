@@ -10,8 +10,6 @@ import com.nimbusds.oauth2.sdk.id.ClientID
 import com.nimbusds.oauth2.sdk.pkce.CodeVerifier
 import com.nimbusds.openid.connect.sdk.OIDCTokenResponse
 import com.nimbusds.openid.connect.sdk.OIDCTokenResponseParser
-import org.openclub.api.database.*
-import org.openclub.api.members.*
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest

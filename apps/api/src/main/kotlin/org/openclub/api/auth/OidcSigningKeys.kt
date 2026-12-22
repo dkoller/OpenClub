@@ -3,8 +3,6 @@ package org.openclub.api.auth
 import com.nimbusds.jose.JWSAlgorithm
 import com.nimbusds.jose.jwk.JWKSet
 import com.nimbusds.jwt.SignedJWT
-import org.openclub.api.database.*
-import org.openclub.api.members.*
 import java.time.Duration
 
 /** Shared per issuer runtime; call only on the bounded token-exchange dispatcher. */

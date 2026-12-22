@@ -2,8 +2,6 @@ package org.openclub.api.auth
 
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
-import org.openclub.api.database.*
-import org.openclub.api.members.*
 import java.util.UUID
 
 /**

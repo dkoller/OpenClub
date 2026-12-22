@@ -39,6 +39,7 @@ None.
 - `apps/api/src/main/kotlin/org/openclub/api/club/FirstClubBootstrap.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/database/AuditTrailCli.kt`
 - `apps/api/src/main/kotlin/org/openclub/api/database/DatabaseRuntime.kt`
+- `apps/api/src/main/kotlin/org/openclub/api/database/OperatorInput.kt`
 
 ## Web files
 

@@ -51,7 +51,7 @@ internal class NotificationRemindersTest : NotificationsFixture() {
         }
         try {
             // Other classes may leave due shifts of their own teams; only this class's shifts and members are checked.
-            assertTrue(tx { notifier.queueHelperCalls(it) } >= 2)
+            assertTrue(tx { notifier.reminders.queueHelperCalls(it) } >= 2)
             val called = sql { db -> db.fetch("SELECT shift_id FROM helper_calls_sent WHERE shift_id = ANY(?::uuid[])", shifts.toTypedArray())
                 .map { it.get(0, UUID::class.java) }.toSet() }
             assertEquals(setOf(bar, grill), called, "not the full one, the one in 11 days or the cancelled one")
@@ -66,9 +66,9 @@ internal class NotificationRemindersTest : NotificationsFixture() {
             assertFalse("Kasse" in body, "full shifts are not listed")
             assertTrue("$origin/#/schedule/$event" in body && "Hall 3" in body)
             assertFalse("Kiddo" in body || "unlinked" in body, "never who signed up")
-            tx { notifier.queueHelperCalls(it) }
+            tx { notifier.reminders.queueHelperCalls(it) }
             assertEquals(1, outbox().size, "each shift is called once")
-            assertEquals(0, tx { Notifier.DISABLED.queueHelperCalls(it) })
+            assertEquals(0, tx { Notifier.DISABLED.reminders.queueHelperCalls(it) })
         } finally {
             sql { it.execute("DELETE FROM team_events WHERE id IN (?, ?, ?)", event, farEvent, cancelledEvent) }
         }
@@ -85,7 +85,7 @@ internal class NotificationRemindersTest : NotificationsFixture() {
         val off = teamEvent("Notify off", now.plusHours(36), cancelled = true)
         sql { it.execute("INSERT INTO event_attendance (event_id, member_id, response) VALUES (?, ?, 'YES')", due, memberOf.getValue("player")) }
         try {
-            assertTrue(tx { notifier.queueAnswerReminders(it) } >= 1)
+            assertTrue(tx { notifier.reminders.queueAnswerReminders(it) } >= 1)
             val runs = sql { db -> db.fetch("SELECT event_id FROM answer_reminders WHERE automatic AND event_id = ANY(?::uuid[])",
                 arrayOf(due, early, tooClose, off)).map { it.get(0, UUID::class.java) } }
             assertEquals(listOf(due), runs, "only the event between one and two days ahead, not cancelled")
@@ -96,9 +96,9 @@ internal class NotificationRemindersTest : NotificationsFixture() {
             assertEquals("ANSWER_REMINDER", kind)
             assertTrue(subject.endsWith("] Answer missing: Notify A ${team.toString().take(8)} – Notify due"), subject)
             assertTrue(body.startsWith("For: Kiddo\n") && "Please answer" in body && "$origin/#/schedule/$due" in body, body)
-            tx { notifier.queueAnswerReminders(it) }
+            tx { notifier.reminders.queueAnswerReminders(it) }
             assertEquals(1, outbox().size, "once per event")
-            assertEquals(0, tx { Notifier.DISABLED.queueAnswerReminders(it) })
+            assertEquals(0, tx { Notifier.DISABLED.reminders.queueAnswerReminders(it) })
         } finally {
             sql { it.execute("DELETE FROM team_events WHERE id IN (?, ?, ?, ?)", due, early, tooClose, off) }
         }
@@ -121,7 +121,7 @@ internal class NotificationRemindersTest : NotificationsFixture() {
             db.execute("UPDATE team_events SET answers_until = ?::timestamptz WHERE id = ?", now.plusHours(33).toString(), usual)
         }
         try {
-            tx { notifier.queueAnswerReminders(it) }
+            tx { notifier.reminders.queueAnswerReminders(it) }
             val runs = sql { db -> db.fetch("SELECT event_id FROM answer_reminders WHERE automatic AND event_id = ANY(?::uuid[])",
                 arrayOf(due, later, tooClose, usual)).map { it.get(0, UUID::class.java) } }
             assertEquals(listOf(due), runs, "only the deadline in the next 24 hours and more than an hour away")
