@@ -42,7 +42,7 @@ A team manager changes times or places of, or cancels, many future events at onc
 
 1. **Given** a selection, **When** the manager previews, **Then** it counts and changes nothing. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/BulkEventsHttpTest.kt::aPreviewCountsAndChangesNothing`, `apps/web/src/bulkEvents.test.ts::previews and applies, sending a place only for a new place`
 2. **Given** new times, **When** applied, **Then** each event keeps its day, its deadline moves along, and a double booking is refused. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/BulkEventsHttpTest.kt::newTimesKeepEachDayMoveTheDeadlineAndRefuseADoubleBooking`
-3. **Given** a cancellation, **When** applied, **Then** only the chosen future events change and one summary is sent; reinstating brings them back the same way. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/BulkEventsHttpTest.kt::cancellingChangesOnlyTheChosenFutureEventsAndSendsOneSummary`
+3. **Given** a cancellation, **When** applied, **Then** only the chosen future events change and one summary is sent; reinstating un-cancels the chosen cancelled future events. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/BulkEventsHttpTest.kt::cancellingChangesOnlyTheChosenFutureEventsAndSendsOneSummary`
 4. **Given** a new place, **When** applied, **Then** trainings and matches get it. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/BulkEventsHttpTest.kt::aNewPlaceForTrainingsAndMatches`
 5. **Given** several teams, **When** changed, **Then** every team needs the right and the input is checked. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/BulkEventsHttpTest.kt::everyTeamNeedsTheRightAndTheInputIsChecked`, `apps/web/src/bulkEvents.test.ts::maps refusals`
 
@@ -65,7 +65,7 @@ are shown.
 
 ### Edge Cases
 
-- A bulk change that matches more than 500 events is refused as a whole (409), and nothing changes; 500 are allowed. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/BulkEventsHttpTest.kt::moreThanFiveHundredEventsAreRefusedAsAWhole`
+- A bulk change that would change more than 500 events is refused as a whole (409), and nothing changes; 500 are allowed. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/BulkEventsHttpTest.kt::moreThanFiveHundredEventsAreRefusedAsAWhole`
 
 ## Requirements *(mandatory)*
 

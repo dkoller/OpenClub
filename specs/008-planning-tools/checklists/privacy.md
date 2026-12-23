@@ -3,7 +3,7 @@
 The constitution's privacy principle for this area. Each answer names the scenarios that prove it (`US1-2` here,
 `021 US1-3` in another spec) or starts with `Not applicable:`. `dev/check-spec-tests.py` checks the references.
 
-- [x] **Personal data**: Venue bookings (team and event title, no names) and coach messages. The message log keeps only the time, team, audience and count; the sender's name, subject and text are only in the emails. → US1-3, US3-1, US3-3
+- [x] **Personal data**: Venue bookings (team and event title, no names) and coach messages. The message log keeps only the time, team, audience and count; the sender's name, subject and text are only in the queued emails (outbox), which follow the outbox retention. → US1-3, US3-1, US3-3
 - [x] **Who reads it**: Members see bookings without names; message recipients never see addresses. → US1-3, US3-1
 - [x] **Minors**: Guardians receive the message for a minor. → US3-1
 - [x] **Retention and erasure**: Message texts follow the outbox retention. → 013 EC-2
