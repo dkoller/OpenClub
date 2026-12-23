@@ -3,7 +3,7 @@ name: Image vulnerability scan
 # high or critical finding that has a fix in our own images; the upstream PostgreSQL image is reported only. Runs when
 # images or dependencies change (on pull requests and on main) and every Monday, so new findings in unchanged images
 # show up. A main commit that changes none of these files does not rebuild the images: every rebuild downloads all
-# dependencies again (decision 131). Results are printed to the job log only; nothing is uploaded.
+# dependencies again (decision 136). Results are printed to the job log only; nothing is uploaded.
 on:
   pull_request:
     paths:
@@ -76,7 +76,7 @@ jobs:
           fi
       # Built fresh, so the scan sees today's packages. Importing the smoke test's layer cache instead took 29 minutes
       # for the API image on 2026-12-16 (its dependency layer is large), against 2 minutes for a fresh build; the
-      # Dockerfile retries the dependency download when Maven Central answers 429.
+      # Dockerfile retries the dependency download when it fails on the network.
       - name: Build our image
         if: matrix.image == 'api' || matrix.image == 'web'
         env:

@@ -147,7 +147,8 @@ Approved by the owner on 2026-11-29.
 - **Dependabot** (`.github/dependabot.yml`) opens update PRs every Monday for Gradle (`apps/api`), npm/pnpm
   (`apps/web`, `dev/auth-e2e`), the Dockerfiles, `compose.yaml` and the GitHub Actions. Minor and patch updates
   are grouped into one PR per ecosystem; major updates come one by one. They run the normal CI and are merged only
-  when it passes, like any other PR.
+  when it passes, like any other PR. A Gradle PR first needs its checksums rewritten on its branch with
+  `dev/update-gradle-verification.sh` (decision 136).
 - **Image vulnerability scan** (`.github/workflows/image-scan.yml`): Grype, through `anchore/scan-action` pinned by
   commit, scans the API and web images built from their Dockerfiles and the PostgreSQL image from `compose.yaml`. It
   fails on a **high or critical** finding that **has a fix** in the API or web image (the upstream PostgreSQL image is
