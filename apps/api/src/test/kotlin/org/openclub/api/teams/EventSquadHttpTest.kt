@@ -201,6 +201,12 @@ class EventSquadHttpTest {
         sql { it.execute("DELETE FROM club_capability_grants WHERE member_id = ? AND capability = 'MANAGE_TEAMS'", memberOf.getValue("viewer")) }
         expect("training", send(HttpMethod.Put, "/api/v1/events/$training/squad", "coach", squad(player)), HttpStatusCode.Conflict)
         expect("past match", send(HttpMethod.Put, "/api/v1/events/$pastMatch/squad", "coach", squad(player)), HttpStatusCode.Conflict)
+        // A future match that was cancelled is closed too.
+        val cancelledMatch = UUID.randomUUID()
+        sql { it.execute("""INSERT INTO team_events (id, team_id, kind, title, starts_at, ends_at, cancelled)
+                            VALUES (?, ?, 'MATCH', 'Squad event', ?::timestamptz, ?::timestamptz, TRUE)""",
+            cancelledMatch, team, start.plusDays(2).toString(), start.plusDays(2).plusHours(2).toString()) }
+        expect("cancelled match", send(HttpMethod.Put, "/api/v1/events/$cancelledMatch/squad", "coach", squad(player)), HttpStatusCode.Conflict)
         expect("not in the team", send(HttpMethod.Put, path, "coach", squad(memberOf.getValue("outsider"))), HttpStatusCode.BadRequest)
         expect("bad time", send(HttpMethod.Put, path, "coach", """{"memberIds":[],"meetAt":"tomorrow","meetingPoint":null}"""), HttpStatusCode.BadRequest)
         expect("missing field", send(HttpMethod.Put, path, "coach", """{"memberIds":[]}"""), HttpStatusCode.BadRequest)

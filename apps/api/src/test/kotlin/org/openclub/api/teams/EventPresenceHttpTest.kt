@@ -238,6 +238,24 @@ class EventPresenceHttpTest {
 
     @Test
     @Order(5)
+    fun theCheckNamesStartedTrainingsWithoutAPlace() = app {
+        // A started training without a place, on its own day, where only the child (no J+S number) came.
+        val bare = UUID.randomUUID()
+        val start = trainingStart.minusDays(3)
+        sql { it.execute("""INSERT INTO team_events (id, team_id, kind, title, starts_at, ends_at)
+                            VALUES (?, ?, 'TRAINING', 'Bare training', ?::timestamptz, ?::timestamptz)""",
+            bare, team, start.toOffsetDateTime().toString(), start.plusMinutes(90).toOffsetDateTime().toString()) }
+        assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Put, "/api/v1/events/$bare/presence", "coach", ids(kid)).status)
+        val day = start.toLocalDate()
+        val body = send(HttpMethod.Get, "/api/v1/teams/$team/js-attendance?from=$day&to=$day", "coach").json()
+        assertEquals(0, body.getValue("rows").jsonPrimitive.int)
+        assertEquals(listOf("Kiddo P."), body.getValue("withoutNumber").jsonArray.map { it.jsonPrimitive.content })
+        assertEquals(listOf("Bare training %02d.%02d.%04d".format(day.dayOfMonth, day.monthValue, day.year)),
+            body.getValue("trainingsWithoutPlace").jsonArray.map { it.jsonPrimitive.content })
+    }
+
+    @Test
+    @Order(6)
     fun editorsSetTheJsNumberWithTheMembersVersion() = app {
         val member = memberOf.getValue("viewer")
         val path = "/api/v1/members/$member/js-person-number"

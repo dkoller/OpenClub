@@ -136,6 +136,27 @@ class BulkEventsHttpTest {
         return json.getValue("matched").jsonPrimitive.int to json.getValue("changed").jsonPrimitive.int
     }
 
+    @Test
+    @Order(6)
+    fun moreThanFiveHundredEventsAreRefusedAsAWhole() = app {
+        // 501 matches an hour apart, on days no other test uses.
+        val from = day.plusDays(100)
+        val to = from.plusDays(30)
+        sql { it.execute(
+            """INSERT INTO team_events (id, team_id, kind, title, starts_at, ends_at)
+               SELECT gen_random_uuid(), ?, 'MATCH', 'Many', ?::timestamptz + n * INTERVAL '1 hour', ?::timestamptz + n * INTERVAL '1 hour' + INTERVAL '1 hour'
+               FROM generate_series(0, 500) AS n""",
+            team, from.atTime(10, 0).atZone(swiss).toOffsetDateTime().toString(), from.atTime(10, 0).atZone(swiss).toOffsetDateTime().toString()) }
+        val many = { sql { (it.fetchValue("SELECT count(*) FROM team_events WHERE team_id = ? AND title = 'Many' AND NOT cancelled", team) as Number).toInt() } }
+        val tooMany = bulk("coach", body("CANCEL", kinds = "[\"MATCH\"]", from = from, to = to))
+        assertEquals(HttpStatusCode.Conflict, tooMany.status)
+        assertTrue("too_many" in tooMany.bodyAsText())
+        assertEquals(501, many(), "nothing changed")
+        sql { it.execute("DELETE FROM team_events WHERE id = (SELECT id FROM team_events WHERE team_id = ? AND title = 'Many' ORDER BY starts_at DESC LIMIT 1)", team) }
+        assertEquals(500 to 0, bulk("coach", body("CANCEL", preview = true, kinds = "[\"MATCH\"]", from = from, to = to)).counts(), "500 is allowed")
+        sql { it.execute("DELETE FROM team_events WHERE team_id = ? AND title = 'Many'", team) }
+    }
+
     private fun cancelled(id: UUID) = sql { it.fetchValue("SELECT cancelled FROM team_events WHERE id = ?", id) as Boolean }
 
     @Test
