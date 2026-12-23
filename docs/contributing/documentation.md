@@ -20,7 +20,7 @@
 | Frontend navigation, user-facing behavior or tooling | Web `AGENTS.md`, UI docs, setup/test commands, contract usage |
 | A feature a club member uses | The role guide(s) in [`docs/guides/`](../guides/README.md) for everyone who uses it (members and parents, coaches, treasurer, administrators) and the feature list in [`docs/features.md`](../features.md) |
 | Configuration, environment variables, operator commands, retention or deployment | The [operator guide](../operations/operator-guide.md) and the detailed runbook it links to |
-| Package or tool versions (including Dependabot PRs) | Version-specific instructions, lockfile, CI/Docker compatibility and relevant docs **if affected** |
+| Package or tool versions (including Dependabot PRs) | Version-specific instructions, lockfile, CI/Docker compatibility and relevant docs **if affected**; for the API, the checksums in `apps/api/gradle/verification-metadata.xml` (`dev/update-gradle-verification.sh`, decision 136) |
 | Docker, secrets, environment variables or CI workflow | `docs/concepts/ai/one-command-run.md`, `scaffold.md`, `ci-optimization.md`, the run commands in the README |
 | Accepted architecture or product scope | ADR (or explicit follow-up ADR), `docs/roadmap.md`, `docs/features.md` and affected design docs |
 | Exploratory research | Label it **draft/proposed** until a decision is accepted; record open questions without claiming completion |

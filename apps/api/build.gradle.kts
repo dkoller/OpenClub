@@ -10,10 +10,6 @@ plugins {
 group = "org.openclub"
 version = "0.1.0"
 
-repositories {
-    mavenCentral()
-}
-
 val ktorVersion = "3.6.3"
 val jooqVersion = "3.21.10"
 val flywayVersion = "13.15.0"

@@ -2,11 +2,12 @@ FROM gradle:9.9.4-jdk21 AS build
 WORKDIR /src
 # Gradle's downloads (the wrapper distribution, the plugins and every dependency) go into a layer of their own that
 # depends only on the build files. A source change reuses it, on the deploy host and from the CI layer cache, instead
-# of downloading everything again (repeated downloads ran into Maven Central's 429 limit, 2026-12-16).
+# of downloading everything again (repeated downloads ran into Maven Central's 429 limit, 2026-12-16). The files come
+# from a copy of Maven Central and are checked against gradle/verification-metadata.xml (decision 136).
 ENV GRADLE_USER_HOME=/gradle-home
 COPY gradlew settings.gradle.kts build.gradle.kts gradle.properties ./
 COPY gradle ./gradle
-# Maven Central sometimes answers 429 to GitHub's shared runners: wait and try again, up to four times.
+# A download can still fail on the network: wait and try again, up to four times.
 RUN for attempt in 1 2 3 4; do ./gradlew resolveDependencies --no-daemon && exit 0; sleep $((attempt * 30)); done; exit 1
 COPY . .
 RUN ./gradlew installDist --no-daemon

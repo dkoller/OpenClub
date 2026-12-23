@@ -2,6 +2,8 @@
 # arrive as one PR each; major updates come one by one. Every PR runs the normal CI and is merged only when it passes.
 version: 2
 updates:
+  # Gradle PRs fail dependency verification until dev/update-gradle-verification.sh has rewritten the checksums on the
+  # PR's branch and the diff was read (decision 136).
   - package-ecosystem: gradle
     directory: /apps/api
     schedule: { interval: weekly, day: monday, time: "05:17", timezone: Europe/Zurich }
