@@ -23,7 +23,7 @@ and the called are emailed once.
 
 **Acceptance Scenarios**:
 
-1. **Given** a match, **When** the team's manager calls up team members before the match, **Then** it is saved, and only managers may do it. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventSquadHttpTest.kt::onlyTheTeamsManagersCallUpTeamMembersBeforeTheMatch`, `apps/api/src/test/kotlin/org/openclub/api/teams/EventSquadHttpTest.kt::theCoachCallsUpAndTheCalledAreEmailedOnce`, `apps/web/src/squads.test.ts::saves the called members with the meeting details`
+1. **Given** a match, **When** the team's manager calls up team members before the match, **Then** it is saved, and only managers may do it; a match that started or was cancelled cannot be changed (409). Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventSquadHttpTest.kt::onlyTheTeamsManagersCallUpTeamMembersBeforeTheMatch`, `apps/api/src/test/kotlin/org/openclub/api/teams/EventSquadHttpTest.kt::theCoachCallsUpAndTheCalledAreEmailedOnce`, `apps/web/src/squads.test.ts::saves the called members with the meeting details`
 2. **Given** a call-up, **When** it is saved, **Then** the called are emailed once, and the switch turns the email off. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventSquadHttpTest.kt::theCoachCallsUpAndTheCalledAreEmailedOnce`, `apps/api/src/test/kotlin/org/openclub/api/teams/EventSquadHttpTest.kt::theSwitchStopsTheEmailAndLeavingTheTeamLeavesTheSquad`
 3. **Given** a squad, **When** members and guardians look, **Then** each sees only their own status. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventSquadHttpTest.kt::membersAndGuardiansSeeOnlyTheirOwnStatus`
 4. **Given** a meeting time after kick-off, **When** it is entered, **Then** it moves to the evening before and the match day stays. Test: `apps/web/src/squads.test.ts::keeps the match day and moves a time after kick-off to the evening before`
@@ -41,9 +41,9 @@ editors keep each member's J+S person number. Records are kept 10 years (decisio
 
 **Acceptance Scenarios**:
 
-1. **Given** an event that started, **When** the coach records who came, **Then** it is saved. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventPresenceHttpTest.kt::theCoachRecordsWhoCameOnceTheEventStarted`, `apps/web/src/presence.test.ts::saves the ticked IDs with the CSRF token and maps the answers`
+1. **Given** an event that started, **When** the coach records who came, **Then** it is saved. The people are the team's active members as participants and the active members with a team-scoped manager grant for the team as leaders (a leader in the team counts as leader). Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventPresenceHttpTest.kt::theCoachRecordsWhoCameOnceTheEventStarted`, `apps/web/src/presence.test.ts::saves the ticked IDs with the CSRF token and maps the answers`
 2. **Given** presence records, **When** someone reads or records them, **Then** only the team's managers can, and only for the event's people. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventPresenceHttpTest.kt::onlyTheTeamsManagersMayReadOrRecordAndOnlyTheEventsPeople`, `apps/web/src/presence.test.ts::reads exactly the documented shape and hides itself without the right`
-3. **Given** a date range, **When** the coach downloads the J+S file, **Then** it lists the people with a J+S number and the check names the rest. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventPresenceHttpTest.kt::theJsFileListsNumberedPeopleAndTheCheckNamesTheRest`, `apps/web/src/presence.test.ts::checks the J+S file and builds its address for the same range`
+3. **Given** a date range, **When** the coach downloads the J+S file, **Then** it lists the people with a J+S number, and the check names the rest and every training with recorded presence but no place. Only the file download, never the check, logs one export event per person in the file, and it is refused for a cross-site request. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventPresenceHttpTest.kt::theJsFileListsNumberedPeopleAndTheCheckNamesTheRest`, `apps/api/src/test/kotlin/org/openclub/api/teams/EventPresenceHttpTest.kt::theCheckNamesStartedTrainingsWithoutAPlace`, `apps/web/src/presence.test.ts::checks the J+S file and builds its address for the same range`
 4. **Given** a member, **When** an editor sets the J+S number, **Then** it applies at the member's version. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventPresenceHttpTest.kt::editorsSetTheJsNumberWithTheMembersVersion`
 5. **Given** a recorded presence, **When** the member leaves the team, **Then** the record stays, and it is kept 10 years with its event. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventPresenceHttpTest.kt::aRecordOutlivesTheTeamAssignment`, `apps/api/src/test/kotlin/org/openclub/api/database/RetentionCleanupTest.kt::recordedAttendanceKeepsItsEventForTenYears`
 
@@ -59,7 +59,7 @@ editors keep each member's J+S person number. Records are kept 10 years (decisio
 - **FR-001**: Only a team's managers call up a squad and record presence. → US1-1, US2-2, US2-1, EC-1, EC-2
 - **FR-002**: Each called player or guardian sees only their own call-up. → US1-3
 - **FR-003**: Presence is kept 10 years with its event, earlier only with the member's erasure. → US2-5
-- **FR-004**: The J+S file contains only people with a J+S number; the check names the others. → US2-3, US2-4
+- **FR-004**: The J+S file contains only people with a J+S number; the check names the others and the trainings with recorded presence but no place; each download is logged per exported person. → US2-3, US2-4
 - **FR-005**: Called players and their guardians are emailed once, unless they switched it off. → US1-2
 - **FR-006**: A meeting time after kick-off is taken as the evening before; the match day stays. → US1-4
 

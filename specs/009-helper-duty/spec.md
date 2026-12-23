@@ -23,15 +23,15 @@ The treasurer sets a number of helper shifts per season and sees who still owes 
 **Acceptance Scenarios**:
 
 1. **Given** a treasurer, **When** they set the quota and the season's start month, **Then** only treasurers can. Test: `apps/api/src/test/kotlin/org/openclub/api/fees/HelperDutyHttpTest.kt::onlyTreasurersSetTheQuota`, `apps/web/src/helperDuty.test.ts::saves the quota and month`
-2. **Given** shifts this season, **When** the treasurer reads the overview, **Then** it counts started shifts of this season, for parents too. Test: `apps/api/src/test/kotlin/org/openclub/api/fees/HelperDutyHttpTest.kt::theOverviewCountsStartedShiftsOfThisSeasonForParentsToo`
-3. **Given** a member or family, **When** they look, **Then** each sees their own count. Test: `apps/api/src/test/kotlin/org/openclub/api/fees/HelperDutyHttpTest.kt::eachPersonSeesTheirOwnCount`, `apps/web/src/helperDuty.test.ts::reads the own count and the overview strictly`
+2. **Given** shifts this season, **When** the treasurer reads the overview, **Then** it lists the liable people (active adults who are in a team or are the guardian of an active minor in a team) and counts started shifts of this season whose event was not cancelled, for parents too. Test: `apps/api/src/test/kotlin/org/openclub/api/fees/HelperDutyHttpTest.kt::theOverviewCountsStartedShiftsOfThisSeasonForParentsToo`
+3. **Given** a member or family, **When** they look, **Then** each sees their own count; someone who is not liable sees a quota of 0. Test: `apps/api/src/test/kotlin/org/openclub/api/fees/HelperDutyHttpTest.kt::eachPersonSeesTheirOwnCount`, `apps/web/src/helperDuty.test.ts::reads the own count and the overview strictly`
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
 - **FR-001**: Only treasurers set the quota and read the overview; each person sees only their own count. → US1-1, US1-3
-- **FR-002**: A shift counts once it has started and falls in the current season. → US1-2
+- **FR-002**: A shift counts once it has started, its event was not cancelled and it falls in the current season; only liable people owe shifts. → US1-2
 
 ### Key Entities
 
