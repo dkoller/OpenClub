@@ -747,3 +747,14 @@ No new contract version: no field, status or schema changes.
 | 133 | Refused characters | A control character in the member search and a control character or line break in a team name answer 400; before, a null character answered 503 and 409, and a line break was stored. |
 | 134 | Starting without the identity provider | An identity provider that does not answer no longer keeps the API from starting. Signing in answers 503 until the provider answers and passes the same checks; everyone already signed in keeps working. Wrong metadata (another issuer, a foreign endpoint, no usable key) still stops the start; found only later, it keeps signing in at 503. The deploy probe checks that login reaches the provider. |
 | 135 | Structure of the API | Behaviour stays the same, with two exceptions: error bodies lose the optional `message`, and a date so far away that a range overflows answers 400 instead of 503. The packages no longer depend on each other in circles (a test keeps it so) and `Notifier` is split by task; SQL with many values names them (`:name`) instead of counting `?`; the older routes use the shared checks, long route functions are split, and every error body is `{"code": …}`, except the four sign-in routes, whose contract requires a message, and the 409 `venue_taken`, which also names the event already holding the venue (`clash`, with its own schema). |
+
+## Addendum 68 — dependencies from a mirror, checked by checksum (2026-12-23)
+
+Maven Central answered `429 Too Many Requests` to GitHub's shared runners on 2026-12-22 and 2026-12-23. The second time,
+the image scan's four retries over six minutes all failed, the deploy gate refused, and the live app stayed one commit
+behind main. Asked to choose between changing only when the scan runs, also using a mirror, or a mirror with checksums,
+the owner chose the mirror with checksums.
+
+| # | Topic | Recorded decision |
+| --- | --- | --- |
+| 136 | Where Gradle downloads from | Gradle takes plugins and dependencies from Google's copy of Maven Central (`maven-central.storage-download.googleapis.com`) first, and from Maven Central or the Gradle plugin portal only when the copy lacks a file (`apps/api/settings.gradle.kts`). Every downloaded file is checked against its SHA-256 checksum in `apps/api/gradle/verification-metadata.xml`, so no source can swap a file unnoticed. Checksums only, no PGP signatures: these would make every build depend on key servers too. Dependabot does not update the checksum file, so a Gradle dependency PR fails until `dev/update-gradle-verification.sh` has rewritten the file on its branch and the diff is read. The image scan runs on main only when an image's inputs change, plus every Monday, because each scan rebuilds the API image and downloads every dependency again. |

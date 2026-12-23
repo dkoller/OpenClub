@@ -184,3 +184,15 @@ runs, 28 failed jobs (first attempts that a re-run later fixed included).
 Found while fixing this: a cached runtime layer kept the Alpine packages of the day it was built (the first scan with
 the shared cache reported fixed OpenSSL and BusyBox findings). The scan builds fresh again, and both Dockerfiles declare `OPENCLUB_BUILD_ID` before `apk upgrade`, so each deploy,
 which passes a new build ID, upgrades the packages again instead of reusing an older layer on the host.
+
+## 2026-12-23: Maven Central's 429 despite the retries
+
+On 2026-12-22 and 2026-12-23 Maven Central answered 429 to the API image build on main. The second time, all four
+retries of the Dockerfile failed over six minutes, so retrying no longer helped. The deploy gate refused, and the live
+app stayed one commit behind main.
+
+| Cause | Fix |
+| --- | --- |
+| Every image scan on main rebuilt the API image without a cache, so it downloaded every dependency again, even for a commit that changed only specs | The scan runs on main only when an image's inputs change (the same files as for a pull request), plus every Monday |
+| All downloads went to Maven Central, which limits GitHub's shared runners | Gradle downloads from Google's copy of Maven Central first, and every file is checked against `apps/api/gradle/verification-metadata.xml` (decision 136). `dev/update-gradle-verification.sh` rewrites that file after a dependency change |
+

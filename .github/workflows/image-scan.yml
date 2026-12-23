@@ -1,13 +1,16 @@
 name: Image vulnerability scan
 # Scans the API, web and database images for known vulnerabilities with Grype (owner approval 2026-11-29). Fails on a
-# high or critical finding that has a fix in our own images; the upstream PostgreSQL image is reported only. Runs when images or dependencies change, on main, and every Monday so new
-# findings in unchanged images show up. Results are printed to the job log only; nothing is uploaded.
+# high or critical finding that has a fix in our own images; the upstream PostgreSQL image is reported only. Runs when
+# images or dependencies change (on pull requests and on main) and every Monday, so new findings in unchanged images
+# show up. A main commit that changes none of these files does not rebuild the images: every rebuild downloads all
+# dependencies again (decision 131). Results are printed to the job log only; nothing is uploaded.
 on:
   pull_request:
     paths:
       - 'apps/api/Dockerfile'
       - 'apps/api/build.gradle.kts'
       - 'apps/api/settings.gradle.kts'
+      - 'apps/api/gradle.properties'
       - 'apps/api/gradle/**'
       - 'apps/web/Dockerfile'
       - 'apps/web/package.json'
@@ -19,7 +22,20 @@ on:
       - '.github/workflows/image-scan.yml'
   push:
     branches: [main]
-    paths-ignore: ['loopcounter*.txt']
+    paths:
+      - 'apps/api/Dockerfile'
+      - 'apps/api/build.gradle.kts'
+      - 'apps/api/settings.gradle.kts'
+      - 'apps/api/gradle.properties'
+      - 'apps/api/gradle/**'
+      - 'apps/web/Dockerfile'
+      - 'apps/web/package.json'
+      - 'apps/web/pnpm-lock.yaml'
+      - 'apps/web/nginx*.conf'
+      - 'compose.yaml'
+      - 'compose.https.demo.yaml'
+      - 'compose.rauthy*.yaml'
+      - '.github/workflows/image-scan.yml'
   schedule:
     - cron: '17 4 * * 1'
   workflow_dispatch:
