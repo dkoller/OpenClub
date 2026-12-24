@@ -357,6 +357,24 @@ class InvitationJourneyHttpTest {
         assertTrue(accepted.getValue("invitationEmailed").jsonPrimitive.boolean)
         assertTrue(invitationMails(parent).single().contains("Mia"))
         assertEquals("1988-08-08", sql { db -> db.fetchValue("SELECT date_of_birth::text FROM members WHERE id = ?", parent) })
+        fun invitedFor(parent: UUID, child: UUID) = sql { db ->
+            (db.fetchValue("""SELECT count(*) FROM member_invitation_minors im JOIN member_invitations i ON i.id = im.invitation_id
+                              WHERE i.member_id = ? AND im.minor_member_id = ?""", parent, child) as Number).toInt()
+        }
+        assertEquals(1, invitedFor(parent, UUID.fromString(accepted.getValue("memberId").jsonPrimitive.content)),
+            "the invitation names the child")
+
+        // An existing parent who does not sign in and has no open invitation: invited by email, naming the child.
+        val nora = sql { member(it, "Nora", "Noaccount", "1985-05-05", "nora@journey.example.invalid") }
+        assertEquals(HttpStatusCode.Accepted, apply("nora@journey.example.invalid", "1985-05-05", "Noe").status)
+        val invited = send(HttpMethod.Post, "/api/v1/join-requests/${requestId("nora@journey.example.invalid")}/accept", "editor").json()
+        assertEquals(nora.toString(), invited.getValue("parentMemberId").jsonPrimitive.content, "the existing member is the parent")
+        assertTrue(invited.getValue("invitationEmailed").jsonPrimitive.boolean)
+        assertTrue(invitationMails(nora).single().contains("Noe"))
+        val noe = UUID.fromString(invited.getValue("memberId").jsonPrimitive.content)
+        assertEquals(1, invitedFor(nora, noe), "the invitation names the child")
+        assertNull(sql { db -> db.fetchOne("SELECT 1 FROM member_guardianships WHERE minor_member_id = ?", noe) },
+            "the guardianship waits until the invitation is accepted")
 
         // A parent who already signs in becomes the guardian at once; nothing is emailed.
         assertEquals(HttpStatusCode.Accepted, apply("linked@journey.example.invalid", "1979-09-09", "Max").status)

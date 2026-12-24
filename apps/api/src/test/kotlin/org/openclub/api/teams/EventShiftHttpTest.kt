@@ -158,12 +158,15 @@ class EventShiftHttpTest {
     fun unfilledOverviewListsOpenPlacesOfManagedTeamsOnly() = app {
         val soon = event()
         val otherTeam = event(team = teamB)
-        val later = event(from = start.plusDays(15))
+        // start is four to five days ahead: the edge shift starts about 13 days ahead, the later one about 15.
+        val edge = event(from = start.plusDays(8))
+        val later = event(from = start.plusDays(10))
         val cancelled = event()
         val open = create(soon, shift(title = "Bar", needed = 2))
         val full = create(soon, shift(title = "Kasse", needed = 1))
         val foreign = create(otherTeam, shift(title = "Grill"), handle = "clubManager")
-        val tooLate = create(later, shift(title = "Bar", from = start.plusDays(15)))
+        val inWindow = create(edge, shift(title = "Bar", from = start.plusDays(8)))
+        val tooLate = create(later, shift(title = "Bar", from = start.plusDays(10)))
         val dropped = create(cancelled, shift(title = "Bar"))
         sql { it.execute("UPDATE team_events SET cancelled = TRUE WHERE id = ?", cancelled) }
         val check = Check()
@@ -186,6 +189,7 @@ class EventShiftHttpTest {
         }
         val teamView = listed("teamManager")
         assertTrue(open in teamView, "a shift with a free place is listed")
+        assertTrue(inWindow in teamView, "a shift 13 days ahead is still in the 14-day window")
         for (absent in listOf(full, foreign, tooLate, dropped)) assertFalse(absent in teamView, "not listed: $absent")
         val item = teamView.getValue(open)
         assertEquals(setOf("id", "title", "startsAt", "endsAt", "needed", "filled", "eventId", "eventTitle", "teamId", "teamName"), item.keys,
@@ -197,6 +201,37 @@ class EventShiftHttpTest {
         val clubView = listed("clubManager")
         assertTrue(open in clubView && foreign in clubView, "a club-wide manager sees every team")
         for (absent in listOf(full, tooLate, dropped)) assertFalse(absent in clubView, "not listed: $absent")
+    }
+
+    @Test
+    fun theUnfilledOverviewListsAtMost100AndSaysWhenThereAreMore() = app {
+        suspend fun overview(): JsonObject {
+            val response = send(HttpMethod.Get, "/api/v1/shifts/unfilled", "teamManager")
+            assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
+            return response.json()
+        }
+        val already = overview().getValue("items").jsonArray.size
+        assertTrue(already < EventShifts.UNFILLED_LIMIT)
+        // Spread over events, as one event holds at most MAX_PER_EVENT shifts.
+        val events = List(3) { event() }
+        sql { db ->
+            db.execute(
+                """INSERT INTO event_shifts (id, event_id, title, starts_at, ends_at, needed)
+                   SELECT gen_random_uuid(), (?::uuid[])[1 + n % 3], 'Bar ' || n, ?::timestamptz, ?::timestamptz + INTERVAL '2 hours', 1
+                   FROM generate_series(1, ?) n""",
+                events.toTypedArray(), start.toString(), start.toString(), EventShifts.UNFILLED_LIMIT + 1 - already)
+        }
+        try {
+            val more = overview()
+            assertEquals(EventShifts.UNFILLED_LIMIT, more.getValue("items").jsonArray.size, "at most 100 are listed")
+            assertTrue(more.getValue("truncated").jsonPrimitive.boolean, "and the overview says there are more")
+            sql { it.execute("DELETE FROM event_shifts WHERE id = (SELECT id FROM event_shifts WHERE event_id = ANY(?::uuid[]) LIMIT 1)", events.toTypedArray()) }
+            val exactly = overview()
+            assertEquals(EventShifts.UNFILLED_LIMIT, exactly.getValue("items").jsonArray.size)
+            assertFalse(exactly.getValue("truncated").jsonPrimitive.boolean, "exactly 100 are not marked")
+        } finally {
+            sql { it.execute("DELETE FROM team_events WHERE id = ANY(?::uuid[])", events.toTypedArray()) }
+        }
     }
 
     @Test

@@ -29,6 +29,7 @@ describe('calendar feed', () => {
   it('revokes with CSRF', async () => {
     const request = vi.fn().mockResolvedValue(res(204))
     expect(await revokeFeed('c', request)).toBe('ok')
+    expect(request.mock.calls[0][0]).toBe('/api/v1/me/calendar-feed')
     expect(request.mock.calls[0][1]).toEqual({ method: 'DELETE', credentials: 'same-origin', headers: { 'X-CSRF-Token': 'c' } })
     expect(await revokeFeed('c', vi.fn().mockResolvedValue(res(403)))).toBe('denied')
     await expect(revokeFeed('c', vi.fn().mockResolvedValue(res(503)))).rejects.toThrow()

@@ -81,6 +81,11 @@ class CalendarFeedHttpTest {
             event(team, "Next week", "7 days", "Bring shoes")
             event(team, "Last month", "-60 days", null) // before the four-week window
             event(team, "Next year", "400 days", null) // after the six-month window
+            // Just inside and just outside both ends of the window (28 days back, 183 ahead), so a wrong window fails.
+            event(team, "Edge past in", "-27 days", null)
+            event(team, "Edge past out", "-29 days", null)
+            event(team, "Edge future in", "182 days", null)
+            event(team, "Edge future out", "184 days", null)
             event(otherTeam, "Kids cup", "10 days", null)
         }
     }
@@ -139,6 +144,8 @@ class CalendarFeedHttpTest {
         assertTrue("SUMMARY:Calendar A ${team.toString().take(8)}: Next week" in text)
         assertTrue("DESCRIPTION:Bring shoes" in text, "notes are included (owner decision)")
         assertFalse("Last month" in text || "Next year" in text, "only four weeks back to six months ahead")
+        assertTrue("Edge past in" in text && "Edge future in" in text, "the whole window is in the feed")
+        assertFalse("Edge past out" in text || "Edge future out" in text, "nothing beyond 28 days back or 183 ahead")
         assertFalse("Kids cup" in text, "another team's event is not in the player's feed")
         assertFalse("Calendar" in text.lines().filter { it.startsWith("DESCRIPTION") || it.startsWith("LOCATION") }.joinToString())
 
