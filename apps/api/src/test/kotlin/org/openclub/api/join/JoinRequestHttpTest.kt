@@ -271,6 +271,24 @@ class JoinRequestHttpTest {
     }
 
     @Test
+    fun atMost200ApplicationsAreOpenAtOnce() = app {
+        open()
+        val path = "/api/v1/public/join-requests"
+        val others = count("SELECT count(*) FROM join_requests")
+        sql { db ->
+            db.execute(
+                """INSERT INTO join_requests (id, kind, first_name, last_name, date_of_birth, email, phone)
+                   SELECT gen_random_uuid(), 'SELF', 'Queued', 'Applicant', DATE '1990-01-01', 'queued' || n || '@join.example.invalid', '+41790000004'
+                   FROM generate_series(1, ?) n""", JoinRequests.MAX_OPEN - 1 - others)
+        }
+        assertEquals(HttpStatusCode.Accepted, send(HttpMethod.Post, path, null, adult(), forwardedFor = "198.51.100.20").status, "the 200th is taken")
+        val full = send(HttpMethod.Post, path, null, adult("Bea"), forwardedFor = "198.51.100.21")
+        assertEquals(HttpStatusCode.Conflict, full.status, "the 201st is refused")
+        assertEquals("full", full.json().getValue("code").jsonPrimitive.content)
+        assertEquals(JoinRequests.MAX_OPEN, count("SELECT count(*) FROM join_requests"))
+    }
+
+    @Test
     fun anAcceptanceADatabaseRuleRefusesCreatesNothing() = app {
         // A child who came of age before the editor accepts: an adult member needs contacts, so the database refuses.
         open()

@@ -179,12 +179,12 @@ class AbsenceHttpTest {
     }
 
     /** Moves the kid's birth date with the birth-date trigger off, as on a real birthday: the guardianship row stays. */
-    private fun kidBornOn(date: String) = sql { tx ->
+    private fun kidBornOn(date: String, email: String? = null, phone: String? = null) = sql { tx ->
         tx.transaction { configuration ->
             val db = DSL.using(configuration)
             db.execute("ALTER TABLE members DISABLE TRIGGER members_end_guardianships")
-            db.execute("UPDATE members SET date_of_birth = $date, email = ?, phone = ? WHERE id = ?",
-                "kid@example.invalid", "+41000000049", kid)
+            // An adult needs contacts; the restored minor gets back the none it was created with.
+            db.execute("UPDATE members SET date_of_birth = $date, email = ?, phone = ? WHERE id = ?", email, phone, kid)
             db.execute("ALTER TABLE members ENABLE TRIGGER members_end_guardianships")
         }
     }
@@ -193,7 +193,7 @@ class AbsenceHttpTest {
     fun aGuardianActsOnlyForACurrentMinor() = app {
         val guardian = memberOf.getValue("guardian")
         val kidAbsence = create("guardian", kid, today.plusDays(5), today.plusDays(5))
-        kidBornOn(ADULT_BORN)
+        kidBornOn(ADULT_BORN, "kid@example.invalid", "+41000000049")
         try {
             assertEquals(1, sql { (it.fetchValue("SELECT count(*) FROM member_guardianships WHERE minor_member_id = ?", kid) as Number).toInt() },
                 "the row stays, as after a birthday")
