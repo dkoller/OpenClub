@@ -8,7 +8,7 @@
 
 **Input**: [features.md](../../docs/features.md), *Helpers and rides*. Describes the behaviour on `main` on 2026-12-16.
 
-**Code**: `apps/api/src/main/kotlin/org/openclub/api/teams/{EventShifts,EventShiftHttpRoutes,Rides,RideHttpRoutes,TeamRouteChecks}.kt`, `apps/web/src/{ShiftsPanel,RidesPanel,HelpersMissing}.tsx`, `apps/web/src/{shifts,rides}.ts`
+**Code**: `apps/api/src/main/kotlin/org/openclub/api/teams/{EventShifts,EventShiftHttpRoutes,Rides,RideHttpRoutes,TeamRouteChecks}.kt`, `apps/web/src/{ShiftsPanel,RidesPanel,HelpersMissing}.tsx`, `apps/web/src/{shifts,rides,schedule}.ts`
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -25,8 +25,8 @@ need people, and an email goes out a week ahead.
 
 1. **Given** a team manager, **When** they create, change or delete shifts, **Then** only their team's shifts change. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventShiftHttpTest.kt::managersCreateChangeAndDeleteShiftsOfTheirTeamOnly`, `apps/web/src/shifts.test.ts::writes with CSRF and maps every outcome`
 2. **Given** a shift, **When** someone signs up, **Then** who may act, the capacity and the closing at the start are respected. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventShiftHttpTest.kt::signingUpRespectsWhoMayActCapacityAndClosing`
-3. **Given** shifts, **When** people look, **Then** the team sees them with names and others see nothing. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventShiftHttpTest.kt::theTeamSeesShiftsWithNamesAndOthersSeeNothing`
-4. **Given** open places, **When** a manager opens the overview, **Then** it lists open places of their teams only, as counts. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventShiftHttpTest.kt::unfilledOverviewListsOpenPlacesOfManagedTeamsOnly`, `apps/web/src/shifts.test.ts::accepts exactly the documented counts-only shape`
+3. **Given** shifts, **When** people look, **Then** the team and the team's viewers and managers see them with names and others see nothing. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventShiftHttpTest.kt::theTeamSeesShiftsWithNamesAndOthersSeeNothing`
+4. **Given** open places, **When** a manager opens the overview, **Then** it lists open places of their teams only, as counts: shifts starting within the next 14 days, of events that are not cancelled. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventShiftHttpTest.kt::unfilledOverviewListsOpenPlacesOfManagedTeamsOnly`, `apps/web/src/shifts.test.ts::accepts exactly the documented counts-only shape`
 5. **Given** a shift with free places a week ahead, **When** reminders run, **Then** *Helpers wanted* goes once to the team, not to those already helping. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationRemindersTest.kt::helpersWantedGoesOncePerShiftToTheTeamButNotToThoseAlreadyHelping`
 6. **Given** a volunteer who leaves the team, **When** they leave, **Then** their sign-ups end. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/EventShiftHttpTest.kt::leavingTheTeamEndsTheSignUps`
 
@@ -54,10 +54,10 @@ offered on *Start* to a child who is coming.
 
 ### Functional Requirements
 
-- **FR-001**: Shifts and rides are visible to the event's team only; sign-up and booking close at the start. → US1-2, US1-3, US2-2, US2-1, US2-5
+- **FR-001**: Shifts and rides are visible to the event's team and the team's viewers and managers only; sign-up and booking close at the start. → US1-2, US1-3, US2-2, US2-1, US2-5
 - **FR-002**: The carpooling phone exception is the only case where members see each other's phone: driver and booked passengers only. → US2-3
 - **FR-003**: Leaving the team or the guardian link ends sign-ups, offers and phone visibility. → US1-6, US2-4
-- **FR-004**: Only a team's managers change its shifts; they see their teams' open places as counts, and *Helpers wanted* goes once, not to those already helping. → US1-1, US1-4, US1-5
+- **FR-004**: Only a team's managers change its shifts; they see their teams' open places in the next 14 days as counts (at most 100, marked when there are more), and *Helpers wanted* goes once, not to those already helping. → US1-1, US1-4, US1-5
 - **FR-005**: *Start* offers the earliest ride there with a free seat for a child who is coming, and nothing when none fits. → US2-6
 - **FR-006**: Only its driver changes a ride; its driver or a manager of the event's team removes it, which ends its bookings and the phones shared through them. → US2-1
 

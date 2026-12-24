@@ -56,6 +56,7 @@ Declared in the server files below (a shared route file lists all of its operati
 - `apps/web/src/RidesPanel.tsx`
 - `apps/web/src/ShiftsPanel.tsx`
 - `apps/web/src/rides.ts`
+- `apps/web/src/schedule.ts`
 - `apps/web/src/shifts.ts`
 
 ## Test files

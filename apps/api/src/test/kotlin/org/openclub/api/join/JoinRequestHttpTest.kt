@@ -271,6 +271,21 @@ class JoinRequestHttpTest {
     }
 
     @Test
+    fun anAcceptanceADatabaseRuleRefusesCreatesNothing() = app {
+        // A child who came of age before the editor accepts: an adult member needs contacts, so the database refuses.
+        open()
+        assertEquals(HttpStatusCode.Accepted, send(HttpMethod.Post, "/api/v1/public/join-requests", null, child()).status)
+        val id = sql { it.fetchValue("SELECT id FROM join_requests WHERE email = 'parent@join.example.invalid'").toString() }
+        sql { it.execute("UPDATE join_requests SET date_of_birth = DATE '1990-01-01' WHERE id = ?::uuid", id) }
+        val members = count("SELECT count(*) FROM members")
+        val refused = send(HttpMethod.Post, "/api/v1/join-requests/$id/accept", "editor")
+        assertEquals(HttpStatusCode.Conflict, refused.status)
+        assertEquals("rejected", refused.json().getValue("code").jsonPrimitive.content)
+        assertEquals(members, count("SELECT count(*) FROM members"), "neither the child nor the parent is created")
+        assertEquals(1, count("SELECT count(*) FROM join_requests WHERE id = ?::uuid", id), "the request stays to be added by hand or declined")
+    }
+
+    @Test
     fun theLimiterForgetsAfterTheWindow() {
         val limiter = JoinRequestLimiter(limit = 2, windowMillis = 1000)
         assertTrue(limiter.allow("a", 0)); assertTrue(limiter.allow("a", 10)); assertFalse(limiter.allow("a", 20))

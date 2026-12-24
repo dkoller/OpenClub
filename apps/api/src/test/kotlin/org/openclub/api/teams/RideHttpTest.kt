@@ -171,8 +171,14 @@ class RideHttpTest {
         assertEquals(HttpStatusCode.Conflict, send(HttpMethod.Post, path, "driver", ride()).status, "one offer per driver and event")
         assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Put, "/api/v1/rides/$id", "rider", ride(seats = 3)).status, "only the driver changes it")
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Put, "/api/v1/rides/$id", "driver", ride(seats = 3)).status)
+        val rider = memberOf.getValue("rider")
+        assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Put, seat(id, rider), "rider").status)
         assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Delete, "/api/v1/rides/$id", "viewer").status)
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Delete, "/api/v1/rides/$id", "coach").status, "a team manager removes it")
+        assertEquals(0, sql { (it.fetchValue("SELECT count(*) FROM ride_passengers WHERE ride_id = ?::uuid", id) as Number).toInt() },
+            "its bookings go with it")
+        assertTrue(send(HttpMethod.Get, path, "rider").json().getValue("items").jsonArray
+            .none { it.jsonObject.getValue("id").jsonPrimitive.content == id }, "the rider no longer sees the ride or its driver's phone")
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Delete, "/api/v1/rides/$guardianRide", "guardian").status, "a driver withdraws their own")
         sql { it.execute("DELETE FROM team_events WHERE id IN (?, ?)", event, other) }
     }

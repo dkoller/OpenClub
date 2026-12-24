@@ -17,6 +17,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeAll
@@ -175,6 +176,38 @@ class AbsenceHttpTest {
         sql { it.execute("DELETE FROM member_absences WHERE member_id = ?", other) }
         assertTrue(failures.isEmpty(), failures.joinToString("\n", "\n"))
         assertEquals(0, sql { (it.fetchValue("SELECT count(*) FROM member_absences WHERE member_id IN (?, ?)", player, kid) as Number).toInt() })
+    }
+
+    /** Moves the kid's birth date with the birth-date trigger off, as on a real birthday: the guardianship row stays. */
+    private fun kidBornOn(date: String) = sql { tx ->
+        tx.transaction { configuration ->
+            val db = DSL.using(configuration)
+            db.execute("ALTER TABLE members DISABLE TRIGGER members_end_guardianships")
+            db.execute("UPDATE members SET date_of_birth = $date, email = ?, phone = ? WHERE id = ?",
+                "kid@example.invalid", "+41000000049", kid)
+            db.execute("ALTER TABLE members ENABLE TRIGGER members_end_guardianships")
+        }
+    }
+
+    @Test
+    fun aGuardianActsOnlyForACurrentMinor() = app {
+        val guardian = memberOf.getValue("guardian")
+        val kidAbsence = create("guardian", kid, today.plusDays(5), today.plusDays(5))
+        kidBornOn(ADULT_BORN)
+        try {
+            assertEquals(1, sql { (it.fetchValue("SELECT count(*) FROM member_guardianships WHERE minor_member_id = ?", kid) as Number).toInt() },
+                "the row stays, as after a birthday")
+            val listing = send(HttpMethod.Get, "/api/v1/me/absences", "guardian").json()
+            assertEquals(setOf(guardian.toString()),
+                listing.getValue("people").jsonArray.map { it.jsonObject.getValue("id").jsonPrimitive.content }.toSet(),
+                "a child who came of age is no longer the guardian's to act for")
+            assertTrue(listing.getValue("items").jsonArray.isEmpty(), "nor are their absences shown")
+            assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Post, "/api/v1/me/absences", "guardian", absence(kid, today, today)).status)
+            assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Delete, "/api/v1/absences/$kidAbsence", "guardian").status)
+        } finally {
+            kidBornOn(CHILD_BORN)
+            sql { it.execute("DELETE FROM member_absences WHERE member_id = ?", kid) }
+        }
     }
 
     @Test
