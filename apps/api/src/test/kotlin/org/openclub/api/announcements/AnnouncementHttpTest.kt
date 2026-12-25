@@ -17,6 +17,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeAll
@@ -234,6 +235,51 @@ class AnnouncementHttpTest {
             assertTrue("Many 1" in listed && "Many 100" in listed, "the 100th newest is still listed")
         } finally {
             sql { it.execute("DELETE FROM announcements WHERE title LIKE ?", "$tag Many %") }
+        }
+    }
+
+    /** Moves the kid's birth date with the birth-date trigger off, as on a real birthday: the guardianship row stays. */
+    private fun kidBornOn(date: String, email: String? = null, phone: String? = null) = sql { tx ->
+        tx.transaction { configuration ->
+            val db = DSL.using(configuration)
+            db.execute("ALTER TABLE members DISABLE TRIGGER members_end_guardianships")
+            // An adult needs contacts; the restored minor gets back the none it was created with.
+            db.execute("UPDATE members SET date_of_birth = $date, email = ?, phone = ? WHERE id = ?", email, phone, kid)
+            db.execute("ALTER TABLE members ENABLE TRIGGER members_end_guardianships")
+        }
+    }
+
+    @Test
+    fun aGuardianSeesAChildsTeamOnlyWhileTheChildIsAMinor() = app {
+        sql { it.execute("INSERT INTO announcements (id, team_id, title, body, show_until) VALUES (?, ?, ?, 'x', current_date)", UUID.randomUUID(), teamB, "$tag Kids") }
+        try {
+            assertTrue("Kids" in titles("guardian"), "the child's team, while the child is a minor")
+            kidBornOn(ADULT_BORN, "kid@example.invalid", "+41000000051")
+            assertEquals(1, sql { (it.fetchValue("SELECT count(*) FROM member_guardianships WHERE minor_member_id = ?", kid) as Number).toInt() },
+                "the row stays, as after a birthday")
+            assertFalse("Kids" in titles("guardian"), "a child who came of age no longer brings their team's announcements")
+        } finally {
+            kidBornOn("DATE '2016-02-03'")
+            sql { it.execute("DELETE FROM announcements WHERE title = ?", "$tag Kids") }
+        }
+    }
+
+    @Test
+    fun theTitleHasNoControlCharactersAndTheTextOnlyLineBreaksAndTabs() = app {
+        val check = Check()
+        for ((label, body) in listOf(
+            "tab in the title" to """{"teamId":null,"title":"$tag a\tb","body":"y"}""",
+            "line break in the title" to """{"teamId":null,"title":"$tag a\nb","body":"y"}""",
+            "bell in the text" to """{"teamId":null,"title":"$tag x","body":"a\u0007b"}""",
+        )) check.expect(label, send(HttpMethod.Post, "/api/v1/announcements", "board", body), HttpStatusCode.BadRequest)
+        check.done()
+        val ok = send(HttpMethod.Post, "/api/v1/announcements", "board", """{"teamId":null,"title":"$tag Tabs","body":"a\tb\r\nc"}""")
+        assertEquals(HttpStatusCode.Created, ok.status, ok.bodyAsText())
+        try {
+            assertEquals("a\tb\nc", sql { it.fetchValue("SELECT body FROM announcements WHERE title = ?", "$tag Tabs") },
+                "tabs and line breaks stay, CR LF becomes LF")
+        } finally {
+            sql { it.execute("DELETE FROM announcements WHERE title = ?", "$tag Tabs") }
         }
     }
 }

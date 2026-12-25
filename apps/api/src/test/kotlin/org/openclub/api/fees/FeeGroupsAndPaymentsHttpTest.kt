@@ -135,6 +135,10 @@ class FeeGroupsAndPaymentsHttpTest {
             .getValue("items").jsonArray.map { it.jsonObject.getValue("memberId").jsonPrimitive.content }
         assertTrue(child.toString() in excluded, "the child can still be included by hand")
 
+        // A player amount of 0 frees the players too, and the children pay their own amount.
+        val playersFree = period("players free", ""","childAmountCents":9000,"playerAmountCents":0""")
+        assertEquals(listOf(18000, null, 9000), listOf(amount(playersFree, adult), amount(playersFree, player), amount(playersFree, child)))
+
         // Without groups everyone pays the base amount, as before.
         val plain = period("plain", ""","childAmountCents":null""")
         assertEquals(listOf(18000, 18000, 18000), listOf(amount(plain, adult), amount(plain, player), amount(plain, child)))

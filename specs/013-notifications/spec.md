@@ -28,7 +28,7 @@ first ride request of an event goes to the drivers already offering a ride, unde
 2. **Given** a change, cancellation or deletion, **When** it happens, **Then** it is reported once. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationQueueingTest.kt::changesCancellationsAndDeletionsAreReportedOnce`
 3. **Given** a club-wide announcement, **When** it is posted, **Then** everyone who wants it gets it. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationQueueingTest.kt::clubWideAnnouncementsReachEveryoneWhoWantsThem`
 4. **Given** a shift, **When** its reminder runs, **Then** it goes once to the volunteer or the child's guardian. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationQueueingTest.kt::shiftRemindersGoOnceToTheVolunteerOrTheChildsGuardian`
-5. **Given** missing answers, **When** reminders run, **Then** they go once two days ahead or the day before the deadline, and a coach's reminder at most every twelve hours. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationRemindersTest.kt::automaticAnswerRemindersGoOnceTwoDaysAheadToThoseWithoutAnswer`, `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationRemindersTest.kt::withADeadlineTheAutomaticReminderGoesInTheDayBeforeIt`, `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationRemindersTest.kt::coachesRemindThoseWithoutAnswerAtMostEveryTwelveHours`
+5. **Given** missing answers, **When** reminders run, **Then** they go once two days ahead or the day before the deadline, and a coach's reminder at most every twelve hours, sent only by whoever manages the team and only before the event starts, while it is not cancelled and its answer deadline has not passed. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationRemindersTest.kt::automaticAnswerRemindersGoOnceTwoDaysAheadToThoseWithoutAnswer`, `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationRemindersTest.kt::withADeadlineTheAutomaticReminderGoesInTheDayBeforeIt`, `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationRemindersTest.kt::coachesRemindThoseWithoutAnswerAtMostEveryTwelveHours`, `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationRemindersTest.kt::aCoachsReminderIsRefusedOnceTheEventIsCancelledOrItsAnswerDeadlinePassed`
 6. **Given** a member's switches, **When** they change them, **Then** only their own settings change. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationSettingsHttpTest.kt::membersReadAndChangeOnlyTheirOwnSettings`, `apps/web/src/notifications.test.ts::sends only the eight switches and the language with CSRF`
 7. **Given** a team announcement, **When** it is posted, **Then** the team's members and the guardians of its children who want it get it. Test: `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationQueueingTest.kt::teamAnnouncementsReachTheTeamAndItsChildrensGuardians`
 8. **Given** drivers offering a ride, **When** the first ride request of the event is made, **Then** each driver gets one message that names nobody. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/RideHttpTest.kt::aRideRequestIsSeenLikeTheRidesAndEndsWithABookedSeat`, `apps/api/src/test/kotlin/org/openclub/api/teams/RideHttpTest.kt::aFormerGuardiansOldOfferGetsNoRideWantedMessage`, `apps/api/src/test/kotlin/org/openclub/api/teams/RideHttpTest.kt::aDriverWhoTurnedCoachMessagesOffGetsNoRideWantedMessage`
@@ -37,7 +37,7 @@ first ride request of an event goes to the drivers already offering a ride, unde
 
 ### User Story 2 - Push without content (Priority: P2)
 
-Push sends only empty wake-ups; the phone fetches the text from the club's server.
+Push sends only empty wake-ups; the phone then fetches the subjects of its member's recent messages from the club's server, never their text.
 
 **Why this priority**: no message content passes through the push providers.
 
@@ -76,7 +76,7 @@ Emails that cannot be delivered are shown to editors so they can check the addre
 
 - **FR-001**: Each kind of notification has the member's own switch; members change only their own. → US1-6, US1-1, US1-3, US1-4, US1-7, US2-3
 - **FR-002**: Each change is reported once; reminders are rate-limited, and a coach's reminder is refused until twelve hours after the last one. → US1-2, US1-5, US1-8
-- **FR-003**: Push payloads are empty; content is fetched from the club's server by the device itself. → US2-2, US2-1
+- **FR-003**: Push payloads are empty; the device itself fetches only the subjects of its member's messages from the club's server. → US2-2, US2-1
 - **FR-004**: Sent message text is kept 7 days (owner decision 2026-12-18; an invitation's text, which carries its one-time link, is cleared once sent), unsent 2 days; undelivered (subject only) 30 days for editors. → US3-1, EC-2
 - **FR-005**: Email is off without an SMTP host: the settings say so, and messages queued for push then carry no text; partial or invalid mail settings are refused, and subjects never carry line breaks. → EC-1
 - **FR-006**: A failure stays contained: one failing reminder never stops the others or sending, and a push service that is unavailable is tried again up to four times within about 80 minutes. → EC-3, US2-4

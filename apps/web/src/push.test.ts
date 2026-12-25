@@ -15,6 +15,9 @@ describe('push', () => {
     const request = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
     expect(await changeSubscription('https://fcm.googleapis.com/x', true, 'tok', request)).toBe('ok')
     expect(request.mock.calls[0][1]).toMatchObject({ method: 'PUT', body: '{"endpoint":"https://fcm.googleapis.com/x"}' })
+    expect(await changeSubscription('https://fcm.googleapis.com/x', false, 'tok', request)).toBe('ok')
+    expect(request.mock.calls[1][1]).toMatchObject({ method: 'DELETE', body: '{"endpoint":"https://fcm.googleapis.com/x"}',
+      headers: { 'X-CSRF-Token': 'tok' } })
     expect(await changeSubscription('e', false, 't', vi.fn().mockResolvedValue(json({ code: 'push_off' }, 409)))).toBe('off')
   })
 
