@@ -190,6 +190,8 @@ class FeeHttpTest {
         check2.expect("rename", send(HttpMethod.Patch, "/api/v1/fee-periods/$id", "treasurer", """{"name":"Fee test $tag renamed","dueDate":"2027-01-31"}"""), HttpStatusCode.NoContent)
         check2.expect("rename unknown", send(HttpMethod.Patch, "/api/v1/fee-periods/${UUID.randomUUID()}", "treasurer", """{"name":"Fee test $tag y","dueDate":"2027-01-31"}"""), HttpStatusCode.NotFound)
         check2.expect("delete, wrong name", send(HttpMethod.Delete, "/api/v1/fee-periods/$id", "treasurer", """{"name":"Fee test $tag season"}"""), HttpStatusCode.Conflict)
+        check2.expect("delete, name in other case", send(HttpMethod.Delete, "/api/v1/fee-periods/$id", "treasurer", """{"name":"FEE TEST $tag RENAMED"}"""), HttpStatusCode.Conflict)
+        check2.expect("delete, name with a space", send(HttpMethod.Delete, "/api/v1/fee-periods/$id", "treasurer", """{"name":"Fee test $tag renamed "}"""), HttpStatusCode.Conflict)
         check2.done()
         assertEquals(1, audits("FEE_PERIOD_CHANGED", treasurer), "the rename is logged; the refused ones are not")
 

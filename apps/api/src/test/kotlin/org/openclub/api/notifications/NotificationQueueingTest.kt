@@ -52,7 +52,9 @@ internal class NotificationQueueingTest : NotificationsFixture() {
             as TeamEvents.Created.Done).ids.single()
         sql { it.execute("DELETE FROM email_outbox WHERE member_id = ANY(?::uuid[])", memberOf.values.toTypedArray()) }
         tx { TeamEvents(it, notifier).delete(accounts.getValue("manager"), other) }
-        val cancelled = outbox().first { it[0] == "guardian" }
+        val deletion = outbox()
+        assertEquals(listOf("EVENT_CANCELLED"), deletion.filter { it[0] == "player" }.map { it[1] }, "a deletion is reported once")
+        val cancelled = deletion.single { it[0] == "guardian" }
         assertEquals("EVENT_CANCELLED", cancelled[1])
         assertTrue("This event is cancelled." in cancelled[3] && "Notify friendly" in cancelled[2])
     }

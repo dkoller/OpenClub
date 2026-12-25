@@ -200,4 +200,29 @@ internal class NotificationRemindersTest : NotificationsFixture() {
             sql { it.execute("DELETE FROM team_events WHERE id IN (?, ?, ?)", event, started, other) }
         }
     }
+
+    @Test
+    fun aCoachsReminderIsRefusedOnceTheEventIsCancelledOrItsAnswerDeadlinePassed() {
+        val now = OffsetDateTime.now(ZoneOffset.UTC).withNano(0)
+        val cancelled = teamEvent("Notify called off", now.plusDays(5), cancelled = true)
+        val pastDeadline = teamEvent("Notify deadline over", now.plusDays(5))
+        val open = teamEvent("Notify still open", now.plusDays(5))
+        sql { it.execute("UPDATE team_events SET answers_until = ?::timestamptz WHERE id = ?", now.minusHours(1).toString(), pastDeadline) }
+        try {
+            app {
+                suspend fun remind(id: UUID) = client.request("/api/v1/events/$id/attendance-reminders") {
+                    method = HttpMethod.Post
+                    header(HttpHeaders.Cookie, "${cookies.sessionName}=manager")
+                    header(HttpHeaders.Origin, origin)
+                    header("X-CSRF-Token", csrf)
+                }
+                assertEquals(HttpStatusCode.Conflict, remind(cancelled).status, "cancelled")
+                assertEquals(HttpStatusCode.Conflict, remind(pastDeadline).status, "answer deadline passed")
+                assertEquals(0, outbox().size, "nothing queued by refused requests")
+                assertEquals(HttpStatusCode.OK, remind(open).status, "the same coach may remind for an open event")
+            }
+        } finally {
+            sql { it.execute("DELETE FROM team_events WHERE id IN (?, ?, ?)", cancelled, pastDeadline, open) }
+        }
+    }
 }
