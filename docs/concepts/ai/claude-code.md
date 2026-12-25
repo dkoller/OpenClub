@@ -11,6 +11,7 @@ Claude Code reads `CLAUDE.md`, not `AGENTS.md`. The root `CLAUDE.md` and the one
 | `.claude/settings.json` | Shared permissions and the Stop hook |
 | `.claude/hooks/stop-audit.sh` | Stop hook for the controlled development loop |
 | `.claude/agents/reviewer.md` | Subagent for the diff review, including the spec checks ([Spec Kit](spec-kit.md)); it reports findings and does not edit |
+| `.claude/agents/spec-checker.md` | Read-only subagent that checks one spec area against its code for the nightly spec check, quoting every line it cites ([Spec Kit](spec-kit.md)) |
 | `.claude/skills/speckit-*` | Spec Kit's commands ([Spec Kit](spec-kit.md)) |
 
 Personal settings go in `.claude/settings.local.json`, which git ignores.
