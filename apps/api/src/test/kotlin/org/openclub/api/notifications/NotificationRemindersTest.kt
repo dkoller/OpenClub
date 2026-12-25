@@ -207,7 +207,10 @@ internal class NotificationRemindersTest : NotificationsFixture() {
         val cancelled = teamEvent("Notify called off", now.plusDays(5), cancelled = true)
         val pastDeadline = teamEvent("Notify deadline over", now.plusDays(5))
         val open = teamEvent("Notify still open", now.plusDays(5))
-        sql { it.execute("UPDATE team_events SET answers_until = ?::timestamptz WHERE id = ?", now.minusHours(1).toString(), pastDeadline) }
+        sql { db ->
+            db.execute("UPDATE team_events SET answers_until = ?::timestamptz WHERE id = ?", now.minusHours(1).toString(), pastDeadline)
+            db.execute("UPDATE team_events SET answers_until = ?::timestamptz WHERE id = ?", now.plusHours(1).toString(), open)
+        }
         try {
             app {
                 suspend fun remind(id: UUID) = client.request("/api/v1/events/$id/attendance-reminders") {
@@ -219,7 +222,7 @@ internal class NotificationRemindersTest : NotificationsFixture() {
                 assertEquals(HttpStatusCode.Conflict, remind(cancelled).status, "cancelled")
                 assertEquals(HttpStatusCode.Conflict, remind(pastDeadline).status, "answer deadline passed")
                 assertEquals(0, outbox().size, "nothing queued by refused requests")
-                assertEquals(HttpStatusCode.OK, remind(open).status, "the same coach may remind for an open event")
+                assertEquals(HttpStatusCode.OK, remind(open).status, "the same coach may remind before a deadline that is still ahead")
             }
         } finally {
             sql { it.execute("DELETE FROM team_events WHERE id IN (?, ?, ?)", cancelled, pastDeadline, open) }
