@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { SIGNED_OUT, newerVersion, watchedFetch, UPDATE_AVAILABLE, watchVersion } from './network'
+import { SIGNED_OUT, TIMEOUT_MS, newerVersion, watchedFetch, UPDATE_AVAILABLE, watchVersion } from './network'
 
 const res = (status: number, body: unknown = {}) => new Response(JSON.stringify(body), { status })
 
@@ -15,6 +15,25 @@ describe('network', () => {
     // The sign-in check itself and the public reads answer 401 by design.
     await watchedFetch(vi.fn().mockResolvedValue(res(401)), events)('/api/v1/session')
     expect(heard).toHaveBeenCalledTimes(1)
+    for (const path of ['/api/v1/public/club', '/api/v1/join-requests', '/api/v1/calendar/feed.ics']) {
+      await watchedFetch(vi.fn().mockResolvedValue(res(401)), events)(path)
+    }
+    expect(heard).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells the app again after a successful answer, and waits 30 seconds by default', async () => {
+    const events = new EventTarget()
+    const heard = vi.fn()
+    events.addEventListener(SIGNED_OUT, heard)
+    let status = 401
+    const request = watchedFetch(vi.fn().mockImplementation(() => Promise.resolve(res(status))), events)
+    await request('/api/v1/teams')
+    status = 200
+    await request('/api/v1/teams')
+    status = 401
+    await request('/api/v1/teams')
+    expect(heard).toHaveBeenCalledTimes(2)
+    expect(TIMEOUT_MS).toBe(30_000)
   })
 
   it('gives up after the timeout and honours the caller’s own cancel', async () => {
@@ -26,6 +45,9 @@ describe('network', () => {
     const pending = watchedFetch(hanging, new EventTarget(), 10_000)('/api/v1/teams', { signal: own.signal })
     own.abort(new DOMException('left the page', 'AbortError'))
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+    // A caller that brings its own signal still gets the timeout.
+    const calm = new AbortController()
+    await expect(watchedFetch(hanging, new EventTarget(), 20)('/api/v1/teams', { signal: calm.signal })).rejects.toMatchObject({ name: 'TimeoutError' })
   })
 
   it('passes other requests through untouched', async () => {

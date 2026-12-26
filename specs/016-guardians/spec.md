@@ -23,7 +23,7 @@ accepting a child's application; editors see minors without a guardian.
 
 **Acceptance Scenarios**:
 
-1. **Given** an editor, **When** they add, list and remove guardians, **Then** the rules hold (at most two, minors only; a guardian is an active adult member with a sign-in and never the child itself; any other existing member is a conflict) and every change is logged. Test: `apps/api/src/test/kotlin/org/openclub/api/members/GuardianHttpTest.kt::editorsAddListAndRemoveGuardiansWithinTheRulesAndEveryChangeIsAudited`, `apps/web/src/guardians.test.ts::adds and removes with CSRF and maps every outcome`
+1. **Given** an editor, **When** they add, list and remove guardians, **Then** the rules hold (at most two, minors only; a guardian is an active adult member with a sign-in and never the child itself; any other existing member is a conflict) and every change is logged; removing a guardian who is not recorded answers success and logs nothing. Test: `apps/api/src/test/kotlin/org/openclub/api/members/GuardianHttpTest.kt::editorsAddListAndRemoveGuardiansWithinTheRulesAndEveryChangeIsAudited`, `apps/web/src/guardians.test.ts::adds and removes with CSRF and maps every outcome`
 2. **Given** minors without a guardian, **When** editors look, **Then** they see them and nobody else does. Test: `apps/api/src/test/kotlin/org/openclub/api/members/GuardianHttpTest.kt::editorsSeeMinorsWithoutAGuardianAndNobodyElseDoes`
 3. **Given** an invitation that names a child, **When** it is accepted, **Then** the invitee becomes guardian. Test: `apps/api/src/test/kotlin/org/openclub/api/members/InvitationJourneyHttpTest.kt::anInvitationGoesOutByEmailAndMakesTheInviteeAGuardian`
 

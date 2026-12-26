@@ -61,7 +61,7 @@ Public member lists show adults' full names and minors' first name plus surname 
 
 ### Edge Cases
 
-- Callers without the administrator grant get 403. Test: `apps/api/src/test/kotlin/org/openclub/api/club/ClubSettingsHttpInputAndEscalationTest.kt::settingsRequestsFromCallersWithoutTheAdminGrantAre403`
+- Callers without the administrator grant get 403, also for the colour and the logo (setting and removing it). Test: `apps/api/src/test/kotlin/org/openclub/api/club/ClubSettingsHttpInputAndEscalationTest.kt::settingsRequestsFromCallersWithoutTheAdminGrantAre403`, `apps/api/src/test/kotlin/org/openclub/api/club/ClubLookHttpTest.kt::onlyAnAdministratorSetsAReadableColour`, `apps/api/src/test/kotlin/org/openclub/api/club/ClubLookHttpTest.kt::onlyARealPngOrJpegUpToTheLimitBecomesTheLogo`
 
 ## Requirements *(mandatory)*
 

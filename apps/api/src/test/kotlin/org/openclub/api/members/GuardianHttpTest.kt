@@ -337,6 +337,22 @@ class GuardianHttpTest {
         assertFalse(send(HttpMethod.Get, "/api/v1/me/dependents", "g1").json()["items"]!!.jsonArray
             .any { it.jsonObject["id"]!!.jsonPrimitive.content == growing.toString() }, "an adult is no longer a dependent")
 
+        // The birthday itself: one day short of the adult age the guardian still reads; on the day, no longer.
+        val birthday = minor("Birthday")
+        link(birthday, "g1")
+        val adultSince = "(SELECT (CURRENT_DATE - make_interval(years => adult_age_years))::date FROM clubs)"
+        sql { it.execute("UPDATE members SET date_of_birth = $adultSince + 1 WHERE id = ?", birthday) }
+        assertEquals(HttpStatusCode.OK, send(HttpMethod.Get, "/api/v1/me/dependents/$birthday", "g1").status, "one day short of the adult age")
+        sql { tx ->
+            tx.transaction { configuration ->
+                val db = DSL.using(configuration)
+                db.execute("ALTER TABLE members DISABLE TRIGGER members_end_guardianships")
+                db.execute("UPDATE members SET date_of_birth = $adultSince, email = 'b@example.invalid', phone = '+41000000003' WHERE id = ?", birthday)
+                db.execute("ALTER TABLE members ENABLE TRIGGER members_end_guardianships")
+            }
+        }
+        assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Get, "/api/v1/me/dependents/$birthday", "g1").status, "the adult age is reached today")
+
         // Archive: the guardianship ends with the minor.
         val archived = minor("Archived")
         link(archived, "g2")
