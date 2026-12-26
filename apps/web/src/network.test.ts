@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { SIGNED_OUT, TIMEOUT_MS, newerVersion, watchedFetch, UPDATE_AVAILABLE, watchVersion } from './network'
+import { SIGNED_OUT, newerVersion, watchedFetch, UPDATE_AVAILABLE, watchVersion } from './network'
 
 const res = (status: number, body: unknown = {}) => new Response(JSON.stringify(body), { status })
 
@@ -21,7 +21,7 @@ describe('network', () => {
     expect(heard).toHaveBeenCalledTimes(1)
   })
 
-  it('tells the app again after a successful answer, and waits 30 seconds by default', async () => {
+  it('tells the app again after a successful answer', async () => {
     const events = new EventTarget()
     const heard = vi.fn()
     events.addEventListener(SIGNED_OUT, heard)
@@ -33,7 +33,23 @@ describe('network', () => {
     status = 401
     await request('/api/v1/teams')
     expect(heard).toHaveBeenCalledTimes(2)
-    expect(TIMEOUT_MS).toBe(30_000)
+  })
+
+  it('gives up after 30 seconds by default', async () => {
+    vi.useFakeTimers()
+    try {
+      const hanging = vi.fn().mockImplementation((_: unknown, init: RequestInit) => new Promise((_resolve, reject) => {
+        init.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+      }))
+      let outcome: unknown = 'pending'
+      watchedFetch(hanging, new EventTarget())('/api/v1/teams').catch(error => { outcome = error })
+      await vi.advanceTimersByTimeAsync(29_999)
+      expect(outcome).toBe('pending')
+      await vi.advanceTimersByTimeAsync(1)
+      expect(outcome).toMatchObject({ name: 'TimeoutError' })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('gives up after the timeout and honours the caller’s own cancel', async () => {

@@ -59,9 +59,9 @@ An ended session sends the app back to sign-in once; a new deployment is noticed
 
 **Acceptance Scenarios**:
 
-1. **Given** an ended session, **When** an API call finds it, **Then** the app is told once; a 401 from the sign-in check (`/api/v1/session`), the public reads (`/api/v1/public/…`), `/api/v1/join-requests` and `/api/v1/calendar/…` never counts, and after a successful answer a later 401 tells the app again. Test: `apps/web/src/network.test.ts::tells the app once when an API call finds the session ended`, `apps/web/src/network.test.ts::tells the app again after a successful answer, and waits 30 seconds by default`
+1. **Given** an ended session, **When** an API call finds it, **Then** the app is told once; a 401 from the sign-in check (`/api/v1/session`), the public reads (`/api/v1/public/…`), `/api/v1/join-requests` and `/api/v1/calendar/…` never counts, and after a successful answer a later 401 tells the app again. Test: `apps/web/src/network.test.ts::tells the app once when an API call finds the session ended`, `apps/web/src/network.test.ts::tells the app again after a successful answer`
 2. **Given** a newer deployed build, **When** the tab returns, **Then** it is seen, asking at most once a minute. Test: `apps/web/src/network.test.ts::sees a newer deployed build`, `apps/web/src/network.test.ts::checks for a newer build when the tab returns, at most once a minute, and tells once`
-3. **Given** a slow request, **When** the timeout passes (30 seconds), **Then** it gives up, also when the caller passed its own signal, and honours the caller's own cancel. Test: `apps/web/src/network.test.ts::gives up after the timeout and honours the caller’s own cancel`, `apps/web/src/network.test.ts::tells the app again after a successful answer, and waits 30 seconds by default`
+3. **Given** a slow request, **When** the timeout passes (30 seconds), **Then** it gives up, also when the caller passed its own signal, and honours the caller's own cancel. Test: `apps/web/src/network.test.ts::gives up after the timeout and honours the caller’s own cancel`, `apps/web/src/network.test.ts::gives up after 30 seconds by default`
 
 ## Requirements *(mandatory)*
 
