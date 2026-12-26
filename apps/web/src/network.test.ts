@@ -15,6 +15,41 @@ describe('network', () => {
     // The sign-in check itself and the public reads answer 401 by design.
     await watchedFetch(vi.fn().mockResolvedValue(res(401)), events)('/api/v1/session')
     expect(heard).toHaveBeenCalledTimes(1)
+    for (const path of ['/api/v1/public/club', '/api/v1/join-requests', '/api/v1/calendar/feed.ics']) {
+      await watchedFetch(vi.fn().mockResolvedValue(res(401)), events)(path)
+    }
+    expect(heard).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells the app again after a successful answer', async () => {
+    const events = new EventTarget()
+    const heard = vi.fn()
+    events.addEventListener(SIGNED_OUT, heard)
+    let status = 401
+    const request = watchedFetch(vi.fn().mockImplementation(() => Promise.resolve(res(status))), events)
+    await request('/api/v1/teams')
+    status = 200
+    await request('/api/v1/teams')
+    status = 401
+    await request('/api/v1/teams')
+    expect(heard).toHaveBeenCalledTimes(2)
+  })
+
+  it('gives up after 30 seconds by default', async () => {
+    vi.useFakeTimers()
+    try {
+      const hanging = vi.fn().mockImplementation((_: unknown, init: RequestInit) => new Promise((_resolve, reject) => {
+        init.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+      }))
+      let outcome: unknown = 'pending'
+      watchedFetch(hanging, new EventTarget())('/api/v1/teams').catch(error => { outcome = error })
+      await vi.advanceTimersByTimeAsync(29_999)
+      expect(outcome).toBe('pending')
+      await vi.advanceTimersByTimeAsync(1)
+      expect(outcome).toMatchObject({ name: 'TimeoutError' })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('gives up after the timeout and honours the caller’s own cancel', async () => {
@@ -26,6 +61,9 @@ describe('network', () => {
     const pending = watchedFetch(hanging, new EventTarget(), 10_000)('/api/v1/teams', { signal: own.signal })
     own.abort(new DOMException('left the page', 'AbortError'))
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+    // A caller that brings its own signal still gets the timeout.
+    const calm = new AbortController()
+    await expect(watchedFetch(hanging, new EventTarget(), 20)('/api/v1/teams', { signal: calm.signal })).rejects.toMatchObject({ name: 'TimeoutError' })
   })
 
   it('passes other requests through untouched', async () => {

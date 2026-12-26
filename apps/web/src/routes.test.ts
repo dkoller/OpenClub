@@ -50,4 +50,11 @@ describe('routes', () => {
     expect(tabOf(parseRoute('#/schedule/' + event.toUpperCase()))).toBe('schedule')
     expect(parseRoute('#/schedule/' + event.toUpperCase())).toEqual({ page: 'event', eventId: event })
   })
+
+  it('keeps the venues under the schedule tab and every admin page under the admin tab', () => {
+    expect(tabOf(parseRoute('#/schedule/venues'))).toBe('schedule')
+    for (const hash of ['#/admin', '#/admin/venues', '#/admin/members', '#/admin/members/' + event, '#/admin/settings']) {
+      expect(tabOf(parseRoute(hash)), hash).toBe('admin')
+    }
+  })
 })

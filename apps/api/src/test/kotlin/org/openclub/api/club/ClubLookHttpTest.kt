@@ -53,6 +53,8 @@ class ClubLookHttpTest {
     private val editorAccount = UUID.randomUUID()
     private val admin = UUID.randomUUID()
     private val editor = UUID.randomUUID()
+    private val adminNoGrantAccount = UUID.randomUUID()
+    private val adminNoGrant = UUID.randomUUID()
     private val origin = "http://localhost:5173"
     private val csrf = "y".repeat(43)
     private val cookies = AuthCookiePolicy.localDevelopment()
@@ -60,6 +62,7 @@ class ClubLookHttpTest {
         when (handle) {
             "admin" -> adminAccount
             "editor" -> editorAccount
+            "adminnogrant" -> adminNoGrantAccount
             else -> null
         }
     }
@@ -82,6 +85,7 @@ class ClubLookHttpTest {
                 tx.insertClub(club, "Look club", "look-$club")
                 member(tx, admin, adminAccount, "ADMIN")
                 member(tx, editor, editorAccount, "MEMBER")
+                member(tx, adminNoGrant, adminNoGrantAccount, "ADMIN")
                 tx.execute("INSERT INTO club_capability_grants VALUES (?, 'MANAGE_PERMISSIONS')", admin)
                 tx.execute("INSERT INTO club_capability_grants VALUES (?, 'EDIT_MEMBERS')", editor)
             }
@@ -100,8 +104,8 @@ class ClubLookHttpTest {
         val db = database ?: return
         runBlocking {
             db.onDatabaseThread { tx ->
-                tx.execute("DELETE FROM members WHERE id IN (?, ?)", admin, editor)
-                tx.deleteAccounts(adminAccount, editorAccount)
+                tx.execute("DELETE FROM members WHERE id IN (?, ?, ?)", admin, editor, adminNoGrant)
+                tx.deleteAccounts(adminAccount, editorAccount, adminNoGrantAccount)
                 tx.deleteClub(club)
             }
         }
@@ -143,6 +147,7 @@ class ClubLookHttpTest {
     fun onlyAnAdministratorSetsAReadableColour() = app {
         assertEquals(HttpStatusCode.Unauthorized, colour("\"#0e5c63\"", who = "nobody").status)
         assertEquals(HttpStatusCode.Forbidden, colour("\"#0e5c63\"", who = "editor").status, "member editing is not enough")
+        assertEquals(HttpStatusCode.Forbidden, colour("\"#0e5c63\"", who = "adminnogrant").status, "the ADMIN role without the grant is not enough")
         assertEquals(HttpStatusCode.Forbidden, colour("\"#0e5c63\"", withCsrf = false).status)
         assertNull(stored().brandColor)
         for (bad in listOf("\"#ffff00\"", "\"#fff\"", "\"red\"", "\"#12345g\"", "7", "\"\"")) {
@@ -218,11 +223,14 @@ class ClubLookHttpTest {
     fun onlyARealPngOrJpegUpToTheLimitBecomesTheLogo() = app {
         assertEquals(HttpStatusCode.NotFound, client.get("/api/v1/public/club/logo").status)
         assertEquals(HttpStatusCode.Forbidden, logo(png, "image/png", who = "editor").status)
+        assertEquals(HttpStatusCode.Forbidden, logo(png, "image/png", who = "adminnogrant").status)
         assertEquals(HttpStatusCode.Forbidden, logo(png, "image/png", from = "https://elsewhere.example.invalid").status)
         val svg = """<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>""".toByteArray()
         assertEquals(HttpStatusCode.BadRequest, logo(svg, "image/svg+xml").status, "no SVG")
         assertEquals(HttpStatusCode.BadRequest, logo(svg, "image/png").status, "the bytes must match the type")
         assertEquals(HttpStatusCode.BadRequest, logo(jpeg, "image/png").status)
+        assertEquals(HttpStatusCode.BadRequest, logo(png, "image/jpeg").status, "JPEG bytes are checked too")
+        assertEquals(HttpStatusCode.BadRequest, logo(svg, "image/jpeg").status)
         assertEquals(HttpStatusCode.BadRequest, logo(png + ByteArray(MAX_LOGO_BYTES - png.size + 1), "image/png").status, "one byte over 200 KiB")
         assertEquals(HttpStatusCode.BadRequest, logo(ByteArray(0), "image/png").status)
         assertEquals(null, stored().logoType, "nothing stored by the refusals")
@@ -250,10 +258,12 @@ class ClubLookHttpTest {
         assertTrue(stored().logoVersion > first, "a new logo gets a new version")
         assertFalse(client.get("/api/v1/public/club/logo") { header(HttpHeaders.IfNoneMatch, etag) }.status == HttpStatusCode.NotModified)
 
-        val remove = client.delete("/api/v1/club/logo") {
-            header(HttpHeaders.Cookie, "${cookies.sessionName}=admin"); header(HttpHeaders.Origin, origin); header("X-CSRF-Token", csrf)
+        suspend fun remove(who: String) = client.delete("/api/v1/club/logo") {
+            header(HttpHeaders.Cookie, "${cookies.sessionName}=$who"); header(HttpHeaders.Origin, origin); header("X-CSRF-Token", csrf)
         }
-        assertEquals(HttpStatusCode.NoContent, remove.status)
+        for (who in listOf("editor", "adminnogrant")) assertEquals(HttpStatusCode.Forbidden, remove(who).status, "$who may not remove the logo")
+        assertEquals("image/jpeg", stored().logoType, "the refused removals kept the logo")
+        assertEquals(HttpStatusCode.NoContent, remove("admin").status)
         assertEquals(HttpStatusCode.NotFound, client.get("/api/v1/public/club/logo").status)
         assertTrue(client.get("/api/v1/public/club").bodyAsText().endsWith("\"logoVersion\":null}"))
     }
@@ -265,6 +275,10 @@ class ClubLookHttpTest {
         assertTrue(acceptableColour("#0e5c63"), "the default teal")
         assertFalse(acceptableColour("#ffcc00"), "yellow with white text is unreadable")
         assertFalse(acceptableColour("#0E5C63"), "only lowercase is stored")
+        // 4.5:1 is the limit: #767676 is just over it, #777777 just under (a grey, so the exponent of the formula counts).
+        assertEquals(4.54, contrastWithWhite("#767676"), 0.01)
+        assertTrue(acceptableColour("#767676"), "just over 4.5")
+        assertFalse(acceptableColour("#777777"), "just under 4.5")
         assertEquals("image/png", logoType("image/png; charset=binary", png))
         assertNull(logoType(null, png))
     }

@@ -10,6 +10,10 @@ describe('club colour rules', () => {
     expect(readable('#0e5c63')).toBe(true)
     expect(readable('#ffcc00')).toBe(false)
     expect(readable('#0E5C63')).toBe(false)
+    // 4.5:1 is the limit: #767676 is just over it, #777777 just under.
+    expect(contrastWithWhite('#767676')).toBeCloseTo(4.54, 2)
+    expect(readable('#767676')).toBe(true)
+    expect(readable('#777777')).toBe(false)
   })
 
   it('derives accent palette with auto text colour', () => {

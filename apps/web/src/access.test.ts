@@ -48,6 +48,13 @@ describe('loadAccess', () => {
     }
   })
 
+  it('opens Administration for every admin right but not for team rights alone', () => {
+    expect(hasAdmin({ ...noAccess, teams: true })).toBe(false)
+    for (const entry of ['editor', 'directory', 'fees', 'permissions', 'venues'] as const) {
+      expect(hasAdmin({ ...noAccess, [entry]: true }), entry).toBe(true)
+    }
+  })
+
   it('keeps the team tab for a club-wide holder of a club without teams', async () => {
     const empty = (async (input: RequestInfo | URL) => String(input).startsWith('/api/v1/teams')
       ? json(200, { items: [] }) : json(403)) as typeof fetch

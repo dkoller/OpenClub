@@ -20,8 +20,10 @@ describe('guardian requests', () => {
     expect(ok.mock.calls[0][1]).toMatchObject({ method: 'POST', body: '{"guardianMemberId":"g"}', headers: { 'X-CSRF-Token': csrf } })
     expect(await removeGuardian('m', 'g/x', csrf, ok)).toBe('ok')
     expect(ok.mock.calls[1][0]).toBe('/api/v1/members/m/guardians/g%2Fx')
+    expect(ok.mock.calls[1][1]).toMatchObject({ method: 'DELETE', headers: { 'X-CSRF-Token': csrf } })
     for (const [status, outcome] of [[403, 'denied'], [400, 'invalid'], [404, 'not-found'], [409, 'conflict']] as const) {
       expect(await addGuardian('m', 'g', csrf, vi.fn().mockResolvedValue(res(status)))).toBe(outcome)
+      expect(await removeGuardian('m', 'g', csrf, vi.fn().mockResolvedValue(res(status)))).toBe(outcome)
     }
     await expect(addGuardian('m', 'g', csrf, vi.fn().mockResolvedValue(res(503)))).rejects.toThrow()
   })
