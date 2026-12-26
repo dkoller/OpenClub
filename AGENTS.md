@@ -8,7 +8,7 @@ Applies to humans and AI agents. Read the relevant ADRs before changing code. Th
 - Search for reusable code and built-in platform capabilities before writing more.
 - Avoid speculative abstractions, generic frameworks, new dependencies and unnecessary layers.
 - Simplicity never justifies skipping authorization, input validation, accessibility, necessary tests or data integrity.
-- Review every diff against these rules before merging. Use the official Ponytail review skill for this where installed (see `docs/concepts/ai/ponytail.md`); do not assume it is installed, and state in the PR which review was performed.
+- Review every diff against these rules before merging. Use the official Ponytail review skill for this where installed (see `docs/concepts/ai/ponytail.md`); do not assume it is installed, and state in the PR which review was performed and on which head commit. Write only what has already happened: a review or check that has not yet run on the current head is marked as not run, never ticked in advance, and its result is added (in the description or a comment) once it has run.
 
 ## Every pull request
 
