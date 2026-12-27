@@ -33,7 +33,7 @@ cd apps/api && ./gradlew ktlintCheck detekt test
 cd apps/web && pnpm test && pnpm build
 ```
 
-The Kotlin integration test uses a real PostgreSQL database when DB_URL, DB_USER and DB_PASSWORD are supplied. Without these, it is skipped; CI supplies PostgreSQL using a GitHub Actions service. Docker is needed to start the local Compose database. Without Docker (for example in an agent's cloud session with a local PostgreSQL server installed), `eval "$(dev/test-postgres.sh)"` starts a throwaway one under `/var/tmp` with the CI credentials and sets the three variables; `dev/test-postgres.sh stop` removes it.
+The Kotlin integration test uses a real PostgreSQL database when DB_URL, DB_USER and DB_PASSWORD are supplied. Without these, it is skipped; CI supplies PostgreSQL using a GitHub Actions service. Docker is needed to start the local Compose database. Without Docker (for example in an agent's cloud session with a local PostgreSQL server installed), `eval "$(dev/test-postgres.sh)"` starts a throwaway one under `/var/tmp` with the CI credentials and sets the three variables (run it as root or as `postgres`; it refuses when another server holds port 5432); `dev/test-postgres.sh stop` removes it.
 
 ## Flyway and jOOQ
 
