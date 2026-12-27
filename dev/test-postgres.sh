@@ -13,15 +13,17 @@
 # 2026-12-24 and 2026-12-27 runs failed there with "Permission denied").
 set -euo pipefail
 dir="${OPENCLUB_TEST_PG_DIR:-/var/tmp/openclub-test-pg}"
-[[ "$dir" != *[[:space:]]* ]] || { echo "OPENCLUB_TEST_PG_DIR must not contain spaces." >&2; exit 1; }
+[[ "$dir" =~ ^/[A-Za-z0-9/._-]+$ ]] || { echo "OPENCLUB_TEST_PG_DIR must be an absolute path of letters, digits and / . _ -" >&2; exit 1; }
+marker="$dir/.openclub-test-pg" # written only by this script: a directory without it is never started, stopped or deleted
 bin="$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)"
 [[ -n "$bin" ]] || { echo "No PostgreSQL server found under /usr/lib/postgresql; use 'docker compose up -d postgres'." >&2; exit 1; }
 as_postgres() { if [[ "$(id -un)" == postgres ]]; then "$@"; else su postgres -c "$(printf '%q ' "$@")"; fi; }
-ours_running() { [[ -f "$dir/data/PG_VERSION" ]] && as_postgres "$bin/pg_ctl" -D "$dir/data" status >/dev/null 2>&1; }
+ours() { [[ ! -L "$dir" && -f "$marker" && "$(stat -c %U "$dir")" == postgres ]]; }
+ours_running() { ours && [[ -f "$dir/data/PG_VERSION" ]] && as_postgres "$bin/pg_ctl" -D "$dir/data" status >/dev/null 2>&1; }
 
 if [[ "${1:-}" == stop ]]; then
   [[ -e "$dir" ]] || exit 0
-  [[ -f "$dir/data/PG_VERSION" ]] || { echo "$dir holds no test cluster; not deleting it." >&2; exit 1; }
+  ours || { echo "$dir is not this script's test cluster; not deleting it." >&2; exit 1; }
   if ours_running; then as_postgres "$bin/pg_ctl" -D "$dir/data" -m fast -w stop >&2; fi
   rm -rf "$dir"
   exit 0
@@ -32,11 +34,10 @@ if ! ours_running; then
     echo "Another PostgreSQL answers on localhost:5432; stop it first. This script uses only its own cluster." >&2
     exit 1
   fi
-  if [[ ! -d "$dir" ]]; then
-    mkdir -m 700 "$dir" && chown postgres "$dir"
+  if [[ ! -e "$dir" && ! -L "$dir" ]]; then
+    mkdir -m 700 "$dir" && touch "$marker" && chown postgres "$dir" "$marker"
   fi
-  [[ ! -L "$dir" && "$(stat -c %U "$dir")" == postgres ]] ||
-    { echo "$dir is not a directory owned by postgres; run '$0 stop' or remove it." >&2; exit 1; }
+  ours || { echo "$dir is not this script's test cluster; remove it or set OPENCLUB_TEST_PG_DIR." >&2; exit 1; }
   [[ -f "$dir/data/PG_VERSION" ]] || as_postgres "$bin/initdb" -D "$dir/data" -U postgres -A trust >/dev/null
   as_postgres "$bin/pg_ctl" -D "$dir/data" -l "$dir/log" -o "-p 5432 -k $dir" -w start >&2
 fi
