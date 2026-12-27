@@ -124,6 +124,15 @@ class FirstClubBootstrapTest {
                 assertThrows(IllegalArgumentException::class.java) {
                     FirstClubBootstrap(db).create(input.copy(email = " "))
                 }
+                // Each limit just past its edge (020 US3-2).
+                for (bad in listOf(
+                    input.copy(clubName = "c".repeat(201)), input.copy(slug = "ab"), input.copy(slug = "s".repeat(61)),
+                    input.copy(firstName = "f".repeat(201)), input.copy(lastName = " "),
+                    input.copy(birthDate = LocalDate.of(1850, 1, 1)), input.copy(birthDate = LocalDate.now(java.time.ZoneOffset.UTC).plusDays(2)),
+                    input.copy(email = "a@"), input.copy(email = "e".repeat(321)), input.copy(phone = "1".repeat(41)),
+                )) {
+                    assertThrows(IllegalArgumentException::class.java, { FirstClubBootstrap(db).create(bad) }, "$bad")
+                }
                 assertEquals(0, db.fetchCount(DSL.table("clubs")))
             } finally {
                 db.deleteAccounts(account)

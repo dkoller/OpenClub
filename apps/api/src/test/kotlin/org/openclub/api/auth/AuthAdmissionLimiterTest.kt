@@ -25,9 +25,24 @@ class AuthAdmissionLimiterTest {
         assertEquals(false, limiter.allowLogin())
         assertTrue(limiter.allowCallback())
         assertEquals(false, limiter.allowCallback())
-        now += Duration.ofMinutes(1).toNanos()
+        now += Duration.ofMinutes(1).toNanos() - 1
+        assertEquals(false, limiter.allowLogin(), "the window lasts a full minute")
+        assertEquals(false, limiter.allowCallback())
+        now += 1
         assertTrue(limiter.allowLogin())
         assertTrue(limiter.allowCallback())
+    }
+
+    @Test
+    fun defaultBudgetsAre600Logins1200CallbacksAnd600InvitationsAMinute() {
+        val now = 0L
+        val limiter = AuthAdmissionLimiter { now }
+        repeat(600) { assertTrue(limiter.allowLogin()) }
+        assertEquals(false, limiter.allowLogin())
+        repeat(1200) { assertTrue(limiter.allowCallback()) }
+        assertEquals(false, limiter.allowCallback())
+        repeat(600) { assertTrue(limiter.allowInvitation()) }
+        assertEquals(false, limiter.allowInvitation())
     }
 
     @Test

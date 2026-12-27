@@ -85,6 +85,7 @@ None.
 - `apps/api/src/test/kotlin/org/openclub/api/auth/AuthAdmissionLimiterTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/auth/AuthSessionsTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/auth/OidcAuthorizationCodeExchangeTest.kt`
+- `apps/api/src/test/kotlin/org/openclub/api/auth/OidcAuthorizationRequestsTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/auth/OidcIdTokenVerifierTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/auth/OidcProviderTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/auth/OidcSigningKeysTest.kt`

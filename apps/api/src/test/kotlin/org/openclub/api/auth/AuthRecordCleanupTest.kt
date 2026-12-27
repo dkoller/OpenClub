@@ -42,21 +42,25 @@ class AuthRecordCleanupTest {
             val prefix = UUID.randomUUID().toString().replace("-", "")
             val hashes = (1..3).map { i -> (prefix + i.toString().padStart(32, '0')) }
             val person = UUID.randomUUID()
+            // Other tests may leave expired rows; clear them so the counts below are this test's own.
+            db.execute("DELETE FROM oidc_login_transactions WHERE expires_at <= CURRENT_TIMESTAMP")
+            db.execute("DELETE FROM auth_sessions WHERE idle_expires_at <= CURRENT_TIMESTAMP")
             db.execute("INSERT INTO accounts (id, display_name) VALUES (?, ?)", person, "Cleanup test person")
             try {
+                // Two expired five minutes ago, one still live for 30 seconds.
                 for (i in 0..2) {
                     db.execute(
                         """INSERT INTO oidc_login_transactions
                             (state_hash, browser_hash, nonce, code_verifier, expires_at)
-                            VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP + (? * INTERVAL '1 minute'))""",
-                        hashes[i], hashes[i], "n".repeat(43), "v".repeat(43), if (i == 2) 5 else -5,
+                            VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP + (? * INTERVAL '1 second'))""",
+                        hashes[i], hashes[i], "n".repeat(43), "v".repeat(43), if (i == 2) 30 else -300,
                     )
                     db.execute(
                         """INSERT INTO auth_sessions
                             (session_hash, account_id, csrf_token, idle_expires_at, absolute_expires_at)
-                            VALUES (?, ?, ?, CURRENT_TIMESTAMP + (? * INTERVAL '1 minute'),
+                            VALUES (?, ?, ?, CURRENT_TIMESTAMP + (? * INTERVAL '1 second'),
                                 CURRENT_TIMESTAMP + INTERVAL '12 hours')""",
-                        hashes[i], person, "c".repeat(43), if (i == 2) 5 else -5,
+                        hashes[i], person, "c".repeat(43), if (i == 2) 30 else -300,
                     )
                 }
                 assertEquals(AuthRecordCleanup.Counts(1, 1), AuthRecordCleanup.pruneBatch(db, 1))

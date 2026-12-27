@@ -49,3 +49,4 @@ None.
 - `apps/api/src/test/kotlin/org/openclub/api/auth/AuthRecordCleanupTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/database/ClubTimeZoneTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/database/RetentionCleanupTest.kt`
+- `apps/api/src/test/kotlin/org/openclub/api/teams/RideHttpTest.kt`

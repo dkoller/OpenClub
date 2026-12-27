@@ -21,10 +21,15 @@ class RouteFilesAreHttpOnlyTest {
         .map { it.relativeTo(root).invariantSeparatorsPath to it }
         .toList()
 
-    /** The containers run in UTC: `LocalDate.now()` without a zone is the server's day, not the club's (021 FR-004). */
+    /**
+     * The containers run in UTC: `LocalDate.now()` without a zone and the server's own zone (`ZoneId.systemDefault()`)
+     * give the server's day, not the club's (021 FR-004). `ZonedDateTime.now(…)` is refused too, so the club's day
+     * always comes from `DatabaseRuntime.today()` or `DSLContext.clubToday()`.
+     */
     @Test
     fun noCodeAsksTheServerForToday() {
-        val offenders = root.walkTopDown().filter { it.extension == "kt" && Regex("""LocalDate(Time)?\.now\(\)""").containsMatchIn(it.readText()) }
+        val serverDay = Regex("""LocalDate(Time)?\.now\(\)|ZoneId\.systemDefault\(\)|ZonedDateTime\.now\(""")
+        val offenders = root.walkTopDown().filter { it.extension == "kt" && serverDay.containsMatchIn(it.readText()) }
         assertEquals(emptyList<String>(), offenders.map { it.name }.toList(), "use DatabaseRuntime.today() or DSLContext.clubToday()")
     }
 

@@ -34,7 +34,8 @@ class JsonRequestBodiesTest {
 
     @Test
     fun readsBodiesUpToTheLimitAndRejectsEmptyOrOversizedOnes() = runBlocking {
-        val exact = ByteArray(MAX_JSON_BODY_BYTES) { 'a'.code.toByte() }
+        assertEquals(4096, MAX_JSON_BODY_BYTES, "019 FR-007: 4 KiB unless a route passes a larger limit")
+        val exact = ByteArray(4096) { 'a'.code.toByte() }
         assertArrayEquals(exact, readBounded(ByteReadChannel(exact), MAX_JSON_BODY_BYTES))
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking { readBounded(ByteReadChannel(ByteArray(MAX_JSON_BODY_BYTES + 1)), MAX_JSON_BODY_BYTES) }
