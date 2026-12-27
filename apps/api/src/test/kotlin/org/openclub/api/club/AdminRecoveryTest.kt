@@ -102,6 +102,10 @@ class AdminRecoveryTest {
                 assertThrows(IllegalStateException::class.java) {
                     recovery.rebind(input.copy(adminMemberId = otherMember))
                 }
+                // A regular member with its own, correct previous account: only the role refuses it.
+                assertThrows(IllegalStateException::class.java) {
+                    recovery.rebind(input.copy(adminMemberId = otherMember, oldAccountId = occupied))
+                }
                 assertThrows(IllegalStateException::class.java) {
                     recovery.rebind(input.copy(replacementAccountId = unverified))
                 }
