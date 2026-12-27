@@ -22,8 +22,9 @@ class RouteFilesAreHttpOnlyTest {
         .toList()
 
     /**
-     * The containers run in UTC: `LocalDate.now()` without a zone, the server's own zone (`ZoneId.systemDefault()`) or
-     * `ZonedDateTime.now(…)` give the server's day, not the club's (021 FR-004).
+     * The containers run in UTC: `LocalDate.now()` without a zone and the server's own zone (`ZoneId.systemDefault()`)
+     * give the server's day, not the club's (021 FR-004). `ZonedDateTime.now(…)` is refused too, so the club's day
+     * always comes from `DatabaseRuntime.today()` or `DSLContext.clubToday()`.
      */
     @Test
     fun noCodeAsksTheServerForToday() {

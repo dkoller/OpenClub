@@ -347,15 +347,17 @@ class RetentionCleanupTest {
         val acceptedRecently = invitation(people[0], 25, 2, usedDaysAgo = 20)
         // Accepted 31 days ago but expired only 10 days ago: the acceptance, not the expiry, decides.
         val acceptedBeforeItExpired = invitation(people[1], 40, -10, usedDaysAgo = 31)
+        // Expired 40 days ago but retired (revoked) only 20 days ago: the revocation counts.
+        val retiredAfterItExpired = invitation(people[2], 50, -40, revokedDaysAgo = 20)
         val revokedLongAgo = invitation(people[1], 35, -28, revokedDaysAgo = 31)
         val expiredLongAgo = invitation(people[2], 38, -31)
         val expiredRecently = invitation(people[3], 36, -29)
         val open = invitation(people[4], 1, 6)
         fun present(id: UUID) = db.fetchCount(DSL.table("member_invitations"), DSL.field("id").eq(id)) == 1
         repeat(2) { RetentionCleanup.pruneBatch(db) }
-        assertEquals(listOf(false, true, false, false, false, true, true),
-            listOf(acceptedLongAgo, acceptedRecently, acceptedBeforeItExpired, revokedLongAgo, expiredLongAgo, expiredRecently, open)
-                .map(::present))
+        assertEquals(listOf(false, true, false, true, false, false, true, true),
+            listOf(acceptedLongAgo, acceptedRecently, acceptedBeforeItExpired, retiredAfterItExpired, revokedLongAgo, expiredLongAgo,
+                expiredRecently, open).map(::present))
         assertEquals(0, db.fetchCount(DSL.table("member_invitation_minors"), DSL.field("invitation_id").eq(acceptedLongAgo)))
         assertEquals(5, db.fetchCount(DSL.table("members"), DSL.field("id").`in`(people)), "the members stay")
     }
