@@ -83,6 +83,7 @@ Declared in the server files below (a shared route file lists all of its operati
 - `apps/api/src/test/kotlin/org/openclub/api/teams/TeamAssignmentsTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/teams/TeamBulkAssignmentHttpTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/teams/TeamHttpInputAndEscalationTest.kt`
+- `apps/api/src/test/kotlin/org/openclub/api/teams/TeamHttpRoutesTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/teams/TeamMemberDirectoryTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/teams/TeamMemberHttpRoutesTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/teams/TeamScopedGrantsTest.kt`

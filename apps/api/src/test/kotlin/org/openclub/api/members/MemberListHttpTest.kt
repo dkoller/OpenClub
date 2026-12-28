@@ -181,6 +181,11 @@ class MemberListHttpTest {
         assertEquals(1, count("SELECT COUNT(*) FROM members WHERE last_name = ? AND first_name = 'Grown' AND phone = '+41 79 000 00 00'", tag))
         assertEquals(2, count("""SELECT COUNT(*) FROM audit_events e JOIN members m ON m.id = e.target_member_id
                                  WHERE e.event_type = 'MEMBER_CREATED' AND e.actor_account_id = ? AND m.last_name = ?""", accounts.getValue("editor"), tag))
+        // A duplicate row changes nothing on the member it matches, although its contacts differ.
+        assertEquals(1, count("SELECT COUNT(*) FROM members WHERE id = ? AND email = 'l@example.invalid' AND phone = '+41000000040'",
+            memberOf.getValue("plain")), "a duplicate leaves the stored member unchanged")
+        assertEquals(1, count("SELECT COUNT(*) FROM members WHERE id = ? AND email = 'a@example.invalid' AND archived_at IS NOT NULL",
+            archived), "a duplicate of an archived member leaves it archived and unchanged")
         // Importing the same file again creates nothing: the new members are now duplicates.
         val again = Json.parseToJsonElement(upload("editor", csv, mode = "commit").bodyAsText()).jsonObject
         assertEquals("0", again.getValue("created").jsonPrimitive.content)
