@@ -14,7 +14,10 @@ You check one spec area of OpenClub against its code. Do not edit, commit or pus
    3. a privacy checklist answer that the code contradicts (data stored, readers, retention);
    4. a linked test that would still pass if its scenario's behaviour broke: the weak links of step 6 of
       `.claude/agents/reviewer.md` (one-sided boundaries, assertions reached through another path), or an assertion
-      that never counts. Name the exact code change that would leave it green.
+      that never counts. Name the exact code change that would leave it green. Before you call a check unreachable
+      or weak, look for a database constraint or trigger that makes the state impossible
+      (`grep -rn` the column in `apps/api/src/main/resources/db/migration`): if one refuses the state, report the code
+      check as a backstop that migration guards (quote its line), not as a weak test.
 3. Do not report what the spec already states. For each finding, say whether the code looks right (the spec or the
    test should change) or wrong, or needs an owner decision.
 4. **Every code reference is `path:line` followed by the quoted code of that line**, for example
