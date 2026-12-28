@@ -141,6 +141,11 @@ class MemberInvitationsTest {
         db.execute("UPDATE clubs SET adult_age_years = 25 WHERE id = ?", club)
         try { assertEquals(CreateResult.Conflict, create(twenty)) } finally { db.execute("UPDATE clubs SET adult_age_years = 18 WHERE id = ?", club) }
         assertTrue(create(twenty) is CreateResult.Created)
+        // The boundary: whoever turns the adult age today is an adult; whoever turns it tomorrow is not yet.
+        val today = db.fetchValue("SELECT (CURRENT_DATE - make_interval(years => 18))::date").toString()
+        val tomorrow = db.fetchValue("SELECT (CURRENT_DATE - make_interval(years => 18))::date + 1").toString()
+        assertTrue(create(newMember(dob = today)) is CreateResult.Created, "18 today")
+        assertEquals(CreateResult.Conflict, create(newMember(dob = tomorrow)), "18 tomorrow")
         // An editor whose verified identity is revoked cannot invite, grant or no grant.
         db.execute("DELETE FROM account_identities WHERE account_id = ?", editorAccount)
         try { assertEquals(CreateResult.Denied, create(newMember())) } finally { identity(editorAccount) }
@@ -272,27 +277,39 @@ class MemberInvitationsTest {
         val account = newAccount()
         val member = newMember(account = account)
         db.execute("INSERT INTO club_capability_grants VALUES (?, 'VIEW_MEMBER_DIRECTORY')", member)
-        org.openclub.api.auth.AuthSessions(db).create(account)
-        assertEquals(1, db.fetchCount(DSL.table("auth_sessions"), DSL.field("account_id").eq(account)))
+        val team = UUID.randomUUID()
+        db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "Unlink team $team")
+        db.execute("INSERT INTO team_capability_grants VALUES (?, ?, 'VIEW_TEAMS')", team, member)
+        db.execute("INSERT INTO push_subscriptions (id, member_id, endpoint) VALUES (?, ?, ?)",
+            UUID.randomUUID(), member, "https://push.example.invalid/$member")
+        try {
+            org.openclub.api.auth.AuthSessions(db).create(account)
+            assertEquals(1, db.fetchCount(DSL.table("auth_sessions"), DSL.field("account_id").eq(account)))
 
-        assertEquals(MemberAccountLink.Result.DENIED, link.unlink(editorAccount, member), "EDIT_MEMBERS is not enough")
-        assertEquals(MemberAccountLink.Result.DENIED, link.unlink(outsiderAccount, member))
-        assertEquals(MemberAccountLink.Result.NOT_FOUND, link.unlink(managerAccount, UUID.randomUUID()))
-        assertEquals(MemberAccountLink.Result.CONFLICT, link.unlink(managerAccount, editor), "administrators are unlinked only by operator recovery")
-        assertEquals(MemberAccountLink.Result.CONFLICT, link.unlink(managerAccount, newMember()), "an unlinked member has nothing to unlink")
-        assertEquals(account, linked(member))
-        assertEquals(0, events(member, "ACCOUNT_UNLINKED"))
+            assertEquals(MemberAccountLink.Result.DENIED, link.unlink(editorAccount, member), "EDIT_MEMBERS is not enough")
+            assertEquals(MemberAccountLink.Result.DENIED, link.unlink(outsiderAccount, member))
+            assertEquals(MemberAccountLink.Result.NOT_FOUND, link.unlink(managerAccount, UUID.randomUUID()))
+            assertEquals(MemberAccountLink.Result.CONFLICT, link.unlink(managerAccount, editor), "administrators are unlinked only by operator recovery")
+            assertEquals(MemberAccountLink.Result.CONFLICT, link.unlink(managerAccount, newMember()), "an unlinked member has nothing to unlink")
+            assertEquals(account, linked(member))
+            assertEquals(0, events(member, "ACCOUNT_UNLINKED"))
 
-        db.execute("DELETE FROM account_identities WHERE account_id = ?", managerAccount)
-        try { assertEquals(MemberAccountLink.Result.DENIED, link.unlink(managerAccount, member), "a revoked identity cannot unlink") } finally { identity(managerAccount) }
+            db.execute("DELETE FROM account_identities WHERE account_id = ?", managerAccount)
+            try { assertEquals(MemberAccountLink.Result.DENIED, link.unlink(managerAccount, member), "a revoked identity cannot unlink") } finally { identity(managerAccount) }
 
-        assertEquals(MemberAccountLink.Result.UNLINKED, link.unlink(managerAccount, member))
-        assertNull(linked(member))
-        assertEquals(0, db.fetchCount(DSL.table("auth_sessions"), DSL.field("account_id").eq(account)), "its sessions are gone")
-        assertEquals(0, db.fetchCount(DSL.table("club_capability_grants"), DSL.field("member_id").eq(member)))
-        assertEquals(1, events(member, "ACCOUNT_UNLINKED"))
-        assertEquals(1, db.fetchCount(DSL.table("accounts"), DSL.field("id").eq(account)), "the account itself stays")
-        assertEquals(MemberAccountLink.Result.CONFLICT, link.unlink(managerAccount, member), "a second unlink finds nothing")
+            assertEquals(MemberAccountLink.Result.UNLINKED, link.unlink(managerAccount, member))
+            assertNull(linked(member))
+            assertEquals(0, db.fetchCount(DSL.table("auth_sessions"), DSL.field("account_id").eq(account)), "its sessions are gone")
+            assertEquals(0, db.fetchCount(DSL.table("club_capability_grants"), DSL.field("member_id").eq(member)))
+            assertEquals(0, db.fetchCount(DSL.table("team_capability_grants"), DSL.field("member_id").eq(member)), "its team rights are gone")
+            assertEquals(0, db.fetchCount(DSL.table("push_subscriptions"), DSL.field("member_id").eq(member)), "its push devices are gone")
+            assertEquals(1, events(member, "ACCOUNT_UNLINKED"))
+            assertEquals(1, db.fetchCount(DSL.table("accounts"), DSL.field("id").eq(account)), "the account itself stays")
+            assertEquals(MemberAccountLink.Result.CONFLICT, link.unlink(managerAccount, member), "a second unlink finds nothing")
+        } finally {
+            db.execute("DELETE FROM push_subscriptions WHERE member_id = ?", member)
+            db.execute("DELETE FROM teams WHERE id = ?", team)
+        }
         // The member can be invited again, and a new account can take the seat.
         val second = newAccount()
         assertEquals(AcceptResult.ACCEPTED, invitations.accept(second, secretOf(member)))

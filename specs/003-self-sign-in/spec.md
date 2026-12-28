@@ -95,7 +95,7 @@ An administrator unlinks a sign-in from a member; the session ends at once and t
 
 ### Functional Requirements
 
-- **FR-001**: A verified sign-in grants no club permission until an invitation links it to a member. → US1-2, US1-3
+- **FR-001**: A verified sign-in grants no club permission until an invitation links it to a member; a sign-in already linked to a member cannot accept another member's invitation (one sign-in, one member). → US1-2, US1-3, US1-5
 - **FR-002**: An invitation is single-use; its record holds only a hash; every refusal looks the same. An emailed invitation's text, with the full link, waits in the mail queue, at most 2 days, until it is sent, given up or revoked, and is then cleared or deleted; an encrypted backup taken meanwhile keeps it until the backup expires (decision 126). → US1-5, US1-6, US2-1, US2-5, US2-6, US2-8, US4-2
 - **FR-003**: Only active, unlinked, adult ordinary members are invitable; email invitations need a club that sends email. → US2-2, US2-4, US2-3
 - **FR-004**: Children named in an invitation are linked on acceptance only if the naming editor still holds the right. → US3-1, US3-2, US3-3

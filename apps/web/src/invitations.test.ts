@@ -52,9 +52,10 @@ describe('invitation requests', () => {
   it('revokes and unlinks with CSRF and maps outcomes', async () => {
     const ok = vi.fn().mockResolvedValue(res(204))
     expect(await revokeInvitation('m1', csrf, ok)).toBe('ok')
-    expect(ok.mock.calls[0]).toEqual(['/api/v1/members/m1/invitation', expect.objectContaining({ method: 'DELETE' })])
+    const deleted = expect.objectContaining({ method: 'DELETE', headers: expect.objectContaining({ 'X-CSRF-Token': csrf }) })
+    expect(ok.mock.calls[0]).toEqual(['/api/v1/members/m1/invitation', deleted])
     expect(await unlinkAccount('m1', csrf, ok)).toBe('ok')
-    expect(ok.mock.calls[1][0]).toBe('/api/v1/members/m1/account-link')
+    expect(ok.mock.calls[1]).toEqual(['/api/v1/members/m1/account-link', deleted])
     expect(await unlinkAccount('m1', csrf, vi.fn().mockResolvedValue(res(403)))).toBe('denied')
     expect(await unlinkAccount('m1', csrf, vi.fn().mockResolvedValue(res(409)))).toBe('conflict')
     await expect(unlinkAccount('m1', csrf, vi.fn().mockResolvedValue(res(503)))).rejects.toThrow()
@@ -63,8 +64,11 @@ describe('invitation requests', () => {
   it('accepts with the secret in the body and maps every failure generically', async () => {
     const ok = vi.fn().mockResolvedValue(res(204))
     expect(await acceptInvitation(secret, csrf, ok)).toBe('ok')
-    expect(ok.mock.calls[0][1]).toMatchObject({ method: 'POST', body: JSON.stringify({ secret }) })
-    expect(await acceptInvitation(secret, csrf, vi.fn().mockResolvedValue(res(400)))).toBe('invalid')
+    expect(ok.mock.calls[0][0]).toBe('/api/v1/invitations/accept')
+    expect(ok.mock.calls[0][1]).toMatchObject({ method: 'POST', body: JSON.stringify({ secret }), headers: { 'X-CSRF-Token': csrf } })
+    for (const status of [400, 401, 403]) {
+      expect(await acceptInvitation(secret, csrf, vi.fn().mockResolvedValue(res(status)))).toBe('invalid')
+    }
     expect(await acceptInvitation(secret, csrf, vi.fn().mockResolvedValue(res(429)))).toBe('rate-limited')
     expect(await acceptInvitation(secret, csrf, vi.fn().mockResolvedValue(res(503)))).toBe('unavailable')
   })

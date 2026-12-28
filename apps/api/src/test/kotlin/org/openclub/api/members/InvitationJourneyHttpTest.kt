@@ -315,7 +315,11 @@ class InvitationJourneyHttpTest {
     @Test
     fun everyoneWhoCanBeInvitedIsInvitedOnce() = app {
         val first = sql { member(it, "Bea", "Bulk", "1987-06-06", "bea@journey.example.invalid") }
-        val minor = child("Bulkkid")
+        // Each of these has an address, so only the eligibility filter keeps them out.
+        val minor = sql { member(it, "Bulkkid", "Journeykid", "2016-05-05", "kid@journey.example.invalid") }
+        val archived = sql { member(it, "Gone", "Bulk", "1980-01-01", "gone@journey.example.invalid")
+            .also { id -> it.execute("UPDATE members SET archived_at = now() WHERE id = ?", id) } }
+        val admin = sql { member(it, "Ada", "Bulk", "1980-01-01", "ada@journey.example.invalid", role = "ADMIN") }
         assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Post, "/api/v1/invitations/bulk", "plain").status)
         val result = send(HttpMethod.Post, "/api/v1/invitations/bulk", "editor")
         assertEquals(HttpStatusCode.OK, result.status)
@@ -327,6 +331,8 @@ class InvitationJourneyHttpTest {
             db.fetchValue("SELECT id FROM members WHERE email = 'plain@journey.example.invalid'") as UUID
         }).size, "a member who signs in already is not invited")
         assertEquals(0, invitationMails(minor).size, "children are never invited")
+        assertEquals(0, invitationMails(archived).size, "archived members are never invited")
+        assertEquals(0, invitationMails(admin).size, "administrators are never invited")
         val again = send(HttpMethod.Post, "/api/v1/invitations/bulk", "editor").json()
         assertEquals(0, again.getValue("sent").jsonPrimitive.int, "a second run invites nobody twice")
         assertEquals(1, invitationMails(first).size)
