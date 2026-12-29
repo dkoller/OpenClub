@@ -7,11 +7,13 @@
 #   dev/api-test.sh org.openclub.api.auth.SignInHttpTest org.openclub.api.teams.TeamEventHttpTest
 #
 # Uses DB_URL, DB_USER and DB_PASSWORD when they are set (CI, Docker Compose); otherwise starts or reuses
-# dev/test-postgres.sh's throwaway cluster. Prints one line per class: tests, skipped, failures, errors.
+# dev/test-postgres.sh's throwaway cluster. Prints one line per class: tests, skipped, failures, errors. A subset run
+# rewrites apps/api/build/contract-coverage.txt, so run the whole suite before checking operation coverage locally.
 set -euo pipefail
 (( $# > 0 )) || { echo "usage: dev/api-test.sh <fully qualified test class>..." >&2; exit 2; }
 root="$(cd "$(dirname "$0")/.." && pwd)"
-if [[ -z "${DB_URL:-}" ]]; then eval "$("$root/dev/test-postgres.sh")"; fi
+# A plain assignment, not eval "$(…)", so a failed start stops here with its own message.
+if [[ -z "${DB_URL:-}" ]]; then env_line="$("$root/dev/test-postgres.sh")"; eval "$env_line"; fi
 export DB_URL DB_USER DB_PASSWORD
 results="$root/apps/api/build/test-results/test"
 args=()
@@ -25,7 +27,7 @@ status=0
 for class in "$@"; do
   xml="$results/TEST-$class.xml"
   if [[ ! -f "$xml" ]]; then echo "$class: no result (not found or did not run)" >&2; status=1; continue; fi
-  counts="$(grep -o -m1 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' "$xml")"
+  counts="$(grep -o -m1 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' "$xml" || true)"
   echo "$class: $counts"
   [[ "$counts" == *'skipped="0"'* ]] || { echo "$class: tests were skipped; is PostgreSQL reachable?" >&2; status=1; }
 done
