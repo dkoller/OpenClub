@@ -61,27 +61,27 @@ trainings; the team's coaches see who comes, everyone sees the totals.
 **Acceptance Scenarios**:
 
 1. **Given** members and guardians, **When** they answer until the start, **Then** it is saved and team viewers see the answers. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/TeamEventHttpTest.kt::membersAndGuardiansAnswerUntilTheStartAndTeamViewersSeeTheAnswers`, `apps/web/src/events.test.ts::answers, clears and lists attendance`
-2. **Given** an event that started or was cancelled, **When** someone answers, **Then** it is refused. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerNotesHttpTest.kt::nobodyAnswersAfterTheDeadline`, `apps/api/src/test/kotlin/org/openclub/api/teams/TeamEventHttpTest.kt::membersAndGuardiansAnswerUntilTheStartAndTeamViewersSeeTheAnswers`, `apps/web/src/events.test.ts::closes answers at the start and for cancelled events`
+2. **Given** an event that started (also while it is still running), was cancelled or is past its answer deadline, **When** someone answers, **Then** it is refused; a deadline lies at most 60 days before the start. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerNotesHttpTest.kt::nobodyAnswersAfterTheDeadline`, `apps/api/src/test/kotlin/org/openclub/api/teams/TeamEventHttpTest.kt::membersAndGuardiansAnswerUntilTheStartAndTeamViewersSeeTheAnswers`, `apps/web/src/events.test.ts::closes answers at the start and for cancelled events`
 3. **Given** an answer with a note, **When** it is saved, **Then** in the app only the team's viewers and managers, the member and, for a child, each of its guardians see the note, whoever wrote it, and it is part of the member's export (decision 125). Test: `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerNotesHttpTest.kt::bothGuardiansReadTheNotesAboutTheirChildAndNoOtherMemberDoes`, `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerNotesHttpTest.kt::aNoteGoesWithTheAnswerAndOnlyCoachesAndTheAuthorSeeIt`, `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerNotesHttpTest.kt::notesAreInTheMemberExport`
-4. **Given** open trainings, **When** a member taps *Yes to all*, **Then** only open events without an answer are filled, grouped per person and team. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerAllHttpTest.kt::yesToAllFillsOnlyOpenEventsWithoutAnAnswer`, `apps/web/src/schedule.test.ts::groups open trainings without an answer by person and team, two or more only`, `apps/web/src/events.test.ts::posts one answer for the listed events with the CSRF token`
+4. **Given** open trainings, **When** a member taps *Yes to all*, **Then** only open events without an answer are filled (started, cancelled and past-deadline events are skipped), grouped per person and team. The API takes up to 60 events per request. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerAllHttpTest.kt::yesToAllFillsOnlyOpenEventsWithoutAnAnswer`, `apps/web/src/schedule.test.ts::groups open trainings without an answer by person and team, two or more only`, `apps/web/src/events.test.ts::posts one answer for the listed events with the CSRF token`
 
 ### Edge Cases
 
-- An odd answer value or a malformed *Yes to all* is refused. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerAllHttpTest.kt::aMalformedRequestIsRefused`
-- Repeat bounds are enforced. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/TeamEventsWeeklyTest.kt::boundsAreEnforced`
-- At most 60 open answers per group are listed. Test: `apps/web/src/schedule.test.ts::lists at most 60 per group`
-- An event lasts at most 7 x 24 hours, also across a clock change. Test: `apps/api/src/test/kotlin/org/openclub/api/database/ClubTimeZoneTest.kt::aWeekLongEventMayCrossTheClockChange`
+- An odd answer value or a malformed *Yes to all* (including more than 60 events) is refused. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/AnswerAllHttpTest.kt::aMalformedRequestIsRefused`
+- Repeat bounds are enforced: at most 52 copies. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/TeamEventsWeeklyTest.kt::boundsAreEnforced`
+- *Yes to all* groups hold at most 60 open trainings each. Test: `apps/web/src/schedule.test.ts::lists at most 60 per group`
+- An event lasts at most 7 x 24 hours, also across a clock change. Test: `apps/api/src/test/kotlin/org/openclub/api/database/ClubTimeZoneTest.kt::aWeekLongEventMayCrossTheClockChange`, `apps/api/src/test/kotlin/org/openclub/api/teams/TeamEventHttpTest.kt::managersCreateEditCancelAndDeleteOnlyTheirTeamsEvents`
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
 - **FR-001**: Only a team's managers create, change, cancel or delete its events; an event lasts at most 7 x 24 hours. → US1-1, EC-4
-- **FR-002**: Members answer for themselves and guardians for their children, until the event starts; cancelled events take no answers. → US3-1, US3-2, US3-4, EC-1
+- **FR-002**: Members answer for themselves and guardians for their children, until the event starts or, when one is set, until its answer deadline (at most 60 days before the start); cancelled events take no answers. → US3-1, US3-2, US3-4, EC-1
 - **FR-003**: In the app a note is visible only to the team's viewers and managers, the member it is about and, for a child, each of its guardians, whoever wrote it (OpenAPI 1.39.0, decision 125). Member editors read it only through the member export, and every export is logged. → US3-3
 - **FR-004**: Weekly series keep their local time and every copy its own deadline. → US1-2, US1-3, US1-4, EC-2
 - **FR-005**: Each person sees exactly the schedules of their own and their children's teams, and team viewers those of their teams; a single event opens only for them. → US2-1, US2-5
-- **FR-006**: *Start* and *My schedule* list per person (the member first, then the children by name), by week from Monday, only answers still possible, at most 60 per group. → US2-2, US2-3, US2-4, EC-3
+- **FR-006**: *Start* and *My schedule* list per person (the member first, then the children by name), by week from Monday, only answers still possible; *Yes to all* groups hold at most 60 trainings each. → US2-2, US2-3, US2-4, EC-3
 
 ### Key Entities
 

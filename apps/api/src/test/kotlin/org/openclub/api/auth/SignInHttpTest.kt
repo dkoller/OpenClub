@@ -13,6 +13,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -101,11 +102,24 @@ class SignInHttpTest {
         val laptop = sql { AuthSessions(it).create(anna, "Firefox on Windows") }
         val tablet = sql { AuthSessions(it).create(anna, null) }
         val other = sql { AuthSessions(it).create(ben, "Safari on Mac") }
+        sql { AuthSessions(it).create(anna, "Old browser") }
+        sql {
+            // An expired sign-in is not listed; the others follow the current one, most recently used first.
+            it.execute("UPDATE auth_sessions SET idle_expires_at = CURRENT_TIMESTAMP - INTERVAL '1 minute' WHERE device = 'Old browser' AND account_id = ?", anna)
+            // Make the one that sorts first by ID the older one, so an order by ID alone fails.
+            it.execute(
+                """UPDATE auth_sessions SET last_used_at = CURRENT_TIMESTAMP - INTERVAL '1 hour'
+                   WHERE id = (SELECT id FROM auth_sessions WHERE account_id = ? AND (device IS NULL OR device = 'Firefox on Windows') ORDER BY id LIMIT 1)""",
+                anna)
+        }
 
         val list = send(HttpMethod.Get, "/api/v1/me/sessions", phone).items()
         assertEquals(3, list.size)
         assertTrue(list.first().getValue("current").jsonPrimitive.boolean, "the current one first")
         assertEquals("Chrome on Android", list.first().getValue("device").jsonPrimitive.content)
+        assertEquals(setOf("Firefox on Windows", null), list.drop(1).map { it["device"]?.jsonPrimitive?.contentOrNull }.toSet())
+        val used = list.drop(1).map { java.time.OffsetDateTime.parse(it.getValue("lastUsedAt").jsonPrimitive.content) }
+        assertTrue(used[0].isAfter(used[1]), "the most recently used first")
         assertEquals(setOf("id", "current", "device", "signedInAt", "lastUsedAt", "endsAt"), list.first().keys)
         val laptopId = list.single { it.getValue("device").jsonPrimitive.content == "Firefox on Windows" }.getValue("id").jsonPrimitive.content
         val currentId = list.first().getValue("id").jsonPrimitive.content
@@ -122,9 +136,11 @@ class SignInHttpTest {
         assertEquals(HttpStatusCode.Unauthorized, send(HttpMethod.Get, "/api/v1/me/sessions", laptop).status, "the laptop is signed out")
         assertEquals(2, send(HttpMethod.Get, "/api/v1/me/sessions", phone).items().size)
 
+        assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Post, "/api/v1/me/sessions/sign-out-others", phone, csrf = null).status)
         val ended = send(HttpMethod.Post, "/api/v1/me/sessions/sign-out-others", phone)
         assertEquals(HttpStatusCode.OK, ended.status)
-        assertEquals(1, Json.parseToJsonElement(ended.bodyAsText()).jsonObject.getValue("ended").jsonPrimitive.int)
+        // The tablet and the expired, unlisted sign-in.
+        assertEquals(2, Json.parseToJsonElement(ended.bodyAsText()).jsonObject.getValue("ended").jsonPrimitive.int)
         assertEquals(HttpStatusCode.Unauthorized, send(HttpMethod.Get, "/api/v1/me/sessions", tablet).status)
         assertEquals(1, send(HttpMethod.Get, "/api/v1/me/sessions", phone).items().size, "this device stays signed in")
         assertEquals(1, send(HttpMethod.Get, "/api/v1/me/sessions", other).items().size, "Ben's sign-in is untouched")

@@ -22,8 +22,8 @@ The *Team* page starts with the next two weeks of all the coach's teams and how 
 
 **Acceptance Scenarios**:
 
-1. **Given** a coach of several teams, **When** they open *Team*, **Then** the next two weeks are merged, soonest first and capped. Test: `apps/web/src/coach.test.ts::merges teams into the next two weeks, soonest first and capped`
-2. **Given** answer totals and a team size, **When** the page counts, **Then** it shows how many have not answered, never below zero. Test: `apps/web/src/coach.test.ts::counts who has not answered, never below zero`
+1. **Given** a coach of several teams, **When** they open *Team*, **Then** the events that have not ended and start within 14 days from now (a running event included) are merged, soonest first, at most 8. Test: `apps/web/src/coach.test.ts::merges teams into the next two weeks, soonest first and capped`
+2. **Given** answer totals and a team size, **When** the page counts, **Then** it shows how many have not answered (a Maybe counts as an answer), never below zero. Test: `apps/web/src/coach.test.ts::counts who has not answered, never below zero`
 
 ---
 
@@ -53,7 +53,7 @@ Team managers and viewers see attendance statistics for their team only, for up 
 
 **Acceptance Scenarios**:
 
-1. **Given** viewers and managers, **When** they read statistics, **Then** they see them for their team only. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/TeamEventHttpTest.kt::viewersAndManagersSeeAttendanceStatisticsForTheirTeamOnly`, `apps/web/src/events.test.ts::reads the range uncached and validates the shape`
+1. **Given** viewers and managers, **When** they read statistics, **Then** they see them for their team only. Only events that have started and are not cancelled count. Without dates, the range is the last 12 months up to the club's today; a range spans at most 366 days between its dates. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/TeamEventHttpTest.kt::viewersAndManagersSeeAttendanceStatisticsForTheirTeamOnly`, `apps/web/src/events.test.ts::reads the range uncached and validates the shape`
 
 ## Requirements *(mandatory)*
 
@@ -61,7 +61,7 @@ Team managers and viewers see attendance statistics for their team only, for up 
 
 - **FR-001**: The *Team* page shows only to people with a team permission and starts with the next two weeks. → US1-1
 - **FR-002**: Minors appear to other members as first name plus surname initial; absences have no reason field, only an optional note for the team's viewers and managers, which the member and a child's guardians also see (OpenAPI 1.39.0, decision 125). → US2-2, US2-3
-- **FR-003**: Statistics are limited to the reader's teams and to at most a year. → US3-1
+- **FR-003**: Statistics are limited to the reader's teams and to at most 366 days between the two dates. → US3-1
 - **FR-004**: Answers are grouped with the open ones first, and the number not answered never goes below zero. → US1-2, US2-1
 
 ### Key Entities

@@ -174,6 +174,7 @@ class TeamEventHttpTest {
             "blank title" to event("   "),
             "end before start" to """{"kind":"MATCH","title":"x","startsAt":"$start","endsAt":"${start.minusMinutes(1)}"}""",
             "longer than 7 days" to """{"kind":"MATCH","title":"x","startsAt":"$start","endsAt":"${start.plusDays(8)}"}""",
+            "7 days and a minute" to """{"kind":"MATCH","title":"x","startsAt":"$start","endsAt":"${start.plusDays(7).plusMinutes(1)}"}""",
             "no offset" to """{"kind":"MATCH","title":"x","startsAt":"2030-01-01T10:00","endsAt":"2030-01-01T11:00"}""",
             "repeat without zone" to event("x", extra = ""","repeatWeeklyUntil":"${start.toLocalDate().plusWeeks(2)}""""),
             "unknown zone" to event("x", extra = ""","repeatWeeklyUntil":"${start.toLocalDate().plusWeeks(2)}","timeZone":"Mars/Base""""),
@@ -185,6 +186,9 @@ class TeamEventHttpTest {
         check.expect("unknown team, club-wide", send(HttpMethod.Post, teamEvents(UUID.randomUUID()), "clubManager", event("x")), HttpStatusCode.NotFound)
         check.done()
         assertEquals(0, count("SELECT COUNT(*) FROM team_events WHERE team_id IN (?, ?)", teamA, teamB))
+        // Exactly 7 × 24 hours is allowed (a week-long camp).
+        val week = create(teamA, "teamManager", """{"kind":"MATCH","title":"Camp","startsAt":"$start","endsAt":"${start.plusDays(7)}"}""").single()
+        sql { it.execute("DELETE FROM team_events WHERE id = ?", UUID.fromString(week)) }
 
         // Weekly copies up to and including the end date, trimmed text stored.
         val ids = create(teamA, "teamManager", event("Training", extra = ""","notes":"Bring\nshoes","repeatWeeklyUntil":"${start.toLocalDate().plusWeeks(3)}","timeZone":"Europe/Zurich""""))
@@ -291,6 +295,8 @@ class TeamEventHttpTest {
         val a = create(teamA, "clubManager", event("A training")).single()
         val b = create(teamB, "clubManager", event("B training")).single()
         val past = create(teamA, "clubManager", event("Past", start.minusDays(30))).single()
+        // Started ten minutes ago and still running: answers are closed from the start, not the end.
+        val running = create(teamA, "clubManager", event("Running", OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(10).withNano(0))).single()
         val cancelled = create(teamA, "clubManager", event("Cancelled", start.plusDays(1))).single()
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Put, "/api/v1/events/$cancelled", "clubManager",
             """{"kind":"TRAINING","title":"Cancelled","startsAt":"${start.plusDays(1)}","endsAt":"${start.plusDays(1).plusHours(1)}","cancelled":true}""").status)
@@ -308,6 +314,7 @@ class TeamEventHttpTest {
         check.expect("guardian for self, not in team", send(HttpMethod.Put, attendance(b, memberOf.getValue("guardian")), "guardian", answer("YES")), HttpStatusCode.Forbidden)
         check.expect("a manager for a player", send(HttpMethod.Put, attendance(a, player), "teamManager", answer("YES")), HttpStatusCode.Forbidden)
         check.expect("started", send(HttpMethod.Put, attendance(past, player), "player", answer("YES")), HttpStatusCode.Conflict)
+        check.expect("running", send(HttpMethod.Put, attendance(running, player), "player", answer("YES")), HttpStatusCode.Conflict)
         check.expect("cancelled", send(HttpMethod.Put, attendance(cancelled, player), "player", answer("YES")), HttpStatusCode.Conflict)
         check.expect("clear after start", send(HttpMethod.Delete, attendance(past, player), "player"), HttpStatusCode.Conflict)
         check.expect("own answer", send(HttpMethod.Put, attendance(a, player), "player", answer("YES")), HttpStatusCode.NoContent)
@@ -385,7 +392,22 @@ class TeamEventHttpTest {
             assertEquals(HttpStatusCode.OK, send(HttpMethod.Get, path, "teamManager").status)
             assertEquals(HttpStatusCode.OK, send(HttpMethod.Get, path, "clubManager").status)
             val defaults = send(HttpMethod.Get, "/api/v1/teams/$teamA/attendance-statistics", "viewer").json()
-            assertEquals(java.time.LocalDate.now(java.time.ZoneId.of("Europe/Zurich")).toString(), defaults.getValue("to").jsonPrimitive.content)
+            val today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Zurich"))
+            assertEquals(today.toString(), defaults.getValue("to").jsonPrimitive.content)
+            assertEquals(today.minusMonths(12).toString(), defaults.getValue("from").jsonPrimitive.content, "the last 12 months by default")
+            // Up to 366 days between the dates (2024-03-01 to 2025-03-02); one more is refused below.
+            assertEquals(HttpStatusCode.OK, send(HttpMethod.Get, "/api/v1/teams/$teamA/attendance-statistics?from=2024-03-01&to=2025-03-02", "viewer").status)
+            // Only events that have started count: a range of future days holds none, though an event lies in it.
+            val future = UUID.randomUUID().also { sql { db -> db.execute(
+                """INSERT INTO team_events (id, team_id, kind, title, starts_at, ends_at)
+                   VALUES (?, ?, 'TRAINING', 'Stats', CURRENT_TIMESTAMP + INTERVAL '10 days', CURRENT_TIMESTAMP + INTERVAL '10 days 1 hour')""",
+                it, teamA) } }
+            try {
+                val ahead = send(HttpMethod.Get, "/api/v1/teams/$teamA/attendance-statistics?from=${today.plusDays(1)}&to=${today.plusDays(30)}", "viewer").json()
+                assertEquals(0, ahead.getValue("held").jsonPrimitive.int, "an event that has not started is not counted")
+            } finally {
+                sql { db -> db.execute("DELETE FROM team_events WHERE id = ?", future) }
+            }
 
             val check = Check()
             check.expect("no session", send(HttpMethod.Get, path, null), HttpStatusCode.Unauthorized)
@@ -395,7 +417,7 @@ class TeamEventHttpTest {
             check.expect("unknown team, team-scoped", send(HttpMethod.Get, "/api/v1/teams/${UUID.randomUUID()}/attendance-statistics", "viewer"), HttpStatusCode.Forbidden)
             check.expect("unknown team, club-wide", send(HttpMethod.Get, "/api/v1/teams/${UUID.randomUUID()}/attendance-statistics", "clubManager"), HttpStatusCode.NotFound)
             for (query in listOf("from=2025-03-31&to=2025-03-01", "from=2024-01-01&to=2025-03-01", "from=2025-02-30", "to=2025-3-1",
-                "from=2025-03-01&from=2025-03-02", "other=1", "from=1999-12-31&to=2000-01-01")) {
+                "from=2025-03-01&from=2025-03-02", "other=1", "from=1999-12-31&to=2000-01-01", "from=2024-03-01&to=2025-03-03")) {
                 check.expect(query, send(HttpMethod.Get, "/api/v1/teams/$teamA/attendance-statistics?$query", "viewer"), HttpStatusCode.BadRequest)
             }
             check.done()

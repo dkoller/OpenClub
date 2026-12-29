@@ -14,7 +14,7 @@
 
 ### User Story 1 - My own record and contacts (Priority: P1)
 
-Every member sees their own record (name, birth date, role, teams) and keeps their own email and phone up to date.
+Every member sees their own record (name, birth date, gender, role, teams, email, phone, player flag, public listing and J+S number) and keeps their own email and phone up to date.
 
 **Why this priority**: members keep their contacts current without asking the administration.
 
@@ -38,8 +38,8 @@ A member sees where they are signed in, with a rough device name, and signs out 
 
 **Acceptance Scenarios**:
 
-1. **Given** several sign-ins, **When** a person lists them, **Then** they see and end only their own. Test: `apps/api/src/test/kotlin/org/openclub/api/auth/SignInHttpTest.kt::aPersonSeesAndEndsOnlyTheirOwnSignIns`
-2. **Given** the list, **When** they end one sign-in or all others, **Then** the request carries the CSRF token. Test: `apps/web/src/signIns.test.ts::ends one sign-in or all others with the CSRF token`
+1. **Given** several sign-ins, **When** a person lists them, **Then** they see and end only their own. Only sign-ins that have not expired are listed, the current one first, then the most recently used; *sign out all others* also removes their expired ones and counts them. Test: `apps/api/src/test/kotlin/org/openclub/api/auth/SignInHttpTest.kt::aPersonSeesAndEndsOnlyTheirOwnSignIns`
+2. **Given** the list, **When** they end one sign-in or all others, **Then** the request carries the CSRF token, and the server refuses either without it. Test: `apps/web/src/signIns.test.ts::ends one sign-in or all others with the CSRF token`, `apps/api/src/test/kotlin/org/openclub/api/auth/SignInHttpTest.kt::aPersonSeesAndEndsOnlyTheirOwnSignIns`
 3. **Given** a sign-in, **When** it is listed, **Then** the device is named in the page's language. Test: `apps/web/src/signIns.test.ts::names the device in the page language`
 
 ### Edge Cases
@@ -53,7 +53,7 @@ A member sees where they are signed in, with a rough device name, and signs out 
 
 - **FR-001**: A member reads only their own record through *My profile*. → US1-1, EC-2
 - **FR-002**: A member changes only their own email and phone, at the version they read. → US1-2, EC-1
-- **FR-003**: A member lists and ends only their own sign-ins. → US2-1, US2-2, US2-3
+- **FR-003**: A signed-in person, with or without a member record, lists and ends only their own sign-ins. → US2-1, US2-2, US2-3
 - **FR-004**: A member or an editor can take the member's name off the public list. → US1-3
 
 ### Key Entities

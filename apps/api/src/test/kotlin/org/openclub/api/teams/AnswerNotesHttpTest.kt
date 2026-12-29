@@ -229,6 +229,12 @@ class AnswerNotesHttpTest {
             val body = """{"kind":"MATCH","title":"x","startsAt":"${at(5)}","endsAt":"${at(5, 20)}","answersUntil":"$until"}"""
             assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Post, "/api/v1/teams/$team/events", "coach", body).status)
         }
+        // Exactly 60 days before the start is allowed.
+        val sixty = send(HttpMethod.Post, "/api/v1/teams/$team/events", "coach",
+            """{"kind":"MATCH","title":"x","startsAt":"${at(5)}","endsAt":"${at(5, 20)}","answersUntil":"${at(5).minusDays(60)}"}""")
+        assertEquals(HttpStatusCode.Created, sixty.status, sixty.bodyAsText())
+        val sixtyId = UUID.fromString(sixty.json().getValue("ids").jsonArray.single().jsonPrimitive.content)
+        sql { it.execute("DELETE FROM team_events WHERE id = ?", sixtyId) }
         val passed = OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(5).truncatedTo(ChronoUnit.SECONDS)
         val event = event(5, ""","answersUntil":"$passed"""")
         val listed = send(HttpMethod.Get, "/api/v1/teams/$team/events?to=${at(10)}", "coach").json().getValue("items").jsonArray

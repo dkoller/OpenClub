@@ -28,6 +28,9 @@ describe('schedule helpers', () => {
   it('puts the member first, then children by name', () => {
     expect(people(events, 'm').map(person => person.firstName)).toEqual(['Andrea', 'Lea', 'Noah'])
     expect(people(events, null).map(person => person.firstName)).toEqual(['Andrea', 'Lea', 'Noah'])
+    // The member comes first even when their name sorts after the children's.
+    const zoe = { ...me, firstName: 'Zoe' }
+    expect(people([event('x', '2026-11-28T09:00:00Z', [lea, zoe, noah])], 'm').map(person => person.firstName)).toEqual(['Zoe', 'Lea', 'Noah'])
   })
 
   it('filters events and answer rows to one person', () => {

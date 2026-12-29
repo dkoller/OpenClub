@@ -11,6 +11,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -49,6 +50,7 @@ class MyProfileHttpTest {
     private val accounts = mutableMapOf<String, UUID>()
     private val memberOf = mutableMapOf<String, UUID>()
     private val team = UUID.randomUUID()
+    private val otherTeam = UUID.randomUUID()
     private val sessions = FakeSessions(accounts, csrf)
 
     private fun <T> sql(block: (DSLContext) -> T): T = database.sql(block)
@@ -77,6 +79,9 @@ class MyProfileHttpTest {
             }
             tx.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "Profile test ${team.toString().take(8)}")
             tx.execute("INSERT INTO member_team_assignments VALUES (?, ?)", team, memberOf.getValue("me"))
+            // Another member's team must not show in "me"'s record.
+            tx.execute("INSERT INTO teams (id, name) VALUES (?, ?)", otherTeam, "Profile other ${otherTeam.toString().take(8)}")
+            tx.execute("INSERT INTO member_team_assignments VALUES (?, ?)", otherTeam, memberOf.getValue("other"))
         }
     }
 
@@ -87,7 +92,7 @@ class MyProfileHttpTest {
             db.onDatabaseThread { tx ->
                 tx.execute("DELETE FROM audit_events WHERE target_member_id = ANY(?::uuid[])", memberOf.values.toTypedArray())
                 tx.deleteMembers(memberOf.values)
-                tx.deleteTeams(team)
+                tx.deleteTeams(team, otherTeam)
                 tx.deleteAccounts(accounts.values)
                 tx.deleteClub(club)
             }
@@ -134,6 +139,15 @@ class MyProfileHttpTest {
         assertEquals(setOf("id", "firstName", "lastName", "dateOfBirth", "email", "phone", "gender", "isPlayer", "role", "teams", "listedPublicly", "jsPersonNumber"), body.keys)
         assertEquals(memberOf.getValue("me").toString(), body.getValue("id").jsonPrimitive.content)
         assertEquals("1985-05-06", body.getValue("dateOfBirth").jsonPrimitive.content)
+        // Another test may have changed the name or contacts: compare with the stored row.
+        val stored = sql { it.fetchOne("SELECT first_name, last_name, email, phone FROM members WHERE id = ?", memberOf.getValue("me"))!! }
+        val (email, phone) = stored.get(2, String::class.java) to stored.get(3, String::class.java)
+        assertEquals(stored.get(0, String::class.java), body.getValue("firstName").jsonPrimitive.content)
+        assertEquals(stored.get(1, String::class.java), body.getValue("lastName").jsonPrimitive.content)
+        assertEquals(email, body.getValue("email").jsonPrimitive.content)
+        assertEquals(phone, body.getValue("phone").jsonPrimitive.content)
+        assertEquals(true, body.getValue("isPlayer").jsonPrimitive.boolean)
+        assertEquals(JsonNull, body.getValue("jsPersonNumber"))
         assertEquals("diverse", body.getValue("gender").jsonPrimitive.content)
         assertEquals("MEMBER", body.getValue("role").jsonPrimitive.content)
         val teams = body.getValue("teams").jsonArray.map { it.jsonObject }
