@@ -139,11 +139,11 @@ class MyProfileHttpTest {
         assertEquals(setOf("id", "firstName", "lastName", "dateOfBirth", "email", "phone", "gender", "isPlayer", "role", "teams", "listedPublicly", "jsPersonNumber"), body.keys)
         assertEquals(memberOf.getValue("me").toString(), body.getValue("id").jsonPrimitive.content)
         assertEquals("1985-05-06", body.getValue("dateOfBirth").jsonPrimitive.content)
-        assertEquals("me", body.getValue("firstName").jsonPrimitive.content)
-        assertEquals("Profile", body.getValue("lastName").jsonPrimitive.content)
-        // Another test may have changed the contacts: compare with the stored row.
-        val (email, phone) = sql { it.fetchOne("SELECT email, phone FROM members WHERE id = ?", memberOf.getValue("me"))!! }
-            .let { it.get(0, String::class.java) to it.get(1, String::class.java) }
+        // Another test may have changed the name or contacts: compare with the stored row.
+        val stored = sql { it.fetchOne("SELECT first_name, last_name, email, phone FROM members WHERE id = ?", memberOf.getValue("me"))!! }
+        val (email, phone) = stored.get(2, String::class.java) to stored.get(3, String::class.java)
+        assertEquals(stored.get(0, String::class.java), body.getValue("firstName").jsonPrimitive.content)
+        assertEquals(stored.get(1, String::class.java), body.getValue("lastName").jsonPrimitive.content)
         assertEquals(email, body.getValue("email").jsonPrimitive.content)
         assertEquals(phone, body.getValue("phone").jsonPrimitive.content)
         assertEquals(true, body.getValue("isPlayer").jsonPrimitive.boolean)

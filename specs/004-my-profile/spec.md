@@ -23,7 +23,7 @@ Every member sees their own record (name, birth date, gender, role, teams, email
 **Acceptance Scenarios**:
 
 1. **Given** a signed-in member, **When** they open their profile, **Then** they read exactly their own record. Test: `apps/api/src/test/kotlin/org/openclub/api/members/MyProfileHttpTest.kt::aMemberReadsExactlyTheirOwnRecord`, `apps/web/src/myProfile.test.ts::accepts exactly the documented record`
-2. **Given** their profile, **When** they change their contacts, **Then** only email and phone change, and only at the version they read; an adult keeps both an email and a phone. Test: `apps/api/src/test/kotlin/org/openclub/api/members/MyProfileHttpTest.kt::aMemberChangesOnlyTheirOwnContactsAtTheVersionTheyRead`, `apps/web/src/myProfile.test.ts::sends only email and phone with the version and CSRF token`
+2. **Given** their profile, **When** they change their contacts, **Then** only email and phone change, and only at the version they read. Test: `apps/api/src/test/kotlin/org/openclub/api/members/MyProfileHttpTest.kt::aMemberChangesOnlyTheirOwnContactsAtTheVersionTheyRead`, `apps/web/src/myProfile.test.ts::sends only email and phone with the version and CSRF token`
 3. **Given** their name in the public list, **When** the member or an editor takes it off, **Then** it no longer shows there. Test: `apps/api/src/test/kotlin/org/openclub/api/members/MyProfileHttpTest.kt::aMemberOrAnEditorTakesANameOffThePublicList`, `apps/web/src/myProfile.test.ts::switches the public listing with the version and returns the new one`
 
 ---
