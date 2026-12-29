@@ -142,15 +142,22 @@ class AnswerAllHttpTest {
         val passed = OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(5).truncatedTo(ChronoUnit.SECONDS)
         val closed = training(7, extra = ""","answersUntil":"$passed"""")
         val foreign = training(3, of = otherTeam)
+        // Started yesterday, and cancelled: neither is filled.
+        val started = training(-1)
+        val cancelled = training(9)
+        assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Put, "/api/v1/events/$cancelled", "coach",
+            """{"kind":"TRAINING","title":"All training","startsAt":"${at(9)}","endsAt":"${at(9, 20)}","cancelled":true}""").status)
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Put, "/api/v1/events/$answered/attendance/${memberOf.getValue("player")}", "player",
             """{"response":"NO","note":"exam"}""").status)
         sql { it.execute("INSERT INTO member_absences (id, member_id, from_date, to_date) VALUES (?, ?, ?::date, ?::date)",
             UUID.randomUUID(), memberOf.getValue("player"), LocalDate.now(zurich).plusDays(6).toString(), LocalDate.now(zurich).plusDays(6).toString()) }
 
-        val result = all("player", "player", listOf(open1, open2, answered, absent, closed, foreign))
+        val result = all("player", "player", listOf(open1, open2, answered, absent, closed, foreign, started, cancelled))
         assertEquals(HttpStatusCode.OK, result.status, result.bodyAsText())
         assertEquals(2, result.json().getValue("answered").jsonPrimitive.int)
-        assertEquals(4, result.json().getValue("skipped").jsonPrimitive.int)
+        assertEquals(6, result.json().getValue("skipped").jsonPrimitive.int)
+        assertEquals(null, answer(started, "player All").first, "a started event is not filled")
+        assertEquals(null, answer(cancelled, "player All").first, "a cancelled event is not filled")
         assertEquals("YES" to null, answer(open1, "player All"))
         assertEquals("YES" to null, answer(open2, "player All"))
         assertEquals("NO" to "exam", answer(answered, "player All"), "an existing answer and its note stay")
@@ -196,6 +203,9 @@ class AnswerAllHttpTest {
             header(HttpHeaders.ContentType, "application/json"); setBody("""{"memberId":"$player","response":"YES","eventIds":["$event"]}""")
         }
         assertEquals(HttpStatusCode.Forbidden, noCsrf.status)
+        // 60 events is within the cap: the unknown IDs are refused as unknown (403), not as too many (400).
+        assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Post, "/api/v1/attendance/bulk", "player",
+            """{"memberId":"$player","response":"YES","eventIds":[${(1..60).joinToString(",") { "\"${UUID.randomUUID()}\"" }}]}""").status)
         assertEquals(null, answer(event, "player All").first)
     }
 }

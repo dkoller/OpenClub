@@ -11,6 +11,7 @@ describe('coach helpers', () => {
   it('counts who has not answered, never below zero', () => {
     expect(notAnswered({ yes: 11, no: 2, maybe: 0 }, 16)).toBe(3)
     expect(notAnswered({ yes: 5, no: 0, maybe: 0 }, 3)).toBe(0)
+    expect(notAnswered({ yes: 3, no: 2, maybe: 4 }, 12)).toBe(3)
   })
 
   it('groups names by answer with the open ones first', () => {
@@ -32,5 +33,11 @@ describe('coach helpers', () => {
     expect(list.map(item => item.event.id)).toEqual(['wed', 'sat'])
     expect(list[0]!.team.name).toBe('U9')
     expect(upcoming([{ team: u12, events: [event('a', '2026-11-24T10:00:00Z'), event('b', '2026-11-25T10:00:00Z')] }], now, 14, 1)).toHaveLength(1)
+    // Running now still shows; the window ends 14 days after now, exclusive; at most 8 by default.
+    const edges = upcoming([{ team: u12, events: [event('running', '2026-11-23T07:30:00Z'),
+      event('in', '2026-12-07T07:59:00Z'), event('out', '2026-12-07T08:00:00Z')] }], now)
+    expect(edges.map(item => item.event.id)).toEqual(['running', 'in'])
+    const many = Array.from({ length: 10 }, (_, day) => event(`d${day}`, new Date(now + (day + 1) * 86400000).toISOString()))
+    expect(upcoming([{ team: u12, events: many }], now)).toHaveLength(8)
   })
 })
