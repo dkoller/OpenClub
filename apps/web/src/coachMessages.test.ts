@@ -16,5 +16,6 @@ describe('coach messages', () => {
       expect(await sendCoachMessage('e', 'ALL', 's', 'b', 't', vi.fn().mockResolvedValue(json({ code }, 409)))).toBe(code)
     }
     expect(await sendCoachMessage('e', 'ALL', 's', 'b', 't', vi.fn().mockResolvedValue(json({}, 403)))).toBe('denied')
+    expect(await sendCoachMessage('e', 'ALL', 's', 'b', 't', vi.fn().mockResolvedValue(json({ code: 'invalid' }, 400)))).toBe('invalid')
   })
 })

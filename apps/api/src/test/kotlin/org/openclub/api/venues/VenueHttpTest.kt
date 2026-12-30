@@ -78,6 +78,8 @@ class VenueHttpTest {
             db.insertClub(club, "Venue Club", "venue-$club")
             db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "Venue A ${team.toString().take(8)}")
             db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", otherTeam, "Venue B ${otherTeam.toString().take(8)}")
+            // An account with no member record: signed in, but not a member who may read the venues.
+            accounts["stranger"] = UUID.randomUUID().also { db.insertAccount(it, "venue-$it") }
             for (handle in listOf("keeper", "coach", "rival", "member")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
                 db.insertAccount(account, "venue-$account")
@@ -131,11 +133,17 @@ class VenueHttpTest {
         venue = created.json().getValue("id").jsonPrimitive.content
         assertEquals(HttpStatusCode.Conflict, send(HttpMethod.Post, "/api/v1/venues", "keeper", """{"name":"test hall 1"}""").status)
         assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Post, "/api/v1/venues", "keeper", """{"name":"  "}""").status)
+        val longest = "Test hall " + "x".repeat(90)
+        assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Post, "/api/v1/venues", "keeper", """{"name":"${longest}y"}""").status, "101 characters")
+        assertEquals(HttpStatusCode.Created, send(HttpMethod.Post, "/api/v1/venues", "keeper", """{"name":"$longest"}""").status, "100 characters")
         val listing = send(HttpMethod.Get, "/api/v1/venues", "member").json()
         assertEquals(false, listing.getValue("canManage").jsonPrimitive.boolean)
         assertTrue(listing.getValue("items").jsonArray.any { it.jsonObject.getValue("id").jsonPrimitive.content == venue })
         assertEquals(true, send(HttpMethod.Get, "/api/v1/venues", "keeper").json().getValue("canManage").jsonPrimitive.boolean)
         assertEquals(HttpStatusCode.Unauthorized, send(HttpMethod.Get, "/api/v1/venues", null).status)
+        assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Get, "/api/v1/venues", "stranger").status)
+        assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Get, "/api/v1/venues/$venue/bookings", "stranger").status)
+        assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Get, "/api/v1/venue-bookings", "stranger").status)
     }
 
     @Test
@@ -198,6 +206,7 @@ class VenueHttpTest {
         assertEquals(items.map { it.getValue("eventId") }, mine.map { it.getValue("eventId") })
         assertEquals(setOf("venueId", "eventId", "teamName", "kind", "title", "startsAt", "endsAt"), mine.first().keys)
         assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Get, "/api/v1/venue-bookings?from=$start&to=${start.plusDays(63)}".replace("+", "%2B"), "member").status)
+        assertEquals(HttpStatusCode.OK, send(HttpMethod.Get, "/api/v1/venue-bookings?from=$start&to=${start.plusDays(62)}".replace("+", "%2B"), "member").status)
         assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Get, "/api/v1/venue-bookings?venueId=$venue", "member").status)
         assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Get, "/api/v1/venue-bookings?from=%2B999999999-12-31T23:59:59Z", "member").status,
             "the default end overflows")
@@ -222,6 +231,10 @@ class VenueHttpTest {
         assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Post, "/api/v1/events/bulk", "coach",
             bulk(null, day, day).replace("\"SET_VENUE\"", "\"CANCEL\"").replace("\"venueId\":null", "\"venueId\":\"$venue\"")).status)
 
+        assertEquals(HttpStatusCode.Created, send(HttpMethod.Post, "/api/v1/venues", "keeper", """{"name":"Test hall 2"}""").status)
+        assertEquals(HttpStatusCode.Conflict, send(HttpMethod.Put, "/api/v1/venues/$venue", "keeper", """{"name":"test hall 2"}""").status,
+            "a rename to a name taken, ignoring case")
+        assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Put, "/api/v1/venues/$venue", "coach", """{"name":"Test hall coach"}""").status)
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Put, "/api/v1/venues/$venue", "keeper", """{"name":"Test hall renamed"}""").status)
         assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Delete, "/api/v1/venues/$venue", "coach").status)
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Delete, "/api/v1/venues/$venue", "keeper").status)

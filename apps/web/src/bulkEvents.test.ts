@@ -22,6 +22,8 @@ describe('bulk events', () => {
 
   it('maps refusals', async () => {
     expect(await bulkEvents(input, false, 't', vi.fn().mockResolvedValue(json({ code: 'too_many' }, 409)))).toBe('too_many')
+    expect(await bulkEvents(input, false, 't', vi.fn().mockResolvedValue(json({ code: 'venue_taken' }, 409)))).toBe('venue_taken')
+    expect(await bulkEvents(input, false, 't', vi.fn().mockResolvedValue(json({ code: 'invalid' }, 400)))).toBe('invalid')
     expect(await bulkEvents(input, false, 't', vi.fn().mockResolvedValue(json({}, 403)))).toBe('denied')
     await expect(bulkEvents(input, false, 't', vi.fn().mockResolvedValue(json({ matched: 1 })))).rejects.toThrow()
   })

@@ -17,6 +17,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -78,6 +79,8 @@ class HelperDutyHttpTest {
         sql { db ->
             db.execute("INSERT INTO clubs (id, name, slug, season_start_month) VALUES (?, 'Duty Club', ?, ?)", club, "duty-$club", month)
             db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "Duty ${team.toString().take(8)}")
+            // An account with no member record: signed in, but no count of its own.
+            accounts["stranger"] = UUID.randomUUID().also { db.insertAccount(it, "duty-$it") }
             for (handle in listOf("treasurer", "player", "guardian", "outsider")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
                 db.insertAccount(account, "duty-$account")
@@ -90,11 +93,16 @@ class HelperDutyHttpTest {
             db.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)", kid, memberOf.getValue("guardian"))
             db.execute("INSERT INTO club_capability_grants VALUES (?, 'MANAGE_FEES')", memberOf.getValue("treasurer"))
             val now = OffsetDateTime.now(ZoneOffset.UTC)
-            val inSeason = from.plusDays(2).atTime(10, 0).atZone(ZoneId.of("Europe/Zurich")).toOffsetDateTime()
-            // (event start, cancelled, volunteer): two count, the rest do not.
+            val swiss = ZoneId.of("Europe/Zurich")
+            val inSeason = from.plusDays(2).atTime(10, 0).atZone(swiss).toOffsetDateTime()
+            // (event start, cancelled, volunteer): three count, the rest do not. The edges sit in Swiss time just inside
+            // and just outside the season's first day, and just after now.
             val shifts = listOf(
                 Triple(inSeason, false, memberOf.getValue("player")),
+                Triple(from.atTime(0, 30).atZone(swiss).toOffsetDateTime(), false, memberOf.getValue("player")),
+                Triple(from.minusDays(1).atTime(23, 30).atZone(swiss).toOffsetDateTime(), false, memberOf.getValue("player")),
                 Triple(inSeason, false, kid),
+                Triple(now.plusHours(1), false, memberOf.getValue("player")),
                 Triple(now.plusDays(5), false, memberOf.getValue("player")),
                 Triple(inSeason, true, memberOf.getValue("player")),
                 Triple(from.minusDays(10).atTime(10, 0).atZone(ZoneId.of("Europe/Zurich")).toOffsetDateTime(), false, memberOf.getValue("player")),
@@ -149,9 +157,22 @@ class HelperDutyHttpTest {
         val body = """{"quota":3,"seasonStartMonth":$month}"""
         assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Put, "/api/v1/club/helper-duty", "player", body).status)
         for (bad in listOf("""{"quota":51,"seasonStartMonth":8}""", """{"quota":3,"seasonStartMonth":13}""",
+                """{"quota":-1,"seasonStartMonth":8}""", """{"quota":3,"seasonStartMonth":0}""",
                 """{"quota":"3","seasonStartMonth":8}""", """{"quota":3}""")) {
             assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Put, "/api/v1/club/helper-duty", "treasurer", bad).status, bad)
         }
+        // Both ends of each range are saved, and a season starting this month starts on its first day.
+        val today = LocalDate.now(ZoneId.of("Europe/Zurich"))
+        for ((quota, start) in listOf(0 to 1, 50 to 12, 50 to today.monthValue)) {
+            assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Put, "/api/v1/club/helper-duty", "treasurer",
+                """{"quota":$quota,"seasonStartMonth":$start}""").status)
+            val saved = send(HttpMethod.Get, "/api/v1/helper-duty", "treasurer").json()
+            assertEquals(quota to start, saved.getValue("quota").jsonPrimitive.int to saved.getValue("seasonStartMonth").jsonPrimitive.int)
+        }
+        val season = send(HttpMethod.Get, "/api/v1/helper-duty", "treasurer").json()
+        val first = today.withDayOfMonth(1)
+        assertEquals(first.toString() to first.plusYears(1).minusDays(1).toString(),
+            season.getValue("seasonFrom").jsonPrimitive.content to season.getValue("seasonTo").jsonPrimitive.content)
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Put, "/api/v1/club/helper-duty", "treasurer", body).status)
     }
 
@@ -162,7 +183,7 @@ class HelperDutyHttpTest {
         assertEquals(3, overview.getValue("quota").jsonPrimitive.int)
         val rows = overview.getValue("items").jsonArray.map { it.jsonObject }
             .associate { it.getValue("displayName").jsonPrimitive.content to (it.getValue("done").jsonPrimitive.int to it.getValue("owed").jsonPrimitive.int) }
-        assertEquals(mapOf("Player Duty" to (1 to 2), "Guardian Duty" to (1 to 2)), rows,
+        assertEquals(mapOf("Player Duty" to (2 to 1), "Guardian Duty" to (1 to 2)), rows,
             "the outsider and the treasurer are in no team; the child is not liable; future, cancelled and earlier shifts do not count")
         assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Get, "/api/v1/helper-duty", "player").status)
         assertEquals(HttpStatusCode.Unauthorized, send(HttpMethod.Get, "/api/v1/helper-duty", null).status)
@@ -173,11 +194,41 @@ class HelperDutyHttpTest {
     fun eachPersonSeesTheirOwnCount() = app {
         val mine = send(HttpMethod.Get, "/api/v1/me/helper-duty", "player").json()
         assertEquals(3, mine.getValue("quota").jsonPrimitive.int)
-        assertEquals(1, mine.getValue("done").jsonPrimitive.int)
+        assertEquals(2, mine.getValue("done").jsonPrimitive.int)
         assertEquals(setOf("quota", "done", "seasonFrom", "seasonTo"), mine.keys)
+        val from = seasonFrom(sql { it.fetchValue("SELECT season_start_month FROM clubs WHERE id = ?", club) as Int })
+        assertEquals(from.toString() to from.plusYears(1).minusDays(1).toString(),
+            mine.getValue("seasonFrom").jsonPrimitive.content to mine.getValue("seasonTo").jsonPrimitive.content)
         assertEquals(1, send(HttpMethod.Get, "/api/v1/me/helper-duty", "guardian").json().getValue("done").jsonPrimitive.int)
         assertEquals(0, send(HttpMethod.Get, "/api/v1/me/helper-duty", "outsider").json().getValue("quota").jsonPrimitive.int,
             "no quota for someone in no team")
         assertTrue(send(HttpMethod.Get, "/api/v1/me/helper-duty", null).status == HttpStatusCode.Unauthorized)
+        assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Get, "/api/v1/me/helper-duty", "stranger").status,
+            "an account without a member record has no count")
+    }
+
+    @Test
+    @Order(4)
+    fun aChildWhoCameOfAgeNoLongerCountsForTheGuardian() = app {
+        // A real birthday leaves the guardianship row in place; only a changed birth date ends it, so the trigger is off.
+        fun kidBornOn(date: String, email: String?, phone: String?) = sql { tx ->
+            tx.transaction { configuration ->
+                val db = DSL.using(configuration)
+                db.execute("ALTER TABLE members DISABLE TRIGGER members_end_guardianships")
+                db.execute("UPDATE members SET date_of_birth = $date, email = ?, phone = ? WHERE id = ?", email, phone, kid)
+                db.execute("ALTER TABLE members ENABLE TRIGGER members_end_guardianships")
+            }
+        }
+        kidBornOn(ADULT_BORN, "kid@example.invalid", "+41000000121")
+        try {
+            val mine = send(HttpMethod.Get, "/api/v1/me/helper-duty", "guardian").json()
+            assertEquals(0 to 0, mine.getValue("quota").jsonPrimitive.int to mine.getValue("done").jsonPrimitive.int,
+                "the grown-up child neither makes the guardian liable nor counts for them")
+            val names = send(HttpMethod.Get, "/api/v1/helper-duty", "treasurer").json().getValue("items").jsonArray
+                .map { it.jsonObject.getValue("displayName").jsonPrimitive.content }
+            assertEquals(listOf("Kiddo Duty", "Player Duty"), names.sorted(), "the grown-up child is liable in their own right")
+        } finally {
+            kidBornOn(CHILD_BORN, null, null)
+        }
     }
 }
