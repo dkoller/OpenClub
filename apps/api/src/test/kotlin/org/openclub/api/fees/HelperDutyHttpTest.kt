@@ -221,6 +221,8 @@ class HelperDutyHttpTest {
         }
         kidBornOn(ADULT_BORN, "kid@example.invalid", "+41000000121")
         try {
+            assertEquals(1, sql { (it.fetchValue("SELECT count(*) FROM member_guardianships WHERE minor_member_id = ?", kid) as Number).toInt() },
+                "the guardianship row stays, as on a real birthday")
             val mine = send(HttpMethod.Get, "/api/v1/me/helper-duty", "guardian").json()
             assertEquals(0 to 0, mine.getValue("quota").jsonPrimitive.int to mine.getValue("done").jsonPrimitive.int,
                 "the grown-up child neither makes the guardian liable nor counts for them")

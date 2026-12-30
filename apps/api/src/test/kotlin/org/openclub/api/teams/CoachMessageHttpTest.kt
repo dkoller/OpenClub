@@ -220,6 +220,8 @@ class CoachMessageHttpTest {
         val closed = message("coach", stale, "ALL")
         assertEquals(HttpStatusCode.Conflict, closed.status)
         assertTrue("closed" in closed.bodyAsText(), "ended 25 hours ago")
+        // Back at the limit, so the next test still shows the email check comes first.
+        sql { it.execute("UPDATE coach_messages SET sent_at = now() WHERE team_id = ?", team) }
     }
 
     @Test
