@@ -9,7 +9,11 @@ You check one spec area of OpenClub against its code. Do not edit, commit or pus
 1. Read the area's `spec.md`, `plan.md` and `checklists/privacy.md`, then every server and web file on the spec's
    `**Code**:` line and the tests the spec links.
 2. Report only these four kinds of finding:
-   1. behaviour in the code that no scenario or requirement states (limits, defaults, caps, who may do what);
+   1. behaviour in the code that no scenario or requirement states (limits, defaults, caps, who may do what). For
+      each limit, default or cap, name the linked test that already covers both sides of it (just inside works, just
+      outside behaves as the code does: refused, cut off or cleaned up), or say "no test of both sides". The reviewer
+      reports spec text for a limit without such a test as a weak link (`reviewer.md` step 6), so the fix is the spec
+      sentence together with that test. Report the finding either way;
    2. a requirement or scenario that the code contradicts;
    3. a privacy checklist answer that the code contradicts (data stored, readers, retention);
    4. a linked test that would still pass if its scenario's behaviour broke: the weak links of step 6 of
