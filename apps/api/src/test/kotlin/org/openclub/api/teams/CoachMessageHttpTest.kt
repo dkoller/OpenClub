@@ -207,6 +207,21 @@ class CoachMessageHttpTest {
         val again = message("coach", fresh, "ALL")
         assertEquals(HttpStatusCode.Conflict, again.status)
         assertTrue("limit" in again.bodyAsText())
+        // The limit counts the last 24 hours only; a message is possible until one day after the event ended.
+        val (recent, stale) = UUID.randomUUID() to UUID.randomUUID()
+        sql { db ->
+            db.execute("UPDATE coach_messages SET sent_at = now() - INTERVAL '25 hours' WHERE team_id = ?", team)
+            for ((id, ended) in listOf(recent to "23 hours", stale to "25 hours")) db.execute(
+                """INSERT INTO team_events (id, team_id, kind, title, starts_at, ends_at)
+                   VALUES (?, ?, 'TRAINING', 'Ended event', now() - ?::interval - INTERVAL '1 hour', now() - ?::interval)""",
+                id, team, ended, ended)
+        }
+        assertEquals(HttpStatusCode.OK, message("coach", recent, "ALL").status, "ended 23 hours ago, and yesterday's messages no longer count")
+        val closed = message("coach", stale, "ALL")
+        assertEquals(HttpStatusCode.Conflict, closed.status)
+        assertTrue("closed" in closed.bodyAsText(), "ended 25 hours ago")
+        // Back at the limit, so the next test still shows the email check comes first.
+        sql { it.execute("UPDATE coach_messages SET sent_at = now() WHERE team_id = ?", team) }
     }
 
     @Test

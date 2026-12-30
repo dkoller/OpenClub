@@ -255,6 +255,33 @@ class EventPresenceHttpTest {
     }
 
     @Test
+    @Order(7)
+    fun theFileLeavesOutEarlierCancelledAndOtherEvents() = app {
+        // On its own day: a cancelled training and an OTHER event, and a training the day before; the coach (J+S number)
+        // is recorded at each. None of them is in the file for that one day.
+        val day = trainingStart.toLocalDate().minusDays(6)
+        val cancelled = UUID.randomUUID()
+        val leftOut = listOf(Triple(UUID.randomUUID(), "TRAINING", day.minusDays(1)), Triple(cancelled, "TRAINING", day),
+            Triple(UUID.randomUUID(), "OTHER", day))
+        sql { db ->
+            for ((id, kind, date) in leftOut) {
+                val starts = date.atTime(18, 30).atZone(swiss).toOffsetDateTime()
+                db.execute("""INSERT INTO team_events (id, team_id, kind, title, starts_at, ends_at, location, cancelled)
+                              VALUES (?, ?, ?, 'Left out', ?::timestamptz, ?::timestamptz, 'Halle', ?)""",
+                    id, team, kind, starts.toString(), starts.plusMinutes(90).toString(), id == cancelled)
+                db.execute("INSERT INTO event_presence (event_id, member_id, role) VALUES (?, ?, 'LEADER')", id, memberOf.getValue("coach"))
+            }
+        }
+        assertEquals(HttpStatusCode.Conflict, send(HttpMethod.Put, "/api/v1/events/$cancelled/presence", "coach",
+            ids(memberOf.getValue("coach"))).status, "a cancelled event takes no presence")
+        val check = send(HttpMethod.Get, "/api/v1/teams/$team/js-attendance?from=$day&to=$day", "coach").json()
+        assertEquals(0, check.getValue("rows").jsonPrimitive.int)
+        assertEquals(0, check.getValue("trainingsWithoutPlace").jsonArray.size)
+        val file = send(HttpMethod.Get, "/api/v1/teams/$team/js-attendance.csv?from=$day&to=$day", "coach")
+        assertEquals("PERSONENNUMMER;FUNKTION;DATUM;AKTIVITAETSTYP;ZEIT;DAUER;ORT\r\n", file.bodyAsText())
+    }
+
+    @Test
     @Order(6)
     fun editorsSetTheJsNumberWithTheMembersVersion() = app {
         val member = memberOf.getValue("viewer")

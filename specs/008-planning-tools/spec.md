@@ -23,9 +23,9 @@ member sees when each is booked, without names.
 
 **Acceptance Scenarios**:
 
-1. **Given** venue managers, **When** they change the list, **Then** only they can, and every member reads it; a name already taken, ignoring case, is refused (409). Test: `apps/api/src/test/kotlin/org/openclub/api/venues/VenueHttpTest.kt::onlyVenueManagersChangeTheListEveryMemberReadsIt`, `dev/auth-e2e/club-f-administration.spec.js::a field or hall added by the administrator shows for every member`
+1. **Given** venue managers, **When** they change the list, **Then** only they can, and every active member reads it (a signed-in account without a member record is refused, 403); a name has 1–100 characters, and a name already taken, ignoring case, is refused (409), also on rename. Test: `apps/api/src/test/kotlin/org/openclub/api/venues/VenueHttpTest.kt::onlyVenueManagersChangeTheListEveryMemberReadsIt`, `dev/auth-e2e/club-f-administration.spec.js::a field or hall added by the administrator shows for every member`
 2. **Given** a booked hall, **When** another event books it at the same time, **Then** it is refused, also when two coaches book at the same moment (409, not 503). Test: `apps/api/src/test/kotlin/org/openclub/api/venues/VenueHttpTest.kt::aVenueCannotBeBookedTwiceAtTheSameTime`, `apps/api/src/test/kotlin/org/openclub/api/venues/VenueHttpTest.kt::twoCoachesBookingTheSameHallAtTheSameMomentGetA409NotA503`
-3. **Given** bookings, **When** members look, **Then** they see when each venue is booked without names, per week from Monday. Test: `apps/api/src/test/kotlin/org/openclub/api/venues/VenueHttpTest.kt::everyMemberSeesTheBookingsWithoutNames`, `apps/web/src/venues.test.ts::plans a week from Monday`
+3. **Given** bookings, **When** members look, **Then** they see when each venue is booked without names, per week from Monday; one read covers at most 62 days. Test: `apps/api/src/test/kotlin/org/openclub/api/venues/VenueHttpTest.kt::everyMemberSeesTheBookingsWithoutNames`, `apps/web/src/venues.test.ts::plans a week from Monday`
 4. **Given** a cancelled event, **When** venues are read, **Then** the venue is free again; deleting a venue keeps its events. Test: `apps/api/src/test/kotlin/org/openclub/api/venues/VenueHttpTest.kt::cancellingFreesTheVenueAndEventsShowIt`, `apps/api/src/test/kotlin/org/openclub/api/venues/VenueHttpTest.kt::bulkMovesRespectTheVenueAndDeletingKeepsTheEvents`
 
 ---
@@ -44,7 +44,7 @@ A team manager changes times or places of, or cancels, many future events at onc
 2. **Given** new times, **When** applied, **Then** each event keeps its day, its deadline moves along, and a double booking is refused. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/BulkEventsHttpTest.kt::newTimesKeepEachDayMoveTheDeadlineAndRefuseADoubleBooking`
 3. **Given** a cancellation, **When** applied, **Then** only the chosen future events change and one summary is sent; reinstating un-cancels the chosen cancelled future events. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/BulkEventsHttpTest.kt::cancellingChangesOnlyTheChosenFutureEventsAndSendsOneSummary`
 4. **Given** a new place, **When** applied, **Then** trainings and matches get it. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/BulkEventsHttpTest.kt::aNewPlaceForTrainingsAndMatches`
-5. **Given** several teams, **When** changed, **Then** every team needs the right and the input is checked. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/BulkEventsHttpTest.kt::everyTeamNeedsTheRightAndTheInputIsChecked`, `apps/web/src/bulkEvents.test.ts::maps refusals`
+5. **Given** several teams, **When** changed, **Then** every team needs the right and the input is checked; `to` is at most 366 days after `from`. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/BulkEventsHttpTest.kt::everyTeamNeedsTheRightAndTheInputIsChecked`, `apps/web/src/bulkEvents.test.ts::maps refusals`
 
 ---
 
@@ -61,7 +61,7 @@ are shown.
 
 1. **Given** an audience, **When** the coach sends, **Then** it reaches those people and the guardians of children. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/CoachMessageHttpTest.kt::eachAudienceReachesItsPeopleAndGuardiansForChildren`, `apps/web/src/coachMessages.test.ts::sends the audience, subject and text and reads the count`
 2. **Given** someone who is not a team manager, **When** they send, **Then** it is refused, and input is checked; a message is possible until one day after the event ended, and to the squad only for a match (409). Test: `apps/api/src/test/kotlin/org/openclub/api/teams/CoachMessageHttpTest.kt::onlyTheTeamsManagersSendAndTheInputIsChecked`, `apps/web/src/coachMessages.test.ts::maps the refusals`
-3. **Given** a member's switch, the send limit or no mail settings, **When** the coach sends, **Then** it respects them, and without email nothing is sent. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/CoachMessageHttpTest.kt::theSwitchTheLimitAndNoMailConfiguration`, `apps/api/src/test/kotlin/org/openclub/api/teams/CoachMessageHttpTest.kt::withoutEmailNothingIsSent`
+3. **Given** a member's switch, the send limit (10 messages per team in the last 24 hours) or no mail settings, **When** the coach sends, **Then** it respects them, and without email nothing is sent. Test: `apps/api/src/test/kotlin/org/openclub/api/teams/CoachMessageHttpTest.kt::theSwitchTheLimitAndNoMailConfiguration`, `apps/api/src/test/kotlin/org/openclub/api/teams/CoachMessageHttpTest.kt::withoutEmailNothingIsSent`
 
 ### Edge Cases
 
@@ -78,7 +78,7 @@ are shown.
 
 ### Key Entities
 
-- **Venue**, **Booking** (event ↔ venue, time), **Coach message log** (time, audience, count; no text kept).
+- **Venue**, **Booking** (event ↔ venue, time), **Coach message log** (time, team, event, audience, count; no text kept).
 
 ## Success Criteria *(mandatory)*
 

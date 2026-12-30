@@ -64,6 +64,7 @@ class EventSquadHttpTest {
     private val accounts = mutableMapOf<String, UUID>()
     private val memberOf = mutableMapOf<String, UUID>()
     private val team = UUID.randomUUID()
+    private val otherTeam = UUID.randomUUID()
     private val kid = UUID.randomUUID()
     private val match = UUID.randomUUID()
     private val training = UUID.randomUUID()
@@ -84,7 +85,7 @@ class EventSquadHttpTest {
         sql { db ->
             db.insertClub(club, "Squad Club", "squad-$club")
             db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", team, "Squad ${team.toString().take(8)}")
-            for (handle in listOf("coach", "viewer", "player", "guardian", "outsider")) {
+            for (handle in listOf("coach", "viewer", "player", "guardian", "outsider", "other")) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
                 db.insertAccount(account, "squad-$account")
                 memberOf[handle] = UUID.randomUUID().also {
@@ -96,6 +97,9 @@ class EventSquadHttpTest {
             db.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)", kid, memberOf.getValue("guardian"))
             db.execute("INSERT INTO team_capability_grants VALUES (?, ?, 'MANAGE_TEAMS')", team, memberOf.getValue("coach"))
             db.execute("INSERT INTO team_capability_grants VALUES (?, ?, 'VIEW_TEAMS')", team, memberOf.getValue("viewer"))
+            // A coach of another team: past the route's "manages some team" check, refused by the match's own team.
+            db.execute("INSERT INTO teams (id, name) VALUES (?, ?)", otherTeam, "Squad other ${otherTeam.toString().take(8)}")
+            db.execute("INSERT INTO team_capability_grants VALUES (?, ?, 'MANAGE_TEAMS')", otherTeam, memberOf.getValue("other"))
             for ((id, kind, at) in listOf(Triple(match, "MATCH", start), Triple(training, "TRAINING", start.plusDays(1)),
                     Triple(pastMatch, "MATCH", start.minusDays(10)))) db.execute(
                 """INSERT INTO team_events (id, team_id, kind, title, starts_at, ends_at)
@@ -109,7 +113,7 @@ class EventSquadHttpTest {
         runBlocking {
             db.onDatabaseThread { tx ->
                 tx.execute("DELETE FROM email_outbox WHERE member_id = ANY(?::uuid[])", (memberOf.values + kid).toTypedArray())
-                tx.deleteTeams(team)
+                tx.deleteTeams(team, otherTeam)
                 tx.deleteMembers(memberOf.values + kid)
                 tx.deleteAccounts(accounts.values)
                 tx.deleteClub(club)
@@ -194,6 +198,8 @@ class EventSquadHttpTest {
         expect("signed out", send(HttpMethod.Get, path, null), HttpStatusCode.Unauthorized)
         expect("viewer reads", send(HttpMethod.Get, path, "viewer"), HttpStatusCode.Forbidden)
         expect("player writes", send(HttpMethod.Put, path, "player", squad(player)), HttpStatusCode.Forbidden)
+        expect("other team's coach reads", send(HttpMethod.Get, path, "other"), HttpStatusCode.Forbidden)
+        expect("other team's coach writes", send(HttpMethod.Put, path, "other", squad(player)), HttpStatusCode.Forbidden)
         // A team-scoped coach cannot tell an unknown event from another team's; only a club-wide manager gets 404.
         expect("unknown event, team coach", send(HttpMethod.Get, "/api/v1/events/${UUID.randomUUID()}/squad", "coach"), HttpStatusCode.Forbidden)
         sql { it.execute("INSERT INTO club_capability_grants VALUES (?, 'MANAGE_TEAMS')", memberOf.getValue("viewer")) }
