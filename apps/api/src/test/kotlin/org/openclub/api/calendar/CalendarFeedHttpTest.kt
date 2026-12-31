@@ -14,6 +14,7 @@ import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeAll
@@ -154,6 +155,29 @@ class CalendarFeedHttpTest {
         assertFalse("Kiddo" in guardianFeed, "no names")
         val empty = send(HttpMethod.Get, create("other"), null).bodyAsText()
         assertFalse("BEGIN:VEVENT" in empty, "a member without a team gets an empty calendar")
+    }
+
+    @Test
+    fun aChildWhoCameOfAgeLeavesTheGuardiansFeed() = app {
+        val path = create("guardian")
+        assertTrue("Kids cup" in send(HttpMethod.Get, path, null).bodyAsText(), "the child's event, while a minor")
+        // As after a birthday: the guardianship row stays, but the child is no longer a minor (trigger off, as in
+        // AbsenceHttpTest.kidBornOn); an adult needs contacts.
+        fun kidBornOn(date: String, email: String?, phone: String?) = sql { tx ->
+            tx.transaction { configuration ->
+                val db = DSL.using(configuration)
+                db.execute("ALTER TABLE members DISABLE TRIGGER members_end_guardianships")
+                db.execute("UPDATE members SET date_of_birth = $date, email = ?, phone = ? WHERE id = ?", email, phone, kid)
+                db.execute("ALTER TABLE members ENABLE TRIGGER members_end_guardianships")
+            }
+        }
+        kidBornOn(ADULT_BORN, "kiddo@example.invalid", "+41000000041")
+        try {
+            assertEquals(1, count("SELECT count(*) FROM member_guardianships WHERE minor_member_id = ?", kid), "the row stays")
+            assertFalse("Kids cup" in send(HttpMethod.Get, path, null).bodyAsText(), "a grown-up child's events leave the feed")
+        } finally {
+            kidBornOn(CHILD_BORN, null, null)
+        }
     }
 
     @Test

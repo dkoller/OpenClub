@@ -80,7 +80,7 @@ class RideHttpTest {
             db.execute("INSERT INTO teams (id, name) VALUES (?, ?), (?, ?)",
                 team, "Ride A ${team.toString().take(8)}", otherTeam, "Ride B ${otherTeam.toString().take(8)}")
             // driver and rider play in A; guardian has the kid in A; coach manages A; viewer views A; outsider plays in B.
-            for ((index, handle) in listOf("driver", "rider", "guardian", "coach", "viewer", "outsider", "stranger").withIndex()) {
+            for ((index, handle) in listOf("driver", "rider", "guardian", "coach", "viewer", "outsider", "stranger", "otherCoach").withIndex()) {
                 val account = UUID.randomUUID().also { accounts[handle] = it }
                 db.insertAccount(account, "ride-$account")
                 if (handle == "stranger") continue
@@ -95,6 +95,8 @@ class RideHttpTest {
             db.execute("INSERT INTO member_guardianships (minor_member_id, guardian_member_id) VALUES (?, ?)", kid, memberOf.getValue("guardian"))
             db.execute("INSERT INTO team_capability_grants (team_id, member_id, capability) VALUES (?, ?, 'MANAGE_TEAMS')", team, memberOf.getValue("coach"))
             db.execute("INSERT INTO team_capability_grants (team_id, member_id, capability) VALUES (?, ?, 'VIEW_TEAMS')", team, memberOf.getValue("viewer"))
+            // otherCoach manages B only.
+            db.execute("INSERT INTO team_capability_grants (team_id, member_id, capability) VALUES (?, ?, 'MANAGE_TEAMS')", otherTeam, memberOf.getValue("otherCoach"))
         }
     }
 
@@ -170,10 +172,14 @@ class RideHttpTest {
         val guardianRide = offer(event, "guardian")
         assertEquals(HttpStatusCode.Conflict, send(HttpMethod.Post, path, "driver", ride()).status, "one offer per driver and event")
         assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Put, "/api/v1/rides/$id", "rider", ride(seats = 3)).status, "only the driver changes it")
+        for (handle in listOf("coach", "viewer")) {
+            assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Put, "/api/v1/rides/$id", handle, ride(seats = 3)).status, "$handle may not change it")
+        }
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Put, "/api/v1/rides/$id", "driver", ride(seats = 3)).status)
         val rider = memberOf.getValue("rider")
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Put, seat(id, rider), "rider").status)
         assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Delete, "/api/v1/rides/$id", "viewer").status)
+        assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Delete, "/api/v1/rides/$id", "otherCoach").status, "a manager of another team may not")
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Delete, "/api/v1/rides/$id", "coach").status, "a team manager removes it")
         assertEquals(0, sql { (it.fetchValue("SELECT count(*) FROM ride_passengers WHERE ride_id = ?::uuid", id) as Number).toInt() },
             "its bookings go with it")
@@ -181,6 +187,29 @@ class RideHttpTest {
             .none { it.jsonObject.getValue("id").jsonPrimitive.content == id }, "the rider no longer sees the ride or its driver's phone")
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Delete, "/api/v1/rides/$guardianRide", "guardian").status, "a driver withdraws their own")
         sql { it.execute("DELETE FROM team_events WHERE id IN (?, ?)", event, other) }
+    }
+
+    @Test
+    fun rideLimitsHoldOnBothSides() = app {
+        // The event runs from start to start + 3 hours; a ride departs from a day before the start until the end.
+        val event = event()
+        val path = "/api/v1/events/$event/rides"
+        val failures = mutableListOf<String>()
+        for ((label, body) in listOf("8 seats" to ride(seats = 8), "a 200-character meeting point" to ride(point = "p".repeat(200)),
+            "a day before the start" to ride(departs = start.minusDays(1)), "at the end" to ride(departs = start.plusHours(3)))) {
+            val response = send(HttpMethod.Post, path, "driver", body)
+            if (response.status != HttpStatusCode.Created) { failures += "$label: ${response.status}"; continue }
+            // One offer per driver and event, so each is withdrawn before the next.
+            send(HttpMethod.Delete, "/api/v1/rides/${response.json().getValue("id").jsonPrimitive.content}", "driver")
+        }
+        for ((label, body) in listOf("a 201-character meeting point" to ride(point = "p".repeat(201)),
+            "a minute more than a day before" to ride(departs = start.minusDays(1).minusMinutes(1)),
+            "a minute after the end" to ride(departs = start.plusHours(3).plusMinutes(1)))) {
+            val response = send(HttpMethod.Post, path, "driver", body)
+            if (response.status != HttpStatusCode.BadRequest) failures += "$label: ${response.status}"
+        }
+        assertTrue(failures.isEmpty(), failures.joinToString("\n", "\n"))
+        sql { it.execute("DELETE FROM team_events WHERE id = ?", event) }
     }
 
     @Test
@@ -254,6 +283,14 @@ class RideHttpTest {
         }
         assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Get, path, "outsider").status)
         assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Get, path, "stranger").status)
+
+        // An adult passenger's own phone goes to the driver.
+        val rider = memberOf.getValue("rider")
+        assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Put, seat(id, rider), "rider").status)
+        val adult = send(HttpMethod.Get, path, "driver").json().ride().getValue("passengers").jsonArray.map { it.jsonObject }
+            .single { it.getValue("displayName").jsonPrimitive.content == "rider Ride" }
+        assertEquals("+41000000071", adult.getValue("phone").jsonPrimitive.contentOrNull, "the driver sees an adult passenger's phone")
+        assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Delete, seat(id, rider), "rider").status)
 
         // Leaving the team ends the bookings and the driver's offer.
         sql { it.execute("DELETE FROM member_team_assignments WHERE team_id = ? AND member_id = ?", team, kid) }
@@ -414,6 +451,12 @@ class RideHttpTest {
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Put, seat(id, kid), "guardian").status)
         val left = send(HttpMethod.Get, path, "driver").json().getValue("requests").jsonArray
         assertEquals(listOf("rider Ride"), left.map { it.jsonObject.getValue("displayName").jsonPrimitive.content })
+        // A seat on a ride only there does not end a request for the way back.
+        val there = send(HttpMethod.Post, path, "guardian", ride().replace("BOTH", "THERE"))
+        assertEquals(HttpStatusCode.Created, there.status, there.bodyAsText())
+        assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Put, seat(there.json().getValue("id").jsonPrimitive.content, memberOf.getValue("rider")), "rider").status)
+        assertEquals(listOf("rider Ride"), send(HttpMethod.Get, path, "driver").json().getValue("requests").jsonArray
+            .map { it.jsonObject.getValue("displayName").jsonPrimitive.content }, "the BACK request stays")
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Delete, request(memberOf.getValue("rider")), "rider").status)
         assertEquals(HttpStatusCode.NoContent, send(HttpMethod.Delete, request(memberOf.getValue("rider")), "rider").status)
         assertTrue(send(HttpMethod.Get, path, "driver").json().getValue("requests").jsonArray.isEmpty())
@@ -421,6 +464,11 @@ class RideHttpTest {
         val closed = send(HttpMethod.Put, request(memberOf.getValue("rider")), "rider", """{"direction":"BOTH"}""")
         assertEquals(HttpStatusCode.Conflict, closed.status)
         assertTrue(closed.bodyAsText().contains("closed"))
+        // Requests also close once the event has started.
+        sql { it.execute("UPDATE team_events SET cancelled = FALSE, starts_at = now() - INTERVAL '1 minute', ends_at = now() + INTERVAL '2 hours' WHERE id = ?", event) }
+        val started = send(HttpMethod.Put, request(memberOf.getValue("rider")), "rider", """{"direction":"BOTH"}""")
+        assertEquals(HttpStatusCode.Conflict, started.status, "closed after the start")
+        assertTrue(started.bodyAsText().contains("closed"))
         sql { it.execute("DELETE FROM team_events WHERE id = ?", event) }
     }
 

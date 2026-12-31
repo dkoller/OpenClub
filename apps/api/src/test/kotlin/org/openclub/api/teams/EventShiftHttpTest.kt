@@ -168,6 +168,8 @@ class EventShiftHttpTest {
         val inWindow = create(edge, shift(title = "Bar", from = start.plusDays(8)))
         val tooLate = create(later, shift(title = "Bar", from = start.plusDays(10)))
         val dropped = create(cancelled, shift(title = "Bar"))
+        val begun = OffsetDateTime.now(ZoneOffset.UTC).minusHours(1).withNano(0)
+        val started = create(event(from = begun), shift(title = "Bar", from = begun))
         sql { it.execute("UPDATE team_events SET cancelled = TRUE WHERE id = ?", cancelled) }
         val check = Check()
         check.expect("sign up", send(HttpMethod.Put, volunteer(open, memberOf.getValue("player")), "player"), HttpStatusCode.NoContent)
@@ -190,7 +192,7 @@ class EventShiftHttpTest {
         val teamView = listed("teamManager")
         assertTrue(open in teamView, "a shift with a free place is listed")
         assertTrue(inWindow in teamView, "a shift 13 days ahead is still in the 14-day window")
-        for (absent in listOf(full, foreign, tooLate, dropped)) assertFalse(absent in teamView, "not listed: $absent")
+        for (absent in listOf(full, foreign, tooLate, dropped, started)) assertFalse(absent in teamView, "not listed: $absent")
         val item = teamView.getValue(open)
         assertEquals(setOf("id", "title", "startsAt", "endsAt", "needed", "filled", "eventId", "eventTitle", "teamId", "teamName"), item.keys,
             "counts only, never who signed up")
@@ -232,6 +234,33 @@ class EventShiftHttpTest {
         } finally {
             sql { it.execute("DELETE FROM team_events WHERE id = ANY(?::uuid[])", events.toTypedArray()) }
         }
+    }
+
+    @Test
+    fun shiftLimitsHoldOnBothSides() = app {
+        // The event runs from start to start + 3 hours; a shift may lie up to a day either side of it.
+        val event = event()
+        val path = "/api/v1/events/$event/shifts"
+        val check = Check()
+        for ((label, body) in listOf("100 places" to shift(needed = 100), "exactly 24 hours" to shift(hours = 24),
+            "a 200-character title" to shift(title = "t".repeat(200)), "a day before the start" to shift(from = start.minusDays(1), hours = 1),
+            "ending a day after the end" to shift(from = start.plusDays(1).plusHours(1), hours = 2))) {
+            check.expect(label, send(HttpMethod.Post, path, "teamManager", body), HttpStatusCode.Created)
+        }
+        for ((label, body) in listOf("a 201-character title" to shift(title = "t".repeat(201)),
+            "a minute more than a day before" to shift(from = start.minusDays(1).minusMinutes(1), hours = 1),
+            "ending a minute more than a day after" to shift(from = start.plusDays(1).plusHours(1).plusMinutes(1), hours = 2))) {
+            check.expect(label, send(HttpMethod.Post, path, "teamManager", body), HttpStatusCode.BadRequest)
+        }
+        check.done()
+        // At most 50 shifts per event: 45 more make 50 with the five above, and the 51st is refused.
+        sql { it.execute("""INSERT INTO event_shifts (id, event_id, title, starts_at, ends_at, needed)
+                            SELECT gen_random_uuid(), ?, 'Slot ' || n, ?::timestamptz, ?::timestamptz, 1 FROM generate_series(1, 44) n""",
+            event, start.toString(), start.plusHours(1).toString()) }
+        create(event)
+        assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Post, path, "teamManager", shift()).status, "a 51st shift")
+        assertEquals(50, count("SELECT COUNT(*) FROM event_shifts WHERE event_id = ?", event))
+        sql { it.execute("DELETE FROM team_events WHERE id = ?", event) }
     }
 
     @Test
