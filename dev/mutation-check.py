@@ -13,7 +13,7 @@ tests again and puts the file back byte for byte:
 FILE is a .kt file, whose test classes run through dev/api-test.sh (a real PostgreSQL, no skipped tests), or a .ts/.tsx
 file, whose test files run through apps/web's pinned vitest. FILE must have no uncommitted changes, so that
 `git checkout -- FILE` is always a safe way back if the process is killed outright (SIGKILL); SIGTERM, SIGHUP and Ctrl-C
-restore it. It prints one line and exits with:
+restore it (Gradle's daemon or vitest workers may still finish in the background). It prints one line and exits with:
     0  KILLED    the tests passed unchanged, ran on the mutation, and at least one failed
     1  SURVIVED  the tests ran on the mutation and all passed: the test does not cover it
     2  INVALID   bad arguments, the tests failed unchanged, or they did not run (compile error, no result, skipped or
@@ -61,8 +61,9 @@ def check(argv):
         return "INVALID", "FILE must be a .kt, .ts or .tsx file"
     if web != all(t.endswith((".ts", ".tsx")) for t in tests):
         return "INVALID", "give Kotlin test classes for Kotlin code, web test files for web code"
-    if subprocess.run(["git", "diff", "--quiet", "HEAD", "--", name], cwd=ROOT).returncode != 0:
-        return "INVALID", f"{name} has uncommitted changes; commit or stash them first"
+    tracked = subprocess.run(["git", "ls-files", "--error-unmatch", "--", name], cwd=ROOT, capture_output=True).returncode == 0
+    if not tracked or subprocess.run(["git", "diff", "--quiet", "HEAD", "--", name], cwd=ROOT).returncode != 0:
+        return "INVALID", f"{name} is untracked or has uncommitted changes; commit or stash them first"
     source = path.read_bytes()
     old_b, new_b = old.encode(), new.encode()
     if source.count(old_b) != 1 or old == new:
@@ -76,6 +77,8 @@ def check(argv):
         path.write_bytes(source.replace(old_b, new_b))
         after, detail = run(tests)
     finally:
+        for sig in (signal.SIGTERM, signal.SIGHUP):
+            signal.signal(sig, signal.SIG_IGN)  # a second signal must not interrupt the restore
         path.write_bytes(source)
     return {"FAILED": "KILLED", "PASSED": "SURVIVED"}.get(after, "INVALID"), detail
 
