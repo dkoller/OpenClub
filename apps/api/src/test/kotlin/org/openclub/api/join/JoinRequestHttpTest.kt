@@ -178,7 +178,9 @@ class JoinRequestHttpTest {
         assertEquals(HttpStatusCode.Accepted, send(HttpMethod.Post, path, null, adult(), forwardedFor = "203.0.113.9").status)
         assertEquals(HttpStatusCode.Accepted, send(HttpMethod.Post, path, null, adult(), forwardedFor = "203.0.113.9").status, "a repeat reveals nothing")
         assertEquals(1, count("SELECT count(*) FROM join_requests WHERE email = 'ada@join.example.invalid'"), "but is stored once")
-        repeat(2) { send(HttpMethod.Post, path, null, adult(), forwardedFor = "203.0.113.9") } // five from this address now
+        repeat(2) { // the fourth and fifth from this address are still answered
+            assertEquals(HttpStatusCode.Accepted, send(HttpMethod.Post, path, null, adult(), forwardedFor = "203.0.113.9").status, "within 5 an hour")
+        }
         assertEquals(HttpStatusCode.TooManyRequests, send(HttpMethod.Post, path, null, adult("Bea"), forwardedFor = "203.0.113.9").status)
         assertEquals(HttpStatusCode.Accepted, send(HttpMethod.Post, path, null, adult("Bea"), forwardedFor = "10.0.0.1, 203.0.113.10").status,
             "the limit is per client address (the last forwarded entry)")
@@ -304,17 +306,57 @@ class JoinRequestHttpTest {
     }
 
     @Test
+    fun theMessageAndTheAdultAgeHoldToTheLimit() = app {
+        open()
+        val path = "/api/v1/public/join-requests"
+        val failures = mutableListOf<String>()
+        fun expect(label: String, response: HttpResponse, status: HttpStatusCode) {
+            if (response.status != status) failures += "$label: expected $status but was ${response.status}"
+        }
+        // A message of 500 characters (a newline allowed) is kept; 501, or another control character, is refused.
+        val longest = "m".repeat(250) + "\\n" + "m".repeat(249)
+        assertEquals(HttpStatusCode.Accepted, send(HttpMethod.Post, path, null, adult("Mia").replace("I play goalkeeper", longest), forwardedFor = "203.0.113.31").status)
+        assertEquals(500, count("SELECT length(message) FROM join_requests WHERE email = 'mia@join.example.invalid'"), "500 characters are kept")
+        assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Post, path, null, adult("Max").replace("I play goalkeeper", "m".repeat(501)), forwardedFor = "203.0.113.32").status)
+        assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Post, path, null, adult("Mel").replace("I play goalkeeper", "a\\u0007b"), forwardedFor = "203.0.113.33").status)
+
+        // The club's adult age to the day: an adult is born on or before the edge, a child after it, a parent on or before it.
+        val edge = LocalDate.parse(sql { it.fetchValue("SELECT (CURRENT_DATE - make_interval(years => adult_age_years))::date::text FROM clubs LIMIT 1") } as String)
+        val dayAfter = edge.plusDays(1)
+        for ((index, case) in listOf(
+            Triple("adult on the day", adult("Edge").replace("1990-05-01", "$edge"), HttpStatusCode.Accepted),
+            Triple("adult a day too young", adult("Erin").replace("1990-05-01", "$dayAfter"), HttpStatusCode.BadRequest),
+            Triple("child a day under", child().replace("Kiddo", "Under").replace("$childBirth", "$dayAfter"), HttpStatusCode.Accepted),
+            Triple("child on the day", child().replace("Kiddo", "Grown").replace("$childBirth", "$edge"), HttpStatusCode.BadRequest),
+            Triple("parent on the day", child().replace("Kiddo", "Peer").replace("1980-01-01", "$edge"), HttpStatusCode.Accepted),
+            Triple("parent a day too young", child().replace("Kiddo", "Pip").replace("1980-01-01", "$dayAfter"), HttpStatusCode.BadRequest)).withIndex()) {
+            val (label, body, status) = case
+            expect(label, send(HttpMethod.Post, path, null, body, forwardedFor = "203.0.113.${40 + index}"), status)
+        }
+        assertEquals(setOf("Edge", "Under", "Peer"), sql { db ->
+            db.fetch("SELECT first_name FROM join_requests WHERE first_name IN ('Edge', 'Erin', 'Under', 'Grown', 'Peer', 'Pip')").map { it.get(0, String::class.java) }.toSet() },
+            "only the applications inside the adult age are stored")
+        assertTrue(failures.isEmpty(), failures.joinToString("\n", "\n"))
+    }
+
+    @Test
     fun theLimiterForgetsAfterTheWindow() {
         val limiter = JoinRequestLimiter(limit = 2, windowMillis = 1000)
         assertTrue(limiter.allow("a", 0)); assertTrue(limiter.allow("a", 10)); assertFalse(limiter.allow("a", 20))
         assertTrue(limiter.allow("b", 20), "per address")
         assertTrue(limiter.allow("a", 1011), "after the window")
+        // The default: five per address in one hour.
+        val hourly = JoinRequestLimiter()
+        repeat(5) { assertTrue(hourly.allow("c", it.toLong()), "submission ${it + 1}") }
+        assertFalse(hourly.allow("c", 3_600_000), "a sixth within the hour")
+        assertTrue(hourly.allow("c", 3_600_001), "once the first is an hour old")
     }
 
     @Test
     fun theLimiterRefusesLongKeysAndStaysBoundedWhenFlooded() {
         val limiter = JoinRequestLimiter(limit = 1, windowMillis = 3_600_000)
         assertFalse(limiter.allow("x".repeat(65), 0), "not an address")
+        assertTrue(JoinRequestLimiter(limit = 1).allow("x".repeat(64), 0), "64 characters are still a key")
         assertTrue(limiter.allow("known", 0))
         repeat(49_999) { assertTrue(limiter.allow("flood-$it", 1)) }
         assertFalse(limiter.allow("one-too-many", 2), "full: new keys are refused")

@@ -17,7 +17,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
-import org.jooq.impl.DSL
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeAll
@@ -36,6 +35,7 @@ import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.setBirthDateAsBirthday
 import org.openclub.api.support.sql
 import org.openclub.api.support.testApp
 import java.time.LocalDate
@@ -154,6 +154,7 @@ class AbsenceHttpTest {
         expect("reversed", send(HttpMethod.Post, path, "player", absence(player, today.plusDays(2), today.plusDays(1))), HttpStatusCode.BadRequest)
         expect("over a year", send(HttpMethod.Post, path, "player", absence(player, today, today.plusDays(366))), HttpStatusCode.BadRequest)
         expect("too far ahead", send(HttpMethod.Post, path, "player", absence(player, today.plusDays(700), today.plusDays(740))), HttpStatusCode.BadRequest)
+        expect("one day past two years", send(HttpMethod.Post, path, "player", absence(player, today.plusDays(400), today.plusDays(731))), HttpStatusCode.BadRequest)
         expect("bad date", send(HttpMethod.Post, path, "player", """{"memberId":"$player","from":"2026-02-30","to":"2026-03-01"}"""), HttpStatusCode.BadRequest)
         expect("extra key", send(HttpMethod.Post, path, "player", """{"memberId":"$player","from":"$today","to":"$today","reason":"ill"}"""), HttpStatusCode.BadRequest)
         expect("delete someone else's", send(HttpMethod.Delete, "/api/v1/absences/$kidAbsence", "player"), HttpStatusCode.Forbidden)
@@ -179,14 +180,25 @@ class AbsenceHttpTest {
     }
 
     /** Moves the kid's birth date with the birth-date trigger off, as on a real birthday: the guardianship row stays. */
-    private fun kidBornOn(date: String, email: String? = null, phone: String? = null) = sql { tx ->
-        tx.transaction { configuration ->
-            val db = DSL.using(configuration)
-            db.execute("ALTER TABLE members DISABLE TRIGGER members_end_guardianships")
-            // An adult needs contacts; the restored minor gets back the none it was created with.
-            db.execute("UPDATE members SET date_of_birth = $date, email = ?, phone = ? WHERE id = ?", email, phone, kid)
-            db.execute("ALTER TABLE members ENABLE TRIGGER members_end_guardianships")
+    private fun kidBornOn(date: String, email: String? = null, phone: String? = null) = sql { it.setBirthDateAsBirthday(kid, date, email, phone) }
+
+    @Test
+    fun anAbsenceMayLastAFullYearAndEndTwoYearsAhead() = app {
+        val player = memberOf.getValue("player")
+        val path = "/api/v1/me/absences"
+        val failures = mutableListOf<String>()
+        fun expect(label: String, response: HttpResponse, status: HttpStatusCode) {
+            if (response.status != status) failures += "$label: expected $status but was ${response.status}"
         }
+        // Just inside both limits: a last day 365 days after the first, and a last day 730 days after today.
+        for ((label, body) in listOf("a full year" to absence(player, today, today.plusDays(365)),
+                "two years ahead" to absence(player, today.plusDays(400), today.plusDays(730)))) {
+            val inside = send(HttpMethod.Post, path, "player", body)
+            expect(label, inside, HttpStatusCode.Created)
+            if (inside.status == HttpStatusCode.Created) expect("delete $label",
+                send(HttpMethod.Delete, "/api/v1/absences/${inside.json().getValue("id").jsonPrimitive.content}", "player"), HttpStatusCode.NoContent)
+        }
+        assertTrue(failures.isEmpty(), failures.joinToString("\n", "\n"))
     }
 
     @Test

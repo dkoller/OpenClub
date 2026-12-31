@@ -24,7 +24,7 @@ but are not members yet.
 **Acceptance Scenarios**:
 
 1. **Given** a new club, **When** a visitor opens the form, **Then** it is closed until an editor opens it. Test: `apps/api/src/test/kotlin/org/openclub/api/join/JoinRequestHttpTest.kt::theFormIsClosedUntilAnEditorOpensIt`
-2. **Given** an open form, **When** a visitor applies, **Then** the input is validated and limited (the exact Origin; an adult applies for themselves only at the club's adult age; at most 200 open applications, then 409 `full`), and the answer reveals nothing about existing members. Test: `apps/api/src/test/kotlin/org/openclub/api/join/JoinRequestHttpTest.kt::thePublicFormValidatesAndLimitsWithoutRevealingAnything`, `apps/api/src/test/kotlin/org/openclub/api/join/JoinRequestHttpTest.kt::atMost200ApplicationsAreOpenAtOnce`, `apps/web/src/joinRequests.test.ts::submits with the privacy flag and an empty honeypot, and maps every outcome`
+2. **Given** an open form, **When** a visitor applies, **Then** the input is validated and limited (the exact Origin; the privacy notice accepted; an adult applies for themselves only from the birthday of the club's adult age on, a child is under it and the parent has reached it; a wished team that exists; an optional message of at most 500 characters with no control character but newlines; at most 5 submissions per client address, the last X-Forwarded-For entry, per hour, then 429; at most 200 open applications, then 409 `full`), and the answer reveals nothing about existing members. Test: `apps/api/src/test/kotlin/org/openclub/api/join/JoinRequestHttpTest.kt::thePublicFormValidatesAndLimitsWithoutRevealingAnything`, `apps/api/src/test/kotlin/org/openclub/api/join/JoinRequestHttpTest.kt::theMessageAndTheAdultAgeHoldToTheLimit`, `apps/api/src/test/kotlin/org/openclub/api/join/JoinRequestHttpTest.kt::atMost200ApplicationsAreOpenAtOnce`, `apps/web/src/joinRequests.test.ts::submits with the privacy flag and an empty honeypot, and maps every outcome`
 3. **Given** a person who signed in but is not a member, **When** they open the app while the form is open, **Then** the join form is offered to them. Test: `dev/auth-e2e/club-z2-invitation.spec.js::a person who signs in but is not a member is offered the open join form`
 4. **Given** an open form, **When** a visitor opens it without signing in, **Then** it lists the club's teams to wish for, by ID and name only; a closed form lists none. Test: `apps/api/src/test/kotlin/org/openclub/api/join/JoinRequestHttpTest.kt::theFormIsClosedUntilAnEditorOpensIt`
 
@@ -50,14 +50,14 @@ guardian, and the list says who would become guardian. A child whose parent is n
 
 ### Edge Cases
 
-- The rate limiter forgets after its window and stays bounded when flooded. Test: `apps/api/src/test/kotlin/org/openclub/api/join/JoinRequestHttpTest.kt::theLimiterForgetsAfterTheWindow`, `apps/api/src/test/kotlin/org/openclub/api/join/JoinRequestHttpTest.kt::theLimiterRefusesLongKeysAndStaysBoundedWhenFlooded`
+- The rate limiter forgets after its window (one hour) and stays bounded when flooded: a key longer than 64 characters is refused. Test: `apps/api/src/test/kotlin/org/openclub/api/join/JoinRequestHttpTest.kt::theLimiterForgetsAfterTheWindow`, `apps/api/src/test/kotlin/org/openclub/api/join/JoinRequestHttpTest.kt::theLimiterRefusesLongKeysAndStaysBoundedWhenFlooded`
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
 - **FR-001**: The public form is off by default; only editors open it and decide on applications. → US1-1, US2-1
-- **FR-002**: The public form needs the exact Origin, is rate-limited, has a honeypot and never reveals whether someone is a member. An adult applies for themselves, a parent of adult age for a child under it; at most 200 applications are open at once, then the form answers 409 `full`. → US1-2, EC-1
+- **FR-002**: The public form needs the exact Origin, is rate-limited (5 per client address per hour, counted in memory from the address the bundled proxy forwards), has a honeypot and never reveals whether someone is a member. An adult applies for themselves, a parent of adult age for a child under it; at most 200 applications are open at once, then the form answers 409 `full`. → US1-2, EC-1
 - **FR-003**: A child is accepted only with a known parent: the one active adult member with the address, or a new member from the parent's birth date, which a child's application must give. That parent becomes guardian, at once when they sign in, otherwise by accepting the invitation (OpenAPI 1.52.0, decision 118); a child is added to the parent's open invitation if there is one. A refused acceptance creates nothing. → US2-2, US2-3, US2-4, US2-5
 - **FR-004**: A person who signed in but is not a member is offered the open join form. → US1-3
 - **FR-005**: While open, the public form lists the teams (ID and name only) to wish for, and accepting assigns the wished team. → US1-4, US2-1

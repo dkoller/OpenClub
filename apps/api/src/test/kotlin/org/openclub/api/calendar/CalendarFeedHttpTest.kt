@@ -32,6 +32,7 @@ import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.setBirthDateAsBirthday
 import org.openclub.api.support.sql
 import org.openclub.api.support.testApp
 import java.util.UUID
@@ -154,6 +155,20 @@ class CalendarFeedHttpTest {
         assertFalse("Kiddo" in guardianFeed, "no names")
         val empty = send(HttpMethod.Get, create("other"), null).bodyAsText()
         assertFalse("BEGIN:VEVENT" in empty, "a member without a team gets an empty calendar")
+    }
+
+    @Test
+    fun aChildWhoCameOfAgeLeavesTheGuardiansFeed() = app {
+        val path = create("guardian")
+        assertTrue("Kids cup" in send(HttpMethod.Get, path, null).bodyAsText(), "the child's event, while a minor")
+        // As after a birthday: the guardianship row stays, but the child is no longer a minor.
+        sql { it.setBirthDateAsBirthday(kid, ADULT_BORN, "kiddo@example.invalid", "+41000000041") }
+        try {
+            assertEquals(1, count("SELECT count(*) FROM member_guardianships WHERE minor_member_id = ?", kid), "the row stays")
+            assertFalse("Kids cup" in send(HttpMethod.Get, path, null).bodyAsText(), "a grown-up child's events leave the feed")
+        } finally {
+            sql { it.setBirthDateAsBirthday(kid, CHILD_BORN) }
+        }
     }
 
     @Test

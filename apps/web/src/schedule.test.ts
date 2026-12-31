@@ -62,6 +62,7 @@ describe('ride suggestion', () => {
     expect(result?.ride.id).toBe('early')
     expect(result?.person.firstName).toBe('Lea')
     expect(result?.free).toBe(1)
+    expect(rideSuggestion(match, list([ride('both', { direction: 'BOTH' })]), now)?.ride.id).toBe('both')
   })
 
   it('stays quiet when nobody is coming, the seat is booked, the family drives, or no ride fits', () => {

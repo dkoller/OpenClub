@@ -43,6 +43,9 @@ class IcalTest {
         assertTrue(lines.all { it.toByteArray(StandardCharsets.UTF_8).size <= 75 })
         assertTrue(lines.drop(1).all { it.startsWith(" ") })
         assertEquals("DESCRIPTION:" + "ä".repeat(80), lines.first() + lines.drop(1).joinToString("") { it.substring(1) })
+        // Exactly 75 octets stay on one line; 76 are folded after the 75th.
+        assertEquals("DESCRIPTION:" + "a".repeat(63), Ical.fold("DESCRIPTION:" + "a".repeat(63)))
+        assertEquals("DESCRIPTION:" + "a".repeat(63) + "\r\n a", Ical.fold("DESCRIPTION:" + "a".repeat(64)))
         assertEquals("\\n", Ical.text("\n"))
         assertEquals("", Ical.text("\u0007"))
     }
