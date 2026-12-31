@@ -1,6 +1,7 @@
 package org.openclub.api.support
 
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 import java.util.UUID
 
 /**
@@ -32,6 +33,19 @@ internal fun DSLContext.insertClub(id: UUID, name: String, slug: String) {
 /** An adult and a child, as SQL date expressions for [insertMember] (the child's age is relative to the day of the run). */
 internal const val ADULT_BORN = "DATE '1980-01-01'"
 internal const val CHILD_BORN = "CURRENT_DATE - 3650"
+
+/**
+ * Moves a member's birth date as a birthday would: the trigger that ends guardianships on an edited birth date is off
+ * for this one transaction, so the guardianship row stays. [born] is an SQL date expression; an adult needs contacts.
+ */
+internal fun DSLContext.setBirthDateAsBirthday(member: UUID, born: String, email: String? = null, phone: String? = null) {
+    transaction { configuration ->
+        val db = DSL.using(configuration)
+        db.execute("ALTER TABLE members DISABLE TRIGGER members_end_guardianships")
+        db.execute("UPDATE members SET date_of_birth = $born, email = ?, phone = ? WHERE id = ?", email, phone, member)
+        db.execute("ALTER TABLE members ENABLE TRIGGER members_end_guardianships")
+    }
+}
 
 /**
  * A member. [born] and [archivedAt] are SQL expressions (dates and `now()` are relative to the run); everything else

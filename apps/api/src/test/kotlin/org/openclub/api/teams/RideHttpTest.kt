@@ -43,6 +43,7 @@ import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.setBirthDateAsBirthday
 import org.openclub.api.support.sql
 import org.openclub.api.support.testApp
 import java.time.OffsetDateTime
@@ -195,12 +196,14 @@ class RideHttpTest {
         val event = event()
         val path = "/api/v1/events/$event/rides"
         val failures = mutableListOf<String>()
-        for ((label, body) in listOf("8 seats" to ride(seats = 8), "a 200-character meeting point" to ride(point = "p".repeat(200)),
+        for ((label, body) in listOf("8 seats" to ride(seats = 8), "1 seat" to ride(seats = 1),
+            "a 200-character meeting point" to ride(point = "p".repeat(200)), "a 1-character meeting point" to ride(point = "p"),
             "a day before the start" to ride(departs = start.minusDays(1)), "at the end" to ride(departs = start.plusHours(3)))) {
             val response = send(HttpMethod.Post, path, "driver", body)
             if (response.status != HttpStatusCode.Created) { failures += "$label: ${response.status}"; continue }
             // One offer per driver and event, so each is withdrawn before the next.
-            send(HttpMethod.Delete, "/api/v1/rides/${response.json().getValue("id").jsonPrimitive.content}", "driver")
+            val withdrawn = send(HttpMethod.Delete, "/api/v1/rides/${response.json().getValue("id").jsonPrimitive.content}", "driver")
+            if (withdrawn.status != HttpStatusCode.NoContent) failures += "withdrawing $label: ${withdrawn.status}"
         }
         for ((label, body) in listOf("a 201-character meeting point" to ride(point = "p".repeat(201)),
             "a minute more than a day before" to ride(departs = start.minusDays(1).minusMinutes(1)),
@@ -210,6 +213,21 @@ class RideHttpTest {
         }
         assertTrue(failures.isEmpty(), failures.joinToString("\n", "\n"))
         sql { it.execute("DELETE FROM team_events WHERE id = ?", event) }
+    }
+
+    @Test
+    fun aGuardianSeesTheRidesOnlyWhileTheChildIsAMinor() = app {
+        val event = event()
+        offer(event, "driver")
+        val path = "/api/v1/events/$event/rides"
+        assertEquals(HttpStatusCode.OK, send(HttpMethod.Get, path, "guardian").status, "a current minor's guardian")
+        sql { it.setBirthDateAsBirthday(kid, ADULT_BORN, "kiddo@example.invalid", "+41000000079") }
+        try {
+            assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Get, path, "guardian").status, "not once the child has come of age")
+        } finally {
+            sql { it.setBirthDateAsBirthday(kid, CHILD_BORN) }
+            sql { it.execute("DELETE FROM team_events WHERE id = ?", event) }
+        }
     }
 
     @Test

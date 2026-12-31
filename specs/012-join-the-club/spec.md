@@ -57,7 +57,7 @@ guardian, and the list says who would become guardian. A child whose parent is n
 ### Functional Requirements
 
 - **FR-001**: The public form is off by default; only editors open it and decide on applications. → US1-1, US2-1
-- **FR-002**: The public form needs the exact Origin, is rate-limited (5 per client address per hour), has a honeypot and never reveals whether someone is a member. An adult applies for themselves, a parent of adult age for a child under it; at most 200 applications are open at once, then the form answers 409 `full`. → US1-2, EC-1
+- **FR-002**: The public form needs the exact Origin, is rate-limited (5 per client address per hour, counted in memory from the address the bundled proxy forwards), has a honeypot and never reveals whether someone is a member. An adult applies for themselves, a parent of adult age for a child under it; at most 200 applications are open at once, then the form answers 409 `full`. → US1-2, EC-1
 - **FR-003**: A child is accepted only with a known parent: the one active adult member with the address, or a new member from the parent's birth date, which a child's application must give. That parent becomes guardian, at once when they sign in, otherwise by accepting the invitation (OpenAPI 1.52.0, decision 118); a child is added to the parent's open invitation if there is one. A refused acceptance creates nothing. → US2-2, US2-3, US2-4, US2-5
 - **FR-004**: A person who signed in but is not a member is offered the open join form. → US1-3
 - **FR-005**: While open, the public form lists the teams (ID and name only) to wish for, and accepting assigns the wished team. → US1-4, US2-1

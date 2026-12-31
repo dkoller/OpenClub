@@ -39,6 +39,7 @@ import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.setBirthDateAsBirthday
 import org.openclub.api.support.sql
 import org.openclub.api.support.testApp
 import java.time.OffsetDateTime
@@ -243,24 +244,40 @@ class EventShiftHttpTest {
         val path = "/api/v1/events/$event/shifts"
         val check = Check()
         for ((label, body) in listOf("100 places" to shift(needed = 100), "exactly 24 hours" to shift(hours = 24),
-            "a 200-character title" to shift(title = "t".repeat(200)), "a day before the start" to shift(from = start.minusDays(1), hours = 1),
+            "a 200-character title" to shift(title = "t".repeat(200)), "a 1-character title" to shift(title = "t"), "a day before the start" to shift(from = start.minusDays(1), hours = 1),
             "ending a day after the end" to shift(from = start.plusDays(1).plusHours(1), hours = 2))) {
             check.expect(label, send(HttpMethod.Post, path, "teamManager", body), HttpStatusCode.Created)
         }
         for ((label, body) in listOf("a 201-character title" to shift(title = "t".repeat(201)),
             "a minute more than a day before" to shift(from = start.minusDays(1).minusMinutes(1), hours = 1),
-            "ending a minute more than a day after" to shift(from = start.plusDays(1).plusHours(1).plusMinutes(1), hours = 2))) {
+            "ending a minute more than a day after" to shift(from = start.plusDays(1).plusHours(1).plusMinutes(1), hours = 2),
+            "24 hours and a minute" to """{"title":"Bar","startsAt":"$start","endsAt":"${start.plusHours(24).plusMinutes(1)}","needed":1}""")) {
             check.expect(label, send(HttpMethod.Post, path, "teamManager", body), HttpStatusCode.BadRequest)
         }
         check.done()
-        // At most 50 shifts per event: 45 more make 50 with the five above, and the 51st is refused.
+        // At most 50 shifts per event: the six above, 43 more and one through the API make 50, and the 51st is refused.
         sql { it.execute("""INSERT INTO event_shifts (id, event_id, title, starts_at, ends_at, needed)
-                            SELECT gen_random_uuid(), ?, 'Slot ' || n, ?::timestamptz, ?::timestamptz, 1 FROM generate_series(1, 44) n""",
+                            SELECT gen_random_uuid(), ?, 'Slot ' || n, ?::timestamptz, ?::timestamptz, 1 FROM generate_series(1, 43) n""",
             event, start.toString(), start.plusHours(1).toString()) }
         create(event)
         assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Post, path, "teamManager", shift()).status, "a 51st shift")
         assertEquals(50, count("SELECT COUNT(*) FROM event_shifts WHERE event_id = ?", event))
         sql { it.execute("DELETE FROM team_events WHERE id = ?", event) }
+    }
+
+    @Test
+    fun aGuardianSeesTheShiftsOnlyWhileTheChildIsAMinor() = app {
+        val event = event()
+        create(event)
+        val path = "/api/v1/events/$event/shifts"
+        assertEquals(HttpStatusCode.OK, send(HttpMethod.Get, path, "guardian").status, "a current minor's guardian")
+        sql { it.setBirthDateAsBirthday(kid, ADULT_BORN, "kiddo@example.invalid", "+41000000039") }
+        try {
+            assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Get, path, "guardian").status, "not once the child has come of age")
+        } finally {
+            sql { it.setBirthDateAsBirthday(kid, CHILD_BORN) }
+            sql { it.execute("DELETE FROM team_events WHERE id = ?", event) }
+        }
     }
 
     @Test

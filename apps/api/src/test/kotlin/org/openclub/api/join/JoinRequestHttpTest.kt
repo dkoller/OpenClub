@@ -323,14 +323,15 @@ class JoinRequestHttpTest {
         // The club's adult age to the day: an adult is born on or before the edge, a child after it, a parent on or before it.
         val edge = LocalDate.parse(sql { it.fetchValue("SELECT (CURRENT_DATE - make_interval(years => adult_age_years))::date::text FROM clubs LIMIT 1") } as String)
         val dayAfter = edge.plusDays(1)
-        for ((label, body, status) in listOf(
+        for ((index, case) in listOf(
             Triple("adult on the day", adult("Edge").replace("1990-05-01", "$edge"), HttpStatusCode.Accepted),
             Triple("adult a day too young", adult("Erin").replace("1990-05-01", "$dayAfter"), HttpStatusCode.BadRequest),
             Triple("child a day under", child().replace("Kiddo", "Under").replace("$childBirth", "$dayAfter"), HttpStatusCode.Accepted),
             Triple("child on the day", child().replace("Kiddo", "Grown").replace("$childBirth", "$edge"), HttpStatusCode.BadRequest),
             Triple("parent on the day", child().replace("Kiddo", "Peer").replace("1980-01-01", "$edge"), HttpStatusCode.Accepted),
-            Triple("parent a day too young", child().replace("Kiddo", "Pip").replace("1980-01-01", "$dayAfter"), HttpStatusCode.BadRequest))) {
-            expect(label, send(HttpMethod.Post, path, null, body, forwardedFor = "203.0.114.${label.length}${label.first().code}"), status)
+            Triple("parent a day too young", child().replace("Kiddo", "Pip").replace("1980-01-01", "$dayAfter"), HttpStatusCode.BadRequest)).withIndex()) {
+            val (label, body, status) = case
+            expect(label, send(HttpMethod.Post, path, null, body, forwardedFor = "203.0.113.${40 + index}"), status)
         }
         assertEquals(setOf("Edge", "Under", "Peer"), sql { db ->
             db.fetch("SELECT first_name FROM join_requests WHERE first_name IN ('Edge', 'Erin', 'Under', 'Grown', 'Peer', 'Pip')").map { it.get(0, String::class.java) }.toSet() },

@@ -17,7 +17,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.jooq.DSLContext
-import org.jooq.impl.DSL
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeAll
@@ -36,6 +35,7 @@ import org.openclub.api.support.insertAccount
 import org.openclub.api.support.insertClub
 import org.openclub.api.support.insertMember
 import org.openclub.api.support.openTestDatabase
+import org.openclub.api.support.setBirthDateAsBirthday
 import org.openclub.api.support.sql
 import org.openclub.api.support.testApp
 import java.time.LocalDate
@@ -180,15 +180,7 @@ class AbsenceHttpTest {
     }
 
     /** Moves the kid's birth date with the birth-date trigger off, as on a real birthday: the guardianship row stays. */
-    private fun kidBornOn(date: String, email: String? = null, phone: String? = null) = sql { tx ->
-        tx.transaction { configuration ->
-            val db = DSL.using(configuration)
-            db.execute("ALTER TABLE members DISABLE TRIGGER members_end_guardianships")
-            // An adult needs contacts; the restored minor gets back the none it was created with.
-            db.execute("UPDATE members SET date_of_birth = $date, email = ?, phone = ? WHERE id = ?", email, phone, kid)
-            db.execute("ALTER TABLE members ENABLE TRIGGER members_end_guardianships")
-        }
-    }
+    private fun kidBornOn(date: String, email: String? = null, phone: String? = null) = sql { it.setBirthDateAsBirthday(kid, date, email, phone) }
 
     @Test
     fun anAbsenceMayLastAFullYearAndEndTwoYearsAhead() = app {
