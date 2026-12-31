@@ -99,7 +99,8 @@ its result through another path (an earlier refusal, a trigger, raw SQL or injec
 The nightly spec check reads each area with the read-only `spec-checker` subagent
 (`.claude/agents/spec-checker.md`). It reports the kinds above for a whole area rather than a diff, plus a privacy
 checklist answer that the code contradicts, and quotes the line next to every code reference, checked with `grep`
-before it is reported.
+before it is reported. A strengthened test is shown to fail with `python3 dev/mutation-check.py` (one local
+mutation, never committed; see [scaffold](scaffold.md)).
 
 Each spec also names its code on a `**Code**:` line of backtick globs (`{a,b}` lists alternatives). On a pull
 request the same workflow runs [`dev/check-spec-drift.py`](../../dev/check-spec-drift.py) over the changed files: it
