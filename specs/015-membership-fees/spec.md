@@ -17,7 +17,9 @@
 A treasurer with `MANAGE_FEES` creates fee periods for all active members, optionally with other amounts for children
 and adult players (0 meaning no fee), adjusts or excludes single members; every change is logged. A member included
 by hand pays the period's base amount, which the treasurer can then change. A period's name and due date can be
-changed; deleting a period and all its fees needs its exact name typed as confirmation.
+changed; deleting a period and all its fees needs its exact name typed as confirmation. A period's name has 1–200
+characters without control characters and differs from every other period's name, ignoring case; due and paid dates
+fall in 2000–2099; amounts are whole cents from 0 to CHF 100,000.
 
 **Why this priority**: fees are the club's income.
 
@@ -25,7 +27,7 @@ changed; deleting a period and all its fees needs its exact name typed as confir
 
 **Acceptance Scenarios**:
 
-1. **Given** a treasurer, **When** they manage periods and fees, **Then** it works and every change is logged. Test: `apps/api/src/test/kotlin/org/openclub/api/fees/FeeHttpTest.kt::theTreasurerManagesPeriodsAndFeesAndEveryChangeIsAudited`, `apps/web/src/fees.test.ts::writes with CSRF and maps statuses`
+1. **Given** a treasurer, **When** they manage periods and fees, **Then** it works within the limits above and every change is logged. Test: `apps/api/src/test/kotlin/org/openclub/api/fees/FeeHttpTest.kt::theTreasurerManagesPeriodsAndFeesAndEveryChangeIsAudited`, `apps/api/src/test/kotlin/org/openclub/api/fees/FeeHttpTest.kt::periodLimitsHoldOnBothSidesAndNamesStayUniqueWhenRenamed`, `apps/web/src/fees.test.ts::writes with CSRF and maps statuses`
 2. **Given** a period with group amounts, **When** it is created, **Then** children and players get their own amount and 0 means no fee. Test: `apps/api/src/test/kotlin/org/openclub/api/fees/FeeGroupsAndPaymentsHttpTest.kt::aPeriodChargesChildrenAndPlayersTheirOwnAmountAndZeroMeansNoFee`
 3. **Given** the browser, **When** a treasurer creates a period and marks a fee paid, **Then** it shows paid. Test: `dev/auth-e2e/club-f-administration.spec.js::a fee period, a paid fee, payment details and a QR bill`
 
@@ -42,7 +44,7 @@ Payments are marked by hand or from the bank's camt.054/053 file, which is read 
 **Acceptance Scenarios**:
 
 1. **Given** a camt.054 or camt.053 file, **When** it is opened in the browser, **Then** the booked credits are read and other files are refused. Test: `apps/web/src/bankFile.test.ts::reads the booked credits of a camt.054, with references, amounts and dates`, `apps/web/src/bankFile.test.ts::reads a camt.053 with prefixed names and an entry without details`, `apps/web/src/bankFile.test.ts::refuses other files and anything that is not well-formed`
-2. **Given** the read credits, **When** they are matched, **Then** only open fees with the same reference and amount are sent, everything else is listed. Test: `apps/web/src/bankFile.test.ts::sends only open fees with the same reference and amount, and lists everything else`
+2. **Given** the read credits, **When** they are matched, **Then** only open fees with the same reference and amount in CHF are sent, everything else is listed. Test: `apps/web/src/bankFile.test.ts::sends only open fees with the same reference and amount, and lists everything else`
 3. **Given** references, **When** the server marks fees paid, **Then** each open fee is marked once, by either reference form (QR reference or creditor reference, spaces and case ignored), so bills printed before the club changed its account still count; the amount is compared in the browser (US2-2). Test: `apps/api/src/test/kotlin/org/openclub/api/fees/FeeGroupsAndPaymentsHttpTest.kt::aBankFilesReferencesMarkOpenFeesPaidOnce`, `apps/web/src/fees.test.ts::marks fees paid by reference and reads the counts strictly (1.46.0)`
 
 ---

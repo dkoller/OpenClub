@@ -61,6 +61,9 @@ class PushConfigTest {
         assertFalse(config.allows("https://fcm.googleapis.com.evil.example/x"))
         assertFalse(config.allows("https://169.254.169.254/latest"))
         assertFalse(config.allows("https://fcm.googleapis.com/" + "x".repeat(1000)))
+        val longest = "https://fcm.googleapis.com/" + "x".repeat(1000 - "https://fcm.googleapis.com/".length)
+        assertTrue(config.allows(longest), "1,000 characters are allowed")
+        assertFalse(config.allows(longest + "x"), "1,001 are not")
     }
 
     @Test

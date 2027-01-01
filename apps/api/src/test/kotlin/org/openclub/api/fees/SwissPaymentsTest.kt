@@ -29,6 +29,10 @@ class SwissPaymentsTest {
     @Test
     fun aQrIbanIsRecognisedByItsInstitutionId() {
         assertTrue(SwissPayments.isQrIban("CH4431999123000889012"))
+        // Institution IDs 30000 to 31999 on both sides (the check digits play no part here).
+        for ((iid, qr) in listOf("29999" to false, "30000" to true, "31999" to true, "32000" to false)) {
+            assertEquals(qr, SwissPayments.isQrIban("CH00${iid}123000889012"), iid)
+        }
         assertFalse(SwissPayments.isQrIban("CH9300762011623852957"))
         // The library agrees.
         assertTrue(Payments.isQRIBAN("CH4431999123000889012"))
@@ -77,7 +81,7 @@ class SwissPaymentsTest {
         val ok = details()
         assertEquals(QrBills.Details("CH9300762011623852957", "FC Beispiel", "Seeweg", "3", "8000", "Zürich", "CH"), ok)
         assertEquals(null, details(street = "  ", number = null)?.street)
-        assertNotNull(details(holder = "x".repeat(70), town = "y".repeat(35), postal = "1".repeat(16), number = "9".repeat(16)))
+        assertNotNull(details(holder = "x".repeat(70), street = "s".repeat(70), town = "y".repeat(35), postal = "1".repeat(16), number = "9".repeat(16)))
         for (bad in listOf(
             details(holder = "x".repeat(71)), details(holder = "  "), details(street = "s".repeat(71)),
             details(number = "1".repeat(17)), details(street = null, number = "3"), details(postal = "1".repeat(17)),

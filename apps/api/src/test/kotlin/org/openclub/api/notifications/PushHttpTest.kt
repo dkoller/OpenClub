@@ -135,6 +135,9 @@ class PushHttpTest {
         // At most five devices per member: the oldest are dropped.
         repeat(6) { send(HttpMethod.Put, "/api/v1/me/push-subscriptions", "other", """{"endpoint":"https://fcm.googleapis.com/fcm/send/other-$it"}""") }
         assertEquals(5, send(HttpMethod.Get, "/api/v1/me/push", "other").json().getValue("devices").jsonPrimitive.int)
+        assertEquals((1..5).map { "https://fcm.googleapis.com/fcm/send/other-$it" }.toSet(),
+            sql { db -> db.fetch("SELECT endpoint FROM push_subscriptions WHERE endpoint LIKE '%/send/other-%'").map { it.get(0, String::class.java) }.toSet() },
+            "the newest five stay")
         assertEquals(HttpStatusCode.Unauthorized, send(HttpMethod.Get, "/api/v1/me/push", null).status)
     }
 

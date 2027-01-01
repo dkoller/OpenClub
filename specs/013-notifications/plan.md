@@ -78,6 +78,7 @@ Declared in the server files below (a shared route file lists all of its operati
 - `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationQueueingTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationRemindersTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/notifications/NotificationSettingsHttpTest.kt`
+- `apps/api/src/test/kotlin/org/openclub/api/notifications/PushConfigTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/notifications/PushHttpTest.kt`
 - `apps/api/src/test/kotlin/org/openclub/api/teams/RideHttpTest.kt`
 - `apps/web/src/notifications.test.ts`
