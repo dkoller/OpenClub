@@ -34,12 +34,12 @@ if command -v pnpm >/dev/null && [[ -d apps/web/node_modules ]]; then
     step "generated API types are current" bash -c 'cd dev/api-types && pnpm --silent generate && git diff --quiet -- ../../apps/web/src/generated'
   else
     # Without them the contract check below fails with dozens of bare TS2344 errors, so say what is missing.
-    step "generated API types are current" bash -c 'echo "   not installed: run pnpm --dir dev/api-types install (the contract check needs its generated types)"; false'
+    step "generated API types are current" bash -c 'echo "   not installed: run pnpm --dir dev/api-types install --frozen-lockfile (the contract check needs its generated types)"; false'
   fi
   step "web types (app and contract)" bash -c 'cd apps/web && pnpm --silent exec tsc --noEmit && pnpm --silent check:contract'
   step "web unit tests" bash -c 'cd apps/web && pnpm --silent test >/dev/null'
 else
-  echo "== web checks: skipped (pnpm install in apps/web and dev/api-types first)"
+  echo "== web checks: skipped (first run pnpm install --frozen-lockfile in apps/web and in dev/api-types; npm ci does not work here)"
 fi
 echo "Not run here: Kotlin tests, browser tests, Docker images (CI runs them)."
 if ((${#failed[@]})); then echo "Preflight failed: ${failed[*]}"; exit 1; fi
