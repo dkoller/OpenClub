@@ -149,6 +149,8 @@ class FeeHttpTest {
             "fraction" to period("Fee test $tag x", "1.5"), "too much" to period("Fee test $tag x", "10000001"),
             "blank name" to period("   "), "bad date" to period("Fee test $tag x", due = "2026-13-01"),
             "old date" to period("Fee test $tag x", due = "1999-12-31"),
+            "date after 2099" to period("Fee test $tag x", due = "2100-01-01"),
+            "201-character name" to period("Fee test $tag " + "n".repeat(201 - "Fee test $tag ".length)),
             "extra key" to """{"name":"Fee test $tag x","dueDate":"2026-12-31","amountCents":1,"currency":"EUR"}""",
         )) check.expect(label, send(HttpMethod.Post, "/api/v1/fee-periods", "treasurer", body), HttpStatusCode.BadRequest)
         check.done()
@@ -208,6 +210,27 @@ class FeeHttpTest {
         assertEquals(removedBefore + 1, audits("FEE_REMOVED", kid))
         assertEquals(1, audits("FEE_PERIOD_DELETED", treasurer))
         assertEquals(0, count("SELECT COUNT(*) FROM member_fees WHERE period_id = ?::uuid", id))
+    }
+
+    @Test
+    fun periodLimitsHoldOnBothSidesAndNamesStayUniqueWhenRenamed() = app {
+        try {
+            // Just inside each limit: a 200-character name, due on the first and the last day allowed, CHF 100,000.
+            for ((label, body) in listOf(
+                "200-character name" to period("Fee test $tag " + "n".repeat(200 - "Fee test $tag ".length)),
+                "due 2000-01-01" to period("Fee test $tag first", due = "2000-01-01"),
+                "due 2099-12-31" to period("Fee test $tag last", due = "2099-12-31"),
+                "CHF 100,000" to period("Fee test $tag most", "10000000"),
+            )) assertEquals(HttpStatusCode.Created, send(HttpMethod.Post, "/api/v1/fee-periods", "treasurer", body).status, label)
+            val last = sql { it.fetchValue("SELECT id FROM fee_periods WHERE name = ?", "Fee test $tag last").toString() }
+            val most = "Fee test $tag most"
+            assertEquals(HttpStatusCode.Conflict, send(HttpMethod.Patch, "/api/v1/fee-periods/$last", "treasurer",
+                """{"name":"${most.uppercase()}","dueDate":"2099-12-31"}""").status, "a rename to another period's name in other case")
+            assertEquals(HttpStatusCode.BadRequest, send(HttpMethod.Patch, "/api/v1/fee-periods/$last", "treasurer",
+                """{"name":"Fee test $tag last","dueDate":"2100-01-01"}""").status, "a move after 2099")
+        } finally {
+            sql { it.execute("DELETE FROM fee_periods WHERE name LIKE ?", "Fee test $tag%") }
+        }
     }
 
     @Test

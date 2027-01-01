@@ -86,6 +86,8 @@ internal class NotificationQueueingTest : NotificationsFixture() {
     fun shiftRemindersGoOnceToTheVolunteerOrTheChildsGuardian() {
         val event = UUID.randomUUID()
         val shift = UUID.randomUUID()
+        val later = UUID.randomUUID()
+        val off = UUID.randomUUID()
         val soon = OffsetDateTime.now(ZoneOffset.UTC).plusHours(3).withNano(0)
         sql { db ->
             db.execute("""INSERT INTO team_events (id, team_id, kind, title, starts_at, ends_at)
@@ -94,17 +96,26 @@ internal class NotificationQueueingTest : NotificationsFixture() {
                           VALUES (?, ?, 'Bar', ?::timestamptz, ?::timestamptz, 5)""", shift, event, soon.toString(), soon.plusHours(1).toString())
             for (member in listOf(kid, memberOf.getValue("player"), memberOf.getValue("quiet")))
                 db.execute("INSERT INTO shift_volunteers (shift_id, member_id) VALUES (?, ?)", shift, member)
+            // No reminder yet for a shift 25 hours ahead, and none for a shift of a cancelled event.
+            for ((other, start, cancelled) in listOf(Triple(later, soon.plusHours(22), false), Triple(off, soon, true))) {
+                val otherShift = UUID.randomUUID()
+                db.execute("""INSERT INTO team_events (id, team_id, kind, title, starts_at, ends_at, cancelled)
+                              VALUES (?, ?, 'MATCH', 'Notify cup', ?::timestamptz, ?::timestamptz, ?)""", other, team, start.toString(), start.plusHours(3).toString(), cancelled)
+                db.execute("""INSERT INTO event_shifts (id, event_id, title, starts_at, ends_at, needed)
+                              VALUES (?, ?, 'Bar', ?::timestamptz, ?::timestamptz, 5)""", otherShift, other, start.toString(), start.plusHours(1).toString())
+                db.execute("INSERT INTO shift_volunteers (shift_id, member_id) VALUES (?, ?)", otherShift, memberOf.getValue("player"))
+            }
         }
         try {
             assertTrue(tx { notifier.reminders.queueShiftReminders(it) } >= 3)
             val mails = outbox()
-            assertEquals(listOf("guardian", "player"), mails.map { it[0] }, "the kid's guardian and the player; quiet turned reminders off")
+            assertEquals(listOf("guardian", "player"), mails.map { it[0] }, "the kid's guardian and the player once; quiet turned reminders off; not 25 hours ahead, not cancelled")
             assertTrue(mails.first { it[0] == "guardian" }[3].startsWith("For: Kiddo\n"), "a guardian learns whom it is for")
             assertFalse("For:" in mails.first { it[0] == "player" }[3] || "Für:" in mails.first { it[0] == "player" }[3])
             tx { notifier.reminders.queueShiftReminders(it) }
             assertEquals(2, outbox().size, "once per sign-up")
         } finally {
-            sql { it.execute("DELETE FROM team_events WHERE id = ?", event) }
+            sql { it.execute("DELETE FROM team_events WHERE id = ANY(?::uuid[])", arrayOf(event, later, off)) }
         }
     }
 }

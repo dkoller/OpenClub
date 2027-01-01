@@ -65,13 +65,14 @@ describe('bank files', () => {
 
   it('sends only open fees with the same reference and amount, and lists everything else', () => {
     const fees = [fee('ada', '00 00000 10000 00000 00000 00123', 18000), fee('pia', 'RF18 P1M2', 22000),
-      fee('kim', 'RF97 P1M3', 8000, '2030-01-01'), fee('lea', null, null)]
+      fee('kim', 'RF97 P1M3', 8000, '2030-01-01'), fee('lea', null, null), fee('eve', 'RF70 P1M4', 5000)]
     const payments = [...parseCamt(notification),
       { reference: '000000010000000000000000123', amountCents: 18000, currency: 'CHF', bookedOn: null },
-      { reference: 'rf97p1m3', amountCents: 8000, currency: 'CHF', bookedOn: '2030-01-08' }]
+      { reference: 'rf97p1m3', amountCents: 8000, currency: 'CHF', bookedOn: '2030-01-08' },
+      { reference: 'RF70 P1M4', amountCents: 5000, currency: 'EUR', bookedOn: '2030-01-08' }]
     const matching = matchPayments(payments, fees, '2030-01-09')
     expect(matching.matched).toEqual([{ reference: '000000010000000000000000123', paidOn: '2030-01-05', fee: fees[0] }])
-    expect(matching.differs.map(item => item.fee.memberId)).toEqual(['pia'])
+    expect(matching.differs.map(item => item.fee.memberId)).toEqual(['pia', 'eve'])
     expect(matching.paid.map(item => item.fee.memberId)).toEqual(['ada', 'kim'])
     expect(matching.unknown).toEqual([{ reference: null, amountCents: 8000, currency: 'CHF', bookedOn: '2030-01-06' }])
   })

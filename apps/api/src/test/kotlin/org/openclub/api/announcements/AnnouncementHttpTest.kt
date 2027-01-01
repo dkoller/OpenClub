@@ -143,8 +143,10 @@ class AnnouncementHttpTest {
         for ((label, body) in listOf(
             "no teamId key" to """{"title":"$tag x","body":"y"}""",
             "blank title" to """{"teamId":null,"title":"  ","body":"y"}""",
+            "blank text" to """{"teamId":null,"title":"$tag x","body":" \n "}""",
             "long body" to """{"teamId":null,"title":"$tag x","body":"${"y".repeat(5001)}"}""",
             "past date" to post(null, "x", ""","showUntil":"2000-01-01""""),
+            "yesterday" to post(null, "x", ""","showUntil":"${java.time.LocalDate.now().minusDays(1)}""""),
             "too far" to post(null, "x", ""","showUntil":"${java.time.LocalDate.now().plusYears(2)}""""),
             "a year and a day" to post(null, "x", ""","showUntil":"${java.time.LocalDate.now().plusYears(1).plusDays(1)}""""),
             "201-character title" to """{"teamId":null,"title":"${"t".repeat(201)}","body":"y"}""",
@@ -159,7 +161,7 @@ class AnnouncementHttpTest {
         assertEquals(0, sql { (it.fetchValue("SELECT COUNT(*) FROM announcements WHERE title LIKE ?", "$tag%") as Number).toInt() })
 
         val long = send(HttpMethod.Post, "/api/v1/announcements", "board",
-            """{"teamId":null,"title":"$tag Long","body":"${"ä".repeat(4999)}\n"}""")
+            """{"teamId":null,"title":"$tag Long","body":"${"ä".repeat(5000)}\n"}""")
         assertEquals(HttpStatusCode.Created, long.status, "5,000 characters with umlauts fit")
         sql { it.execute("DELETE FROM announcements WHERE title = ?", "$tag Long") }
         // Just inside each limit: a 200-character title, 5,000 characters of text, shown until today or a year ahead.
@@ -271,6 +273,7 @@ class AnnouncementHttpTest {
             "tab in the title" to """{"teamId":null,"title":"$tag a\tb","body":"y"}""",
             "line break in the title" to """{"teamId":null,"title":"$tag a\nb","body":"y"}""",
             "bell in the text" to """{"teamId":null,"title":"$tag x","body":"a\u0007b"}""",
+            "lone CR in the text" to """{"teamId":null,"title":"$tag x","body":"a\rb"}""",
         )) check.expect(label, send(HttpMethod.Post, "/api/v1/announcements", "board", body), HttpStatusCode.BadRequest)
         check.done()
         val ok = send(HttpMethod.Post, "/api/v1/announcements", "board", """{"teamId":null,"title":"$tag Tabs","body":"a\tb\r\nc"}""")

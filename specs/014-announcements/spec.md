@@ -34,7 +34,7 @@ them and their children until the show-until date.
 - **FR-002**: Members see announcements for the club, their teams and the teams of their children who are current minors, until the show-until date; whoever manages a team also sees its announcements. At most the 100 newest are listed. → US1-1
 - **FR-003**: Announcement text is shown as plain text, never as HTML. → US1-2
 - **FR-004**: Whoever may post an announcement may also edit and delete it. → US1-1
-- **FR-005**: A title has 1–200 characters without control characters, and the text 1–5,000 (trimmed; line breaks and tabs are its only control characters, and CR LF is stored as LF); it is shown until a date from today to a year ahead, 60 days unless set. → US1-1
+- **FR-005**: A title has 1–200 characters without control characters, and the text 1–5,000 (trimmed; line breaks and tabs are its only control characters, CR LF is stored as LF and a lone CR is refused); it is shown until a date from today to a year ahead, 60 days unless set. → US1-1
 
 ### Key Entities
 
