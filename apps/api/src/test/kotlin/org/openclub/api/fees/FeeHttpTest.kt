@@ -185,6 +185,8 @@ class FeeHttpTest {
         check2.expect("archived member", send(HttpMethod.Put, "/api/v1/fee-periods/$id/fees/$gone", "treasurer", fee(1, null)), HttpStatusCode.Conflict)
         check2.expect("unknown member", send(HttpMethod.Put, "/api/v1/fee-periods/$id/fees/${UUID.randomUUID()}", "treasurer", fee(1, null)), HttpStatusCode.NotFound)
         check2.expect("unknown period", send(HttpMethod.Put, "/api/v1/fee-periods/${UUID.randomUUID()}/fees/$kid", "treasurer", fee(1, null)), HttpStatusCode.NotFound)
+        check2.expect("paid before 2000", send(HttpMethod.Put, "/api/v1/fee-periods/$id/fees/$kid", "treasurer", fee(1, "1999-12-31")), HttpStatusCode.BadRequest)
+        check2.expect("paid after 2099", send(HttpMethod.Put, "/api/v1/fee-periods/$id/fees/$kid", "treasurer", fee(1, "2100-01-01")), HttpStatusCode.BadRequest)
         check2.expect("paidOn missing", send(HttpMethod.Put, "/api/v1/fee-periods/$id/fees/$kid", "treasurer", """{"amountCents":1}"""), HttpStatusCode.BadRequest)
         check2.expect("editor sets", send(HttpMethod.Put, "/api/v1/fee-periods/$id/fees/$kid", "editor", fee(1, null)), HttpStatusCode.Forbidden)
         check2.expect("bad status", send(HttpMethod.Get, "/api/v1/fee-periods/$id/fees?status=late", "treasurer"), HttpStatusCode.BadRequest)

@@ -113,7 +113,12 @@ internal class NotificationRemindersTest : NotificationsFixture() {
         val later = teamEvent("Notify deadline later", now.plusDays(7))
         val tooClose = teamEvent("Notify deadline soon", now.plusDays(7))
         val usual = teamEvent("Notify usual window", now.plusHours(36))
+        // Just inside both edges: 75 minutes and 23 hours away.
+        val justOverAnHour = teamEvent("Notify deadline in 75 minutes", now.plusDays(7))
+        val nearlyADay = teamEvent("Notify deadline in 23 hours", now.plusDays(7))
         sql { db ->
+            db.execute("UPDATE team_events SET answers_until = ?::timestamptz WHERE id = ?", now.plusMinutes(75).toString(), justOverAnHour)
+            db.execute("UPDATE team_events SET answers_until = ?::timestamptz WHERE id = ?", now.plusHours(23).toString(), nearlyADay)
             db.execute("UPDATE team_events SET answers_until = ?::timestamptz WHERE id = ?", now.plusHours(12).toString(), due)
             db.execute("UPDATE team_events SET answers_until = ?::timestamptz WHERE id = ?", now.plusHours(30).toString(), later)
             db.execute("UPDATE team_events SET answers_until = ?::timestamptz WHERE id = ?", now.plusMinutes(30).toString(), tooClose)
@@ -123,10 +128,10 @@ internal class NotificationRemindersTest : NotificationsFixture() {
         try {
             tx { notifier.reminders.queueAnswerReminders(it) }
             val runs = sql { db -> db.fetch("SELECT event_id FROM answer_reminders WHERE automatic AND event_id = ANY(?::uuid[])",
-                arrayOf(due, later, tooClose, usual)).map { it.get(0, UUID::class.java) } }
-            assertEquals(listOf(due), runs, "only the deadline in the next 24 hours and more than an hour away")
+                arrayOf(due, later, tooClose, usual, justOverAnHour, nearlyADay)).map { it.get(0, UUID::class.java) } }
+            assertEquals(setOf(due, justOverAnHour, nearlyADay), runs.toSet(), "only the deadlines in the next 24 hours and more than an hour away")
         } finally {
-            sql { it.execute("DELETE FROM team_events WHERE id IN (?, ?, ?, ?)", due, later, tooClose, usual) }
+            sql { it.execute("DELETE FROM team_events WHERE id = ANY(?::uuid[])", arrayOf(due, later, tooClose, usual, justOverAnHour, nearlyADay)) }
         }
     }
 
