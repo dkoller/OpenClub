@@ -35,6 +35,33 @@ describe('network', () => {
     expect(heard).toHaveBeenCalledTimes(2)
   })
 
+  it('tells the app again only after a successful answer, not after a refusal or a server error', async () => {
+    const events = new EventTarget()
+    const heard = vi.fn()
+    events.addEventListener(SIGNED_OUT, heard)
+    let status = 401
+    const request = watchedFetch(vi.fn().mockImplementation(() => Promise.resolve(res(status))), events)
+    await request('/api/v1/teams')
+    for (const between of [403, 500]) {
+      status = between
+      await request('/api/v1/teams')
+      status = 401
+      await request('/api/v1/teams')
+    }
+    expect(heard).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives up at once when the caller cancelled before the request started', async () => {
+    const hanging = vi.fn().mockImplementation((_: unknown, init: RequestInit) => new Promise((_resolve, reject) => {
+      if (init.signal?.aborted) reject(init.signal.reason)
+      init.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+    }))
+    const own = new AbortController()
+    own.abort(new DOMException('left the page', 'AbortError'))
+    await expect(watchedFetch(hanging, new EventTarget(), 1_000)('/api/v1/teams', { signal: own.signal }))
+      .rejects.toMatchObject({ name: 'AbortError' })
+  })
+
   it('gives up after 30 seconds by default', async () => {
     vi.useFakeTimers()
     try {

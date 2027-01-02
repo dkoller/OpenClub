@@ -219,6 +219,51 @@ class ClubLookHttpTest {
         }
     }
 
+    /** A logo is longer than its file signature: the bare PNG signature (8 bytes) or JPEG start (3 bytes) is refused. */
+    @Test
+    fun aLogoMustBeLongerThanItsSignature() = app {
+        assertEquals(HttpStatusCode.BadRequest, logo(png.copyOf(8), "image/png").status, "the PNG signature alone")
+        assertEquals(HttpStatusCode.BadRequest, logo(jpeg.copyOf(3), "image/jpeg").status, "the JPEG start alone")
+        assertEquals(null, stored().logoType, "nothing stored by the refusals")
+        assertEquals(HttpStatusCode.NoContent, logo(png.copyOf(9), "image/png").status, "one byte after the PNG signature")
+        assertEquals("image/png", stored().logoType)
+        assertEquals(HttpStatusCode.NoContent, logo(jpeg.copyOf(4), "image/jpeg").status, "one byte after the JPEG start")
+        assertEquals("image/jpeg", stored().logoType)
+        assertEquals(HttpStatusCode.NoContent, client.delete("/api/v1/club/logo") {
+            header(HttpHeaders.Cookie, "${cookies.sessionName}=admin"); header(HttpHeaders.Origin, origin); header("X-CSRF-Token", csrf)
+        }.status)
+        assertEquals(null, stored().logoType)
+    }
+
+    /** Each write checks the admin grant again in its own UPDATE, so a caller without it changes nothing even past the route. */
+    @Test
+    fun everySettingsWriteChecksTheAdminGrantItself() {
+        val db = database
+        assumeTrue(db != null)
+        requireNotNull(db)
+        fun settings(): List<Any?> = runBlocking {
+            db.onDatabaseThread { tx ->
+                tx.fetchOne("SELECT name, adult_age_years, gender_required_for_players, brand_color, logo_type, logo_version FROM clubs WHERE id = ?", club)!!.intoList()
+            }
+        }
+        val before = settings()
+        for (account in listOf(adminNoGrantAccount, editorAccount)) {
+            runBlocking {
+                db.onDatabaseThread { tx ->
+                    val writes = ClubSettings(tx)
+                    assertFalse(writes.rename(account, "Taken over"), "rename by $account")
+                    assertEquals(ClubSettings.PolicyResult.DENIED, writes.setPolicy(account, ClubSettings.Policy.ADULT_AGE, 21), "adult age by $account")
+                    assertEquals(ClubSettings.PolicyResult.DENIED,
+                        writes.setPolicy(account, ClubSettings.Policy.GENDER_REQUIRED, !(before[2] as Boolean)), "gender rule by $account")
+                    assertFalse(writes.setLook(account, ClubLook("#1d4ed8", true, null, "slab", "pill")), "look by $account")
+                    assertFalse(writes.setLogo(account, png, "image/png"), "logo by $account")
+                    assertFalse(writes.removeLogo(account), "logo removal by $account")
+                }
+            }
+        }
+        assertEquals(before, settings(), "nothing changed")
+    }
+
     @Test
     fun onlyARealPngOrJpegUpToTheLimitBecomesTheLogo() = app {
         assertEquals(HttpStatusCode.NotFound, client.get("/api/v1/public/club/logo").status)
