@@ -256,6 +256,22 @@ class GuardianHttpTest {
         }
         assertEquals(0, count("SELECT COUNT(*) FROM audit_events WHERE event_type = 'DEPENDENT_READ' AND target_member_id = ?", notMine))
 
+        // The details are never read from another site; the browser's own same-origin read still works.
+        suspend fun readFrom(site: String) = client.request("/api/v1/me/dependents/$kid") {
+            method = HttpMethod.Get
+            header(HttpHeaders.Cookie, "${cookies.sessionName}=g3")
+            header("Sec-Fetch-Site", site)
+        }
+        for (site in listOf("cross-site", "same-site")) {
+            val refused = readFrom(site)
+            assertEquals(HttpStatusCode.Forbidden, refused.status, site)
+            assertEquals(reference.bodyAsText(), refused.bodyAsText(), site)
+        }
+        assertEquals(1, count("SELECT COUNT(*) FROM audit_events WHERE event_type = 'DEPENDENT_READ' AND target_member_id = ?", kid),
+            "a cross-site refusal is not audited")
+        assertEquals(HttpStatusCode.OK, readFrom("same-origin").status)
+        assertEquals(HttpStatusCode.OK, readFrom("none").status)
+
         val contacts = "/api/v1/me/dependents/$kid/contacts"
         assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Put, contacts, "plain", "{garbage").status, "relationship before body")
         assertEquals(HttpStatusCode.Forbidden, send(HttpMethod.Put, "/api/v1/me/dependents/$notMine/contacts", "g3", "{}").status)

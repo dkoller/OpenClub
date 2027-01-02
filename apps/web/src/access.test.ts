@@ -8,10 +8,11 @@ function server(allowed: (path: string) => boolean) {
   const request = (async (input: RequestInfo | URL) => {
     const path = String(input)
     calls.push(path)
+    // Every active member may read the venue list; only canManage says whether they may change it.
+    if (path === '/api/v1/venues') return json(200, { canManage: allowed(path), items: [] })
     if (!allowed(path)) return json(403)
     if (path.startsWith('/api/v1/teams')) return json(200, { items: [{ id: 't', name: 'U12', memberCount: 3 }] })
     if (path.startsWith('/api/v1/grants')) return json(200, { items: [] })
-    if (path === '/api/v1/venues') return json(200, { canManage: true, items: [] })
     return json(200, { items: [] })
   }) as typeof fetch
   return { request, calls }

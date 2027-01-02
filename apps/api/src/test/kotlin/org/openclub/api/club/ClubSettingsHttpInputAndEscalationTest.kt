@@ -227,6 +227,20 @@ class ClubSettingsHttpInputAndEscalationTest {
         assertEquals(longest, stored)
     }
 
+    /** The name accepts one character, and spaces around it are trimmed before the length check and storage. */
+    @Test
+    fun theClubNameAcceptsOneCharacterAndIsStoredTrimmed() = app {
+        val c = Cases(this)
+        c.patch(HttpStatusCode.NoContent, "1-character name", namePath, "{\"name\":\"B\"}")
+        val single = requireNotNull(database).onDatabaseThread { it.fetchValue("SELECT name FROM clubs WHERE id = ?", club) }
+        c.patch(HttpStatusCode.NoContent, "name with spaces around it", namePath, "{\"name\":\"  Spaced Club  \"}")
+        val trimmed = requireNotNull(database).onDatabaseThread { it.fetchValue("SELECT name FROM clubs WHERE id = ?", club) }
+        c.patch(HttpStatusCode.NoContent, "back to the fixture's name", namePath, "{\"name\":\"$clubName\"}")
+        c.assertNoFailures()
+        assertEquals("B", single)
+        assertEquals("Spaced Club", trimmed)
+    }
+
     /** Without an ADMIN holding MANAGE_PERMISSIONS the caller must not learn the expected shape: 403. */
     @Test
     fun settingsRequestsFromCallersWithoutTheAdminGrantAre403() = app {
