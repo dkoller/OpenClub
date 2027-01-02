@@ -39,7 +39,7 @@ A guardian sees *My children* with the child's details and updates the child's e
 
 **Acceptance Scenarios**:
 
-1. **Given** a guardian, **When** they open *My children*, **Then** they see only their own minors and may replace only their contacts, and each read of a child's details and each change is logged; a child's details are never read from another site (a `Sec-Fetch-Site` other than `same-origin` or `none` answers the same 403 and is not logged). Test: `apps/api/src/test/kotlin/org/openclub/api/members/GuardianHttpTest.kt::aGuardianSeesOnlyTheirOwnMinorsAndMayReplaceOnlyTheirContacts`, `apps/web/src/guardians.test.ts::reads my dependents strictly and replaces only their contacts`
+1. **Given** a guardian, **When** they open *My children*, **Then** they see only their own minors and may replace only their contacts, and each read of a child's details and each change is logged; a child's details are never answered to a request the browser says another site started (a `Sec-Fetch-Site` other than `same-origin` or `none` answers the same 403 and is not logged). Test: `apps/api/src/test/kotlin/org/openclub/api/members/GuardianHttpTest.kt::aGuardianSeesOnlyTheirOwnMinorsAndMayReplaceOnlyTheirContacts`, `apps/web/src/guardians.test.ts::reads my dependents strictly and replaces only their contacts`
 2. **Given** the browser, **When** a guardian is added, **Then** they read and edit the child, and lose access when removed. Test: `dev/auth-e2e/club-c-guardians-settings.spec.js::a guardian is added, reads and edits the child, and loses access when removed`
 
 ---

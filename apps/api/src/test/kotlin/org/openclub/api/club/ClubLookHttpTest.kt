@@ -243,7 +243,9 @@ class ClubLookHttpTest {
         requireNotNull(db)
         fun settings(): List<Any?> = runBlocking {
             db.onDatabaseThread { tx ->
-                tx.fetchOne("SELECT name, adult_age_years, gender_required_for_players, brand_color, logo_type, logo_version FROM clubs WHERE id = ?", club)!!.intoList()
+                tx.fetchOne(
+                    """SELECT name, adult_age_years, gender_required_for_players, brand_color, accent_color, heading_style, button_shape,
+                              logo_type, logo_version FROM clubs WHERE id = ?""", club)!!.intoList()
             }
         }
         val before = settings()

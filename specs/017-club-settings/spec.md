@@ -62,7 +62,7 @@ Public member lists show adults' full names and minors' first name plus surname 
 ### Edge Cases
 
 - Callers without the administrator grant get 403, also for the colour and the logo (setting and removing it). Test: `apps/api/src/test/kotlin/org/openclub/api/club/ClubSettingsHttpInputAndEscalationTest.kt::settingsRequestsFromCallersWithoutTheAdminGrantAre403`, `apps/api/src/test/kotlin/org/openclub/api/club/ClubLookHttpTest.kt::onlyAnAdministratorSetsAReadableColour`, `apps/api/src/test/kotlin/org/openclub/api/club/ClubLookHttpTest.kt::onlyARealPngOrJpegUpToTheLimitBecomesTheLogo`. Each write also checks the grant again in its own update, so a caller without it changes nothing even past the route's check. Test: `apps/api/src/test/kotlin/org/openclub/api/club/ClubLookHttpTest.kt::everySettingsWriteChecksTheAdminGrantItself`
-- Every active member with a verified sign-in may read the club's settings (name, slug, adult age and player-gender rule); anyone else gets 401 or 403. Test: `apps/api/src/test/kotlin/org/openclub/api/club/SingleClubRoutesTest.kt::requiresVerifiedSessionAndLinkedLocalMember`
+- A member with a verified sign-in may read the club's settings (name, slug, adult age and player-gender rule); without a session the answer is 401, and without a linked member or a current identity it is 403. Test: `apps/api/src/test/kotlin/org/openclub/api/club/SingleClubRoutesTest.kt::requiresVerifiedSessionAndLinkedLocalMember`
 
 ## Requirements *(mandatory)*
 
